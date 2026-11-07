@@ -14,9 +14,12 @@ name: horizon-agent-runs
 #
 # Needs two repository secrets:
 #   HORIZON_BASE_URL           e.g. https://vzgplattform.onrender.com
-#   AGENT_RUNS_WORKER_SECRET   the same value as the Render environment variable
-# Without them the job does nothing. The worker is disabled (503) when the secret
-# is unset in Render, never open.
+#   the worker secret, either AGENT_RUNS_WORKER_SECRET or NOTIFICATIONS_CRON_SECRET
+#                              the same value as that Render environment variable
+# The worker accepts either secret (see readWorkerSecrets in the dispatch route), so
+# an installation that already runs the notifications cron needs no new secret.
+# Without one of them the job does nothing. The worker is disabled (503) when the
+# secret is unset in Render, never open.
 
 on:
   workflow_dispatch:
@@ -43,13 +46,17 @@ jobs:
         env:
           BASE_URL: ${{ secrets.HORIZON_BASE_URL }}
           WORKER_SECRET: ${{ secrets.AGENT_RUNS_WORKER_SECRET }}
+          CRON_SECRET: ${{ secrets.NOTIFICATIONS_CRON_SECRET }}
         run: |
-          if [ -z "$BASE_URL" ] || [ -z "$WORKER_SECRET" ]; then
-            echo "::notice::HORIZON_BASE_URL or AGENT_RUNS_WORKER_SECRET not set; skipping."
+          # The route accepts either secret, so an installation that already runs
+          # the notifications cron needs no new secret. Prefer the dedicated one.
+          SECRET="${WORKER_SECRET:-$CRON_SECRET}"
+          if [ -z "$BASE_URL" ] || [ -z "$SECRET" ]; then
+            echo "::notice::HORIZON_BASE_URL and a worker secret (AGENT_RUNS_WORKER_SECRET or NOTIFICATIONS_CRON_SECRET) are required; skipping."
             exit 0
           fi
           # Render's free plan sleeps; the first request can take about a minute.
           curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
             --max-time 120 -X POST "${BASE_URL%/}/api/horizon/agent-runs/dispatch" \
-            -H "x-horizon-worker-secret: ${WORKER_SECRET}"
+            -H "x-horizon-worker-secret: ${SECRET}"
           echo
