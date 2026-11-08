@@ -1,6 +1,6 @@
 # HORIZON AI CONNECT
 
-Status: first server-side integration slice. It is not a claim that all providers are configured or that user-managed credentials/MCP execution are shipped.
+Status: phase 2 implementation in progress on `feat/horizon-ai-credential-vault`. Credential vault code and migration are prepared in Git; CI/runtime and schema application remain pending.
 
 ## Purpose
 
@@ -18,19 +18,31 @@ A single, admin-only control plane for discovering configured AI providers and c
 | LM Studio | OpenAI-compatible `/models` | `HORIZON_LM_STUDIO_BASE_URL`, optional `HORIZON_LM_STUDIO_API_KEY`, `HORIZON_LM_STUDIO_MODEL` |
 | vLLM | OpenAI-compatible `/models` | `HORIZON_VLLM_BASE_URL`, optional `HORIZON_VLLM_API_KEY`, `HORIZON_VLLM_MODEL` |
 
-Provider endpoints and credentials are read only from server environment variables. No endpoint or secret is accepted from a browser request. Credentials are never returned by the API. Local endpoints must be reachable from the HORIZON server runtime; a developer's desktop localhost is not reachable from Render.
+Provider endpoints are still restricted to the server-side registry. User API keys can be submitted through the authenticated admin UI; they are encrypted server-side with AES-256-GCM and are never returned. Local endpoints must be reachable from the HORIZON server runtime; a developer's desktop localhost is not reachable from Render.
 
 ## API
 
 - `GET /api/horizon/ai-connect` — admin-only provider status and capability flags.
-- `POST /api/horizon/ai-connect` — admin-only connection test and model discovery. Body: `{"action":"test","provider":"ollama"}`.
+- `POST /api/horizon/ai-connect` — tests environment-configured providers. Body: `{"action":"test","provider":"ollama"}`.
+- `GET /api/horizon/ai-credentials` — returns masked credential metadata for the signed-in admin only.
+- `POST /api/horizon/ai-credentials` — saves/replaces an encrypted provider key and model hint.
+- `DELETE /api/horizon/ai-credentials` — deletes the signed-in admin's stored provider key.
+- `POST /api/horizon/ai-credentials/test` — decrypts a saved key only in server memory and tests its provider connection.
 
 Access is restricted to authenticated users whose email is listed in `EDITOR_ADMIN_EMAILS`. Responses are non-cacheable. Provider requests have an 8-second timeout and do not follow redirects.
 
+## Credential vault security
+
+- Migration: `20261108213000_horizon_ai_provider_credentials.sql` creates an owner-scoped table with RLS enabled and direct `anon`/`authenticated` grants revoked. Server routes use the service-role key only after checking the signed-in admin and always filter by `owner_id`.
+- Ciphertext format is versioned (`v1` + key ID + nonce + authentication tag + ciphertext). AES-256-GCM uses a 12-byte random nonce and authenticated version/key-ID metadata.
+- Configure `HORIZON_AI_CREDENTIAL_ACTIVE_KEY_ID` and `HORIZON_AI_CREDENTIAL_KEYRING` as Render server secrets. Each key must decode from base64 to exactly 32 bytes. Retain old key IDs during rotation until their ciphertexts are re-encrypted.
+- The UI never pre-fills a stored key. To rotate, submit a replacement; delete removes the owner's record. API responses contain only `hasKey` and metadata.
+- The migration is committed but has NOT been applied to the production Supabase project.
+
 ## Explicit boundaries
 
-- The first slice does not persist user-entered credentials or expose a browser form for them.
-- It does not modify Supabase schema, RLS, or production environment variables.
+- Runtime verification and CI for this increment are pending.
+- Production schema and environment variables have not been changed.
 - It does not yet route customer conversations through every provider; existing Case Assistant routing remains unchanged.
 - MCP server registration/session execution and Hermes-specific native APIs are not implemented in this slice. Hermes is supported only when it exposes an OpenAI-compatible model endpoint.
 - A configured provider is not necessarily reachable or ready; connection test evidence is required.
@@ -38,4 +50,4 @@ Access is restricted to authenticated users whose email is listed in `EDITOR_ADM
 
 ## Next implementation increment
 
-Add an encrypted, owner-scoped credential vault and a provider management UI after approving the additive Supabase migration, RLS policy, key rotation/deletion behavior, and endpoint allowlist. Then connect the selected provider adapters to the existing AI SDK routing layer with explicit per-task data policies and audit provenance.
+After CI and runtime verification, apply the migration only with explicit production approval. Then connect selected provider adapters to the existing AI SDK routing layer with explicit per-task data policies and audit provenance.
