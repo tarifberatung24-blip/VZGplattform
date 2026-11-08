@@ -17,8 +17,7 @@ short, result first. Code, commands and paths stay exact.
 - `public.cases` is the owner-scoped case model. `platform_*` is legacy: no deletes, no destructive
   migrations, no new workflows on it; bridge it with thin adapters.
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
-- For phase work, load only that phase: `node scripts/horizon-context.mjs P5` (not the whole map and ledger).
-  For design, copy and bug fixes no phase declaration is needed.
+- Load only the documentation relevant to the task. A phase declaration or context-loader run is optional and must not block owner-authorized work.
 
 ## Shipping
 
