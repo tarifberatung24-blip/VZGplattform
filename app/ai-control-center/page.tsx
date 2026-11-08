@@ -55,7 +55,7 @@ export default function AiControlCenterPage() {
       const response = await fetch("/api/horizon/ai-connect", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "test", provider: id }),
+        body: JSON.stringify(credentials[id]?.hasKey ? { provider: id } : { action: "test", provider: id }),
       })
       const data = await response.json()
       if (!response.ok) setResults((current) => ({ ...current, [id]: { error: data.code ?? "PROVIDER_CONNECTION_FAILED" } }))
@@ -103,7 +103,7 @@ export default function AiControlCenterPage() {
                 <div><dt className="text-xs text-muted-foreground">Предпочитан модел</dt><dd className="mt-1 break-all">{provider.modelHint ?? "Автоматично / незададен"}</dd></div>
               </dl>
               <div className="mt-5 space-y-3">\n                <label className="block text-xs font-medium text-muted-foreground">API ключ (стойността не се показва след запис)\n                  <input type="password" autoComplete="new-password" value={draftKeys[provider.id] ?? ""} onChange={(event) => setDraftKeys((current) => ({ ...current, [provider.id]: event.target.value }))} placeholder={credentials[provider.id]?.hasKey ? "Въведи нов ключ за ротация" : "Въведи API ключ"} className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />\n                </label>\n                <div className="flex flex-wrap items-center gap-2">\n                  <button disabled={saving === provider.id || (!draftKeys[provider.id]?.trim() && !credentials[provider.id]?.hasKey)} onClick={() => void saveCredential(provider.id)} className="rounded-md border px-3 py-2 text-sm disabled:opacity-40">{saving === provider.id ? "Запис…" : "Запази ключа"}</button>\n                  {credentials[provider.id]?.hasKey && <button disabled={saving === provider.id} onClick={() => void deleteCredential(provider.id)} className="rounded-md border border-red-500/40 px-3 py-2 text-sm text-red-600 disabled:opacity-40">Изтрий ключа</button>}
-                <button disabled={loading === provider.id || !provider.configured} onClick={() => void testProvider(provider.id)} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-40">{loading === provider.id ? "Проверка…" : "Тествай и открий модели"}</button>
+                <button disabled={loading === provider.id || (!provider.configured && !credentials[provider.id]?.hasKey)} onClick={() => void testProvider(provider.id)} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-40">{loading === provider.id ? "Проверка…" : "Тествай запазения ключ / открий модели"}</button>
                 {success && <span className="text-xs text-emerald-700">Връзката е успешна · {result.latencyMs} ms</span>}
                 {result && "error" in result && <span role="status" className="text-xs text-red-600">{result.error}</span>}
               </div>
