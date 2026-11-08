@@ -66,7 +66,9 @@ async function resolveProvider(): Promise<RuntimeProvider> {
   const spec = defaults[requested]
   const saved = requested === "groq" ? null : await savedAdminCredential(requested)
   const apiKey = saved?.apiKey || process.env[spec.envKey] || ""
-  const baseUrl = normalizeBaseUrl(process.env[spec.baseEnv] || spec.baseUrl)
+  const rawBaseUrl = process.env[spec.baseEnv] || spec.baseUrl
+  if (!rawBaseUrl) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+  const baseUrl = normalizeBaseUrl(rawBaseUrl)
   const model = saved?.modelHint || process.env[`HORIZON_${requested.toUpperCase().replace("-", "_")}_MODEL`] || (requested === "openai" ? process.env.OPENAI_MODEL : requested === "anthropic" ? process.env.ANTHROPIC_MODEL : requested === "openrouter" ? process.env.OPENROUTER_MODEL : undefined) || spec.model
   if (!baseUrl || (!apiKey && requested !== "ollama" && requested !== "lm-studio" && requested !== "vllm" && requested !== "hermes")) {
     throw new Error("AI_PROVIDER_NOT_CONFIGURED")
@@ -130,9 +132,9 @@ export async function streamHorizonAssistant(input: {
           pending = lines.pop() || ""
           for (const line of lines) {
             const trimmed = line.trim()
-            if (!trimmed || trimmed.startsWith(":") || !trimmed.startsWith("data:")) continue
-            const data = trimmed.slice(5).trim()
-            if (data === "[DONE]") continue
+            if (!trimmed || trimmed.startsWith(":")) continue
+            const data = provider.protocol === "ollama" ? trimmed : trimmed.startsWith("data:") ? trimmed.slice(5).trim() : ""
+            if (!data || data === "[DONE]") continue
             try {
               const token = extractText(provider, JSON.parse(data))
               if (token) controller.enqueue(encoder.encode(token))
@@ -154,7 +156,7 @@ export async function streamHorizonAssistant(input: {
         reader.releaseLock()
       }
     },
-    cancel() { input.signal.aborted || undefined },
+    cancel() { /* stream cancellation is propagated by the request AbortSignal */ },
   })
 
   return { stream, provider: provider.id, model: provider.model }
