@@ -82,12 +82,29 @@ describe("service center catalogue", () => {
     expect(assistant?.href).toBeUndefined()
   })
 
-  it("publishes all eight free Tarifberater24 services as login-gated requests", () => {
+  it("publishes all eight free Tarifberater24 services as request-gated services", () => {
     const entries = serviceCenterEntries.filter((entry) => entry.id.startsWith("tarifberater24-"))
     expect(entries).toHaveLength(8)
-    expect(entries.every((entry) => entry.status === "login")).toBe(true)
+    // These are public lead requests handled by the team, not logged-in
+    // self-service workflows, so they must not claim the `login` status.
+    expect(entries.every((entry) => entry.status === "request")).toBe(true)
     expect(entries.every((entry) => entry.href?.startsWith("/zayavka?service=") === true)).toBe(true)
     expect(entries.every((entry) => /Безплат(на|ен)/.test(entry.summary.bg))).toBe(true)
+  })
+
+  it("never marks a lead request as a logged-in workspace service", () => {
+    // A `login` entry promises a workspace the person can work in with their own
+    // data. A request entry sends a short form and the team picks it up by hand.
+    // The two must not be confused, because the first is a product promise and
+    // the second is a handover.
+    for (const entry of serviceCenterEntries) {
+      if (entry.href?.startsWith("/zayavka?service=")) {
+        expect(entry.status, `${entry.id} is a lead request`).toBe("request")
+      }
+      if (entry.status === "request") {
+        expect(entry.href, `${entry.id} must open the request form`).toMatch(/^\/zayavka\?service=[a-z_]+$/)
+      }
+    }
   })
 
   it("uses only declared audiences, categories and statuses", () => {
@@ -97,7 +114,7 @@ describe("service center catalogue", () => {
       for (const audience of entry.audience) {
         expect(serviceAudiences).toContain(audience)
       }
-      const statuses: ServiceStatus[] = ["available", "login", "partner", "roadmap"]
+      const statuses: ServiceStatus[] = ["available", "login", "request", "partner", "roadmap"]
       expect(statuses).toContain(entry.status)
     }
   })
@@ -176,7 +193,7 @@ describe("service center copy and metadata", () => {
       expect(copy.intro.length).toBeGreaterThan(1)
       expect(copy.process.length).toBeGreaterThan(0)
       expect(copy.limits.length).toBeGreaterThan(0)
-      for (const status of ["available", "login", "partner", "roadmap"] as const) {
+      for (const status of ["available", "login", "request", "partner", "roadmap"] as const) {
         expect(copy.status[status].length).toBeGreaterThan(1)
         expect(copy.statusHint[status].length).toBeGreaterThan(1)
       }
