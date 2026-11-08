@@ -54,6 +54,7 @@ const categoryIcons: Record<ServiceCategory, typeof FileText> = {
 const statusVariant: Record<ServiceStatus, "default" | "secondary" | "outline"> = {
   available: "default",
   login: "secondary",
+  request: "secondary",
   partner: "secondary",
   roadmap: "outline",
 }

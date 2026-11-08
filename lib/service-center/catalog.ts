@@ -29,7 +29,7 @@ export type ServiceCategory =
   | "insurance"
   | "roadmap"
 
-export type ServiceStatus = "available" | "login" | "partner" | "roadmap"
+export type ServiceStatus = "available" | "login" | "request" | "partner" | "roadmap"
 
 export type ServiceEntry = {
   id: string
@@ -68,7 +68,7 @@ export const serviceCategories: readonly ServiceCategory[] = [
   "roadmap",
 ]
 
-export const serviceStatuses: readonly ServiceStatus[] = ["available", "login", "partner", "roadmap"]
+export const serviceStatuses: readonly ServiceStatus[] = ["available", "login", "request", "partner", "roadmap"]
 
 export const serviceCenterEntries: readonly ServiceEntry[] = [
   {
@@ -489,7 +489,7 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
     eyebrow: "HORIZON Service Center",
     title: "Какво може HORIZON",
     intro:
-      "Всички услуги на едно място: какво работи веднага, какво иска вход, какво зависи от партньор и какво тепърва предстои. Филтрирай по категория или търси по име.",
+      "Всички услуги на едно място: какво работи веднага, какво иска вход, какво се поема по заявка с човешка проверка, какво зависи от партньор и какво тепърва предстои. Филтрирай по категория или търси по име.",
     searchLabel: "Търси услуга",
     searchPlaceholder: "Например: договор, данъци, писмо",
     audienceLabel: "За кого",
@@ -509,12 +509,14 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
     status: {
       available: "Достъпно",
       login: "Изисква вход",
+      request: "Заявка с човешка проверка",
       partner: "Зависи от партньор",
       roadmap: "В разработка",
     },
     statusHint: {
       available: "Отваря се веднага, без вход.",
       login: "Нужен е профил, за да работиш с данните си.",
+      request: "Изпращаш кратка заявка; екипът поема случая ръчно и иска липсващите документи.",
       partner: "Офертите зависят от одобрени партньорски предложения.",
       roadmap: "Планирано. Още не е активно и не може да се отвори.",
     },
@@ -553,7 +555,7 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
     eyebrow: "HORIZON Service Center",
     title: "Was HORIZON kann",
     intro:
-      "Alle Leistungen an einem Ort: was sofort funktioniert, was eine Anmeldung braucht, was von einem Partner abhängt und was erst geplant ist. Filtere nach Kategorie oder suche nach Namen.",
+      "Alle Leistungen an einem Ort: was sofort funktioniert, was eine Anmeldung braucht, was per Anfrage mit menschlicher Prüfung übernommen wird, was von einem Partner abhängt und was erst geplant ist. Filtere nach Kategorie oder suche nach Namen.",
     searchLabel: "Leistung suchen",
     searchPlaceholder: "Zum Beispiel: Vertrag, Steuern, Brief",
     audienceLabel: "Für wen",
@@ -573,12 +575,14 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
     status: {
       available: "Verfügbar",
       login: "Anmeldung nötig",
+      request: "Anfrage mit menschlicher Prüfung",
       partner: "Partnerabhängig",
       roadmap: "In Entwicklung",
     },
     statusHint: {
       available: "Öffnet sich sofort, ohne Anmeldung.",
       login: "Ein Konto ist nötig, um mit deinen Daten zu arbeiten.",
+      request: "Du sendest eine kurze Anfrage; das Team übernimmt den Vorgang manuell und fordert fehlende Unterlagen an.",
       partner: "Angebote hängen von freigegebenen Partnerangeboten ab.",
       roadmap: "Geplant. Noch nicht aktiv und nicht zu öffnen.",
     },
