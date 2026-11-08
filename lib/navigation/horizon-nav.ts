@@ -15,6 +15,7 @@
 export type NavDestinationId =
   | "dashboard"
   | "business"
+  | "sentinel"
   | "guide"
   | "documents"
   | "inkasso"
@@ -50,6 +51,7 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { id: "dashboard", href: "/dashboard", labelKey: "dashboard" },
       { id: "business", href: "/business", labelKey: "business" },
+      { id: "sentinel", href: "/sentinel", labelKey: "sentinel" },
       { id: "guide", href: "/guide", labelKey: "guide" },
       { id: "documents", href: "/documents", labelKey: "documents" },
       { id: "inkasso", href: "/pruefung", labelKey: "inkasso" },
