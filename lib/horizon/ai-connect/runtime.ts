@@ -76,11 +76,18 @@ async function resolveProvider(): Promise<RuntimeProvider> {
   return { id: requested, baseUrl, apiKey, model, protocol: spec.protocol }
 }
 
-function extractText(provider: RuntimeProvider, payload: Record<string, any>): string {
+type ProviderPayload = {
+  type?: string
+  delta?: { text?: string }
+  message?: { content?: string }
+  choices?: Array<{ delta?: { content?: string | Array<{ text?: string }> } }>
+}
+
+function extractText(provider: RuntimeProvider, payload: ProviderPayload): string {
   if (provider.protocol === "anthropic") return payload.type === "content_block_delta" ? payload.delta?.text || "" : ""
   if (provider.protocol === "ollama") return payload.message?.content || ""
   const content = payload.choices?.[0]?.delta?.content
-  return typeof content === "string" ? content : Array.isArray(content) ? content.map((part: any) => part.text || "").join("") : ""
+  return typeof content === "string" ? content : Array.isArray(content) ? content.map((part) => part.text || "").join("") : ""
 }
 
 export async function streamHorizonAssistant(input: {
@@ -136,7 +143,7 @@ export async function streamHorizonAssistant(input: {
             const data = provider.protocol === "ollama" ? trimmed : trimmed.startsWith("data:") ? trimmed.slice(5).trim() : ""
             if (!data || data === "[DONE]") continue
             try {
-              const token = extractText(provider, JSON.parse(data))
+              const token = extractText(provider, JSON.parse(data) as ProviderPayload)
               if (token) controller.enqueue(encoder.encode(token))
             } catch {
               // Ignore provider keepalives and non-JSON framing lines.
@@ -145,7 +152,7 @@ export async function streamHorizonAssistant(input: {
         }
         if (pending.startsWith("{")) {
           try {
-            const token = extractText(provider, JSON.parse(pending))
+            const token = extractText(provider, JSON.parse(pending) as ProviderPayload)
             if (token) controller.enqueue(encoder.encode(token))
           } catch { /* incomplete final frame */ }
         }
