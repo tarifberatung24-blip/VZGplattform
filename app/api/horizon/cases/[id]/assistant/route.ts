@@ -1,9 +1,8 @@
-import { streamText } from "ai"
-import { groq } from "@ai-sdk/groq"
 import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { buildCaseAssistantSystemPrompt } from "@/lib/horizon/ai/prompt"
-import { HORIZON_AI_MODEL, provenance } from "@/lib/horizon/ai/registry"
+import { provenance } from "@/lib/horizon/ai/registry"
+import { streamHorizonAssistant } from "@/lib/horizon/ai-connect/runtime"
 import { checkRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
@@ -72,27 +71,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ code: "CASE_NOT_FOUND" }, { status: 404 })
   }
 
-  // The provider gate is deliberately last. If it ran before validation and
-  // ownership, an unconfigured deployment would answer 503 for every request,
-  // which would both skip the ownership rail entirely and confirm that an id was
-  // otherwise well-formed.
-  if (!process.env.GROQ_API_KEY) {
-    return Response.json({ code: "AI_PROVIDER_NOT_CONFIGURED" }, { status: 503 })
+  // Provider selection happens only after authentication, validation and case ownership.
+  try {
+    const result = await streamHorizonAssistant({
+      system: buildCaseAssistantSystemPrompt(context.data),
+      messages: parsed.data.messages,
+      signal: request.signal,
+    })
+
+    return new Response(result.stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "x-horizon-prompt-version": provenance("caseAssistant").promptVersion,
+        "x-horizon-provider": result.provider,
+        "x-horizon-model": result.model,
+      },
+    })
+  } catch (error) {
+    const code = error instanceof Error && /^(AI_PROVIDER_[A-Z_]+|AI_CREDENTIAL_[A-Z_]+)$/.test(error.message)
+      ? error.message
+      : "AI_PROVIDER_REQUEST_FAILED"
+    const status = code === "AI_PROVIDER_NOT_CONFIGURED" ? 503 : 502
+    return Response.json({ code }, { status, headers: { "Cache-Control": "no-store" } })
   }
-
-  const result = streamText({
-    model: groq(HORIZON_AI_MODEL),
-    system: buildCaseAssistantSystemPrompt(context.data),
-    messages: parsed.data.messages,
-    maxOutputTokens: 700,
-    temperature: 0.2,
-    abortSignal: request.signal,
-  })
-
-  return result.toTextStreamResponse({
-    headers: {
-      "x-horizon-prompt-version": provenance("caseAssistant").promptVersion,
-      "x-horizon-model": HORIZON_AI_MODEL,
-    },
-  })
 }
