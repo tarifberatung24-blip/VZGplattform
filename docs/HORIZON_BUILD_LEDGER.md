@@ -1425,14 +1425,15 @@ after a module meets the full DONE definition.
   - `lib/horizon/agent-runs/*` — repository, lifecycle, executor, registry, assistant, service,
     dispatcher (bounded: recover → claim → execute).
   - `app/api/horizon/agent-runs/**` — create/list/detail/cancel/retry/events/dispatch.
-  - `app/[locale]/runs/page.tsx` + `components/horizon/run-console.tsx` +
-    `lib/horizon/agent-runs/ui-copy.ts` — the protected Operator Run Console (plan Phase 2):
-    status and timestamps, objective, case/service-request reference, lead agent and skill version,
-    steps/attempts/safe errors/dead-letter, source references, safety decision and approval,
-    action outcome, and safe cancel/retry. Reads only the existing routes; no second run store.
-- **MISSING:** a `schedule:` on `.github/workflows/horizon-agent-runs.yml` (deliberately absent —
-  an owner decision, because a schedule starts consuming the engine on merge); owner decision on the
-  worker authentication model; owner review of BG/DE console copy; live visual verification.
+- **REMOVED FROM THE PRODUCT (2026-11-08, owner instruction):** the Operator Run Console UI —
+  `app/[locale]/runs/page.tsx`, `components/horizon/run-console.tsx`,
+  `components/horizon/operating-agents-panel.tsx`, `lib/horizon/agent-runs/ui-copy.ts`,
+  `lib/horizon/ai/ui-copy.ts` and the `/runs` navigation entry. The roster/operations jargon was
+  internal operator vocabulary and had leaked into the customer navigation; the owner directed its
+  removal. The engine (`lib/horizon/agent-runs/*`), its migration and the `/api/horizon/agent-runs`
+  routes are **retained** — they execute approved runs for the product surfaces, and the BUSINESS
+  consultant surface keeps its own approval UI.
+- **MISSING:** owner decision on the worker authentication model; live visual verification.
 - **OWNER DECISIONS RECORDED:** the schema/RLS migration was approved and applied 2026-11-07.
 - **FROZEN:** NO
 

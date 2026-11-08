@@ -17,7 +17,7 @@ const localizedStaticPaths = new Set([
   "/service-center", "/business",
   "/affiliate-hinweis", "/widerruf", "/app", "/functions", "/anfrage", "/zayavka",
   "/email-generator", "/pruefung", "/security", "/versicherungen", "/admin/editor", "/admin/users",
-  "/admin/forum", "/kosten-senken", "/forum", "/schufa", "/runs",
+  "/admin/forum", "/kosten-senken", "/forum", "/schufa",
 ])
 
 function isKnownLocalizedPath(pathname: string) {
