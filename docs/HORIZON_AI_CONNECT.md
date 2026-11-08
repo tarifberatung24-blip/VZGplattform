@@ -1,6 +1,6 @@
 # HORIZON AI CONNECT
 
-Status: phase 2 implementation in progress on `feat/horizon-ai-credential-vault`. Credential vault code and migration are prepared in Git; CI/runtime and schema application remain pending.
+Status: phase 2 credential vault verified; phase 3 provider routing implementation in review on `feat/horizon-ai-provider-routing`.
 
 ## Purpose
 
@@ -27,7 +27,7 @@ Provider endpoints are still restricted to the server-side registry. User API ke
 - `GET /api/horizon/ai-credentials` — returns masked credential metadata for the signed-in admin only.
 - `POST /api/horizon/ai-credentials` — saves/replaces an encrypted provider key and model hint.
 - `DELETE /api/horizon/ai-credentials` — deletes the signed-in admin's stored provider key.
-- `POST /api/horizon/ai-credentials/test` — decrypts a saved key only in server memory and tests its provider connection.
+- `POST /api/horizon/ai-credentials/test` — decrypts a saved key only in server memory and tests its provider connection.\n- Case Assistant now resolves the selected provider through the server-side runtime and streams normalized text to the existing client response contract.
 
 Access is restricted to authenticated users whose email is listed in `EDITOR_ADMIN_EMAILS`. Responses are non-cacheable. Provider requests have an 8-second timeout and do not follow redirects.
 
