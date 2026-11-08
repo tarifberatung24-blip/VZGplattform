@@ -167,8 +167,8 @@ const alphaServiceSteps: Partial<Record<ServiceRequestKind, Step[]>> = Object.fr
     id: "service-details",
     questionBg: serviceRequestMeta[service.kind].labelBg,
     questionDe: serviceRequestMeta[service.kind].labelDe,
-    helpBg: "Опиши какво искаш да подготвим. След изпращане Alpha Team ще поиска документите през защитения HORIZON case.",
-    helpDe: "Beschreibe, was vorbereitet werden soll. Alpha Team fordert die Unterlagen anschließend über den geschützten HORIZON-Fall an.",
+    helpBg: "Опиши какво искаш да подготвим. След изпращане ще поискаме документите през защитения HORIZON case.",
+    helpDe: "Beschreibe, was vorbereitet werden soll. Die Unterlagen fordern wir anschließend über den geschützten HORIZON-Fall an.",
     fields: [{
       id: "serviceDetails",
       type: "textarea" as const,
