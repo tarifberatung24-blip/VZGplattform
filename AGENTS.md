@@ -7,6 +7,10 @@ Four names, never interchangeable: LEGAL ENTITY `Tarifberater24`, EXPERT BRAND `
 PRODUCT `HORIZON by VZG`, CODEBASE `VZGplattform`. The owner writes Bulgarian: answer in Bulgarian,
 short, result first. Code, commands and paths stay exact.
 
+## Canonical build map and phase governance
+
+This section is retained as a compatibility anchor for the optional context loader. It does not impose phase sequencing or block owner-authorized work.
+
 ## Build governance
 
 - `docs/HORIZON_MASTER_MAP.md` and `docs/HORIZON_BUILD_LEDGER.md` are reference documents, not a mandatory phase gate.
