@@ -70,6 +70,12 @@ export default async function DashboardPage({
     reminders={deadlinesResult.data ?? []}
     caseCounts={caseCounts}
     horizonCases={(casesResult.data ?? []).slice(0, 6)}
+    allCases={(casesResult.data ?? []).map((item) => ({
+      id: item.id,
+      title: item.title,
+      status: item.status,
+      createdAt: item.createdAt,
+    }))}
     moduleError={errorParam.error ?? null}
     claimRequestId={errorParam.claim ?? null}
     yourValue={yourValue}
