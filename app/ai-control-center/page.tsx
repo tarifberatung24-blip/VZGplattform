@@ -83,7 +83,7 @@ export default function AiControlCenterPage() {
     setLoading(id)
     setResults((current) => { const next = { ...current }; delete next[id]; return next })
     try {
-      const response = await fetch("/api/horizon/ai-connect", {
+      const response = await fetch(credentials[id]?.hasKey ? "/api/horizon/ai-credentials/test" : "/api/horizon/ai-connect", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(credentials[id]?.hasKey ? { provider: id } : { action: "test", provider: id }),
@@ -146,6 +146,7 @@ export default function AiControlCenterPage() {
                 {result && "error" in result && <span role="status" className="text-xs text-red-600">{result.error}</span>}
               </div>
               {success && <div className="mt-4 border-t pt-4"><p className="mb-2 text-xs font-semibold text-muted-foreground">ОТКРИТИ МОДЕЛИ ({result.models.length})</p>{result.models.length ? <div className="flex flex-wrap gap-2">{result.models.map((model) => <span key={model} className="rounded-md bg-muted px-2.5 py-1 text-xs">{model}</span>)}</div> : <p className="text-sm text-muted-foreground">API връзката работи, но не върна модели.</p>}</div>}
+              </div>
             </article>
           )
         })}
