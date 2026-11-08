@@ -101,9 +101,7 @@ function endpoint(provider: ProviderConfig): string {
   return `${provider.baseUrl}/models`
 }
 
-export async function testProvider(providerId: AiConnectProviderId): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
-  const provider = config().find((item) => item.id === providerId)
-  if (!provider || !provider.configured) throw new Error("PROVIDER_NOT_CONFIGURED")
+async function testProviderConfig(provider: ProviderConfig): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
   const started = Date.now()
   const response = await fetch(endpoint(provider), {
     method: "GET",
@@ -121,6 +119,22 @@ export async function testProvider(providerId: AiConnectProviderId): Promise<{ o
     ? (payload.models || []).map((item) => item.name).filter((value): value is string => Boolean(value))
     : (payload.data || []).map((item) => item.id).filter((value): value is string => Boolean(value))
   return { ok: true, models: models.slice(0, 100), latencyMs: Date.now() - started }
+}
+
+export async function testProvider(providerId: AiConnectProviderId): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
+  const provider = config().find((item) => item.id === providerId)
+  if (!provider || !provider.configured) throw new Error("PROVIDER_NOT_CONFIGURED")
+  return testProviderConfig(provider)
+}
+
+export async function testProviderWithCredential(
+  providerId: AiConnectProviderId,
+  apiKey: string,
+): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
+  if (!apiKey || apiKey.length > 8192) throw new Error("PROVIDER_CREDENTIAL_INVALID")
+  const provider = config().find((item) => item.id === providerId)
+  if (!provider || !provider.baseUrl) throw new Error("PROVIDER_NOT_CONFIGURED")
+  return testProviderConfig({ ...provider, apiKey, configured: true })
 }
 
 export function isAiConnectProviderId(value: unknown): value is AiConnectProviderId {
