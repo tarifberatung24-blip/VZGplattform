@@ -69,7 +69,6 @@ export default async function DashboardPage({
     reviewCount={reviewDocumentsResult.count ?? 0}
     reminders={deadlinesResult.data ?? []}
     caseCounts={caseCounts}
-    horizonCases={(casesResult.data ?? []).slice(0, 6)}
     allCases={(casesResult.data ?? []).map((item) => ({
       id: item.id,
       title: item.title,

@@ -1,5 +1,6 @@
 import type { CaseEngineRepository } from "@/lib/horizon/case/repository"
 import type { Case, CaseMessage } from "@/lib/horizon/case/contract"
+import { serviceRequestMeta } from "@/lib/service-request"
 import { getHorizonServiceRequest, isHorizonServiceRequestKind, type HorizonServiceKind } from "./catalog"
 import { SERVICE_REQUEST_ID_FACT, SERVICE_REQUEST_TYPE_FACT } from "./registry"
 
@@ -27,10 +28,10 @@ export type ProvisionHorizonServiceCaseResult = {
 const OPENING_MESSAGE_MARKER = "HORIZON case за"
 const OPENING_MESSAGE_MARKER_DE = "HORIZON-Fall angelegt"
 
-function openingMessage(input: ProvisionHorizonServiceCaseInput, serviceKind: string, alphaAgent: string): string {
+function openingMessage(input: ProvisionHorizonServiceCaseInput, serviceKind: string): string {
   return input.locale === "de"
-    ? `Ich habe deine Anfrage für ${serviceKind} als HORIZON-Fall angelegt. Das Alpha Team (${alphaAgent}) prüft jetzt die Angaben. Bitte kommuniziere weiter in diesem Fall; fehlende Unterlagen werden hier angefordert. Keine externe Aktion erfolgt ohne deine Freigabe.`
-    : `Създадох ${OPENING_MESSAGE_MARKER} ${serviceKind}. Alpha Team (${alphaAgent}) ще провери данните и ще поиска липсващите документи тук. Комуникацията продължава в този case; външно действие няма да се извърши без твоето одобрение.`
+    ? `Ich habe deine Anfrage für ${serviceKind} als HORIZON-Fall angelegt. Wir prüfen jetzt die Angaben. Bitte kommuniziere weiter in diesem Fall; fehlende Unterlagen werden hier angefordert. Keine externe Aktion erfolgt ohne deine Freigabe.`
+    : `Създадох ${OPENING_MESSAGE_MARKER} ${serviceKind}. Ще проверим данните и ще поискаме липсващите документи тук. Комуникацията продължава в този case; външно действие няма да се извърши без твоето одобрение.`
 }
 
 function hasOpeningMessage(messages: readonly CaseMessage[]): boolean {
@@ -95,8 +96,8 @@ export async function provisionHorizonServiceCase(
   if (!isHorizonServiceRequestKind(input.kind)) return { data: null, error: "UNKNOWN_HORIZON_SERVICE", reused: false }
   const service = getHorizonServiceRequest(input.kind)
   const title = input.locale === "de"
-    ? `${service.kind} — Alpha Team Fall`
-    : `${service.kind} — Alpha Team case`
+    ? serviceRequestMeta[input.kind].labelDe
+    : serviceRequestMeta[input.kind].labelBg
 
   // Fast path: the case a previous attempt already bound to this request id.
   const existing = await findExistingCase(repository, input.requestId)
@@ -189,7 +190,7 @@ async function finishProvisioning(
     const message = await repository.addMessage(caseId, {
       role: "assistant",
       locale: input.locale,
-      content: openingMessage(input, service.kind, service.alphaAgent),
+      content: openingMessage(input, service.kind),
       idempotencyKey: `${idempotencyPrefix}:message:opening`,
     })
     if (message.error) return { data: null, error: message.error, reused }

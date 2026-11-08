@@ -19,7 +19,6 @@ export type VzgDashboardProps = {
   reviewCount: number
   reminders: Array<{ id: string; title: string; due_at: string | null; status: string | null }>
   caseCounts?: Record<string, number>
-  horizonCases?: Array<{ id: string; title: string; status: string; createdAt: string }>
   allCases?: Array<{ id: string; title: string; status: string; createdAt: string }>
   moduleError?: string | null
   claimRequestId?: string | null
@@ -36,12 +35,12 @@ export type VzgDashboardProps = {
  * everything below it answers "what is already running for me". Every figure
  * comes from data the page already loaded and confirmed — nothing is estimated.
  */
-export function VzgDashboard({ caseCounts, horizonCases, allCases, moduleError, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
+export function VzgDashboard({ caseCounts, allCases, moduleError, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
   const { locale } = useLanguage()
   return (
     <div className="mobile-client-dashboard horizon-dashboard relative min-h-[calc(100svh-4.5rem)] min-w-0 overflow-x-hidden bg-background px-4 pb-28 pt-5 text-foreground sm:px-6 sm:pt-6 md:min-h-[calc(100svh-3.5rem)] md:pb-8 lg:px-8">
       <div className="relative z-10 mx-auto min-w-0 max-w-[1100px]">
-        <HorizonHome errorCode={moduleError ?? null} caseCounts={caseCounts ?? {}} horizonCases={horizonCases ?? []} claimRequestId={claimRequestId ?? null} />
+        <HorizonHome errorCode={moduleError ?? null} caseCounts={caseCounts ?? {}} claimRequestId={claimRequestId ?? null} />
         <AttentionList
           reminders={reminders ?? []}
           contracts={contracts ?? []}
@@ -53,7 +52,7 @@ export function VzgDashboard({ caseCounts, horizonCases, allCases, moduleError, 
             profile: localizedPath("/profil", locale),
           }}
         />
-        <PersonalCaseCenter cases={allCases ?? horizonCases ?? []} />
+        <PersonalCaseCenter cases={allCases ?? []} />
         <PersonalDocumentCenter documents={documents ?? []} />
         {yourValue ? <YourValueCard value={yourValue} grundversorgung={grundversorgung ?? []} /> : null}
       </div>
