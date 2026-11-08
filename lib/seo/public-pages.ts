@@ -152,6 +152,17 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
       de: ["HORIZON Leistungen", "was HORIZON kann", "Funktionen", "Dokumente", "Steuern", "Verträge"],
     },
   },
+  pricing: {
+    title: { bg: "Планове и цени", de: "Tarife und Preise" },
+    description: {
+      bg: "Три нива за три продукта: личен, бизнес и екипен. Виж какво включва всяко ниво и поискай оферта — цените се определят при запитване.",
+      de: "Drei Stufen für drei Produkte: persönlich, geschäftlich und für Teams. Sieh, was jede Stufe enthält, und frag ein Angebot an — die Preise nennen wir auf Anfrage.",
+    },
+    keywords: {
+      bg: ["цени HORIZON", "планове", "абонамент", "бизнес план"],
+      de: ["HORIZON Preise", "Tarife", "Abo", "Business Tarif"],
+    },
+  },
 }
 
 export function publicPageMetaFor(path: string): PublicPageMeta | undefined {

@@ -520,6 +520,7 @@
     "services": "Други услуги"
   },
   "navItems": {
+    "controlTower": "Контролна кула",
     "dashboard": "Начало",
     "business": "Бизнес консултант",
     "sentinel": "SENTINEL",

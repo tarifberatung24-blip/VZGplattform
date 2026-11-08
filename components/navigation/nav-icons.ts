@@ -3,8 +3,9 @@ import {
   FileWarning,
   FileText,
   GraduationCap,
-  MessagesSquare,
   LayoutDashboard,
+  MessagesSquare,
+  LayoutGrid,
   BriefcaseBusiness,
   Receipt,
   ShieldCheck,
@@ -18,6 +19,7 @@ import type { NavDestinationId } from "@/lib/navigation/horizon-nav"
 
 /** Presentation only. The destination list lives in lib/navigation/horizon-nav.ts. */
 export const navIcons: Record<NavDestinationId, LucideIcon> = {
+  controlTower: LayoutGrid,
   dashboard: LayoutDashboard,
   business: BriefcaseBusiness,
   sentinel: ShieldCheck,

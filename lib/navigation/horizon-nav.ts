@@ -13,6 +13,7 @@
  * three surfaces cannot drift. See docs/HORIZON_NAVIGATION_DESIGN.md.
  */
 export type NavDestinationId =
+  | "controlTower"
   | "dashboard"
   | "business"
   | "sentinel"
@@ -49,6 +50,7 @@ export const navGroups: readonly NavGroup[] = [
     id: "workspace",
     labelKey: "workspace",
     items: [
+      { id: "controlTower", href: "/control-tower", labelKey: "controlTower" },
       { id: "dashboard", href: "/dashboard", labelKey: "dashboard" },
       { id: "business", href: "/business", labelKey: "business" },
       { id: "sentinel", href: "/sentinel", labelKey: "sentinel" },

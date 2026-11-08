@@ -520,6 +520,7 @@
     "services": "Weitere Dienste"
   },
   "navItems": {
+    "controlTower": "Steuerzentrale",
     "dashboard": "Übersicht",
     "business": "Business Consultant",
     "sentinel": "SENTINEL",
