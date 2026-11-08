@@ -55,7 +55,7 @@ User actions must follow:
 - The `platform_cases`, `platform_tasks`, `platform_correspondence_drafts`, `platform_approvals`,
   and `platform_audit_events` family is a **preserved legacy / compatibility surface**. It must not
   be deleted, destructively migrated, or used as the canonical model for new HORIZON workflows.
-- New P3–P17 functionality uses the canonical `cases` family. Where existing code still depends on
+- New HORIZON functionality uses the canonical `cases` family. Where existing code still depends on
   `platform_*`, use thin compatibility adapters only.
 - Database evolution for the canonical family is **additive**. Destructive schema changes, table
   drops, destructive renames, and user-data deletion require explicit owner authorization.
