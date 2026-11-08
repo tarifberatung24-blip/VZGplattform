@@ -71,6 +71,7 @@ export function GlobalHeader() {
       ? {
           home: "Startseite",
           serviceCenter: "Leistungen",
+          pricing: "Preise",
           learningCenter: "Lernzentrum",
           forum: "HORIZON Forum",
           security: "Sicherheit",
@@ -84,6 +85,7 @@ export function GlobalHeader() {
       : {
           home: "Начало",
           serviceCenter: "Услуги",
+          pricing: "Цени",
           learningCenter: "Учебен център",
           forum: "HORIZON Forum",
           security: "Сигурност",
@@ -108,6 +110,7 @@ export function GlobalHeader() {
 
   const navLinks: { href: string; labelKey: keyof typeof labels }[] = [
     { href: "/service-center", labelKey: "serviceCenter" },
+    { href: "/pricing", labelKey: "pricing" },
     { href: "/learning-center", labelKey: "learningCenter" },
     { href: "/forum", labelKey: "forum" },
     { href: "/security", labelKey: "security" },

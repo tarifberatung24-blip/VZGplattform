@@ -17,6 +17,7 @@ const publicPaths = [
   "",
   LEARNING_CENTER_PATH,
   SERVICE_CENTER_PATH,
+  "/pricing",
   "/contact",
   "/anfrage",
   "/zayavka",

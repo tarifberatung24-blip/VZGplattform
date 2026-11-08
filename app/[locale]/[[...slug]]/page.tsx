@@ -26,6 +26,7 @@ import AgbPage from "@/app/agb/page"
 import ImpressumPage from "@/app/impressum/page"
 import ContactPage from "@/app/[locale]/contact/page"
 import ServiceCenterPage from "@/app/service-center/page"
+import PricingPage from "@/app/pricing/page"
 import BusinessWorkspacePage from "@/app/business/page"
 import { SentinelWorkspace } from "@/components/sentinel/sentinel-workspace"
 import AffiliateNoticePage from "@/app/affiliate-hinweis/page"
@@ -56,7 +57,7 @@ const pages: Record<string, React.ComponentType> = {
   "auth/login": LoginPage, "auth/sign-up": SignUpPage, "auth/sign-up-success": SignUpSuccessPage, "auth/error": AuthErrorPage,
   "auth/forgot-password": ForgotPasswordPage, "auth/update-password": UpdatePasswordPage, "auth/mfa-verify": MfaVerifyPage,
   finanzamt: FinanzamtPage, profil: ProfilPage, dashboard: ProtectedPage, protected: ProtectedPage, assistant: AssistantPage, "konto/sicherheit": AccountSecurityPage,
-  steuer: SteuerPage, "steuer/providers": ProvidersPage, "steuer/review": ReviewPage, finanzbildung: FinanzbildungPage, datenschutz: DatenschutzPage, agb: AgbPage, impressum: ImpressumPage, contact: ContactPage, "service-center": ServiceCenterPage, business: BusinessWorkspacePage, sentinel: (() => null) as React.ComponentType, "affiliate-hinweis": AffiliateNoticePage, widerruf: WithdrawalPage, app: AppInstallPage,
+  steuer: SteuerPage, "steuer/providers": ProvidersPage, "steuer/review": ReviewPage, finanzbildung: FinanzbildungPage, datenschutz: DatenschutzPage, agb: AgbPage, impressum: ImpressumPage, contact: ContactPage, "service-center": ServiceCenterPage, pricing: PricingPage, business: BusinessWorkspacePage, sentinel: (() => null) as React.ComponentType, "affiliate-hinweis": AffiliateNoticePage, widerruf: WithdrawalPage, app: AppInstallPage,
 }
 
 async function SentinelOutlet({ locale }: { locale: string }) {

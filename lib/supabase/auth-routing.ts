@@ -2,6 +2,7 @@ import { localizedPath, stripLocale } from "../i18n/routing"
 import type { Locale } from "../i18n/dictionaries"
 
 const protectedPrefixes = [
+  "/control-tower",
   "/dashboard",
   "/business",
   "/sentinel",
