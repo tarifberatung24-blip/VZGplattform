@@ -27,13 +27,14 @@ import ImpressumPage from "@/app/impressum/page"
 import ContactPage from "@/app/[locale]/contact/page"
 import ServiceCenterPage from "@/app/service-center/page"
 import BusinessWorkspacePage from "@/app/business/page"
+import { SentinelWorkspace } from "@/components/sentinel/sentinel-workspace"
 import AffiliateNoticePage from "@/app/affiliate-hinweis/page"
 import WithdrawalPage from "@/app/widerruf/page"
 import AppInstallPage from "@/app/app/page"
 import FinanzbildungPage from "@/app/finanzbildung/page"
 import { hasSupabaseConfig } from "@/lib/supabase/config"
 import { createClient } from "@/lib/supabase/server"
-import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
+import { isLocale, defaultLocale, type Locale } from "@/lib/i18n/dictionaries"
 import { publicPageMetaFor } from "@/lib/seo/public-pages"
 import { pageMetadata } from "@/lib/seo/metadata"
 
@@ -55,7 +56,14 @@ const pages: Record<string, React.ComponentType> = {
   "auth/login": LoginPage, "auth/sign-up": SignUpPage, "auth/sign-up-success": SignUpSuccessPage, "auth/error": AuthErrorPage,
   "auth/forgot-password": ForgotPasswordPage, "auth/update-password": UpdatePasswordPage, "auth/mfa-verify": MfaVerifyPage,
   finanzamt: FinanzamtPage, profil: ProfilPage, dashboard: ProtectedPage, protected: ProtectedPage, assistant: AssistantPage, "konto/sicherheit": AccountSecurityPage,
-  steuer: SteuerPage, "steuer/providers": ProvidersPage, "steuer/review": ReviewPage, finanzbildung: FinanzbildungPage, datenschutz: DatenschutzPage, agb: AgbPage, impressum: ImpressumPage, contact: ContactPage, "service-center": ServiceCenterPage, business: BusinessWorkspacePage, "affiliate-hinweis": AffiliateNoticePage, widerruf: WithdrawalPage, app: AppInstallPage,
+  steuer: SteuerPage, "steuer/providers": ProvidersPage, "steuer/review": ReviewPage, finanzbildung: FinanzbildungPage, datenschutz: DatenschutzPage, agb: AgbPage, impressum: ImpressumPage, contact: ContactPage, "service-center": ServiceCenterPage, business: BusinessWorkspacePage, sentinel: (() => null) as React.ComponentType, "affiliate-hinweis": AffiliateNoticePage, widerruf: WithdrawalPage, app: AppInstallPage,
+}
+
+async function SentinelOutlet({ locale }: { locale: string }) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect(`/${locale}/auth/login?next=/${locale}/sentinel`)
+  return <SentinelWorkspace locale={locale as Locale} />
 }
 
 export const dynamicParams = false
@@ -101,6 +109,7 @@ export default async function LocalizedPage({params}: {params: Promise<{locale: 
   }
   if (slug.join("/") === "protected") redirect("/dashboard")
   if (slug[0] === "onboarding") return <OnboardingOutlet locale={locale} step={slug[1]} />
+  if (slug.join("/") === "sentinel") return <SentinelOutlet locale={locale} />
   const Page = pages[slug.join("/")]
   if (!Page) notFound()
   return <Page />
