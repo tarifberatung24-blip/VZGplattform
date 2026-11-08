@@ -1,0 +1,128 @@
+import "server-only"
+
+export type AiConnectProviderId =
+  | "ollama"
+  | "openai"
+  | "anthropic"
+  | "openrouter"
+  | "hermes"
+  | "lm-studio"
+  | "vllm"
+
+type ProviderConfig = {
+  id: AiConnectProviderId
+  label: string
+  kind: "ollama" | "openai-compatible" | "anthropic"
+  baseUrl: string
+  apiKey: string
+  configured: boolean
+  local: boolean
+  modelHint: string
+}
+
+export type ProviderStatus = {
+  id: AiConnectProviderId
+  label: string
+  configured: boolean
+  local: boolean
+  protocol: string
+  baseUrlConfigured: boolean
+  credentialConfigured: boolean
+  modelHint: string | null
+}
+
+const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
+const DEFAULT_OPENAI_URL = "https://api.openai.com/v1"
+const DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com/v1"
+const DEFAULT_OPENROUTER_URL = "https://openrouter.ai/api/v1"
+
+function env(name: string, fallback = ""): string {
+  return (process.env[name] || fallback).trim()
+}
+
+function normalizeBaseUrl(value: string): string {
+  return value.replace(/\/+$/, "")
+}
+
+function config(): ProviderConfig[] {
+  const ollamaUrl = normalizeBaseUrl(env("HORIZON_OLLAMA_BASE_URL", DEFAULT_OLLAMA_URL))
+  const openaiUrl = normalizeBaseUrl(env("HORIZON_OPENAI_BASE_URL", DEFAULT_OPENAI_URL))
+  const anthropicUrl = normalizeBaseUrl(env("HORIZON_ANTHROPIC_BASE_URL", DEFAULT_ANTHROPIC_URL))
+  const openrouterUrl = normalizeBaseUrl(env("OPENROUTER_BASE_URL", DEFAULT_OPENROUTER_URL))
+  const hermesUrl = normalizeBaseUrl(env("HORIZON_HERMES_BASE_URL"))
+  const lmStudioUrl = normalizeBaseUrl(env("HORIZON_LM_STUDIO_BASE_URL"))
+  const vllmUrl = normalizeBaseUrl(env("HORIZON_VLLM_BASE_URL"))
+
+  return [
+    { id: "ollama", label: "Ollama", kind: "ollama", baseUrl: ollamaUrl, apiKey: env("HORIZON_OLLAMA_API_KEY"), configured: Boolean(ollamaUrl), local: true, modelHint: env("HORIZON_OLLAMA_MODEL") },
+    { id: "openai", label: "OpenAI", kind: "openai-compatible", baseUrl: openaiUrl, apiKey: env("OPENAI_API_KEY"), configured: Boolean(env("OPENAI_API_KEY")), local: false, modelHint: env("OPENAI_MODEL") },
+    { id: "anthropic", label: "Anthropic Claude", kind: "anthropic", baseUrl: anthropicUrl, apiKey: env("ANTHROPIC_API_KEY"), configured: Boolean(env("ANTHROPIC_API_KEY")), local: false, modelHint: env("ANTHROPIC_MODEL") },
+    { id: "openrouter", label: "OpenRouter", kind: "openai-compatible", baseUrl: openrouterUrl, apiKey: env("OPENROUTER_API_KEY"), configured: Boolean(env("OPENROUTER_API_KEY")), local: false, modelHint: env("OPENROUTER_MODEL") },
+    { id: "hermes", label: "Hermes Agent", kind: "openai-compatible", baseUrl: hermesUrl, apiKey: env("HORIZON_HERMES_API_KEY"), configured: Boolean(hermesUrl), local: true, modelHint: env("HORIZON_HERMES_MODEL") },
+    { id: "lm-studio", label: "LM Studio", kind: "openai-compatible", baseUrl: lmStudioUrl, apiKey: env("HORIZON_LM_STUDIO_API_KEY"), configured: Boolean(lmStudioUrl), local: true, modelHint: env("HORIZON_LM_STUDIO_MODEL") },
+    { id: "vllm", label: "vLLM", kind: "openai-compatible", baseUrl: vllmUrl, apiKey: env("HORIZON_VLLM_API_KEY"), configured: Boolean(vllmUrl), local: true, modelHint: env("HORIZON_VLLM_MODEL") },
+  ]
+}
+
+export function listProviderStatuses(): ProviderStatus[] {
+  return config().map((provider) => ({
+    id: provider.id,
+    label: provider.label,
+    configured: provider.configured,
+    local: provider.local,
+    protocol: provider.kind === "ollama" ? "Ollama REST" : provider.kind === "anthropic" ? "Anthropic Messages" : "OpenAI-compatible",
+    baseUrlConfigured: Boolean(provider.baseUrl),
+    credentialConfigured: Boolean(provider.apiKey),
+    modelHint: provider.modelHint || null,
+  }))
+}
+
+function headersFor(provider: ProviderConfig): Record<string, string> {
+  if (provider.kind === "anthropic") {
+    return {
+      "x-api-key": provider.apiKey,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    }
+  }
+  return {
+    ...(provider.apiKey ? { authorization: `Bearer ${provider.apiKey}` } : {}),
+    "content-type": "application/json",
+  }
+}
+
+function endpoint(provider: ProviderConfig): string {
+  const base = new URL(provider.baseUrl)
+  if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) {
+    throw new Error("INVALID_PROVIDER_URL")
+  }
+  if (provider.kind === "ollama") return `${provider.baseUrl}/api/tags`
+  if (provider.kind === "anthropic") return `${provider.baseUrl}/models`
+  return `${provider.baseUrl}/models`
+}
+
+export async function testProvider(providerId: AiConnectProviderId): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
+  const provider = config().find((item) => item.id === providerId)
+  if (!provider || !provider.configured) throw new Error("PROVIDER_NOT_CONFIGURED")
+  const started = Date.now()
+  const response = await fetch(endpoint(provider), {
+    method: "GET",
+    headers: headersFor(provider),
+    cache: "no-store",
+    redirect: "manual",
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) throw new Error(`PROVIDER_HTTP_${response.status}`)
+  const payload = await response.json() as {
+    models?: Array<{ name?: string; id?: string }>
+    data?: Array<{ id?: string }>
+  }
+  const models = provider.kind === "ollama"
+    ? (payload.models || []).map((item) => item.name).filter((value): value is string => Boolean(value))
+    : (payload.data || []).map((item) => item.id).filter((value): value is string => Boolean(value))
+  return { ok: true, models: models.slice(0, 100), latencyMs: Date.now() - started }
+}
+
+export function isAiConnectProviderId(value: unknown): value is AiConnectProviderId {
+  return typeof value === "string" && ["ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"].includes(value)
+}

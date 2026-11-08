@@ -209,6 +209,7 @@ curl -I https://vzgplattform.onrender.com/de/auth/login
 - [`docs/HORIZON_SYSTEM_STEWARD.md`](docs/HORIZON_SYSTEM_STEWARD.md) — read-only engineering monitor and report contract
 - [`docs/FINAL_SITE_MAP.md`](docs/FINAL_SITE_MAP.md) — reachable routes and access gates
 - [`docs/AI_ORCHESTRATION.md`](docs/AI_ORCHESTRATION.md) — multi-model and connector orchestration
+- [`docs/HORIZON_AI_CONNECT.md`](docs/HORIZON_AI_CONNECT.md) — AI provider registry and connection API
 - [`docs/TERRA_START.md`](docs/TERRA_START.md) — Terra readiness and first-work-package guidance
 - [`docs/AUTOMATION_OFFER_REQUEST_PLAN.md`](docs/AUTOMATION_OFFER_REQUEST_PLAN.md) — offer-request webhook contract and operating plan
 - [`docs/AFFILIATE_LAUNCH_PLAN.md`](docs/AFFILIATE_LAUNCH_PLAN.md) — affiliate launch scope
