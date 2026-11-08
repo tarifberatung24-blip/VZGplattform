@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { OperatingAgentsPanel } from "@/components/horizon/operating-agents-panel"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { runConsoleCopy, type RunConsoleCopy } from "@/lib/horizon/agent-runs/ui-copy"
 import { AGENT_RUN_STATUSES, type AgentRunStatus } from "@/lib/horizon/agent-runs/contract"
@@ -204,6 +205,8 @@ export function RunConsole() {
             {copy.refresh}
           </Button>
         </header>
+
+        <OperatingAgentsPanel />
 
         {state === "schema" ? (
           <div role="status" className="mt-6 flex gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-900 dark:text-amber-100">
