@@ -7,15 +7,13 @@ Four names, never interchangeable: LEGAL ENTITY `Tarifberater24`, EXPERT BRAND `
 PRODUCT `HORIZON by VZG`, CODEBASE `VZGplattform`. The owner writes Bulgarian: answer in Bulgarian,
 short, result first. Code, commands and paths stay exact.
 
-## Canonical build map and phase governance
+## Build governance
 
-- `docs/HORIZON_MASTER_MAP.md` is the target build map, `docs/HORIZON_BUILD_LEDGER.md` the status per
-  phase, `docs/HORIZON_EXECUTION_CHECKLIST.md` the plain working list. `PROJECT_RULES.md` and
-  `AI_WORKFLOW.md` hold the project rules; the product direction is **CONTROL → OPTIMIZE → CAPITAL**.
-- Phases P0 to P17 run in order, one active at a time. A later phase does not start because its files exist.
-- DONE is defined in `PROJECT_RULES.md`. An accepted DONE module is FROZEN: it changes only when the owner
-  reopens it. Design, copy and bug-fix work that touches frozen surfaces is fine when the owner asks for it;
-  say which surface in one line.
+- `docs/HORIZON_MASTER_MAP.md` and `docs/HORIZON_BUILD_LEDGER.md` are reference documents, not a mandatory phase gate.
+- The owner may authorize any useful feature or integration directly; P0–P17 sequencing is not a prerequisite.
+- Keep changes focused, preserve working modules, and do not label work DONE until it is verified.
+- A module explicitly accepted as DONE/FROZEN remains protected unless the owner reopens it.
+- The product direction is **CONTROL → OPTIMIZE → CAPITAL**.
 - `public.cases` is the owner-scoped case model. `platform_*` is legacy: no deletes, no destructive
   migrations, no new workflows on it; bridge it with thin adapters.
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
