@@ -41,22 +41,13 @@ User actions must follow:
 
 `ANALYZE → EXPLAIN → REVIEW → USER APPROVES → EXECUTE`
 
-## Canonical Build Map and Sequencing
+## Build Governance
 
-- `docs/HORIZON_MASTER_MAP.md` is the canonical TARGET build map. It fixes the phase order and the
-  shared-engine architecture; it does not authorize implementation.
-- `docs/HORIZON_BUILD_LEDGER.md` tracks implementation status for every phase.
-- `docs/HORIZON_EXECUTION_CHECKLIST.md` is the plain working list. A `✅` there means the item is
-  actually done and verified; an unchecked item still needs work or confirmation. The checklist
-  does not override the Master Map, the Build Ledger, or these rules.
-- Work proceeds sequentially by approved phase. Only one implementation phase may be active at a
-  time unless the owner explicitly authorizes otherwise.
-- A later phase must not be started merely because its files already exist.
-- Unrelated refactoring of earlier phases is prohibited.
-- Before every task, the agent must state: `ACTIVE_PHASE`, `ALLOWED_FILES`,
-  `FROZEN_FILES / SYSTEMS`, `OUT_OF_SCOPE`.
-- Existing Capital work is preserved untouched and is **outside** the current active build
-  sequence. It may only be resumed by explicit owner instruction.
+- The Master Map, Build Ledger, and Execution Checklist are reference material, not mandatory phase gates.
+- The owner may authorize implementation of any useful feature or integration directly; P0–P17 sequencing is not a prerequisite.
+- Keep changes focused and preserve existing working modules. Do not label work DONE without applicable verification.
+- A module explicitly accepted as DONE/FROZEN remains protected unless the owner reopens it.
+- Existing Capital work is preserved; it is not a reason to block unrelated owner-authorized work.
 
 ## Canonical Case Model
 
