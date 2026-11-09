@@ -34,10 +34,10 @@ describe("KintexBG workspace navigation", () => {
     expect(isKintexWorkspacePath("/de/steuer/review")).toBe(true)
   })
 
-  it("does not treat public routes as workspace routes", () => {
+  it("keeps Anspruch outside the workspace while preserving its route-level auth check", () => {
     for (const path of ["/bg/anspruch", "/de/anspruch"]) {
       expect(isKintexWorkspacePath(path)).toBe(false)
-      expect(isProtectedAppPath(path)).toBe(false)
+      expect(isProtectedAppPath(path)).toBe(true)
     }
   })
 

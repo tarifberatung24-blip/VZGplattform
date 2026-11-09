@@ -1,53 +1,50 @@
-
-import React from 'react';
 import { verifyAdminRole } from '@/lib/admin-guard';
-import { 
-  Settings, 
-  Globe, 
-  Lock, 
-  Bell, 
-  Zap, 
-  CheckCircle2 
+import {
+  Globe,
+  Lock,
+  Bell,
+  Zap,
+  CheckCircle2,
 } from 'lucide-react';
 
 export default async function AdminSettingsPage() {
   await verifyAdminRole();
 
   const settingsSections = [
-    { 
-      title: 'General Platform', 
-      icon: Globe, 
+    {
+      title: 'General Platform',
+      icon: Globe,
       fields: [
         { label: 'Platform Name', value: 'HORIZON by VZG', type: 'text' },
         { label: 'Maintenance Mode', value: 'Disabled', type: 'toggle' },
         { label: 'Registration Open', value: 'Enabled', type: 'toggle' },
-      ] 
+      ],
     },
-    { 
-      title: 'Security Policies', 
-      icon: Lock, 
+    {
+      title: 'Security Policies',
+      icon: Lock,
       fields: [
         { label: 'Require MFA for Admins', value: 'Enabled', type: 'toggle' },
         { label: 'Session Timeout (mins)', value: '60', type: 'number' },
         { label: 'API Rate Limit (req/min)', value: '1000', type: 'number' },
-      ] 
+      ],
     },
-    { 
-      title: 'AI Defaults', 
-      icon: Zap, 
+    {
+      title: 'AI Defaults',
+      icon: Zap,
       fields: [
         { label: 'Default Model', value: 'Claude 3.5 Sonnet', type: 'select' },
         { label: 'Max Tokens per Request', value: '4096', type: 'number' },
         { label: 'Cross-Provider Fallback', value: 'Disabled', type: 'toggle' },
-      ] 
+      ],
     },
-    { 
-      title: 'Notifications', 
-      icon: Bell, 
+    {
+      title: 'Notifications',
+      icon: Bell,
       fields: [
         { label: 'Email Alerts for Failed Payments', value: 'Enabled', type: 'toggle' },
         { label: 'System Health Notifications', value: 'Enabled', type: 'toggle' },
-      ] 
+      ],
     },
   ];
 

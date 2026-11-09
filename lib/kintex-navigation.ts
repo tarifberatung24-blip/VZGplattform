@@ -15,16 +15,11 @@ export const kintexModules = [
 
 // Presentation only. Access control remains in the existing Supabase proxy/pages.
 //
-// Every prefix here must be an authenticated route, because the HORIZON shell hides the public
-// header and footer and shows account controls. Verifying the list against the protection source
-// is required; see lib/kintex-navigation.test.ts. `/anspruch` remains public and is excluded.
+// Workspace chrome is limited to authenticated routes. `/anspruch` has its own auth check but
+// remains outside this shell so it can retain its standalone page layout.
 export function isKintexWorkspacePath(pathname: string) {
   const path = stripLocale(pathname)
-<<<<<<< HEAD
   return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa", "/admin"]
-=======
-  return ["/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/profil", "/assistant", "/security", "/steuer", "/anspruch", "/finanzamt"]
->>>>>>> cursor/anspruch-eligibility-engine
     .some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 
