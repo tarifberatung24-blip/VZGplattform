@@ -1,8 +1,18 @@
 {
   "mcpServers": {
+<<<<<<< HEAD
     "supabase": {
       "type": "http",
       "url": "https://mcp.supabase.com/mcp?project_ref=mteguzgbiuexmdcrqajj&read_only=true"
+=======
+    "graft": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@nanonets/graft",
+        "mcp"
+      ]
+>>>>>>> cursor/anspruch-eligibility-engine
     }
   }
 }

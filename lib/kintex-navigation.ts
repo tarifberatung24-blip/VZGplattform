@@ -20,7 +20,11 @@ export const kintexModules = [
 // is required; see lib/kintex-navigation.test.ts. `/anspruch` remains public and is excluded.
 export function isKintexWorkspacePath(pathname: string) {
   const path = stripLocale(pathname)
+<<<<<<< HEAD
   return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa", "/admin"]
+=======
+  return ["/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/profil", "/assistant", "/security", "/steuer", "/anspruch", "/finanzamt"]
+>>>>>>> cursor/anspruch-eligibility-engine
     .some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 

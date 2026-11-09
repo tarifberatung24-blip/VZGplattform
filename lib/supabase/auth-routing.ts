@@ -12,6 +12,7 @@ const protectedPrefixes = [
   "/konto",
   "/finanzamt",
   "/steuer",
+  "/anspruch",
   "/vertraege",
   "/documents",
   "/finanzbildung",
