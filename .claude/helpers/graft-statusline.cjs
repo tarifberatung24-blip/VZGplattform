@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint @typescript-eslint/no-require-imports: "off" */
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');

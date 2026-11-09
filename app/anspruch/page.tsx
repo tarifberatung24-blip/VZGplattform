@@ -1,9 +1,5 @@
 import { redirect } from "next/navigation"
 import { FinanceModulePage } from "@/components/finance/module-page"
-<<<<<<< HEAD
-import { EntitlementNavigator } from "@/components/finance/module-workspaces"
-export default function Page() { return <><FinanceModulePage title="Ansprüche prüfen" description="Prüfe strukturiert, ob staatliche Leistungen zu deiner Lebenssituation passen." items={["Haushalt und Wohnsituation erfassen", "Einkommen und laufende Kosten angeben", "Kindergeld, Wohngeld und weitere Leistungen prüfen", "Nächste Schritte und benötigte Unterlagen erhalten"]} /><div className="mx-auto max-w-4xl px-5 pb-20 sm:px-8"><EntitlementNavigator /></div></> }
-=======
 import { BenefitsQuiz } from "@/components/benefits/BenefitsQuiz"
 import { createClient } from "@/lib/supabase/server"
 
@@ -32,4 +28,3 @@ export default async function Page() {
     </main>
   )
 }
->>>>>>> cursor/anspruch-eligibility-engine

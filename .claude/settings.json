@@ -1,6 +1,16 @@
 {
-<<<<<<< HEAD
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "statusLine": {
+    "type": "command",
+    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/graft-statusline.cjs\""
+  },
+  "subagentStatusLine": {
+    "type": "command",
+    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/graft-statusline.cjs\""
+  },
+  "footerLinksRegexes": [
+    "graft/[\\w./-]+\\.md"
+  ],
   "permissions": {
     "allow": [
       "Bash(node scripts/terra-preflight.mjs)",
@@ -15,7 +25,11 @@
       "Bash(pnpm test)",
       "Bash(pnpm exec vitest:*)",
       "Bash(pnpm i18n:verify)",
-      "Bash(rg:*)"
+      "Bash(rg:*)",
+      "Bash(graft:*)",
+      "Bash(npx graft:*)",
+      "Bash(graft-dev:*)",
+      "Bash(node dist/cli.js:*)"
     ],
     "deny": [
       "Read(./.env)",
@@ -31,16 +45,6 @@
       "Bash(git stash:*)",
       "Bash(git checkout -- :*)"
     ]
-  },
-  "hooks": {
-=======
-  "statusLine": {
-    "type": "command",
-    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/graft-statusline.cjs\""
-  },
-  "subagentStatusLine": {
-    "type": "command",
-    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/graft-statusline.cjs\""
   },
   "hooks": {
     "PostToolUse": [
@@ -76,23 +80,25 @@
         ]
       }
     ],
->>>>>>> cursor/anspruch-eligibility-engine
     "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-<<<<<<< HEAD
             "command": "node scripts/terra-preflight.mjs"
-=======
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/graft-hooks.cjs\" session-start",
             "timeout": 8000
->>>>>>> cursor/anspruch-eligibility-engine
           }
         ]
       }
     ],
-<<<<<<< HEAD
     "PreToolUse": [
       {
         "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
@@ -100,7 +106,10 @@
           {
             "type": "command",
             "command": "node scripts/claude-guard.mjs"
-=======
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -108,24 +117,9 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/graft-hooks.cjs\" stop",
             "timeout": 8000
->>>>>>> cursor/anspruch-eligibility-engine
           }
         ]
       }
     ]
-<<<<<<< HEAD
-=======
-  },
-  "footerLinksRegexes": [
-    "graft/[\\w./-]+\\.md"
-  ],
-  "permissions": {
-    "allow": [
-      "Bash(graft:*)",
-      "Bash(npx graft:*)",
-      "Bash(graft-dev:*)",
-      "Bash(node dist/cli.js:*)"
-    ]
->>>>>>> cursor/anspruch-eligibility-engine
   }
 }

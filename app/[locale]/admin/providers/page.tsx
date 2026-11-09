@@ -1,20 +1,18 @@
-
-import React from 'react';
 import { verifyAdminRole } from '@/lib/admin-guard';
-import { 
-  Cpu, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Key, 
-  RefreshCw, 
-  Shield 
+import {
+  Cpu,
+  CheckCircle2,
+  AlertTriangle,
+  Key,
+  RefreshCw,
+  Shield,
 } from 'lucide-react';
 
 async function getProviders() {
   return [
     { name: 'OpenAI', status: 'Online', latency: '120ms', modelCount: 12, auth: 'API Key', health: 'Healthy' },
     { name: 'Anthropic', status: 'Online', latency: '310ms', modelCount: 4, auth: 'API Key', health: 'Degraded' },
-    { name: 'OpenRouter', status: 'Online', latency: '450ms', modelCount: 100+, auth: 'API Key', health: 'Healthy' },
+    { name: 'OpenRouter', status: 'Online', latency: '450ms', modelCount: '100+', auth: 'API Key', health: 'Healthy' },
     { name: 'Ollama', status: 'Offline', latency: 'N/A', modelCount: 5, auth: 'Local', health: 'Critical' },
   ];
 }

@@ -8,15 +8,12 @@ import { CookieNotice } from "@/components/horizon/cookie-notice"
 import { ImpactTracking } from "@/components/horizon/impact-tracking"
 import { IMPACT_SITE_VERIFICATION_ID, IMPACT_SITE_VERIFICATION_TEXT, IMPACT_VERIFICATION_SNIPPET } from "@/lib/cookies/impact"
 import { PwaServiceWorker } from "@/components/pwa-service-worker"
-<<<<<<< HEAD
 import { GlobalHeader } from "@/components/layout/global-header"
 import { JourneyTracker } from "@/components/journey/journey-tracker"
 import { GlobalFooter } from "@/components/layout/global-footer"
 import { NetworkThreads } from "@/components/marketing/network-threads"
 import { SmokeLayer } from "@/components/marketing/smoke-layer"
-=======
 import { Toaster } from "@/components/ui/sonner"
->>>>>>> cursor/anspruch-eligibility-engine
 import { LanguageProvider } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale, type Locale } from "@/lib/i18n/dictionaries"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
@@ -113,14 +110,11 @@ export default async function RootLayout({
             <GlobalHeader />
             <Suspense fallback={null}><WorkspaceShell>{children}</WorkspaceShell></Suspense>
             <PwaServiceWorker />
-<<<<<<< HEAD
             <JourneyTracker />
             <CookieNotice />
             <ImpactTracking />
             <GlobalFooter />
-=======
             <Toaster />
->>>>>>> cursor/anspruch-eligibility-engine
           </LanguageProvider>
         </ThemeProvider>
       </body>
