@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "vitest run --exclude 'scripts/**' && node --test scripts/*.test.mjs scripts/steward/*.test.mjs",
+    "test": "vitest run --exclude 'scripts/**' --exclude 'ops-console/**' && node --test scripts/*.test.mjs scripts/steward/*.test.mjs ops-console/test/*.test.mjs",
     "supabase:check": "node scripts/supabase-check.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "i18n:unused": "node scripts/i18n-unused.mjs",
@@ -25,7 +25,11 @@
     "security:zap": "node scripts/security-zap.mjs",
     "typecheck": "tsc --noEmit",
     "steward:run": "node scripts/steward/run.mjs",
-    "steward:test": "node --test scripts/steward/*.test.mjs"
+    "steward:test": "node --test scripts/steward/*.test.mjs",
+    "ops:serve": "node ops-console/src/cli.mjs serve",
+    "ops:radar": "node ops-console/src/cli.mjs radar",
+    "ops:check": "node ops-console/src/cli.mjs check",
+    "ops:test": "node --test ops-console/test/*.test.mjs"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.37",
