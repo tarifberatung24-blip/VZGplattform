@@ -17,6 +17,14 @@ import path from "node:path"
 
 import { buildSnapshot } from "./snapshot.mjs"
 import { startServer } from "./server.mjs"
+import { loadEnvFile } from "./env.mjs"
+
+// Pick up ops-console/.env.local (gitignored) before reading config. Names only
+// are reported, never values.
+const envReport = loadEnvFile()
+if (envReport.found && envReport.loaded.length > 0) {
+  console.log(`Loaded ${envReport.loaded.length} key(s) from ${path.relative(process.cwd(), envReport.file)}: ${envReport.loaded.join(", ")}`)
+}
 
 const SEVERITY_ICON = { critical: "🔴", warning: "🟠", unknown: "⚪", ok: "🟢" }
 

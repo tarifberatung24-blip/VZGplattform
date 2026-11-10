@@ -13,8 +13,8 @@ import { presence } from "./redact.mjs"
 /** Environment variables this console understands, grouped by the source they feed. */
 export const CONFIG_KEYS = {
   github: ["GITHUB_TOKEN", "GITHUB_PERSONAL_ACCESS_TOKEN"],
-  supabase: ["SUPABASE_ACCESS_TOKEN", "SUPABASE_MANAGEMENT_TOKEN"],
-  render: ["RENDER_API_KEY"],
+  supabase: ["SUPABASE_SECRET_KEY", "SUPABASE_MANAGEMENT_TOKEN", "SUPABASE_ACCESS_TOKEN", "NEXT_PUBLIC_SUPABASE_URL"],
+  render: ["RENDER_API_KEY", "RENDER_SERVICE_ID"],
   platform: ["HORIZON_PRODUCTION_URL"],
 }
 
@@ -27,14 +27,28 @@ function firstEnv(env, names) {
   return null
 }
 
+/** `https://abc.supabase.co` -> `abc`. Used to label the project and build URLs. */
+export function supabaseProjectRef(url) {
+  if (typeof url !== "string" || url.length === 0) return null
+  try {
+    return new URL(url).hostname.split(".")[0] || null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Build the run configuration.
  *
- * `targets` is the set of repositories/services under observation; it is data,
- * not policy, so it can be changed without touching a collector.
+ * Two Supabase credential paths are supported because they have different
+ * lifespans in practice: the project REST + Auth admin API (secret key, works
+ * today) and the Management API (a personal access token that has returned 401
+ * in this environment). The project path is preferred; the Management API is
+ * only used for the auth-log endpoint when its token is present.
  */
 export function loadConfig(env = process.env) {
   const productionUrl = env.HORIZON_PRODUCTION_URL || DEFAULT_PRODUCTION_URL
+  const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL || null
   return {
     github: {
       token: firstEnv(env, CONFIG_KEYS.github),
@@ -42,11 +56,13 @@ export function loadConfig(env = process.env) {
       baseBranch: env.HORIZON_BASE_BRANCH || "main",
     },
     supabase: {
-      token: firstEnv(env, CONFIG_KEYS.supabase),
-      projectRef: env.HORIZON_SUPABASE_PROJECT_REF || env.SUPABASE_PROJECT_REF || null,
+      url: supabaseUrl,
+      secretKey: env.SUPABASE_SECRET_KEY || null,
+      managementToken: env.SUPABASE_MANAGEMENT_TOKEN || env.SUPABASE_ACCESS_TOKEN || null,
+      projectRef: supabaseProjectRef(supabaseUrl),
     },
     render: {
-      token: firstEnv(env, CONFIG_KEYS.render),
+      token: env.RENDER_API_KEY || null,
       serviceId: env.RENDER_SERVICE_ID || null,
     },
     platform: {

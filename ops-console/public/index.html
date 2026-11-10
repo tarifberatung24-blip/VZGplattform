@@ -419,24 +419,25 @@ function renderGitHub() {
 function renderSupabase() {
   const s = snapshot.sections.supabase || {};
   const p = s.project;
-  const health = s.health || {};
+  const counts = s.counts || {};
   const auth = s.authEvents || {};
   const html = `
     <h1>Supabase</h1>
-    <p class="muted">Проект, здраве на услугите и auth активност.</p>
+    <p class="muted">Проект, обем на данните и auth активност.</p>
     ${bannerFor("supabase", "Supabase")}
     ${p ? `
       <div class="grid cards" style="margin-top:12px">
-        <div class="card"><h3>Проект</h3><div class="kpi-value small">${esc(p.name)}</div>
-          <dl class="kv" style="margin-top:10px">
-            <dt>Ref</dt><dd class="mono">${esc(p.ref)}</dd>
-            <dt>Регион</dt><dd>${esc(p.region)}</dd>
-            <dt>Статус</dt><dd>${esc(p.status)}</dd>
-          </dl>
+        <div class="card"><h3>Проект</h3><div class="kpi-value small">${esc(p.ref)}</div>
+          <div class="kpi-sub mono" style="margin-top:6px">${esc(p.url)}</div>
           <div style="margin-top:10px">${link(p.dashboardUrl, "Отвори в Supabase →")}</div></div>
-        <div class="card"><h3>Услуги</h3>
-          ${health.services && health.services.length ? `<dl class="kv">${health.services.map((x) => `<dt>${esc(x.name)}</dt><dd><span class="badge ${x.status === "ACTIVE_HEALTHY" ? "ok" : "warning"}">${esc(x.status)}</span></dd>`).join("")}</dl>` : '<div class="faint">Няма данни за здравето.</div>'}
-        </div>
+        <div class="card"><h3>Обем на данните</h3>
+          <dl class="kv">
+            <dt>Профили</dt><dd>${counts.profiles != null ? esc(counts.profiles) : "—"}</dd>
+            <dt>Случаи</dt><dd>${counts.cases != null ? esc(counts.cases) : "—"}</dd>
+            <dt>Документи</dt><dd>${counts.documents != null ? esc(counts.documents) : "—"}</dd>
+            <dt>Audit събития</dt><dd>${counts.auditEvents != null ? esc(counts.auditEvents) : "—"}</dd>
+            <dt>Journey събития</dt><dd>${counts.productEvents != null ? esc(counts.productEvents) : "—"}</dd>
+          </dl></div>
         <div class="card"><h3>Auth (60 мин)</h3>
           <dl class="kv">
             <dt>Влизания</dt><dd>${auth.totals ? esc(auth.totals.login) : "—"}</dd>
@@ -445,7 +446,7 @@ function renderSupabase() {
             <dt>Възстановявания</dt><dd>${auth.totals ? esc(auth.totals.recovery) : "—"}</dd>
             <dt>MFA</dt><dd>${auth.totals ? esc(auth.totals.mfa) : "—"}</dd>
           </dl>
-          ${auth.available ? "" : `<div class="banner warn" style="margin-top:10px">Auth логът недостъпен: ${esc(auth.reason)}</div>`}
+          ${auth.available ? "" : `<div class="banner warn" style="margin-top:10px">Auth логът недостъпен: ${esc(auth.reason)}. Изисква Management API токен.</div>`}
         </div>
       </div>` : '<div class="empty" style="margin-top:12px">Supabase не е достъпен.</div>'}
   `;

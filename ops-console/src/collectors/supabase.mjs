@@ -1,39 +1,46 @@
 /**
- * Supabase collector — project health, auth users (presence/attendance) and
- * auth events (login attempts, lockouts, MFA).
+ * Supabase collector — project health, auth users (presence) and auth activity.
  *
- * Two credential paths exist and both are tried, because the sandbox has had one
- * work while the other returned 401:
- *   - Management API (`api.supabase.com/v1`), `SUPABASE_MANAGEMENT_TOKEN`
- *   - the same API with `SUPABASE_ACCESS_TOKEN`
+ * The project REST + Auth admin API is used with the project secret key, because
+ * that path works today: `GET /auth/v1/admin/users` and `/rest/v1/<table>` answer
+ * 200 with the secret key, while the Management API personal access token has
+ * returned 401 in this environment. The Management API is used only as a
+ * best-effort extra for the auth log endpoint.
  *
- * Presence and security are derived from what Supabase actually stores:
- * `auth.users` (`last_sign_in_at`, `banned_until`, `email_confirmed_at`) and
- * `auth.audit_log_entries` (login, logout, token refresh, MFA). No customer
- * content is read — never a document, a message or a case body.
+ * Presence is derived from `auth.users.last_sign_in_at` — the only real signal
+ * Supabase stores. No customer content is read: never a document, a message, a
+ * case body or an extracted fact. Counts and metadata only.
  *
  * Personal data rule: an email is shown only when the owner has explicitly
- * confirmed it is acceptable to display; otherwise the user is identified by a
- * short id and a masked label. See `PRESENCE_SHOWS_EMAIL`.
+ * confirmed it is acceptable; otherwise the user is identified by a masked label.
  */
 
 import { opsFetch } from "../guard.mjs"
 
-const MGMT = "https://api.supabase.com/v1"
-
 /** Flip to true only if the owner confirms emails may be shown in the console. */
 export const PRESENCE_SHOWS_EMAIL = false
 
-function headers(token) {
+/** The project host must be allowlisted per run, because it is config-derived. */
+export function supabaseHosts(config) {
+  const url = config.supabase.url
+  try {
+    return { [new URL(url).hostname.toLowerCase()]: "HORIZON Supabase project" }
+  } catch {
+    return {}
+  }
+}
+
+function projectHeaders(config) {
+  const key = config.supabase.secretKey
+  return { apikey: key, authorization: `Bearer ${key}` }
+}
+
+function mgmtHeaders(token) {
   return { authorization: `Bearer ${token}`, accept: "application/json" }
 }
 
-function unconfigured(reason = "supabase_token_missing") {
+function unconfigured(reason = "supabase_not_configured") {
   return { configured: false, available: false, reason, findings: [], data: null }
-}
-
-function unreachable(reason) {
-  return { configured: true, available: false, reason, findings: [], data: null }
 }
 
 /** A stable, non-identifying label for a user row. */
@@ -42,8 +49,7 @@ export function userLabel(user, { showEmail = PRESENCE_SHOWS_EMAIL } = {}) {
   if (showEmail && email) return email
   if (email && email.includes("@")) {
     const [name, domain] = email.split("@")
-    const head = name.slice(0, 2)
-    return `${head}•••@${domain}`
+    return `${name.slice(0, 2)}•••@${domain}`
   }
   const id = typeof user.id === "string" ? user.id : ""
   return id ? `user-${id.slice(0, 8)}` : "unknown-user"
@@ -56,70 +62,58 @@ function minutesSince(iso, now) {
   return Math.floor((now.getTime() - time) / 60_000)
 }
 
+/** Count rows in a table via the `Content-Range` header, without downloading them. */
+async function countRows(config, table, allowedHosts) {
+  const result = await opsFetch(`${config.supabase.url}/rest/v1/${table}?select=id`, {
+    headers: { ...projectHeaders(config), prefer: "count=exact", range: "0-0" },
+    allowedHosts,
+  })
+  const range = result.headers?.["content-range"] || null
+  if (!range) return null
+  const total = range.split("/")[1]
+  return total === "*" || total == null ? null : Number(total)
+}
+
 /**
- * Collect project health and auth data.
+ * Collect project health, presence and auth activity.
  *
  * `now` is injectable so presence windows are deterministic in tests.
  */
 export async function collectSupabase(config, now = new Date()) {
-  const { token, projectRef } = config.supabase
-  if (!token) return unconfigured("supabase_token_missing")
+  const { url, secretKey, managementToken, projectRef } = config.supabase
+  if (!url || !secretKey) return unconfigured(!url ? "supabase_url_missing" : "supabase_secret_key_missing")
 
-  const projects = await opsFetch(`${MGMT}/projects`, { json: true, headers: headers(token) })
-  if (projects.status === 401 || projects.status === 403) {
-    return unreachable(`supabase_auth_${projects.status}`)
-  }
-  if (!projects.ok || !Array.isArray(projects.data)) {
-    return unreachable(projects.error || `http_${projects.status}`)
-  }
-
-  const project =
-    (projectRef && projects.data.find((item) => item.id === projectRef || item.ref === projectRef)) ||
-    projects.data[0] ||
-    null
-  if (!project) return unreachable("supabase_no_project")
-
-  const ref = project.id || project.ref
+  const allowedHosts = supabaseHosts(config)
   const findings = []
 
-  const health = await opsFetch(`${MGMT}/projects/${ref}/health`, { json: true, headers: headers(token) })
-  const healthRows = Array.isArray(health.data) ? health.data : []
-  const degraded = healthRows.filter((row) => row.status && !["ACTIVE_HEALTHY", "COMING_UP"].includes(row.status))
-  for (const row of degraded) {
-    findings.push({
-      severity: "warning",
-      code: "SUPABASE_SERVICE_DEGRADED",
-      title: `Supabase услуга: ${row.name || row.service}`,
-      detail: `${row.status}${row.error ? ` — ${row.error}` : ""}`,
-      href: `https://supabase.com/dashboard/project/${ref}`,
-    })
-  }
-
-  const usersResult = await opsFetch(`${MGMT}/projects/${ref}/auth/users?per_page=200`, {
+  // 1. Presence + users, from the Auth admin API.
+  const usersResult = await opsFetch(`${url}/auth/v1/admin/users?per_page=200`, {
     json: true,
-    headers: headers(token),
+    headers: projectHeaders(config),
+    allowedHosts,
   })
+
   let users = []
   let usersAvailable = false
   if (usersResult.ok) {
-    users = Array.isArray(usersResult.data) ? usersResult.data : usersResult.data?.users || []
+    const body = usersResult.data
+    users = Array.isArray(body) ? body : body?.users || []
     usersAvailable = true
   } else if (usersResult.status === 401 || usersResult.status === 403) {
     findings.push({
       severity: "warning",
       code: "SUPABASE_AUTH_USERS_UNAVAILABLE",
       title: "Списъкът с потребители е недостъпен",
-      detail: `Management API върна ${usersResult.status} за auth users.`,
-      href: `https://supabase.com/dashboard/project/${ref}/auth/users`,
+      detail: `Auth admin API върна ${usersResult.status}.`,
+      href: projectRef ? `https://supabase.com/dashboard/project/${projectRef}/auth/users` : null,
     })
   }
 
-  const now2 = now
   const onlineWindowMinutes = 15
   const recentWindowMinutes = 24 * 60
   const present = users
     .map((user) => {
-      const lastSeenMinutes = minutesSince(user.last_sign_in_at, now2)
+      const lastSeenMinutes = minutesSince(user.last_sign_in_at, now)
       return {
         id: user.id,
         label: userLabel(user),
@@ -128,9 +122,10 @@ export async function collectSupabase(config, now = new Date()) {
         lastSeenMinutes,
         online: lastSeenMinutes !== null && lastSeenMinutes <= onlineWindowMinutes,
         activeRecently: lastSeenMinutes !== null && lastSeenMinutes <= recentWindowMinutes,
-        emailConfirmed: Boolean(user.email_confirmed_at),
+        emailConfirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
         mfaFactors: Array.isArray(user.factors) ? user.factors.length : null,
         bannedUntil: user.banned_until ?? null,
+        anonymous: Boolean(user.is_anonymous),
       }
     })
     .sort((a, b) => (a.lastSeenMinutes ?? Infinity) - (b.lastSeenMinutes ?? Infinity))
@@ -138,18 +133,38 @@ export async function collectSupabase(config, now = new Date()) {
   const onlineCount = present.filter((user) => user.online).length
   const recentCount = present.filter((user) => user.activeRecently).length
   const unconfirmed = present.filter((user) => !user.emailConfirmed).length
+  const anonymous = present.filter((user) => user.anonymous).length
+
   if (unconfirmed > 0) {
     findings.push({
       severity: "warning",
       code: "UNCONFIRMED_EMAILS",
       title: `${unconfirmed} непотвърдени имейл адреса`,
       detail: "Регистрации без потвърден имейл — често ботове или изоставени регистрации.",
-      href: `https://supabase.com/dashboard/project/${ref}/auth/users`,
+      href: projectRef ? `https://supabase.com/dashboard/project/${projectRef}/auth/users` : null,
+    })
+  }
+  if (anonymous > 0) {
+    findings.push({
+      severity: "warning",
+      code: "ANONYMOUS_USERS",
+      title: `${anonymous} анонимни потребители`,
+      detail: "Анонимни сесии — провери дали това е очаквано.",
+      href: null,
     })
   }
 
-  const audit = await collectAuthEvents(ref, token, now2)
-  findings.push(...audit.findings)
+  // 2. Row counts — the "is data flowing" signal, no content.
+  const [profiles, cases, auditEvents, productEvents, documents] = await Promise.all([
+    countRows(config, "profiles", allowedHosts),
+    countRows(config, "cases", allowedHosts),
+    countRows(config, "audit_events", allowedHosts),
+    countRows(config, "product_events", allowedHosts),
+    countRows(config, "documents", allowedHosts),
+  ])
+
+  // 3. Auth activity — best effort. Prefer the Management auth-logs endpoint.
+  const authEvents = await collectAuthEvents(config, managementToken, now, findings)
 
   return {
     configured: true,
@@ -158,56 +173,40 @@ export async function collectSupabase(config, now = new Date()) {
     findings,
     data: {
       project: {
-        ref,
-        name: project.name,
-        region: project.region,
-        status: project.status,
-        organizationId: project.organization_id,
-        createdAt: project.created_at,
-        dashboardUrl: `https://supabase.com/dashboard/project/${ref}`,
+        ref: projectRef,
+        url,
+        dashboardUrl: projectRef ? `https://supabase.com/dashboard/project/${projectRef}` : null,
       },
-      health: {
-        available: health.ok,
-        services: healthRows.map((row) => ({ name: row.name || row.service, status: row.status })),
-      },
-      users: { available: usersAvailable, total: users.length, onlineCount, recentCount, rows: present.slice(0, 100) },
-      authEvents: audit.data,
+      counts: { profiles, cases, auditEvents, productEvents, documents },
+      users: { available: usersAvailable, total: users.length, onlineCount, recentCount, unconfirmed, anonymous, rows: present.slice(0, 100) },
+      authEvents,
       emailVisible: PRESENCE_SHOWS_EMAIL,
     },
   }
 }
 
 /**
- * Auth events from the Supabase auth audit log.
- *
- * This is where brute-force and credential-stuffing attempts are visible: many
- * `login` / `token_refreshed` / `user_recovery_requested` entries for one IP or
- * one user inside a short window. The console reads it via the Management API
- * when available; when it is not, it says so rather than showing an empty radar.
+ * Auth events from the Supabase Management auth-log endpoint, when its token is
+ * available. This is where brute-force attempts are visible. When it is not
+ * available the console says so, rather than showing an empty radar.
  */
-async function collectAuthEvents(ref, token, now) {
-  const findings = []
+async function collectAuthEvents(config, managementToken, now, findings) {
   const windowMinutes = 60
   const burstThreshold = 10
+  const base = { window: { minutes: windowMinutes, burstThreshold }, bursts: [], totals: null }
 
+  if (!managementToken || !config.supabase.projectRef) {
+    return { ...base, available: false, reason: "management_token_missing" }
+  }
+
+  const sql = "select timestamp, event_message, metadata from auth_logs order by timestamp desc limit 500"
   const result = await opsFetch(
-    `${MGMT}/projects/${ref}/analytics/endpoints/logs.all?sql=${encodeURIComponent(
-      "select timestamp, event_message, metadata from auth_logs order by timestamp desc limit 500",
-    )}`,
-    { json: true, headers: headers(token) },
+    `https://api.supabase.com/v1/projects/${config.supabase.projectRef}/analytics/endpoints/logs.all?sql=${encodeURIComponent(sql)}`,
+    { json: true, headers: mgmtHeaders(managementToken) },
   )
 
   if (!result.ok) {
-    return {
-      findings,
-      data: {
-        available: false,
-        reason: result.status === 404 ? "auth_logs_endpoint_unavailable" : result.error || `http_${result.status}`,
-        window: { minutes: windowMinutes, burstThreshold },
-        bursts: [],
-        totals: null,
-      },
-    }
+    return { ...base, available: false, reason: result.status === 401 ? "management_token_rejected" : result.error || `http_${result.status}` }
   }
 
   const rows = Array.isArray(result.data) ? result.data : result.data?.result || []
@@ -227,35 +226,22 @@ async function collectAuthEvents(ref, token, now) {
     if (message.includes("mfa") || message.includes("factor")) totals.mfa += 1
 
     if (ageMinutes === null || ageMinutes > windowMinutes) continue
-    const bucket = byActor.get(actor) || { actor, count: 0, first: timestamp, last: timestamp }
+    const bucket = byActor.get(actor) || { actor, count: 0, last: timestamp }
     bucket.count += 1
     bucket.last = timestamp
     byActor.set(actor, bucket)
   }
 
-  const bursts = [...byActor.values()]
-    .filter((bucket) => bucket.count >= burstThreshold)
-    .sort((a, b) => b.count - a.count)
-
+  const bursts = [...byActor.values()].filter((bucket) => bucket.count >= burstThreshold).sort((a, b) => b.count - a.count)
   for (const burst of bursts) {
     findings.push({
       severity: "critical",
       code: "AUTH_BURST_DETECTED",
       title: `Възможен brute-force: ${burst.count} опита за ${windowMinutes} мин`,
       detail: `Актор ${burst.actor} — последен ${burst.last}. Провери IP и потребител.`,
-      href: `https://supabase.com/dashboard/project/${ref}/logs/auth-logs`,
+      href: `https://supabase.com/dashboard/project/${config.supabase.projectRef}/logs/auth-logs`,
     })
   }
 
-  return {
-    findings,
-    data: {
-      available: true,
-      reason: null,
-      window: { minutes: windowMinutes, burstThreshold },
-      bursts,
-      totals,
-      sampleSize: rows.length,
-    },
-  }
+  return { available: true, reason: null, window: { minutes: windowMinutes, burstThreshold }, bursts, totals, sampleSize: rows.length }
 }

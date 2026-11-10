@@ -99,6 +99,7 @@ export async function opsFetch(url, options = {}) {
       url,
       finalUrl: url,
       contentType: "",
+      headers: {},
       body: "",
       bytes: 0,
       elapsedMs: 0,

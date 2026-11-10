@@ -44,12 +44,16 @@ export async function fetchText(url, options = {}) {
     const raw = await response.text()
     const { text, truncated } = clamp(raw, maxBytes)
 
+    const responseHeaders = {}
+    for (const [key, value] of response.headers.entries()) responseHeaders[key.toLowerCase()] = value
+
     return {
       ok: response.ok,
       status: response.status,
       url,
       finalUrl: response.url || url,
       contentType: response.headers.get("content-type") || "",
+      headers: responseHeaders,
       body: text,
       bytes: Buffer.byteLength(raw, "utf8"),
       truncated,
@@ -64,6 +68,7 @@ export async function fetchText(url, options = {}) {
       url,
       finalUrl: url,
       contentType: "",
+      headers: {},
       body: "",
       bytes: 0,
       truncated: false,

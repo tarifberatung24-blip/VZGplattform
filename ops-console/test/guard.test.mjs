@@ -12,6 +12,7 @@
 
 import assert from "node:assert/strict"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import test from "node:test"
@@ -25,6 +26,8 @@ import {
 } from "../src/guard.mjs"
 import { redact, redactDeep, secretValues } from "../src/redact.mjs"
 import { loadConfig, configPresence } from "../src/config.mjs"
+import { userLabel } from "../src/collectors/supabase.mjs"
+import { parseEnvFile, loadEnvFile } from "../src/env.mjs"
 import { buildRadar, overallStatus, countBySeverity, rankFindings } from "../src/radar.mjs"
 
 const SRC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src")
@@ -131,10 +134,49 @@ test("secretValues ignores short and missing values", () => {
 test("config treats a missing token as unconfigured, never as a failure", () => {
   const config = loadConfig({})
   assert.equal(config.github.token, null)
-  assert.equal(config.supabase.token, null)
+  assert.equal(config.supabase.secretKey, null)
+  assert.equal(config.supabase.managementToken, null)
   assert.equal(config.render.token, null)
   assert.equal(config.platform.productionUrl, "https://vzgplattform.onrender.com")
   assert.equal(config.platform.healthUrl, "https://vzgplattform.onrender.com/api/health")
+})
+
+test("config derives the Supabase project ref from the project URL", () => {
+  const config = loadConfig({ NEXT_PUBLIC_SUPABASE_URL: "https://mteguzgbiuexmdcrqajj.supabase.co" })
+  assert.equal(config.supabase.projectRef, "mteguzgbiuexmdcrqajj")
+})
+
+test("userLabel masks the email unless the owner confirms otherwise", () => {
+  const user = { id: "abcdef01-2345", email: "petar@gmail.com" }
+  assert.equal(userLabel(user), "pe•••@gmail.com")
+  assert.equal(userLabel(user, { showEmail: true }), "petar@gmail.com")
+  assert.equal(userLabel({ id: "abcdef01-2345" }), "user-abcdef01")
+})
+
+test("env parser reads KEY=VALUE, strips quotes and ignores comments", () => {
+  const parsed = parseEnvFile(['# comment', "A=1", 'B="two"', "C='three'", "", "BAD_LINE"].join("\n"))
+  assert.deepEqual(parsed, { A: "1", B: "two", C: "three" })
+})
+
+test("env loader never overrides a value already present in the environment", () => {
+  const tmp = path.join(os.tmpdir(), `ops-env-${process.pid}.env`)
+  fs.writeFileSync(tmp, "GITHUB_TOKEN=from-file\nRENDER_API_KEY=rnd_from_file\n")
+  try {
+    const env = { GITHUB_TOKEN: "already-set" }
+    const result = loadEnvFile(env, tmp)
+    assert.equal(env.GITHUB_TOKEN, "already-set")
+    assert.equal(result.loaded.includes("GITHUB_TOKEN"), false)
+    assert.equal(env.RENDER_API_KEY, "rnd_from_file")
+    assert.deepEqual(result.loaded, ["RENDER_API_KEY"])
+  } finally {
+    fs.rmSync(tmp, { force: true })
+  }
+})
+
+test("env loader reports a missing file without throwing", () => {
+  const result = loadEnvFile({}, path.join(os.tmpdir(), "definitely-not-here.env"))
+  assert.equal(result.found, false)
+  assert.deepEqual(result.loaded, [])
 })
 
 test("configPresence reports configured state without any value", () => {
