@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>HORIZON Ops Console</title>
+<style>
+  :root {
+    --bg: #16181c;
+    --bg-rail: #111317;
+    --bg-card: #1e2126;
+    --bg-card-2: #23262c;
+    --bg-hover: #2a2e35;
+    --border: #2e323a;
+    --text: #e9ebee;
+    --text-dim: #9aa1ab;
+    --text-faint: #6b7280;
+    --accent: #f97316;
+    --accent-2: #3b82f6;
+    --crit: #ef4444;
+    --warn: #f59e0b;
+    --ok: #22c55e;
+    --unknown: #64748b;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    display: flex; min-height: 100vh;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
+  /* Sidebar */
+  aside {
+    width: 248px; flex: 0 0 248px; background: var(--bg-rail);
+    border-right: 1px solid var(--border); padding: 16px 12px;
+    display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
+  .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), #b45309); display: grid; place-items: center; font-weight: 700; color: #fff; }
+  .brand-name { font-weight: 650; letter-spacing: .2px; }
+  .brand-sub { font-size: 11px; color: var(--text-faint); }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+    color: var(--text-dim); cursor: pointer; border: 0; background: none; width: 100%;
+    font: inherit; text-align: left; position: relative;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text); }
+  .nav-item.active { background: var(--bg-card-2); color: var(--text); }
+  .nav-item.active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--accent); }
+  .nav-item .ico { width: 16px; text-align: center; opacity: .9; }
+  .nav-item .count { margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--bg-hover); color: var(--text-dim); }
+  .nav-item .count.crit { background: rgba(239,68,68,.18); color: #fca5a5; }
+  .nav-item .count.warn { background: rgba(245,158,11,.18); color: #fcd34d; }
+  .nav-sep { height: 1px; background: var(--border); margin: 8px 6px; }
+
+  /* Main */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header.topbar {
+    display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5;
+    background: rgba(22,24,28,.86); backdrop-filter: blur(8px);
+  }
+  .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-weight: 600; font-size: 12px; border: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.critical { background: var(--crit); box-shadow: 0 0 0 3px rgba(239,68,68,.18); }
+  .dot.warning { background: var(--warn); box-shadow: 0 0 0 3px rgba(245,158,11,.16); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(34,197,94,.16); }
+  .dot.unknown { background: var(--unknown); }
+  .spacer { flex: 1; }
+  .btn { border: 1px solid var(--border); background: var(--bg-card); color: var(--text); padding: 7px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .btn:hover { background: var(--bg-hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #ea6a0c; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .stamp { font-size: 12px; color: var(--text-faint); }
+
+  .content { padding: 20px; max-width: 1280px; width: 100%; }
+  .view { display: none; }
+  .view.active { display: block; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 24px 0 10px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+  .muted { color: var(--text-dim); }
+  .faint { color: var(--text-faint); }
+
+  .grid { display: grid; gap: 12px; }
+  .grid.kpi { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .grid.cards { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card h3 { margin: 0 0 2px; font-size: 13px; color: var(--text-dim); font-weight: 600; }
+  .card .desc { font-size: 12px; color: var(--text-faint); margin-bottom: 10px; }
+  .kpi-value { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
+  .kpi-value.small { font-size: 18px; }
+  .kpi-sub { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
+  .tone-critical { color: var(--crit); }
+  .tone-warning { color: var(--warn); }
+  .tone-ok { color: var(--ok); }
+  .tone-unknown { color: var(--unknown); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--text-faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--bg-card-2); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); }
+  .badge.critical { background: rgba(239,68,68,.16); color: #fca5a5; border-color: rgba(239,68,68,.3); }
+  .badge.warning { background: rgba(245,158,11,.14); color: #fcd34d; border-color: rgba(245,158,11,.3); }
+  .badge.ok { background: rgba(34,197,94,.14); color: #86efac; border-color: rgba(34,197,94,.3); }
+  .badge.unknown { background: rgba(100,116,139,.16); color: #cbd5e1; }
+  .badge.new { background: rgba(59,130,246,.18); color: #93c5fd; border-color: rgba(59,130,246,.35); margin-left: 6px; }
+
+  .alert { display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); margin-bottom: 8px; }
+  .alert .bar { width: 3px; border-radius: 3px; flex: 0 0 3px; }
+  .alert.critical .bar { background: var(--crit); }
+  .alert.warning .bar { background: var(--warn); }
+  .alert.unknown .bar { background: var(--unknown); }
+  .alert .title { font-weight: 600; }
+  .alert .detail { font-size: 12px; color: var(--text-dim); margin-top: 2px; word-break: break-word; }
+  .alert .meta { font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+
+  .empty { padding: 20px; text-align: center; color: var(--text-faint); border: 1px dashed var(--border); border-radius: 10px; }
+  .banner { padding: 10px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 13px; border: 1px solid; }
+  .banner.warn { background: rgba(245,158,11,.08); border-color: rgba(245,158,11,.3); color: #fcd34d; }
+  .banner.info { background: rgba(59,130,246,.08); border-color: rgba(59,130,246,.3); color: #93c5fd; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--text-faint); }
+  .kv dd { margin: 0; word-break: break-word; }
+  .online { color: var(--ok); font-weight: 600; }
+  .offline { color: var(--text-faint); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 820px) {
+    body { flex-direction: column; }
+    aside { width: 100%; flex: none; height: auto; position: static; flex-direction: row; overflow-x: auto; }
+    .brand, .nav-sep { display: none; }
+    .nav-item { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <div class="brand-mark">H</div>
+    <div>
+      <div class="brand-name">HORIZON Ops</div>
+      <div class="brand-sub">owner console</div>
+    </div>
+  </div>
+  <button class="nav-item active" data-view="overview"><span class="ico">▣</span> Overview</button>
+  <button class="nav-item" data-view="radar"><span class="ico">◉</span> Security Radar <span class="count" id="nav-radar"></span></button>
+  <button class="nav-item" data-view="presence"><span class="ico">◍</span> Presence <span class="count" id="nav-presence"></span></button>
+  <div class="nav-sep"></div>
+  <button class="nav-item" data-view="github"><span class="ico">◆</span> GitHub</button>
+  <button class="nav-item" data-view="supabase"><span class="ico">▲</span> Supabase</button>
+  <button class="nav-item" data-view="render"><span class="ico">■</span> Render</button>
+  <button class="nav-item" data-view="platform"><span class="ico">◈</span> Platform</button>
+  <div class="nav-sep"></div>
+  <button class="nav-item" data-view="settings"><span class="ico">⚙</span> Settings</button>
+</aside>
+
+<main>
+  <header class="topbar">
+    <span class="status-pill" id="status-pill"><span class="dot unknown"></span> зареждане…</span>
+    <span class="stamp" id="stamp"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="copy-btn" title="Копирай snapshot като JSON">Копирай JSON</button>
+    <button class="btn primary" id="refresh-btn">Опресни</button>
+  </header>
+
+  <div class="content">
+    <div class="view active" id="view-overview"></div>
+    <div class="view" id="view-radar"></div>
+    <div class="view" id="view-presence"></div>
+    <div class="view" id="view-github"></div>
+    <div class="view" id="view-supabase"></div>
+    <div class="view" id="view-render"></div>
+    <div class="view" id="view-platform"></div>
+    <div class="view" id="view-settings"></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const SEV_ICON = { critical: "🔴", warning: "🟠", unknown: "⚪", ok: "🟢" };
+const SEV_ORDER = { critical: 0, warning: 1, unknown: 2, ok: 3 };
+let snapshot = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (value) => String(value == null ? "" : value)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const time = (iso) => { if (!iso) return "—"; const d = new Date(iso); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("bg-BG"); };
+const ago = (minutes) => {
+  if (minutes == null) return "никога";
+  if (minutes < 1) return "сега";
+  if (minutes < 60) return `преди ${minutes} мин`;
+  const h = Math.floor(minutes / 60);
+  if (h < 24) return `преди ${h} ч`;
+  return `преди ${Math.floor(h / 24)} д`;
+};
+const link = (href, text) => href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
+
+function sectionStatus(name) {
+  return (snapshot && snapshot.sectionStatus && snapshot.sectionStatus[name]) || { configured: false, available: false, reason: "unknown" };
+}
+
+function bannerFor(name, label) {
+  const status = sectionStatus(name);
+  if (status.configured === false) {
+    return `<div class="banner info">${esc(label)}: източникът не е конфигуриран (${esc(status.reason)}). Задай ключа в environment и презареди.</div>`;
+  }
+  if (status.available === false) {
+    return `<div class="banner warn">${esc(label)}: източникът е недостъпен (${esc(status.reason)}). Данните по-долу са непълни — това е записано, не скрито.</div>`;
+  }
+  return "";
+}
+
+function alertRow(alert) {
+  return `<div class="alert ${esc(alert.severity)}">
+    <div class="bar"></div>
+    <div style="flex:1">
+      <div class="title">${SEV_ICON[alert.severity] || "•"} ${esc(alert.title)}${alert.isNew ? '<span class="badge new">NEW</span>' : ""}</div>
+      ${alert.detail ? `<div class="detail mono">${esc(alert.detail)}</div>` : ""}
+      <div class="meta">${esc(alert.code)} · ${esc(alert.section)}${alert.href ? ` · ${link(alert.href, "отвори")}` : ""}</div>
+    </div>
+  </div>`;
+}
+
+function renderOverview() {
+  const r = snapshot.radar;
+  const supabase = snapshot.sections.supabase || {};
+  const users = supabase.users || {};
+  const github = snapshot.sections.github || {};
+  const render = snapshot.sections.render || {};
+  const platform = snapshot.sections.platform || {};
+
+  const kpi = (title, value, sub, tone) => `<div class="card">
+    <h3>${esc(title)}</h3>
+    <div class="kpi-value ${tone || ""}">${esc(value)}</div>
+    <div class="kpi-sub">${sub || ""}</div>
+  </div>`;
+
+  const ciFailed = (github.workflows || []).filter((w) => w.status === "completed" && w.conclusion && w.conclusion !== "success" && w.conclusion !== "skipped").length;
+  const deploy = render.latestDeploy || null;
+
+  const html = `
+    <h1>Overview</h1>
+    <p class="muted">Едно място за състоянието на платформата. Обновено ${esc(time(snapshot.generatedAt))}.</p>
+    <div class="grid kpi" style="margin-top:16px">
+      ${kpi("Общ статус", (r.status || "?").toUpperCase(), `${r.counts.critical} критични · ${r.counts.warning} предупреждения`, "tone-" + (r.status || "unknown"))}
+      ${kpi("Онлайн сега", users.onlineCount != null ? users.onlineCount : "—", `${users.recentCount != null ? users.recentCount : "—"} активни за 24ч от ${users.total != null ? users.total : "—"}`, "")}
+      ${kpi("CI на main", ciFailed ? ciFailed + " неуспешни" : (github.workflows ? "зелено" : "—"), github.main ? `${github.main.shortSha} · ${esc(github.main.message || "")}` : "няма данни", ciFailed ? "tone-critical" : "tone-ok")}
+      ${kpi("Production", platform.reachable ? "достъпен" : (platform.reachable === false ? "недостъпен" : "—"), platform.revision ? `ревизия ${esc(String(platform.revision).slice(0, 8))}` : "няма данни", platform.reachable ? "tone-ok" : "tone-critical")}
+      ${kpi("Deploy", deploy ? deploy.status : "—", deploy && deploy.commit ? `${esc(deploy.commit.id)} · ${esc((deploy.commit.message || "").split("\\n")[0])}` : "Render не е конфигуриран", "")}
+    </div>
+
+    <h2>Активни аларми</h2>
+    ${r.alerts.length ? r.alerts.slice(0, 6).map(alertRow).join("") : '<div class="empty">Няма активни аларми. 🟢</div>'}
+
+    <h2>Източници</h2>
+    <div class="grid cards">
+      ${sourceCard("GitHub", "github", github.repository ? `${github.repository.fullName} · ${github.pulls ? github.pulls.length : 0} PR` : null)}
+      ${sourceCard("Supabase", "supabase", supabase.project ? supabase.project.name : null)}
+      ${sourceCard("Render", "render", render.service ? render.service.name : null)}
+      ${sourceCard("Platform", "platform", platform.status ? `status=${platform.status}` : null)}
+    </div>
+  `;
+  $("view-overview").innerHTML = html;
+}
+
+function sourceCard(label, name, detail) {
+  const status = sectionStatus(name);
+  const tone = status.available ? "ok" : (status.configured ? "critical" : "unknown");
+  const text = status.available ? "наличен" : (status.configured ? "недостъпен" : "неконфигуриран");
+  return `<div class="card">
+    <h3>${esc(label)}</h3>
+    <div class="badge ${tone}">${esc(text)}</div>
+    <div class="kpi-sub" style="margin-top:8px">${detail ? esc(detail) : esc(status.reason || "")}</div>
+  </div>`;
+}
+
+function renderRadar() {
+  const r = snapshot.radar;
+  const supabase = snapshot.sections.supabase || {};
+  const authEvents = supabase.authEvents || {};
+  const security = snapshot.sections.githubSecurity || {};
+
+  const bursts = (authEvents.bursts || []);
+  const html = `
+    <h1>Security Radar</h1>
+    <p class="muted">Следи за хакерски пробиви, brute-force, ботове и прекъснати процеси. Обновено ${esc(time(snapshot.generatedAt))}.</p>
+    <div class="grid kpi" style="margin-top:16px">
+      <div class="card"><h3>Критични</h3><div class="kpi-value tone-critical">${r.counts.critical}</div><div class="kpi-sub">${r.newCount} нови</div></div>
+      <div class="card"><h3>Предупреждения</h3><div class="kpi-value tone-warning">${r.counts.warning}</div><div class="kpi-sub">за преглед</div></div>
+      <div class="card"><h3>Auth сесии (60 мин)</h3><div class="kpi-value small">${authEvents.totals ? esc(authEvents.totals.login) : "—"}</div><div class="kpi-sub">${authEvents.available ? `${esc(authEvents.sampleSize)} записа` : "логът недостъпен"}</div></div>
+      <div class="card"><h3>Brute-force пориви</h3><div class="kpi-value ${bursts.length ? "tone-critical" : "tone-ok"}">${bursts.length}</div><div class="kpi-sub">праг ${authEvents.window ? authEvents.window.burstThreshold : "—"}/час</div></div>
+    </div>
+
+    ${bannerFor("supabase", "Auth логове")}
+
+    <h2>Всички аларми</h2>
+    ${r.alerts.length ? r.alerts.map(alertRow).join("") : '<div class="empty">Няма активни аларми. 🟢</div>'}
+
+    <h2>Brute-force детекция</h2>
+    ${bursts.length ? `<table><thead><tr><th>Актор (IP / user)</th><th>Опити</th><th>Последен</th></tr></thead><tbody>
+      ${bursts.map((b) => `<tr><td class="mono">${esc(b.actor)}</td><td><span class="badge critical">${esc(b.count)}</span></td><td>${esc(time(b.last))}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">${authEvents.available ? "Няма пориви над прага." : "Логът на auth събитията не е достъпен — радарът не може да потвърди липса на атака."}</div>`}
+
+    <h2>GitHub security</h2>
+    ${security.dependabot || security.codeScanning || security.secretScanning ? `
+      <div class="grid cards">
+        ${securityCard("Dependabot", security.dependabot)}
+        ${securityCard("Code scanning", security.codeScanning)}
+        ${securityCard("Secret scanning", security.secretScanning)}
+      </div>` : `<div class="empty">${sectionStatus("githubSecurity").available ? "Няма данни." : "GitHub security API недостъпен."}</div>`}
+  `;
+  $("view-radar").innerHTML = html;
+}
+
+function securityCard(label, result) {
+  if (!result) return "";
+  const count = result.alerts ? result.alerts.length : 0;
+  const tone = !result.configured ? "unknown" : (count ? "warning" : "ok");
+  return `<div class="card">
+    <h3>${esc(label)}</h3>
+    <div class="kpi-value small ${count ? "tone-warning" : "tone-ok"}">${result.configured ? count : "n/a"}</div>
+    <div class="kpi-sub">${result.configured ? (count ? "отворени аларми" : "чисто") : "не е включено"}</div>
+    ${count ? `<div style="margin-top:10px">${result.alerts.slice(0, 4).map((a) => `<div class="detail" style="font-size:12px;color:var(--text-dim)">${esc(a.severity || "?")}: ${esc(a.title)}</div>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+function renderPresence() {
+  const supabase = snapshot.sections.supabase || {};
+  const users = supabase.users || {};
+  const rows = users.rows || [];
+  const emailNote = supabase.emailVisible
+    ? "Имейлите се показват, защото собственикът е потвърдил това."
+    : "Имейлите са маскирани. Пълни лични данни се показват само след изрично потвърждение от потребителя.";
+
+  const html = `
+    <h1>Presence — присъствие на потребителите</h1>
+    <p class="muted">Кой е логнат и кога за последно е бил активен. Без лични данни освен потвърдени.</p>
+    <div class="banner info">${esc(emailNote)}</div>
+    ${bannerFor("supabase", "Supabase Auth")}
+
+    <div class="grid kpi" style="margin-top:8px">
+      <div class="card"><h3>Онлайн (≤15 мин)</h3><div class="kpi-value tone-ok">${users.onlineCount != null ? users.onlineCount : "—"}</div></div>
+      <div class="card"><h3>Активни (24ч)</h3><div class="kpi-value">${users.recentCount != null ? users.recentCount : "—"}</div></div>
+      <div class="card"><h3>Общо потребители</h3><div class="kpi-value">${users.total != null ? users.total : "—"}</div></div>
+    </div>
+
+    <h2>Списък</h2>
+    ${rows.length ? `<table><thead><tr><th>Потребител</th><th>Състояние</th><th>Последно влизане</th><th>Имейл потвърден</th><th>MFA</th></tr></thead><tbody>
+      ${rows.map((u) => `<tr>
+        <td class="mono">${esc(u.label)}</td>
+        <td>${u.online ? '<span class="online">● онлайн</span>' : (u.activeRecently ? '<span class="muted">активен</span>' : '<span class="offline">неактивен</span>')}</td>
+        <td>${esc(ago(u.lastSeenMinutes))}<div class="faint" style="font-size:11px">${esc(time(u.lastSignInAt))}</div></td>
+        <td>${u.emailConfirmed ? '<span class="badge ok">да</span>' : '<span class="badge warning">не</span>'}</td>
+        <td>${u.mfaFactors ? `<span class="badge ${u.mfaFactors ? "ok" : "unknown"}">${esc(u.mfaFactors)}</span>` : "—"}</td>
+      </tr>`).join("")}
+    </tbody></table>` : `<div class="empty">${sectionStatus("supabase").available ? "Няма потребители." : "Supabase Auth е недостъпен — присъствието не може да се покаже."}</div>`}
+  `;
+  $("view-presence").innerHTML = html;
+}
+
+function renderGitHub() {
+  const g = snapshot.sections.github || {};
+  const sec = snapshot.sections.githubSecurity || {};
+  const repo = g.repository;
+  const html = `
+    <h1>GitHub</h1>
+    <p class="muted">Репозиторий, main клон, CI и pull requests.</p>
+    ${bannerFor("github", "GitHub")}
+    ${repo ? `
+      <div class="grid cards" style="margin-top:12px">
+        <div class="card"><h3>Репозиторий</h3><div class="kpi-value small">${esc(repo.fullName)}</div>
+          <dl class="kv" style="margin-top:10px">
+            <dt>Видимост</dt><dd>${repo.private ? "частен" : "публичен"}</dd>
+            <dt>Default клон</dt><dd class="mono">${esc(repo.defaultBranch)}</dd>
+            <dt>Последен push</dt><dd>${esc(time(repo.pushedAt))}</dd>
+          </dl></div>
+        <div class="card"><h3>main</h3><div class="kpi-value small mono">${esc(g.main ? g.main.shortSha : "—")}</div>
+          <div class="kpi-sub">${esc(g.main ? g.main.message : "")}</div>
+          <div class="faint" style="margin-top:6px">${esc(g.main ? time(g.main.date) : "")}</div></div>
+        <div class="card"><h3>Отворени PR</h3><div class="kpi-value">${g.pulls ? g.pulls.length : 0}</div></div>
+      </div>` : '<div class="empty" style="margin-top:12px">Няма данни от GitHub.</div>'}
+
+    <h2>CI / Workflows</h2>
+    ${g.workflows && g.workflows.length ? `<table><thead><tr><th>Workflow</th><th>Статус</th><th>Клон</th><th>Commit</th><th>Кога</th></tr></thead><tbody>
+      ${g.workflows.map((w) => `<tr>
+        <td>${link(w.htmlUrl, w.name)}</td>
+        <td><span class="badge ${w.status === "completed" && w.conclusion === "success" ? "ok" : (w.status === "completed" ? "critical" : "warning")}">${esc(w.status === "completed" ? w.conclusion : w.status)}</span></td>
+        <td class="mono">${esc(w.branch)}</td>
+        <td class="mono">${esc(w.sha)}</td>
+        <td>${esc(time(w.createdAt))}</td>
+      </tr>`).join("")}
+    </tbody></table>` : '<div class="empty">Няма workflow данни.</div>'}
+
+    <h2>Pull requests</h2>
+    ${g.pulls && g.pulls.length ? `<table><thead><tr><th>#</th><th>Заглавие</th><th>Автор</th><th>Commit</th><th>Обновен</th></tr></thead><tbody>
+      ${g.pulls.map((pr) => `<tr><td>${link(pr.htmlUrl, "#" + pr.number)}</td><td>${esc(pr.title)}${pr.draft ? ' <span class="badge unknown">draft</span>' : ""}</td><td>${esc(pr.author)}</td><td class="mono">${esc(pr.headSha)}</td><td>${esc(time(pr.updatedAt))}</td></tr>`).join("")}
+    </tbody></table>` : '<div class="empty">Няма отворени PR.</div>'}
+
+    <h2>Security аларми</h2>
+    <div class="grid cards">
+      ${securityCard("Dependabot", sec.dependabot)}
+      ${securityCard("Code scanning", sec.codeScanning)}
+      ${securityCard("Secret scanning", sec.secretScanning)}
+    </div>
+  `;
+  $("view-github").innerHTML = html;
+}
+
+function renderSupabase() {
+  const s = snapshot.sections.supabase || {};
+  const p = s.project;
+  const health = s.health || {};
+  const auth = s.authEvents || {};
+  const html = `
+    <h1>Supabase</h1>
+    <p class="muted">Проект, здраве на услугите и auth активност.</p>
+    ${bannerFor("supabase", "Supabase")}
+    ${p ? `
+      <div class="grid cards" style="margin-top:12px">
+        <div class="card"><h3>Проект</h3><div class="kpi-value small">${esc(p.name)}</div>
+          <dl class="kv" style="margin-top:10px">
+            <dt>Ref</dt><dd class="mono">${esc(p.ref)}</dd>
+            <dt>Регион</dt><dd>${esc(p.region)}</dd>
+            <dt>Статус</dt><dd>${esc(p.status)}</dd>
+          </dl>
+          <div style="margin-top:10px">${link(p.dashboardUrl, "Отвори в Supabase →")}</div></div>
+        <div class="card"><h3>Услуги</h3>
+          ${health.services && health.services.length ? `<dl class="kv">${health.services.map((x) => `<dt>${esc(x.name)}</dt><dd><span class="badge ${x.status === "ACTIVE_HEALTHY" ? "ok" : "warning"}">${esc(x.status)}</span></dd>`).join("")}</dl>` : '<div class="faint">Няма данни за здравето.</div>'}
+        </div>
+        <div class="card"><h3>Auth (60 мин)</h3>
+          <dl class="kv">
+            <dt>Влизания</dt><dd>${auth.totals ? esc(auth.totals.login) : "—"}</dd>
+            <dt>Излизания</dt><dd>${auth.totals ? esc(auth.totals.logout) : "—"}</dd>
+            <dt>Refresh</dt><dd>${auth.totals ? esc(auth.totals.tokenRefreshed) : "—"}</dd>
+            <dt>Възстановявания</dt><dd>${auth.totals ? esc(auth.totals.recovery) : "—"}</dd>
+            <dt>MFA</dt><dd>${auth.totals ? esc(auth.totals.mfa) : "—"}</dd>
+          </dl>
+          ${auth.available ? "" : `<div class="banner warn" style="margin-top:10px">Auth логът недостъпен: ${esc(auth.reason)}</div>`}
+        </div>
+      </div>` : '<div class="empty" style="margin-top:12px">Supabase не е достъпен.</div>'}
+  `;
+  $("view-supabase").innerHTML = html;
+}
+
+function renderRender() {
+  const r = snapshot.sections.render || {};
+  const svc = r.service;
+  const html = `
+    <h1>Render</h1>
+    <p class="muted">Услуга, последен deploy и събития.</p>
+    ${bannerFor("render", "Render")}
+    ${svc ? `
+      <div class="grid cards" style="margin-top:12px">
+        <div class="card"><h3>Услуга</h3><div class="kpi-value small">${esc(svc.name)}</div>
+          <dl class="kv" style="margin-top:10px">
+            <dt>Тип</dt><dd>${esc(svc.type)}</dd>
+            <dt>Клон</dt><dd class="mono">${esc(svc.branch)}</dd>
+            <dt>Auto-deploy</dt><dd>${svc.autoDeploy ? "включен" : "изключен"}</dd>
+            <dt>Състояние</dt><dd>${svc.suspended === "suspended" ? '<span class="badge critical">спряна</span>' : '<span class="badge ok">активна</span>'}</dd>
+          </dl>
+          <div style="margin-top:10px">${link(svc.dashboardUrl, "Отвори в Render →")}</div></div>
+        <div class="card"><h3>Последен deploy</h3>
+          ${r.latestDeploy ? `<div class="kpi-value small"><span class="badge ${r.latestDeploy.status === "live" ? "ok" : "warning"}">${esc(r.latestDeploy.status)}</span></div>
+          <div class="kpi-sub mono">${esc(r.latestDeploy.commit ? r.latestDeploy.commit.id : "")}</div>
+          <div class="faint" style="margin-top:6px">${esc(r.latestDeploy.commit ? r.latestDeploy.commit.message : "")}</div>` : '<div class="faint">Няма deploy данни.</div>'}
+        </div>
+      </div>
+      <h2>Deploys</h2>
+      ${r.deploys && r.deploys.length ? `<table><thead><tr><th>Commit</th><th>Статус</th><th>Създаден</th><th>Завършен</th></tr></thead><tbody>
+        ${r.deploys.map((d) => `<tr><td class="mono">${esc(d.commit ? d.commit.id : "—")}<div class="faint">${esc(d.commit ? (d.commit.message || "").split("\\n")[0] : "")}</div></td><td><span class="badge ${d.status === "live" ? "ok" : (["build_failed","update_failed","canceled","pre_deploy_failed"].includes(d.status) ? "critical" : "warning")}">${esc(d.status)}</span></td><td>${esc(time(d.createdAt))}</td><td>${esc(time(d.finishedAt))}</td></tr>`).join("")}
+      </tbody></table>` : '<div class="empty">Няма deploys.</div>'}
+    ` : '<div class="empty" style="margin-top:12px">Render не е конфигуриран. Задай RENDER_API_KEY и RENDER_SERVICE_ID.</div>'}
+  `;
+  $("view-render").innerHTML = html;
+}
+
+function renderPlatform() {
+  const p = snapshot.sections.platform || {};
+  const html = `
+    <h1>Platform (production)</h1>
+    <p class="muted">Живият health endpoint на продукцията.</p>
+    <div class="grid cards" style="margin-top:12px">
+      <div class="card"><h3>Достъпност</h3>
+        <div class="kpi-value ${p.reachable ? "tone-ok" : "tone-critical"}">${p.reachable ? "OK" : "недостъпен"}</div>
+        <div class="kpi-sub">${esc(p.latencyMs != null ? p.latencyMs + " ms" : "")}</div></div>
+      <div class="card"><h3>Ревизия</h3><div class="kpi-value small mono">${esc(p.revision ? String(p.revision).slice(0, 8) : "—")}</div>
+        <div class="kpi-sub">${p.status ? "status=" + esc(p.status) : ""}</div></div>
+      <div class="card"><h3>Capabilities</h3>
+        ${p.capabilities ? `<dl class="kv">${Object.entries(p.capabilities).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v ? '<span class="badge ok">да</span>' : '<span class="badge warning">не</span>'}</dd>`).join("")}</dl>` : '<div class="faint">—</div>'}</div>
+      <div class="card"><h3>Интеграции</h3>
+        ${p.integrations ? `<dl class="kv">${Object.entries(p.integrations).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v ? '<span class="badge ok">да</span>' : '<span class="badge unknown">не</span>'}</dd>`).join("")}</dl>` : '<div class="faint">—</div>'}</div>
+    </div>
+    <h2>Детайли</h2>
+    <dl class="kv">
+      <dt>Production URL</dt><dd>${link(p.productionUrl, p.productionUrl)}</dd>
+      <dt>Health URL</dt><dd class="mono">${esc(p.healthUrl)}</dd>
+      <dt>Проверено</dt><dd>${esc(time(p.checkedAt))}</dd>
+    </dl>
+  `;
+  $("view-platform").innerHTML = html;
+}
+
+function renderSettings() {
+  const cfg = snapshot.config || {};
+  const block = (label, rows) => `<div class="card"><h3>${esc(label)}</h3>
+    <dl class="kv" style="margin-top:8px">${rows.map((r) => `<dt class="mono">${esc(r.name)}</dt><dd>${r.configured ? '<span class="badge ok">зададен</span>' : '<span class="badge unknown">липсва</span>'}</dd>`).join("")}</dl></div>`;
+  const html = `
+    <h1>Settings</h1>
+    <p class="muted">Кои ключове са налични. Стойностите никога не се показват и не се записват.</p>
+    <div class="grid cards" style="margin-top:12px">
+      ${block("GitHub", cfg.github || [])}
+      ${block("Supabase", cfg.supabase || [])}
+      ${block("Render", cfg.render || [])}
+      ${block("Platform", cfg.platform || [])}
+    </div>
+    <h2>Цели под наблюдение</h2>
+    <dl class="kv">
+      <dt>Repo</dt><dd class="mono">${esc(snapshot.targets.repo)}</dd>
+      <dt>Base клон</dt><dd class="mono">${esc(snapshot.targets.baseBranch)}</dd>
+      <dt>Production</dt><dd class="mono">${esc(snapshot.targets.productionUrl)}</dd>
+    </dl>
+    <h2>Недостъпни източници</h2>
+    ${snapshot.unavailable.length ? `<table><thead><tr><th>Източник</th><th>Причина</th></tr></thead><tbody>${snapshot.unavailable.map((s) => `<tr><td>${esc(s.name)}</td><td class="mono">${esc(s.reason)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Всички конфигурирани източници отговориха.</div>'}
+    <h2>Неконфигурирани</h2>
+    ${snapshot.unconfigured.length ? `<table><thead><tr><th>Източник</th><th>Причина</th></tr></thead><tbody>${snapshot.unconfigured.map((s) => `<tr><td>${esc(s.name)}</td><td class="mono">${esc(s.reason)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Всички източници са конфигурирани.</div>'}
+  `;
+  $("view-settings").innerHTML = html;
+}
+
+function renderAll() {
+  if (!snapshot) return;
+  renderOverview(); renderRadar(); renderPresence(); renderGitHub(); renderSupabase(); renderRender(); renderPlatform(); renderSettings();
+
+  const r = snapshot.radar;
+  const pill = $("status-pill");
+  pill.innerHTML = `<span class="dot ${esc(r.status)}"></span> ${esc((r.status || "?").toUpperCase())} · ${r.counts.critical} critical / ${r.counts.warning} warning`;
+  $("stamp").textContent = `обновено ${time(snapshot.generatedAt)} · ${snapshot.durationMs} ms`;
+
+  const radarCount = $("nav-radar");
+  radarCount.textContent = r.counts.critical + r.counts.warning || "";
+  radarCount.className = "count " + (r.counts.critical ? "crit" : (r.counts.warning ? "warn" : ""));
+  const presenceCount = $("nav-presence");
+  const users = (snapshot.sections.supabase || {}).users || {};
+  presenceCount.textContent = users.onlineCount != null ? users.onlineCount : "";
+}
+
+async function refresh() {
+  const btn = $("refresh-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> чете…';
+  try {
+    const response = await fetch("/api/snapshot", { cache: "no-store" });
+    snapshot = await response.json();
+    renderAll();
+  } catch (error) {
+    $("stamp").textContent = "грешка: " + (error && error.message ? error.message : error);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Опресни";
+  }
+}
+
+document.querySelectorAll(".nav-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+    item.classList.add("active");
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    $("view-" + item.dataset.view).classList.add("active");
+  });
+});
+
+$("refresh-btn").addEventListener("click", refresh);
+$("copy-btn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(snapshot, null, 2));
+    $("copy-btn").textContent = "Копирано ✓";
+    setTimeout(() => { $("copy-btn").textContent = "Копирай JSON"; }, 1500);
+  } catch { /* clipboard unavailable */ }
+});
+
+refresh();
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>

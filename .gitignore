@@ -39,3 +39,6 @@ supabase/.branches/
 # not committed; the workflow's "no repository change" check depends on this
 # being ignored.
 steward-reports/
+
+# HORIZON Ops Console: local snapshots are generated, never committed.
+ops-console/data/
