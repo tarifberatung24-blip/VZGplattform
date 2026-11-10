@@ -2,19 +2,12 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import { TERMS_VERSION } from "@/lib/journey/keys"
 import type { AdminIdentity } from "./access"
+import { recordAdminAudit } from "./audit"
 import { summarizeUsers, type AdminSourceUser, type AdminUserRow, type JourneyEvent } from "./journey-summary"
 
 const WINDOW_DAYS = 30
 const EVENT_COLUMNS = "user_id,event,module,step,code,session_id,created_at"
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-type Db = NonNullable<ReturnType<typeof createJourneyDb>>
-
-/** Every admin look at customer data leaves a row in `audit_events`. Best effort: a failed write is logged, not thrown. */
-async function audit(db: Db, admin: AdminIdentity, action: string, metadata: Record<string, unknown>) {
-  const { error } = await db.from("audit_events").insert({ actor_id: admin.id, case_id: null, action, metadata })
-  if (error) console.error(`[audit] failed to record ${action}: ${error.message}`)
-}
 
 function toSourceUser(user: { id: string; email?: string | null; created_at: string; last_sign_in_at?: string | null; user_metadata?: Record<string, unknown> | null }): AdminSourceUser {
   return { id: user.id, email: user.email ?? null, created_at: user.created_at, last_sign_in_at: user.last_sign_in_at ?? null, user_metadata: user.user_metadata ?? null }
@@ -34,7 +27,7 @@ export async function loadAdminUsers(admin: AdminIdentity, now = new Date()): Pr
   const profilesResult = users.length
     ? await db.from("profiles").select("id,onboarding_step").in("id", users.map((user) => user.id))
     : { data: [], error: null }
-  await audit(db, admin, "admin.view_user_list", { users: users.length })
+  await recordAdminAudit(db, admin, "admin.view_user_list", { users: users.length })
   const rows = summarizeUsers({
     users,
     events: (eventsResult.data ?? []) as JourneyEvent[],
@@ -57,7 +50,7 @@ export async function loadAdminUserJourney(admin: AdminIdentity, userId: string,
     db.from("profiles").select("id,onboarding_step").eq("id", userId).maybeSingle(),
   ])
   if (userResult.error || !userResult.data.user) return null
-  await audit(db, admin, "admin.view_user_journey", { target_user_id: userId })
+  await recordAdminAudit(db, admin, "admin.view_user_journey", { target_user_id: userId })
   const events = (eventsResult.data ?? []) as JourneyEvent[]
   const [row] = summarizeUsers({
     users: [toSourceUser(userResult.data.user)],

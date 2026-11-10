@@ -1,0 +1,91 @@
+import { readFileSync, readdirSync, statSync } from "node:fs"
+import { join } from "node:path"
+import { describe, expect, it } from "vitest"
+import { isAdminPath, isKintexWorkspacePath } from "@/lib/kintex-navigation"
+import { isProtectedAppPath } from "@/lib/supabase/auth-routing"
+
+/**
+ * Contract for the admin console.
+ *
+ * The admin subtree is an authenticated surface with its own chrome. Three things
+ * break it silently and are asserted here:
+ *
+ * 1. A new admin route that is missing from `proxy.ts` `localizedStaticPaths` answers
+ *    404 before it ever renders — the page builds cleanly and still disappears.
+ * 2. An admin page without the `getAdmin()` gate is readable by any signed-in user.
+ * 3. A service-role key reaching a client component ships it to the browser.
+ */
+
+const root = process.cwd()
+const read = (relativePath: string) => readFileSync(join(root, relativePath), "utf8")
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) walk(full, out)
+    else out.push(full)
+  }
+  return out
+}
+
+const adminPages = walk(join(root, "app/[locale]/admin")).filter((file) => file.endsWith("page.tsx"))
+
+describe("admin console contract", () => {
+  it("has the admin index and the four new sections", () => {
+    const relative = adminPages.map((file) => file.replace(root + "/", ""))
+    for (const page of [
+      "app/[locale]/admin/page.tsx",
+      "app/[locale]/admin/logs/page.tsx",
+      "app/[locale]/admin/agents/page.tsx",
+      "app/[locale]/admin/security/page.tsx",
+    ]) {
+      expect(relative).toContain(page)
+    }
+  })
+
+  it("gates every admin page with an admin check and answers notFound", () => {
+    // The shared layout gates the subtree, so a page may rely on it — but every page
+    // must still call an admin check (defence in depth) and notFound() for a non-admin.
+    // The editor uses the narrower `getEditorEmail()`; it is a subset of the admins.
+    const layout = read("app/[locale]/admin/layout.tsx")
+    expect(layout).toContain("getAdmin()")
+    expect(layout).toContain("notFound()")
+    for (const page of adminPages) {
+      const source = readFileSync(page, "utf8")
+      expect(source, `${page} must gate on an admin check`).toMatch(/getAdmin\(\)|getEditorEmail\(\)/)
+      expect(source, `${page} must answer notFound`).toContain("notFound()")
+    }
+  })
+
+  it("lists every static admin route in the proxy static allowlist", () => {
+    // A missing entry 404s before the page renders. This is the most common miss.
+    // Dynamic segments (`[id]`) are matched by a dedicated rule in the proxy instead.
+    const proxy = read("proxy.ts")
+    const paths = [...proxy.matchAll(/"(\/admin(?:\/[a-z-]+)*)"/g)].map((match) => match[1])
+    for (const page of adminPages) {
+      const slug = page.replace(root + "/app/[locale]", "").replace(/\/page\.tsx$/, "")
+      if (slug.includes("[")) continue
+      const path = slug === "" ? "/admin" : slug
+      expect(paths, `${path} missing from proxy localizedStaticPaths`).toContain(path)
+    }
+  })
+
+  it("keeps /admin inside the authentication boundary but out of the customer shell", () => {
+    for (const path of ["/bg/admin", "/de/admin/logs"]) {
+      expect(isProtectedAppPath(path)).toBe(true)
+      expect(isAdminPath(path)).toBe(true)
+      expect(isKintexWorkspacePath(path)).toBe(false)
+    }
+    // A customer route must not be mistaken for admin.
+    expect(isAdminPath("/bg/dashboard")).toBe(false)
+  })
+
+  it("never imports a service-role client from a client component", () => {
+    const clientFiles = walk(join(root, "components/admin")).filter((file) => file.endsWith(".tsx"))
+    for (const file of clientFiles) {
+      const source = readFileSync(file, "utf8")
+      if (!source.startsWith('"use client"')) continue
+      expect(source, `${file} must not import the service-role client`).not.toMatch(/createJourneyDb|createAdminClient|SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/)
+    }
+  })
+})

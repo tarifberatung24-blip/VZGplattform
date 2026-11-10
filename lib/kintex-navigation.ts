@@ -17,10 +17,24 @@ export const kintexModules = [
 //
 // Workspace chrome is limited to authenticated routes. `/anspruch` has its own auth check but
 // remains outside this shell so it can retain its standalone page layout.
+//
+// `/admin` is deliberately absent: it is an authenticated route, but it renders its own admin
+// console chrome (see `isAdminPath`). Leaving it here would put the customer sidebar on top of
+// the admin sidebar — two rails on one page.
 export function isKintexWorkspacePath(pathname: string) {
   const path = stripLocale(pathname)
-  return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa", "/admin"]
+  return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa"]
     .some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+}
+
+/**
+ * The admin console subtree. It is an authenticated route with its own chrome, so it is excluded
+ * from the customer workspace shell and from the public header/footer — exactly one chrome per
+ * page. `/admin` itself and every child match.
+ */
+export function isAdminPath(pathname: string) {
+  const path = stripLocale(pathname)
+  return path === "/admin" || path.startsWith("/admin/")
 }
 
 export function activeKintexModule(pathname: string, module: string | null) {
