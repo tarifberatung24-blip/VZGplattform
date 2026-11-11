@@ -94,4 +94,28 @@ describe("admin console contract", () => {
       expect(source, `${file} must not import the service-role client`).not.toMatch(/createJourneyDb|createAdminClient|SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/)
     }
   })
+
+  it("renders the desktop shell from the layout, with the mobile rail coming from the primitive", () => {
+    // The layout must mount AdminShell. The shell wraps the sidebar primitive, whose
+    // below-md behaviour is a drawer, so the old bespoke AdminMobileNav strip is gone
+    // and there is no second navigation tree to keep in sync.
+    const layout = read("app/[locale]/admin/layout.tsx")
+    expect(layout).toContain("AdminShell")
+    expect(layout).not.toContain("AdminMobileNav")
+
+    const shell = read("components/admin/admin-shell.tsx")
+    expect(shell.startsWith('"use client"')).toBe(true)
+    expect(shell).toContain("SidebarProvider")
+    expect(shell).toContain("AdminSidebar")
+    expect(shell).toContain("AdminTopBar")
+    expect(shell).toContain("AdminCommand")
+  })
+
+  it("drives the command palette from the same navigation source as the rail", () => {
+    // A palette entry that is not a real destination would navigate to a 404, so the
+    // palette must read ADMIN_NAV rather than carry its own list.
+    const palette = read("components/admin/admin-command.tsx")
+    expect(palette).toContain("ADMIN_NAV")
+    expect(palette).not.toMatch(/const\s+COMMAND_ITEMS/)
+  })
 })
