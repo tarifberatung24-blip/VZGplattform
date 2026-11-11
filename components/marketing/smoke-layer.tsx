@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
-import { isKintexWorkspacePath, isSelfChromedPath } from "@/lib/kintex-navigation"
+import { isAdminPath, isKintexWorkspacePath, isSelfChromedPath } from "@/lib/kintex-navigation"
 
 /**
  * Living smoke behind the public pages.
@@ -85,7 +85,7 @@ function isDarkTheme() {
 
 export function SmokeLayer() {
   const pathname = usePathname() ?? "/"
-  const hidden = isKintexWorkspacePath(pathname) || isSelfChromedPath(pathname)
+  const hidden = isKintexWorkspacePath(pathname) || isSelfChromedPath(pathname) || isAdminPath(pathname)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {

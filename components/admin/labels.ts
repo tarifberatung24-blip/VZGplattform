@@ -1,6 +1,7 @@
 import type { AdminFlag, AdminUserRow } from "@/lib/admin/journey-summary"
+import type { AdminLocale } from "@/lib/admin/locale"
 
-export type AdminLocale = "bg" | "de"
+export type { AdminLocale }
 
 const TIME_ZONE = "Europe/Berlin"
 
