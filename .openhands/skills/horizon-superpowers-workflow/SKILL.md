@@ -1,9 +1,17 @@
 ---
 name: horizon-superpowers-workflow
 description: Use a disciplined specification, implementation, test, review, and verification loop for HORIZON engineering tasks.
+license: Proprietary
+metadata:
+  author: tarifberatung24-blip
+  version: "1.0.0"
 ---
 
 Use this workflow for meaningful implementation work:
+
+## When not to use
+
+- A trivial, single-step edit.
 
 1. Clarify the outcome, constraints, active phase, allowed files, and frozen systems.
 2. Inspect the existing implementation and write a short acceptance specification.

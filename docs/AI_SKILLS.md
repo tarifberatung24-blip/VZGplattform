@@ -19,4 +19,7 @@ Project-local reusable skills live under `.openhands/skills/`. There are 34 skil
 
 These skills accelerate implementation and review. They do not make an unverified product phase DONE.
 
+They follow the open Agent Skills format and are validated by `pnpm skills:check` in CI; see
+[AGENT_SKILLS.md](AGENT_SKILLS.md) for the format and how to add one.
+
 See [AI_ORCHESTRATION.md](AI_ORCHESTRATION.md) for the multi-model, connector, plugin, permission, and parallel-work contract.

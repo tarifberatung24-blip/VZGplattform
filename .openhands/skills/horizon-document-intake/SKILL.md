@@ -1,9 +1,18 @@
 ---
 name: horizon-document-intake
-description: Build or review the document intake flow from upload through preview, metadata, and user confirmation.
+description: Build or review the document intake flow from upload through preview, metadata, and user confirmation. Use when a task involves documents, OCR, previews, extraction, or intake states.
+license: Proprietary
+metadata:
+  author: tarifberatung24-blip
+  version: "1.0.0"
 ---
 
 Use when a task involves documents, OCR, previews, extraction, or intake states.
+
+## When not to use
+
+- Local PDF page operations (use `horizon-pdf-operations`).
+- Eligibility, tax, or legal conclusions.
 
 Keep the flow explicit: select -> validate -> upload -> persist metadata -> preview -> user review -> confirm.
 Expose loading, empty, error, retry, and unsupported-file states. Preserve source provenance and confidence for extracted fields.

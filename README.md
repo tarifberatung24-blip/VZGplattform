@@ -156,7 +156,8 @@ lib/                  Domain logic, Supabase helpers, validation, and services
 messages/             Bulgarian and German translation dictionaries
 public/               PWA assets, icons, and service worker
 scripts/              Local validation, AI tooling, and read-only Steward
-skills/               Project-local agent SOP/skill contracts
+skills/               Alpha Team SOP/skill contracts (internal, versioned)
+.openhands/skills/    Project Agent Skills (open format; validated by `pnpm skills:check`)
 supabase/             Migrations, functions, prepared SQL, and RLS tests
 docs/                 Product plans, operating notes, and technical scope
 proxy.ts              Locale and request proxy

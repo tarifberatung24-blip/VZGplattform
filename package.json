@@ -16,6 +16,7 @@
     "i18n:unused": "node scripts/i18n-unused.mjs",
     "i18n:hardcoded": "node scripts/i18n-hardcoded.mjs",
     "i18n:verify": "pnpm i18n:check && pnpm i18n:unused && pnpm i18n:hardcoded",
+    "skills:check": "node scripts/skills-check.mjs",
     "ai:models:health": "node scripts/ai-model-health.mjs",
     "ai:models:fanout": "node scripts/ai-model-fanout.mjs",
     "ai:route": "node scripts/ai-router.mjs",
