@@ -38,13 +38,24 @@ comment on table public.horizon_ai_providers is
 
 -- The credential vault originally allowed only the seven built-in ids. A custom
 -- provider stores its key in the same vault, so the CHECK must accept any valid
--- provider id. The migration is written to be idempotent: it drops the old check
--- by name if present and adds the widened one only if it is not already there.
-alter table public.horizon_ai_provider_credentials
-  drop constraint if exists horizon_ai_provider_credentials_provider_id_check;
-
+-- provider id.
+--
+-- Guarded on the vault's presence so this file also applies cleanly on a bare
+-- validation harness (roles + `auth` schema only), which is how the manual
+-- migration workflow checks a single file in isolation. Where the vault exists —
+-- production, and any database that ran the earlier migration — the check is
+-- widened. The whole block is idempotent: a re-run drops and re-adds nothing that
+-- is already in place.
 do $$
 begin
+  if to_regclass('public.horizon_ai_provider_credentials') is null then
+    raise notice 'horizon_ai_provider_credentials absent; skipping provider_id check widening';
+    return;
+  end if;
+
+  alter table public.horizon_ai_provider_credentials
+    drop constraint if exists horizon_ai_provider_credentials_provider_id_check;
+
   if not exists (
     select 1 from pg_constraint
     where conname = 'horizon_ai_provider_credentials_provider_id_format'
