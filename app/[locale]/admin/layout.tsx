@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 
-import { AdminMobileNav, AdminSidebar } from "@/components/admin/admin-sidebar"
+import { AdminShell } from "@/components/admin/admin-shell"
 import { getAdmin } from "@/lib/admin/access"
 import { toAdminLocale } from "@/lib/admin/locale"
 import { isChromelessAdminPath } from "@/lib/admin/nav"
@@ -20,7 +20,7 @@ type Props = { children: ReactNode; params: Promise<{ locale: string }> }
  * would confirm the route exists.
  *
  * The editor is chromeless: it is a full-screen Puck surface with its own header,
- * so the admin rail and mobile bar are withheld for it.
+ * so the admin shell is withheld for it.
  */
 export default async function AdminLayout({ children, params }: Props) {
   const { locale } = await params
@@ -33,12 +33,8 @@ export default async function AdminLayout({ children, params }: Props) {
   if (isChromelessAdminPath(path)) return <>{children}</>
 
   return (
-    <div className="flex min-h-svh bg-background text-foreground">
-      <AdminSidebar locale={adminLocale} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AdminMobileNav locale={adminLocale} />
-        <div className="min-w-0 flex-1">{children}</div>
-      </div>
-    </div>
+    <AdminShell locale={adminLocale} email={admin.email}>
+      {children}
+    </AdminShell>
   )
 }

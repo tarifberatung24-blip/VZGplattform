@@ -59,3 +59,13 @@ export function isAdminNavActive(path: string, href: string) {
 export function isChromelessAdminPath(path: string) {
   return path === "/admin/editor"
 }
+
+/**
+ * The navigation entry a path belongs to, for the top-bar breadcrumb. Falls back to
+ * the first entry (the overview) for a path no destination claims.
+ */
+export function adminSectionFor(path: string): AdminNavItem {
+  return (
+    ADMIN_NAV.find((item) => item.href !== "/admin" && isAdminNavActive(path, item.href)) ?? ADMIN_NAV[0]
+  )
+}
