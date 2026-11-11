@@ -107,6 +107,33 @@ export function parseFrontmatter(content) {
       continue
     }
 
+    // A plain scalar may continue on more-indented lines, and YAML folds the
+    // line breaks into spaces. Without this, a valid multi-line `description`
+    // is rejected as malformed even though the reference validator accepts it.
+    // A value that opens with a quote is a quoted scalar and stays single-line.
+    if (rest !== "" && !/^["']/.test(rest)) {
+      let value = rest
+      let blanks = 0
+      let j = i + 1
+      let continued = false
+      while (j < block.length && (block[j].trim() === "" || /^\s/.test(block[j]))) {
+        if (block[j].trim() === "") {
+          blanks++
+        } else {
+          continued = true
+          value += blanks > 0 ? "\n".repeat(blanks) : " "
+          value += block[j].trim()
+          blanks = 0
+        }
+        j++
+      }
+      if (continued) {
+        i = j - 1
+        data[key] = unquote(value)
+        continue
+      }
+    }
+
     data[key] = unquote(rest)
   }
 
