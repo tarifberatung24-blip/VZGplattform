@@ -82,6 +82,35 @@ test("parses scalar and folded frontmatter", () => {
   assert.equal(body, "Body text.")
 })
 
+test("parses a plain scalar continued on more-indented lines", () => {
+  // Valid YAML that the reference validator accepts; a parser that only reads the
+  // first line wrongly reports it as malformed and the skill never activates.
+  const text = [
+    "---",
+    "name: graft",
+    "description: This repo is indexed by graft/. For ANY task here, whether",
+    "  understanding how it works, finding where code lives, or scoping an edit,",
+    "  get your context from graft first.",
+    "---",
+    "",
+    "Body.",
+  ].join("\n")
+  const { data, body } = parseFrontmatter(text)
+  assert.equal(data.description, "This repo is indexed by graft/. For ANY task here, whether understanding how it works, finding where code lives, or scoping an edit, get your context from graft first.")
+  assert.equal(body, "Body.")
+
+  // A blank line inside a plain scalar becomes a newline, not a space.
+  const withBlank = ["---", "name: x", "description: one", "", "  two", "---", "", "b"].join("\n")
+  assert.equal(parseFrontmatter(withBlank).data.description, "one\ntwo")
+})
+
+test("keeps a quoted scalar on one line", () => {
+  const text = ["---", "name: x", 'description: "one two"', "  three", "---", "", "b"].join("\n")
+  // The quoted scalar ends at its closing quote; the indented line is unsupported
+  // and must fail loudly rather than be swallowed.
+  assert.throws(() => parseFrontmatter(text), /unsupported frontmatter line/)
+})
+
 test("accepts a spec-shaped skill", () => {
   const errors = validateFrontmatter(
     { name: "pdf-processing", description: "Extract PDF text.", license: "Apache-2.0", metadata: { author: "x" } },
