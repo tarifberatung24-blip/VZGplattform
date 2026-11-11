@@ -12,6 +12,15 @@ type Provider = {
   credentialConfigured: boolean
   modelHint: string | null
 }
+type CustomProvider = {
+  id: string
+  label: string
+  protocol: string
+  baseUrl: string
+  modelHint: string | null
+  enabled: boolean
+  createdAt: string | null
+}
 type TestResult = { ok: boolean; models: string[]; latencyMs: number }
 type Credential = { provider: string; modelHint: string | null; enabled: boolean; hasKey: boolean; updatedAt: string }
 
@@ -25,8 +34,17 @@ const copy: Record<string, { title: string; description: string }> = {
   vllm: { title: "vLLM", description: "Високопроизводителен inference сървър." },
 }
 
+const protocolLabels: Record<string, string> = {
+  openai: "OpenAI-compatible",
+  anthropic: "Anthropic Messages",
+  ollama: "Ollama REST",
+}
+
+const emptyForm = { id: "", label: "", protocol: "openai", baseUrl: "", modelHint: "" }
+
 export default function AiControlCenterPage() {
   const [providers, setProviders] = useState<Provider[]>([])
+  const [custom, setCustom] = useState<CustomProvider[]>([])
   const [results, setResults] = useState<Record<string, TestResult | { error: string }>>({})
   const [loading, setLoading] = useState<string | null>(null)
   const [pageError, setPageError] = useState("")
@@ -34,6 +52,9 @@ export default function AiControlCenterPage() {
   const [credentials, setCredentials] = useState<Record<string, Credential>>({})
   const [draftKeys, setDraftKeys] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<string | null>(null)
+  const [showAdd, setShowAdd] = useState(false)
+  const [form, setForm] = useState({ ...emptyForm })
+  const [busy, setBusy] = useState(false)
 
   const refresh = useCallback(async () => {
     setPageError("")
@@ -43,6 +64,13 @@ export default function AiControlCenterPage() {
       if (!response.ok) throw new Error("Неуспешно зареждане на доставчиците.")
       const data = await response.json()
       setProviders(data.providers ?? [])
+
+      const customResponse = await fetch("/api/horizon/ai-providers", { cache: "no-store" })
+      if (customResponse.ok) {
+        const customData = await customResponse.json() as { providers?: CustomProvider[] }
+        setCustom(customData.providers ?? [])
+      }
+
       const credentialResponse = await fetch("/api/horizon/ai-credentials", { cache: "no-store" })
       if (credentialResponse.ok) {
         const credentialData = await credentialResponse.json() as { credentials?: Credential[] }
@@ -56,6 +84,47 @@ export default function AiControlCenterPage() {
   }, [])
 
   useEffect(() => { void refresh() }, [refresh])
+
+  async function addProvider() {
+    setBusy(true)
+    setPageError("")
+    try {
+      const response = await fetch("/api/horizon/ai-providers", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "add", ...form, modelHint: form.modelHint || null }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.code ?? "PROVIDER_SAVE_FAILED")
+      setForm({ ...emptyForm })
+      setShowAdd(false)
+      await refresh()
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "PROVIDER_SAVE_FAILED")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removeProvider(id: string, label: string) {
+    if (typeof window !== "undefined" && !window.confirm(`Да премахна ли доставчика „${label}“ и запазения му ключ?`)) return
+    setBusy(true)
+    setPageError("")
+    try {
+      const response = await fetch("/api/horizon/ai-providers", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "remove", id }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.code ?? "PROVIDER_DELETE_FAILED")
+      await refresh()
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "PROVIDER_DELETE_FAILED")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function saveCredential(id: string) {
     setSaving(id)
@@ -99,6 +168,8 @@ export default function AiControlCenterPage() {
   }
 
   const configuredCount = providers.filter((provider) => provider.configured).length
+  const formValid = /^[a-z0-9][a-z0-9-]{1,31}$/.test(form.id) && form.label.trim().length > 0 && form.baseUrl.trim().length > 0
+
   return (
     <main className="mx-auto min-h-screen w-full max-w-6xl px-5 py-10 md:px-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -111,12 +182,110 @@ export default function AiControlCenterPage() {
       </header>
 
       {pageError && <div role="alert" className="mb-6 rounded-lg border border-red-500/40 bg-red-500/5 p-4 text-sm">{pageError}</div>}
-      <section className="mb-7 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border p-5"><p className="text-xs text-muted-foreground">Регистрирани доставчици</p><p className="mt-2 text-3xl font-semibold">{providers.length || "—"}</p></div>
+      <section className="mb-7 grid gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border p-5"><p className="text-xs text-muted-foreground">Вградени доставчици</p><p className="mt-2 text-3xl font-semibold">{providers.length || "—"}</p></div>
+        <div className="rounded-xl border p-5"><p className="text-xs text-muted-foreground">Добавени от вас</p><p className="mt-2 text-3xl font-semibold">{loaded ? custom.length : "—"}</p></div>
         <div className="rounded-xl border p-5"><p className="text-xs text-muted-foreground">Конфигурирани</p><p className="mt-2 text-3xl font-semibold">{loaded ? configuredCount : "—"}</p></div>
         <div className="rounded-xl border p-5"><p className="text-xs text-muted-foreground">Проверени в тази сесия</p><p className="mt-2 text-3xl font-semibold">{Object.values(results).filter((result) => "ok" in result && result.ok).length}</p></div>
       </section>
 
+      <section className="mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Добавени доставчици</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Свържи собствен OpenAI-compatible или Anthropic endpoint, без промяна в кода.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdd((current) => !current)}
+            aria-expanded={showAdd}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            <span aria-hidden className="text-base leading-none">+</span>
+            {showAdd ? "Затвори" : "Добави доставчик"}
+          </button>
+        </div>
+
+        {showAdd && (
+          <form
+            onSubmit={(event) => { event.preventDefault(); if (formValid) void addProvider() }}
+            className="mt-4 grid gap-3 rounded-xl border bg-card p-5 md:grid-cols-2"
+          >
+            <label className="block text-xs font-medium text-muted-foreground">Идентификатор (slug, латиница)
+              <input value={form.id} onChange={(event) => setForm((current) => ({ ...current, id: event.target.value.toLowerCase() }))} placeholder="my-endpoint" className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-muted-foreground">Име
+              <input value={form.label} onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))} placeholder="Моят доставчик" className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-muted-foreground">Протокол
+              <select value={form.protocol} onChange={(event) => setForm((current) => ({ ...current, protocol: event.target.value }))} className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm">
+                {Object.entries(protocolLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-muted-foreground">Базов адрес (https://…)
+              <input value={form.baseUrl} onChange={(event) => setForm((current) => ({ ...current, baseUrl: event.target.value }))} placeholder="https://api.example.com/v1" className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+            </label>
+            <label className="block text-xs font-medium text-muted-foreground md:col-span-2">Модел по подразбиране (незадължително)
+              <input value={form.modelHint} onChange={(event) => setForm((current) => ({ ...current, modelHint: event.target.value }))} placeholder="gpt-4.1-mini" className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+            </label>
+            <div className="flex items-center gap-3 md:col-span-2">
+              <button type="submit" disabled={busy || !formValid} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-40">{busy ? "Запис…" : "Добави"}</button>
+              <button type="button" onClick={() => { setForm({ ...emptyForm }); setShowAdd(false) }} className="rounded-md border px-4 py-2 text-sm">Отказ</button>
+              <span className="text-xs text-muted-foreground">Ключът се въвежда след добавяне, в картата на доставчика.</span>
+            </div>
+          </form>
+        )}
+
+        {loaded && custom.length === 0 && !showAdd && (
+          <p className="mt-4 rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Още не сте добавили собствен доставчик. Натиснете „+ Добави доставчик“.</p>
+        )}
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {custom.map((provider) => {
+            const result = results[provider.id]
+            const success = result && "ok" in result
+            return (
+              <article key={provider.id} className="rounded-xl border bg-card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold">{provider.label}</h3>
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">{provider.id} · {protocolLabels[provider.protocol] ?? provider.protocol}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void removeProvider(provider.id, provider.label)}
+                    disabled={busy}
+                    aria-label={`Премахни ${provider.label}`}
+                    title={`Премахни ${provider.label}`}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-red-500/40 text-lg leading-none text-red-600 disabled:opacity-40"
+                  >
+                    −
+                  </button>
+                </div>
+                <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Базов адрес</dt><dd className="mt-1 break-all font-mono text-xs">{provider.baseUrl}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Модел</dt><dd className="mt-1 break-all">{provider.modelHint ?? "Автоматично"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Личен криптиран ключ</dt><dd className="mt-1">{credentials[provider.id]?.hasKey ? "Запазен · криптиран" : "Няма запазен"}</dd></div>
+                </dl>
+                <div className="mt-5 space-y-3">
+                  <label className="block text-xs font-medium text-muted-foreground">API ключ (стойността не се показва след запис)
+                    <input type="password" autoComplete="new-password" value={draftKeys[provider.id] ?? ""} onChange={(event) => setDraftKeys((current) => ({ ...current, [provider.id]: event.target.value }))} placeholder={credentials[provider.id]?.hasKey ? "Въведи нов ключ за ротация" : "Въведи API ключ"} className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button disabled={saving === provider.id || (!draftKeys[provider.id]?.trim() && !credentials[provider.id]?.hasKey)} onClick={() => void saveCredential(provider.id)} className="rounded-md border px-3 py-2 text-sm disabled:opacity-40">{saving === provider.id ? "Запис…" : "Запази ключа"}</button>
+                    <button disabled={loading === provider.id || !credentials[provider.id]?.hasKey} onClick={() => void testProvider(provider.id)} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-40">{loading === provider.id ? "Проверка…" : "Тествай / открий модели"}</button>
+                    {success && <span className="text-xs text-emerald-700">Връзката е успешна · {result.latencyMs} ms</span>}
+                    {result && "error" in result && <span role="status" className="text-xs text-red-600">{result.error}</span>}
+                  </div>
+                  {success && <div className="border-t pt-3"><p className="mb-2 text-xs font-semibold text-muted-foreground">ОТКРИТИ МОДЕЛИ ({result.models.length})</p>{result.models.length ? <div className="flex flex-wrap gap-2">{result.models.map((model) => <span key={model} className="rounded-md bg-muted px-2.5 py-1 text-xs">{model}</span>)}</div> : <p className="text-sm text-muted-foreground">API връзката работи, но не върна модели.</p>}</div>}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <h2 className="mb-4 text-lg font-semibold">Вградени доставчици</h2>
       <section className="grid gap-4 md:grid-cols-2">
         {providers.map((provider) => {
           const result = results[provider.id]
@@ -124,7 +293,7 @@ export default function AiControlCenterPage() {
           return (
             <article key={provider.id} className="rounded-xl border bg-card p-5">
               <div className="flex items-start justify-between gap-3">
-                <div><h2 className="text-lg font-semibold">{copy[provider.id]?.title ?? provider.label}</h2><p className="mt-1 text-sm text-muted-foreground">{copy[provider.id]?.description}</p></div>
+                <div><h3 className="text-lg font-semibold">{copy[provider.id]?.title ?? provider.label}</h3><p className="mt-1 text-sm text-muted-foreground">{copy[provider.id]?.description}</p></div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${provider.configured ? "bg-emerald-500/10 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{provider.configured ? "Конфигуриран" : "Липсва конфигурация"}</span>
               </div>
               <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">

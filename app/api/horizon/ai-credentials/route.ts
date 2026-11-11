@@ -3,10 +3,16 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { isAiConnectProviderId } from "@/lib/horizon/ai-connect/providers"
+import { isValidProviderId } from "@/lib/horizon/ai-connect/provider-types"
 import { sealAiCredential } from "@/lib/horizon/ai-connect/credentials"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+// A built-in id or a valid custom slug. The vault is keyed by provider id.
+function isKnownProviderId(value: unknown): value is string {
+  return isAiConnectProviderId(value) || isValidProviderId(value)
+}
 
 async function authorizedAdmin() {
   const supabase = await createClient()
@@ -58,7 +64,7 @@ export async function POST(request: Request) {
   const user = await authorizedAdmin()
   if (!user) return NextResponse.json({ code: "FORBIDDEN" }, { status: 403 })
   const parsed = saveSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success || !isAiConnectProviderId(parsed.data.provider)) {
+  if (!parsed.success || !isKnownProviderId(parsed.data.provider)) {
     return NextResponse.json({ code: "INVALID_REQUEST" }, { status: 400 })
   }
   const { provider, apiKey, modelHint, enabled } = parsed.data
@@ -95,7 +101,7 @@ export async function DELETE(request: Request) {
   const user = await authorizedAdmin()
   if (!user) return NextResponse.json({ code: "FORBIDDEN" }, { status: 403 })
   const parsed = deleteSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success || !isAiConnectProviderId(parsed.data.provider)) {
+  if (!parsed.success || !isKnownProviderId(parsed.data.provider)) {
     return NextResponse.json({ code: "INVALID_REQUEST" }, { status: 400 })
   }
   try {

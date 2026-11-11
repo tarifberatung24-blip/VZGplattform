@@ -40,6 +40,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/ai-connect", methods: ["GET", "POST"], summary: "" },
   { path: "/api/horizon/ai-credentials", methods: ["GET", "POST", "DELETE"], summary: "" },
   { path: "/api/horizon/ai-credentials/test", methods: ["POST"], summary: "" },
+  { path: "/api/horizon/ai-providers", methods: ["GET", "POST"], summary: "The admin write path for the custom AI provider registry." },
   { path: "/api/horizon/ai/agents", methods: ["GET", "POST"], summary: "HORIZON AI — the shared operating-agent roster and task router." },
   { path: "/api/horizon/alpha-team", methods: ["GET", "POST"], summary: "Alpha Team control plane." },
   { path: "/api/horizon/business-consultant/actions", methods: ["GET", "PATCH"], summary: "HORIZON Business Consultant — playbook actions." },

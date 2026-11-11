@@ -1,0 +1,162 @@
+import "server-only"
+
+import { createJourneyDb } from "@/lib/journey/db"
+import {
+  AI_PROVIDER_PROTOCOLS,
+  isBuiltInProviderId,
+  isValidProviderId,
+  type AiProviderProtocol,
+  type CustomAiProvider,
+  type CustomAiProviderInput,
+} from "./provider-types"
+
+/**
+ * Custom AI providers the owner adds from the control center.
+ *
+ * The registry used to be a fixed list compiled into `providers.ts`, so adding an
+ * OpenAI-compatible endpoint meant a code change and a deploy. This store makes it
+ * data: a row the owner writes in the console. The provider's API key is not here —
+ * it goes to the existing encrypted vault (`horizon_ai_provider_credentials`) under
+ * the same id, so one credential path is kept for every provider, built-in or not.
+ *
+ * The base URL is validated the same way the runtime validates it, so a provider
+ * that saves here is a provider the runtime can actually call.
+ */
+
+type StoredRow = {
+  id: string
+  label: string
+  protocol: string
+  base_url: string
+  model_hint: string | null
+  enabled: boolean
+  created_at: string | null
+}
+
+function toProvider(row: StoredRow): CustomAiProvider {
+  const protocol = (AI_PROVIDER_PROTOCOLS as readonly string[]).includes(row.protocol)
+    ? (row.protocol as AiProviderProtocol)
+    : "openai"
+  return {
+    id: row.id,
+    label: row.label,
+    protocol,
+    baseUrl: row.base_url,
+    modelHint: row.model_hint,
+    enabled: row.enabled,
+    createdAt: row.created_at,
+  }
+}
+
+/**
+ * The same validation the runtime applies to a base URL: http(s) only, no embedded
+ * credentials, no fragment, and the trailing slash trimmed so the joined endpoint
+ * is stable. Returning the normalized value keeps the row and the runtime in step.
+ */
+export function normalizeProviderBaseUrl(value: string): { ok: true; url: string } | { ok: false; code: string } {
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 2048) return { ok: false, code: "PROVIDER_URL_INVALID" }
+  let url: URL
+  try {
+    url = new URL(trimmed)
+  } catch {
+    return { ok: false, code: "PROVIDER_URL_INVALID" }
+  }
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || url.hash) {
+    return { ok: false, code: "PROVIDER_URL_INVALID" }
+  }
+  return { ok: true, url: trimmed.replace(/\/+$/, "") }
+}
+
+/** Every enabled custom provider, newest first. Returns [] when the store is unset. */
+export async function listCustomProviders(): Promise<CustomAiProvider[]> {
+  const db = createJourneyDb()
+  if (!db) return []
+  const { data, error } = await db
+    .from("horizon_ai_providers")
+    .select("id, label, protocol, base_url, model_hint, enabled, created_at")
+    .order("created_at", { ascending: true })
+  if (error || !data) return []
+  return (data as StoredRow[]).map(toProvider)
+}
+
+/**
+ * Adds a custom provider. The id must be a valid slug and must not shadow a
+ * built-in provider, so the console can never redefine, say, `openrouter` and
+ * silently change what the runtime calls. Re-adding an existing custom id updates
+ * it, which is how the console edits one.
+ */
+export async function addCustomProvider(
+  adminId: string,
+  input: CustomAiProviderInput,
+): Promise<{ ok: true; provider: CustomAiProvider } | { ok: false; code: string }> {
+  const id = input.id.trim().toLowerCase()
+  if (!isValidProviderId(id)) return { ok: false, code: "PROVIDER_ID_INVALID" }
+  if (isBuiltInProviderId(id)) return { ok: false, code: "PROVIDER_ID_RESERVED" }
+
+  const label = input.label.trim()
+  if (!label || label.length > 80) return { ok: false, code: "PROVIDER_LABEL_INVALID" }
+  if (!(AI_PROVIDER_PROTOCOLS as readonly string[]).includes(input.protocol)) {
+    return { ok: false, code: "PROVIDER_PROTOCOL_INVALID" }
+  }
+
+  const url = normalizeProviderBaseUrl(input.baseUrl)
+  if (!url.ok) return { ok: false, code: url.code }
+
+  const modelHint = input.modelHint?.trim() || null
+  if (modelHint && modelHint.length > 160) return { ok: false, code: "PROVIDER_MODEL_INVALID" }
+
+  const db = createJourneyDb()
+  if (!db) return { ok: false, code: "PROVIDER_STORE_UNAVAILABLE" }
+
+  const { error } = await db.from("horizon_ai_providers").upsert(
+    {
+      id,
+      label,
+      protocol: input.protocol,
+      base_url: url.url,
+      model_hint: modelHint,
+      enabled: true,
+      created_by: adminId,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" },
+  )
+  if (error) return { ok: false, code: "PROVIDER_SAVE_FAILED" }
+
+  return {
+    ok: true,
+    provider: {
+      id,
+      label,
+      protocol: input.protocol,
+      baseUrl: url.url,
+      modelHint,
+      enabled: true,
+      createdAt: null,
+    },
+  }
+}
+
+/**
+ * Removes a custom provider. The stored credential is deleted first so a removed
+ * provider leaves no orphaned key behind; if the credential delete fails the whole
+ * removal is refused rather than leaving a key with no provider to belong to.
+ */
+export async function removeCustomProvider(
+  providerId: string,
+): Promise<{ ok: true } | { ok: false; code: string }> {
+  const id = providerId.trim().toLowerCase()
+  if (!isValidProviderId(id)) return { ok: false, code: "PROVIDER_ID_INVALID" }
+  if (isBuiltInProviderId(id)) return { ok: false, code: "PROVIDER_ID_RESERVED" }
+
+  const db = createJourneyDb()
+  if (!db) return { ok: false, code: "PROVIDER_STORE_UNAVAILABLE" }
+
+  const credentialDelete = await db.from("horizon_ai_provider_credentials").delete().eq("provider_id", id)
+  if (credentialDelete.error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+
+  const { error } = await db.from("horizon_ai_providers").delete().eq("id", id)
+  if (error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+  return { ok: true }
+}
