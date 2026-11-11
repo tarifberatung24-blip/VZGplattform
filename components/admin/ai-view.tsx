@@ -86,7 +86,15 @@ export function AiView({ locale, data }: { locale: AdminLocale; data: AiResult }
       </section>
 
       <section className="mt-8">
-        <h2 className="text-sm font-bold">{copy.aiProviders}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold">{copy.aiProviders}</h2>
+          <a
+            href={`/${locale}/ai-control-center`}
+            className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+          >
+            {copy.aiConsoleLink}
+          </a>
+        </div>
         <div className="paper mt-3 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
