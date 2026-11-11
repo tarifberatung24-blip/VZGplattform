@@ -158,20 +158,29 @@ export async function removeProvider(
   const db = createJourneyDb()
   if (!db) return { ok: false, code: "PROVIDER_STORE_UNAVAILABLE" }
 
-  const credentialDelete = await db.from("horizon_ai_provider_credentials").delete().eq("provider_id", id)
-  if (credentialDelete.error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
-
   if (!isBuiltInProviderId(id)) {
+    // A custom provider is removed by deleting its row, then its stored key. The
+    // row is what makes it disappear, so it goes first: if the key purge fails the
+    // provider is already gone and a retry is harmless.
     const { error } = await db.from("horizon_ai_providers").delete().eq("id", id)
     if (error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+    const credentialDelete = await db.from("horizon_ai_provider_credentials").delete().eq("provider_id", id)
+    if (credentialDelete.error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
     return { ok: true, kind: "custom" }
   }
 
-  const { error } = await db.from("horizon_ai_provider_removals").upsert(
+  // A built-in is compiled into the code, so the tombstone is what takes it out of
+  // service. It is written BEFORE the key is purged: on a deployment where the
+  // removals table is not present yet, the write fails and the stored key is left
+  // untouched, instead of the key being destroyed while the provider stays active.
+  const { error: tombstoneError } = await db.from("horizon_ai_provider_removals").upsert(
     { id, removed_by: adminId, removed_at: new Date().toISOString() },
     { onConflict: "id" },
   )
-  if (error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+  if (tombstoneError) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+
+  const credentialDelete = await db.from("horizon_ai_provider_credentials").delete().eq("provider_id", id)
+  if (credentialDelete.error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
   return { ok: true, kind: "built-in" }
 }
 

@@ -19,6 +19,8 @@ let providerRows: Row[] = []
 let credentialRows: Row[] = []
 let removalRows: Row[] = []
 let dbAvailable = true
+/** Simulates a deployment where the removals migration has not been applied yet. */
+let removalsTableExists = true
 
 function builder(table: "providers" | "credentials" | "removals") {
   const store = table === "providers" ? providerRows : table === "credentials" ? credentialRows : removalRows
@@ -35,6 +37,7 @@ function builder(table: "providers" | "credentials" | "removals") {
       return { data: store.find((row) => filters.every(([k, v]) => row[k] === v)) ?? null, error: null }
     },
     async upsert(row: Row) {
+      if (table === "removals" && !removalsTableExists) return { error: { message: "relation \"public.horizon_ai_provider_removals\" does not exist" } }
       const key = table === "credentials" ? "provider_id" : "id"
       const index = store.findIndex((existing) => existing[key] === row[key])
       if (index >= 0) store[index] = { ...store[index], ...row }
@@ -70,6 +73,7 @@ beforeEach(() => {
   credentialRows = []
   removalRows = []
   dbAvailable = true
+  removalsTableExists = true
 })
 
 describe("normalizeProviderBaseUrl", () => {
@@ -145,6 +149,17 @@ describe("removeProvider", () => {
     await removeProvider("admin-1", "openai")
     await removeProvider("admin-1", "openai")
     expect(removalRows).toHaveLength(1)
+  })
+
+  it("keeps the stored key when the removals table is absent", async () => {
+    // A deployment where the removals migration has not been applied yet: the
+    // tombstone cannot be written, so the removal must fail WITHOUT destroying the
+    // provider's key — otherwise the key is gone and the provider still active.
+    removalsTableExists = false
+    credentialRows.push({ provider_id: "openai", encrypted_api_key: "sealed" })
+    expect(await removeProvider("admin-1", "openai")).toEqual({ ok: false, code: "PROVIDER_DELETE_FAILED" })
+    expect(credentialRows).toHaveLength(1)
+    expect(await listRemovedProviderIds()).toEqual([])
   })
 
   it("refuses an invalid id", async () => {
