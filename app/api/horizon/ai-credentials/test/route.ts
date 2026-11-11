@@ -4,7 +4,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { isAiConnectProviderId, testProviderWithCredential, testCustomProviderWithCredential } from "@/lib/horizon/ai-connect/providers"
 import { isValidProviderId } from "@/lib/horizon/ai-connect/provider-types"
-import { listCustomProviders } from "@/lib/horizon/ai-connect/provider-store"
+import { listCustomProviders, listRemovedProviderIds } from "@/lib/horizon/ai-connect/provider-store"
 import { openAiCredential } from "@/lib/horizon/ai-connect/credentials"
 
 export const runtime = "nodejs"
@@ -32,6 +32,11 @@ export async function POST(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return NextResponse.json({ code: "CREDENTIAL_STORE_UNAVAILABLE" }, { status: 503 })
+  // A provider the owner removed is refused here too, so a stale console tab cannot
+  // test an endpoint that is no longer in service.
+  if ((await listRemovedProviderIds()).includes(providerId)) {
+    return NextResponse.json({ code: "PROVIDER_REMOVED" }, { status: 409 })
+  }
   try {
     const db = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
     const { data, error } = await db.from("horizon_ai_provider_credentials")

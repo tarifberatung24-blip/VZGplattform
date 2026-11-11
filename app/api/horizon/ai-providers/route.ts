@@ -4,7 +4,7 @@ import { getAdmin } from "@/lib/admin/access"
 import { recordAdminAudit } from "@/lib/admin/audit"
 import { createJourneyDb } from "@/lib/journey/db"
 import { AI_PROVIDER_PROTOCOLS } from "@/lib/horizon/ai-connect/provider-types"
-import { addCustomProvider, listCustomProviders, removeCustomProvider } from "@/lib/horizon/ai-connect/provider-store"
+import { addCustomProvider, listCustomProviders, listRemovedProviderIds, removeProvider, restoreProvider } from "@/lib/horizon/ai-connect/provider-store"
 
 /**
  * The admin write path for the custom AI provider registry.
@@ -26,8 +26,8 @@ export const dynamic = "force-dynamic"
 export async function GET() {
   const admin = await getAdmin()
   if (!admin) return NextResponse.json({ code: "FORBIDDEN" }, { status: 403 })
-  const providers = await listCustomProviders()
-  return NextResponse.json({ providers }, { headers: { "Cache-Control": "no-store" } })
+  const [providers, removed] = await Promise.all([listCustomProviders(), listRemovedProviderIds()])
+  return NextResponse.json({ providers, removed }, { headers: { "Cache-Control": "no-store" } })
 }
 
 const addSchema = z.object({
@@ -40,8 +40,9 @@ const addSchema = z.object({
 }).strict()
 
 const removeSchema = z.object({ action: z.literal("remove"), id: z.string().trim().min(1).max(32) }).strict()
+const restoreSchema = z.object({ action: z.literal("restore"), id: z.string().trim().min(1).max(32) }).strict()
 
-const requestSchema = z.union([addSchema, removeSchema])
+const requestSchema = z.union([addSchema, removeSchema, restoreSchema])
 
 export async function POST(request: Request) {
   const admin = await getAdmin()
@@ -52,11 +53,18 @@ export async function POST(request: Request) {
 
   const db = createJourneyDb()
 
+  if (parsed.data.action === "restore") {
+    const result = await restoreProvider(parsed.data.id)
+    if (!result.ok) return NextResponse.json({ code: result.code }, { status: result.code === "PROVIDER_NOT_BUILT_IN" || result.code === "PROVIDER_ID_INVALID" ? 400 : 503 })
+    if (db) await recordAdminAudit(db, admin, "admin.ai_provider_restored", { provider: parsed.data.id })
+    return NextResponse.json({ ok: true, providers: await listCustomProviders(), removed: await listRemovedProviderIds() }, { headers: { "Cache-Control": "no-store" } })
+  }
+
   if (parsed.data.action === "remove") {
-    const result = await removeCustomProvider(parsed.data.id)
-    if (!result.ok) return NextResponse.json({ code: result.code }, { status: result.code === "PROVIDER_ID_RESERVED" ? 400 : 503 })
-    if (db) await recordAdminAudit(db, admin, "admin.ai_provider_removed", { provider: parsed.data.id })
-    return NextResponse.json({ ok: true, providers: await listCustomProviders() }, { headers: { "Cache-Control": "no-store" } })
+    const result = await removeProvider(admin.id, parsed.data.id)
+    if (!result.ok) return NextResponse.json({ code: result.code }, { status: result.code === "PROVIDER_ID_INVALID" ? 400 : 503 })
+    if (db) await recordAdminAudit(db, admin, "admin.ai_provider_removed", { provider: parsed.data.id, kind: result.kind })
+    return NextResponse.json({ ok: true, providers: await listCustomProviders(), removed: await listRemovedProviderIds() }, { headers: { "Cache-Control": "no-store" } })
   }
 
   const result = await addCustomProvider(admin.id, {
@@ -76,5 +84,5 @@ export async function POST(request: Request) {
       protocol: result.provider.protocol,
     })
   }
-  return NextResponse.json({ ok: true, provider: result.provider, providers: await listCustomProviders() }, { headers: { "Cache-Control": "no-store" } })
+  return NextResponse.json({ ok: true, provider: result.provider, providers: await listCustomProviders(), removed: await listRemovedProviderIds() }, { headers: { "Cache-Control": "no-store" } })
 }

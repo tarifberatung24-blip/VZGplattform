@@ -58,3 +58,28 @@ describe("custom AI providers migration", () => {
     expect(migration).not.toMatch(/create policy/i)
   })
 })
+
+describe("built-in provider removals migration", () => {
+  const removals = stripSqlComments(read("supabase/migrations/20261111150000_horizon_ai_provider_removals.sql"))
+
+  it("creates the removals table", () => {
+    expect(removals).toMatch(/create table if not exists public\.horizon_ai_provider_removals/i)
+  })
+
+  it("enables row level security and grants no Data API access", () => {
+    expect(removals).toMatch(/alter table public\.horizon_ai_provider_removals enable row level security/i)
+    expect(removals).toMatch(/revoke all on table public\.horizon_ai_provider_removals from anon, authenticated/i)
+    expect(removals).toMatch(/grant all on table public\.horizon_ai_provider_removals to service_role/i)
+    expect(removals).not.toMatch(/grant[\s\S]*?\bto\s+(anon|authenticated)\b/i)
+  })
+
+  it("stores no secret column and creates no policy", () => {
+    expect(removals).not.toMatch(/\bencrypted_api_key\b/i)
+    expect(removals).not.toMatch(/\bpassword\s+text\b/i)
+    expect(removals).not.toMatch(/create policy/i)
+  })
+
+  it("constrains the provider id to a slug", () => {
+    expect(removals).toMatch(/check \(id ~ '\^\[a-z0-9\]\[a-z0-9-\]\{1,31\}\$'\)/i)
+  })
+})

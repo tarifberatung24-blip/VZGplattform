@@ -45,6 +45,7 @@ const emptyForm = { id: "", label: "", protocol: "openai", baseUrl: "", modelHin
 export default function AiControlCenterPage() {
   const [providers, setProviders] = useState<Provider[]>([])
   const [custom, setCustom] = useState<CustomProvider[]>([])
+  const [removed, setRemoved] = useState<string[]>([])
   const [results, setResults] = useState<Record<string, TestResult | { error: string }>>({})
   const [loading, setLoading] = useState<string | null>(null)
   const [pageError, setPageError] = useState("")
@@ -67,8 +68,9 @@ export default function AiControlCenterPage() {
 
       const customResponse = await fetch("/api/horizon/ai-providers", { cache: "no-store" })
       if (customResponse.ok) {
-        const customData = await customResponse.json() as { providers?: CustomProvider[] }
+        const customData = await customResponse.json() as { providers?: CustomProvider[]; removed?: string[] }
         setCustom(customData.providers ?? [])
+        setRemoved(customData.removed ?? [])
       }
 
       const credentialResponse = await fetch("/api/horizon/ai-credentials", { cache: "no-store" })
@@ -106,8 +108,11 @@ export default function AiControlCenterPage() {
     }
   }
 
-  async function removeProvider(id: string, label: string) {
-    if (typeof window !== "undefined" && !window.confirm(`Да премахна ли доставчика „${label}“ и запазения му ключ?`)) return
+  async function removeProvider(id: string, label: string, builtIn: boolean) {
+    const message = builtIn
+      ? `Да премахна ли доставчика „${label}“? Той ще изчезне от конзолата и runtime-ът ще спре да го използва; запазеният ключ се изтрива.`
+      : `Да премахна ли доставчика „${label}“ и запазения му ключ?`
+    if (typeof window !== "undefined" && !window.confirm(message)) return
     setBusy(true)
     setPageError("")
     try {
@@ -121,6 +126,26 @@ export default function AiControlCenterPage() {
       await refresh()
     } catch (error) {
       setPageError(error instanceof Error ? error.message : "PROVIDER_DELETE_FAILED")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function restoreProvider(id: string, label: string) {
+    if (typeof window !== "undefined" && !window.confirm(`Да върна ли доставчика „${label}“?`)) return
+    setBusy(true)
+    setPageError("")
+    try {
+      const response = await fetch("/api/horizon/ai-providers", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "restore", id }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.code ?? "PROVIDER_RESTORE_FAILED")
+      await refresh()
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "PROVIDER_RESTORE_FAILED")
     } finally {
       setBusy(false)
     }
@@ -253,7 +278,7 @@ export default function AiControlCenterPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => void removeProvider(provider.id, provider.label)}
+                    onClick={() => void removeProvider(provider.id, provider.label, false)}
                     disabled={busy}
                     aria-label={`Премахни ${provider.label}`}
                     title={`Премахни ${provider.label}`}
@@ -294,7 +319,19 @@ export default function AiControlCenterPage() {
             <article key={provider.id} className="rounded-xl border bg-card p-5">
               <div className="flex items-start justify-between gap-3">
                 <div><h3 className="text-lg font-semibold">{copy[provider.id]?.title ?? provider.label}</h3><p className="mt-1 text-sm text-muted-foreground">{copy[provider.id]?.description}</p></div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${provider.configured ? "bg-emerald-500/10 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{provider.configured ? "Конфигуриран" : "Липсва конфигурация"}</span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${provider.configured ? "bg-emerald-500/10 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{provider.configured ? "Конфигуриран" : "Липсва конфигурация"}</span>
+                  <button
+                    type="button"
+                    onClick={() => void removeProvider(provider.id, copy[provider.id]?.title ?? provider.label, true)}
+                    disabled={busy}
+                    aria-label={`Премахни ${copy[provider.id]?.title ?? provider.label}`}
+                    title={`Премахни ${copy[provider.id]?.title ?? provider.label}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-500/40 text-lg leading-none text-red-600 disabled:opacity-40"
+                  >
+                    −
+                  </button>
+                </div>
               </div>
               <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
                 <div><dt className="text-xs text-muted-foreground">Протокол</dt><dd className="mt-1">{provider.protocol}</dd></div>
@@ -320,6 +357,30 @@ export default function AiControlCenterPage() {
           )
         })}
       </section>
+      {loaded && removed.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-2 text-lg font-semibold">Премахнати доставчици</h2>
+          <p className="mb-4 text-sm text-muted-foreground">Тези вградени доставчици са премахнати от конзолата и runtime-ът не ги използва. Можеш да ги върнеш по всяко време.</p>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {removed.map((id) => (
+              <li key={id} className="flex items-center justify-between gap-3 rounded-xl border border-dashed bg-card p-4">
+                <div>
+                  <p className="font-semibold">{copy[id]?.title ?? id}</p>
+                  <p className="font-mono text-xs text-muted-foreground">{id}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void restoreProvider(id, copy[id]?.title ?? id)}
+                  disabled={busy}
+                  className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
+                >
+                  Върни
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="mt-7 text-xs leading-relaxed text-muted-foreground">Личните API ключове се съхраняват криптирано на сървъра. След запис стойността не може да бъде прочетена обратно; за ротация въведи нов ключ.</p>
     </main>
   )

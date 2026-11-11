@@ -22,7 +22,7 @@ export async function GET() {
     return NextResponse.json({ code: "FORBIDDEN" }, { status: 403 })
   }
   return NextResponse.json({
-    providers: listProviderStatuses(),
+    providers: await listProviderStatuses(),
     capabilities: {
       modelDiscovery: true,
       connectionTest: true,
