@@ -47,4 +47,28 @@ describe("platform status", () => {
     expect(readPlatformStatus(EMPTY).revision).toBe("unknown")
     expect(readPlatformStatus({ RENDER_GIT_COMMIT: "abc123" }).revision).toBe("abc123")
   })
+
+  it("names the environment as the send source when SMTP comes from variables", () => {
+    const status = readPlatformStatus({
+      HORIZON_SMTP_HOST: "smtp.example.com",
+      HORIZON_SMTP_PORT: "465",
+      HORIZON_SMTP_USER: "mailer",
+      HORIZON_SMTP_PASSWORD: "secret",
+      HORIZON_SMTP_FROM: "no-reply@example.com",
+    })
+    expect(status.capabilities.send).toBe(true)
+    expect(status.sendSource).toBe("environment")
+  })
+
+  it("reports no source when nothing is configured", () => {
+    expect(readPlatformStatus(EMPTY).sendSource).toBe("none")
+  })
+
+  it("lets a caller override the send capability with its resolved source", () => {
+    // The live callers resolve the saved connector first and pass it in, so a
+    // deployment configured only from the console still reports send: true.
+    const status = readPlatformStatus(EMPTY, { configured: true, source: "database" })
+    expect(status.capabilities.send).toBe(true)
+    expect(status.sendSource).toBe("database")
+  })
 })

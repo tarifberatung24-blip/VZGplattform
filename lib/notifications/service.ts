@@ -2,7 +2,7 @@ import "server-only"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { resolveCaseModule } from "@/lib/horizon/case/module"
-import { readSmtpConfig } from "@/lib/horizon/send/smtp-config"
+import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import { createSmtpProvider } from "@/lib/horizon/send/smtp-provider"
 import { renderNotificationEmail } from "./copy"
 import { computeDueNotifications, DAY_MS, type ActivitySnapshot, type NotificationKind } from "./rules"
@@ -122,9 +122,9 @@ export async function emailPendingNotifications(
     .limit(EMAILS_PER_USER_PER_RUN)
   if (error || !pending?.length) return { result: "nothing", sent: 0 }
 
-  const config = readSmtpConfig()
-  if (!config.ok) return { result: "unavailable", sent: 0 }
-  const provider = createSmtpProvider(config)
+  const resolved = await resolveSmtpConfig()
+  if (!resolved.config.ok) return { result: "unavailable", sent: 0 }
+  const provider = createSmtpProvider(resolved.config)
 
   let sent = 0
   for (const row of pending as Array<{ id: string; kind: NotificationKind; payload: Record<string, unknown> }>) {

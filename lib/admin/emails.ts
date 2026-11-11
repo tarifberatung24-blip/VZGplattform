@@ -1,6 +1,6 @@
 import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
-import { readSmtpConfig } from "@/lib/horizon/send/smtp-config"
+import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
 
@@ -19,6 +19,8 @@ export type EmailsResult = {
   /** Whether SMTP is fully configured. A host is never shown, only whether it is set. */
   smtpConfigured: boolean
   smtpMissing: readonly string[]
+  /** Where the SMTP configuration comes from: the console, the environment, or nowhere. */
+  smtpSource: "database" | "environment" | "none"
   /** Google OAuth client presence, so an owner can see why "connect mailbox" is off. */
   googleConfigured: boolean
   connections: number
@@ -29,7 +31,8 @@ export type EmailsResult = {
 }
 
 export async function loadEmails(admin: AdminIdentity): Promise<EmailsResult> {
-  const smtp = readSmtpConfig()
+  const resolved = await resolveSmtpConfig()
+  const smtp = resolved.config
   const googleConfigured = Boolean(
     process.env.HORIZON_GOOGLE_CLIENT_ID &&
       process.env.HORIZON_GOOGLE_CLIENT_SECRET &&
@@ -40,6 +43,7 @@ export async function loadEmails(admin: AdminIdentity): Promise<EmailsResult> {
   const base = {
     smtpConfigured: smtp.ok,
     smtpMissing: smtp.ok ? [] : smtp.missing,
+    smtpSource: resolved.source,
     googleConfigured,
   }
 

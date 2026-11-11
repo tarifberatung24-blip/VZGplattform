@@ -2,7 +2,7 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import { FINANCE_PROVIDERS } from "@/lib/horizon/business-consultant/finance-integrations"
 import { isAwinConfigured } from "@/lib/affiliate/awin"
-import { readSmtpConfig } from "@/lib/horizon/send/smtp-config"
+import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
 
@@ -60,7 +60,7 @@ const CONNECTOR_ENV_KEYS = [
 ] as const
 
 export async function loadConnectors(admin: AdminIdentity): Promise<ConnectorsResult> {
-  const smtp = readSmtpConfig()
+  const smtp = await resolveSmtpConfig()
   const envKeys: ConnectorEnvKey[] = CONNECTOR_ENV_KEYS.map((key) => ({ key, set: Boolean(process.env[key]) }))
 
   const finance: ConnectorRow[] = FINANCE_PROVIDERS.map((provider) => ({
@@ -78,9 +78,9 @@ export async function loadConnectors(admin: AdminIdentity): Promise<ConnectorsRe
       key: "email:smtp",
       name: "SMTP",
       kind: "email",
-      availability: smtp.ok ? "AVAILABLE" : "NOT_AVAILABLE",
+      availability: smtp.config.ok ? "AVAILABLE" : "NOT_AVAILABLE",
       capabilities: ["send"],
-      configured: smtp.ok,
+      configured: smtp.config.ok,
       readOnly: false,
     },
   ]
