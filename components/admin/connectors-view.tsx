@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { adminCopy } from "@/lib/admin/ui-copy"
 import type { AdminLocale } from "@/lib/admin/locale"
 import type { ConnectorsResult, ConnectorRow } from "@/lib/admin/connectors"
@@ -18,7 +19,15 @@ function kindLabel(kind: ConnectorRow["kind"], locale: AdminLocale): string {
 }
 
 /** Connectors and whether their credential is present. Values are never read. */
-export function ConnectorsView({ locale, data }: { locale: AdminLocale; data: ConnectorsResult }) {
+export function ConnectorsView({
+  locale,
+  data,
+  smtpEditor,
+}: {
+  locale: AdminLocale
+  data: ConnectorsResult
+  smtpEditor?: ReactNode
+}) {
   const copy = adminCopy(locale)
 
   return (
@@ -75,6 +84,8 @@ export function ConnectorsView({ locale, data }: { locale: AdminLocale; data: Co
           </div>
         )}
       </section>
+
+      {smtpEditor}
 
       <section className="mt-8">
         <h2 className="text-sm font-bold">{copy.connectorsEnvKeys}</h2>

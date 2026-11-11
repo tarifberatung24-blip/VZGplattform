@@ -62,20 +62,35 @@ function parseSecure(raw: string | undefined, port: number): boolean | null {
 }
 
 /**
- * Reads SMTP configuration from the server-side environment.
+ * The raw, unvalidated values an SMTP configuration is built from, whatever their
+ * source — environment variables or a row the owner saved in the admin console.
  *
- * Returns the missing and invalid names so the caller can surface a precise
- * reason without echoing any value — a variable *name* is safe to report, its
- * contents are not.
+ * The field names in `missing`/`invalid` stay the environment variable names even
+ * when the value came from the database, so the console shows one vocabulary for
+ * "what is still needed" regardless of where it is configured.
  */
-export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfigResult {
-  const host = env.HORIZON_SMTP_HOST?.trim()
-  const portRaw = env.HORIZON_SMTP_PORT?.trim()
-  const user = env.HORIZON_SMTP_USER?.trim()
-  const pass = env.HORIZON_SMTP_PASSWORD
-  const from = env.HORIZON_SMTP_FROM?.trim()
-  const secureRaw = env.HORIZON_SMTP_SECURE?.trim()
-  const heloName = env.HORIZON_SMTP_HELO_NAME?.trim()
+export type SmtpConfigInput = {
+  host?: string
+  port?: string
+  user?: string
+  pass?: string
+  from?: string
+  secure?: string
+  heloName?: string
+}
+
+/**
+ * Validates a set of raw values into a complete configuration, or a refusal that
+ * names exactly what is missing or invalid. Pure: no environment, no I/O.
+ */
+export function buildSmtpConfig(input: SmtpConfigInput): SmtpConfigResult {
+  const host = input.host?.trim()
+  const portRaw = input.port?.trim()
+  const user = input.user?.trim()
+  const pass = input.pass
+  const from = input.from?.trim()
+  const secureRaw = input.secure?.trim()
+  const heloName = input.heloName?.trim()
 
   const missing: string[] = []
   const invalid: string[] = []
@@ -115,6 +130,25 @@ export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig
       ...(heloName ? { heloName } : {}),
     },
   }
+}
+
+/**
+ * Reads SMTP configuration from the server-side environment.
+ *
+ * Returns the missing and invalid names so the caller can surface a precise
+ * reason without echoing any value — a variable *name* is safe to report, its
+ * contents are not.
+ */
+export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfigResult {
+  return buildSmtpConfig({
+    host: env.HORIZON_SMTP_HOST,
+    port: env.HORIZON_SMTP_PORT,
+    user: env.HORIZON_SMTP_USER,
+    pass: env.HORIZON_SMTP_PASSWORD,
+    from: env.HORIZON_SMTP_FROM,
+    secure: env.HORIZON_SMTP_SECURE,
+    heloName: env.HORIZON_SMTP_HELO_NAME,
+  })
 }
 
 /**

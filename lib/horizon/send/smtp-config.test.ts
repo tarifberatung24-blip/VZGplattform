@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { readSmtpConfig, describeSmtpConfig } from "./smtp-config"
+import { readSmtpConfig, describeSmtpConfig, buildSmtpConfig } from "./smtp-config"
 
 /** A complete, valid configuration, used as the baseline for each test. */
 const VALID = {
@@ -128,5 +128,58 @@ describe("smtp configuration", () => {
     const with_ = readSmtpConfig(env({ HORIZON_SMTP_HELO_NAME: "mail.example.test" }))
     expect(with_.ok).toBe(true)
     if (with_.ok) expect(with_.config.heloName).toBe("mail.example.test")
+  })
+})
+
+/**
+ * `buildSmtpConfig` is the single validator. `readSmtpConfig` maps environment
+ * variables onto it, and the admin console maps a saved row onto it, so the two
+ * sources cannot disagree about what "complete" means.
+ */
+describe("buildSmtpConfig", () => {
+  const RAW = {
+    host: "smtp.example.test",
+    port: "587",
+    user: "mailer@example.test",
+    pass: "not-a-real-password",
+    from: "no-reply@example.test",
+    secure: "",
+    heloName: "",
+  }
+
+  it("accepts a complete set of raw values", () => {
+    const result = buildSmtpConfig(RAW)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.config.host).toBe("smtp.example.test")
+    expect(result.config.port).toBe(587)
+    expect(result.config.secure).toBe(false)
+  })
+
+  it("infers secure from the port when not stated", () => {
+    const implicit = buildSmtpConfig({ ...RAW, port: "465" })
+    expect(implicit.ok).toBe(true)
+    if (implicit.ok) expect(implicit.config.secure).toBe(true)
+  })
+
+  it("honours an explicit secure flag over the port", () => {
+    const explicit = buildSmtpConfig({ ...RAW, port: "465", secure: "false" })
+    expect(explicit.ok).toBe(true)
+    if (explicit.ok) expect(explicit.config.secure).toBe(false)
+  })
+
+  it("names the missing fields and never the values", () => {
+    const result = buildSmtpConfig({ ...RAW, host: "", pass: undefined })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.missing).toContain("HORIZON_SMTP_HOST")
+    expect(result.missing).toContain("HORIZON_SMTP_PASSWORD")
+    expect(JSON.stringify(result)).not.toContain("not-a-real-password")
+  })
+
+  it("rejects a port that is not a number in range", () => {
+    const result = buildSmtpConfig({ ...RAW, port: "99999" })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.invalid).toContain("HORIZON_SMTP_PORT")
   })
 })

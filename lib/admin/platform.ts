@@ -1,6 +1,7 @@
 import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import { readPlatformStatus, type PlatformStatus } from "@/lib/horizon/platform/status"
+import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
 
@@ -30,7 +31,8 @@ export type PlatformResult = {
 const CORE_TABLES = ["cases", "documents", "agent_runs", "product_events", "audit_events", "profiles"] as const
 
 export async function loadPlatform(admin: AdminIdentity): Promise<PlatformResult> {
-  const status = readPlatformStatus()
+  const smtp = await resolveSmtpConfig()
+  const status = readPlatformStatus(process.env, { configured: smtp.config.ok, source: smtp.source })
   const db = createJourneyDb()
   if (!db) return { status, tables: CORE_TABLES.map((table) => ({ table, count: null })), dbConfigured: false, error: null }
 

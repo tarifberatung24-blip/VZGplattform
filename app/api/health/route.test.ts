@@ -1,12 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { GET } from "./route"
 
 /**
  * The health endpoint is the one place an operator looks to decide whether a
  * deployment is usable. These tests fix the contract that matters: liveness stays
  * unconditional, capability reflects configuration, and no secret value is ever
  * echoed.
+ *
+ * The route resolves the saved connector first, which reaches the database and is
+ * server-only. The store is replaced here with a stub that reads the environment
+ * the same way the real `resolveSmtpConfig` falls back to it, so these tests
+ * exercise the route's own behaviour (liveness, redaction, override) without a
+ * database. The precedence itself is covered by `connectors/store.test.ts`.
  */
+vi.mock("@/lib/horizon/connectors/store", async () => {
+  const { readSmtpConfig } = await import("@/lib/horizon/send/smtp-config")
+  return {
+    resolveSmtpConfig: async () => {
+      const config = readSmtpConfig()
+      return { config, source: config.ok ? "environment" : "none" }
+    },
+  }
+})
+
+import { GET } from "./route"
+
 async function readHealth() {
   const response = await GET()
   return { status: response.status, body: (await response.json()) as Record<string, unknown> }

@@ -1,0 +1,122 @@
+name: HORIZON Apply Migration
+
+# Manually triggered, one migration at a time. Schema and RLS changes are never
+# applied implicitly by a push or a merge: an operator names the exact file, sees
+# it validated, and only then asks for it to be applied.
+#
+# Two steps, in this order, so a broken file is caught before it can touch
+# production:
+#
+#   1. Validate — the migration is applied to a throwaway PostgreSQL service in
+#      this job, on top of the minimal Supabase-like harness (roles, `auth` schema).
+#      A file that does not apply cleanly fails here and never reaches step 2.
+#   2. Apply — only when `apply` is true. Runs the same file against the production
+#      database over the Supavisor pooler. Wrapped in a single transaction, so a
+#      failure leaves the database unchanged.
+#
+# Required secret for step 2: `SUPABASE_DB_URL` — the pooler connection string
+# (`postgresql://postgres.<ref>:<password>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`).
+# When it is not set, step 2 is skipped with a notice rather than failing, so the
+# validation still runs and the run is honest about what it did not do.
+
+on:
+  workflow_dispatch:
+    inputs:
+      migration:
+        description: "Migration file name under supabase/migrations (e.g. 20261111120000_horizon_connector_credentials.sql)"
+        required: true
+        type: string
+      apply:
+        description: "Apply to production after validation (leave unchecked for a dry run)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horizon-apply-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Validate and apply one migration
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: migrate_validation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Locate the migration
+        id: locate
+        env:
+          MIGRATION: ${{ inputs.migration }}
+        run: |
+          # Reject anything that is not a plain file name in supabase/migrations.
+          # This input reaches a shell command, so it must not be able to walk out
+          # of the directory or name a file elsewhere in the checkout.
+          case "$MIGRATION" in
+            */*|*..*|"") echo "::error::migration must be a bare file name"; exit 1 ;;
+          esac
+          FILE="supabase/migrations/$MIGRATION"
+          if [ ! -f "$FILE" ]; then echo "::error::$FILE not found"; exit 1; fi
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Validate against a throwaway PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d migrate_validation -v ON_ERROR_STOP=1 \
+            -f supabase/tests/rls/README_agent_runs_local_harness.sql
+          psql -h localhost -U postgres -d migrate_validation -v ON_ERROR_STOP=1 \
+            -f "${{ steps.locate.outputs.file }}"
+          # A second apply proves the file is idempotent, which is what makes a
+          # re-run after a partial failure safe.
+          psql -h localhost -U postgres -d migrate_validation -v ON_ERROR_STOP=1 \
+            -f "${{ steps.locate.outputs.file }}"
+          echo "Validated ${{ inputs.migration }} (applies cleanly and is idempotent)."
+
+      - name: Apply to production
+        if: ${{ inputs.apply }}
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::notice::SUPABASE_DB_URL is not set; production was NOT changed."
+            exit 0
+          fi
+          # --single-transaction: the whole file commits or nothing does.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction \
+            -f "${{ steps.locate.outputs.file }}"
+          echo "Applied ${{ inputs.migration }} to production."
+
+      - name: Summary
+        env:
+          APPLIED: ${{ inputs.apply }}
+        run: |
+          if [ "$APPLIED" = "true" ]; then
+            OUTCOME="requested (see the Apply step for whether SUPABASE_DB_URL was set)"
+          else
+            OUTCOME="no (dry run)"
+          fi
+          {
+            echo "### Migration ${{ inputs.migration }}"
+            echo ""
+            echo "- Validated on a throwaway PostgreSQL: **yes**"
+            echo "- Applied to production: **$OUTCOME**"
+          } >> "$GITHUB_STEP_SUMMARY"

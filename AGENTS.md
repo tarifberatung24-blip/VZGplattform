@@ -30,8 +30,15 @@ This section is retained as a compatibility anchor for the optional context load
    changes. A check that was not run is reported as not run.
 3. Commit by file name, push the branch, open the PR, wait for CI.
 4. When CI is green and the owner asked for the change to go live, squash-merge it. That request is the
-   approval. Schema, RLS, environment variables and production infrastructure always need an explicit
-   approval of their own, in the same message that names them.
+   approval. A schema change (migration), a new or changed RLS policy, a new environment variable and a
+   production infrastructure change each need an approval of their own that names them — but that
+   approval gates **only the production step** (running the migration, setting the variable), never the
+   work itself. Do the whole job up to that line: write and commit the migration, prove it on a
+   throwaway database, and leave a one-command apply path (see `.github/workflows/horizon-apply-migration.yml`).
+   Then report exactly what is pending and the command that finishes it. A migration that is not yet
+   approved is reported as "not applied, here is the command" — never as a blocker that stopped the
+   task, and never left untested because it is not yet approved. Code that reads a not-yet-applied
+   table must degrade to its previous behaviour, so merging the code first is safe.
 5. If a command is blocked or fails, try once more with the obvious fix, then stop and say exactly what
    blocked it and what the owner can do. Do not retry the same thing three times.
 6. If `git push` asks for the wrong account, use

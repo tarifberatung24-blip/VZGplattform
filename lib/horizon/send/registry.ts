@@ -17,7 +17,8 @@
 import "server-only"
 
 import type { EmailProvider, ProviderResult } from "./provider"
-import { readSmtpConfig, type SmtpConfigResult } from "./smtp-config"
+import { type SmtpConfigResult } from "./smtp-config"
+import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import { createSmtpProvider } from "./smtp-provider"
 import { createGoogleProvider } from "./google-provider"
 
@@ -43,23 +44,19 @@ export const unavailableProvider: EmailProvider = {
 }
 
 /**
- * The SMTP configuration for this process, read once.
+ * The SMTP configuration for this process.
  *
- * Cached so that `resolveProvider` and `isSendProviderAvailable` cannot disagree
- * about whether a provider is configured, and so a send is never attempted
- * against a configuration that changed between the check and the send.
+ * Read fresh on every call rather than cached: the whole point of the console is
+ * that the owner can change the SMTP settings and have the next send use them,
+ * without a redeploy. A process-lifetime cache would silently ignore the save
+ * until the service restarted, which is exactly the manual step this replaces.
  *
- * `undefined` means "not read yet"; `null` means "read, and no usable provider".
+ * Returns `null` when no usable provider is configured, so `resolveProvider` and
+ * `isSendProviderAvailable` agree about whether a send is possible.
  */
-let cachedConfig: SmtpConfigResult | null | undefined
-
-/** Reads and caches the SMTP configuration. Exposed for a redacted status display. */
-export function smtpConfig(): SmtpConfigResult | null {
-  if (cachedConfig === undefined) {
-    const result = readSmtpConfig()
-    cachedConfig = result.ok ? result : null
-  }
-  return cachedConfig
+export async function smtpConfig(): Promise<SmtpConfigResult | null> {
+  const resolved = await resolveSmtpConfig()
+  return resolved.config.ok ? resolved.config : null
 }
 
 /**
@@ -76,7 +73,7 @@ export async function resolveProvider(userId?: string): Promise<EmailProvider> {
     const google = await createGoogleProvider(userId)
     if (google && await google.isAvailable()) return google
   }
-  const config = smtpConfig()
+  const config = await smtpConfig()
   if (!config) return unavailableProvider
   return createSmtpProvider(config)
 }

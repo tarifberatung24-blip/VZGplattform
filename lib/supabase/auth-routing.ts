@@ -19,6 +19,7 @@ const protectedPrefixes = [
   "/email-generator",
   "/forum",
   "/admin",
+  "/ai-control-center",
   "/guide",
   "/pruefung",
   "/kosten-senken",
