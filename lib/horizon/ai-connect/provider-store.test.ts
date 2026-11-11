@@ -17,20 +17,25 @@ type Row = Record<string, unknown>
 
 let providerRows: Row[] = []
 let credentialRows: Row[] = []
+let removalRows: Row[] = []
 let dbAvailable = true
 
-function builder(table: "providers" | "credentials") {
-  const store = table === "providers" ? providerRows : credentialRows
+function builder(table: "providers" | "credentials" | "removals") {
+  const store = table === "providers" ? providerRows : table === "credentials" ? credentialRows : removalRows
   let filters: Array<[string, unknown]> = []
   const api = {
     select() { return api },
     eq(key: string, value: unknown) { filters = [...filters, [key, value]]; return api },
     order() { return Promise.resolve({ data: [...store], error: null }) },
+    // `listRemovedProviderIds` awaits `select()` directly, so the builder is thenable.
+    then(resolve: (value: { data: Row[]; error: null }) => unknown) {
+      return Promise.resolve({ data: store.filter((row) => filters.every(([k, v]) => row[k] === v)), error: null }).then(resolve)
+    },
     async maybeSingle() {
       return { data: store.find((row) => filters.every(([k, v]) => row[k] === v)) ?? null, error: null }
     },
     async upsert(row: Row) {
-      const key = table === "providers" ? "id" : "provider_id"
+      const key = table === "credentials" ? "provider_id" : "id"
       const index = store.findIndex((existing) => existing[key] === row[key])
       if (index >= 0) store[index] = { ...store[index], ...row }
       else store.push({ ...row })
@@ -49,14 +54,21 @@ function builder(table: "providers" | "credentials") {
 }
 
 vi.mock("@/lib/journey/db", () => ({
-  createJourneyDb: () => (dbAvailable ? { from: (table: string) => builder(table === "horizon_ai_providers" ? "providers" : "credentials") } : null),
+  createJourneyDb: () => (dbAvailable ? {
+    from: (table: string) => builder(
+      table === "horizon_ai_providers" ? "providers"
+        : table === "horizon_ai_provider_removals" ? "removals"
+          : "credentials",
+    ),
+  } : null),
 }))
 
-const { addCustomProvider, removeCustomProvider, listCustomProviders, normalizeProviderBaseUrl } = await import("./provider-store")
+const { addCustomProvider, removeProvider, restoreProvider, listCustomProviders, listRemovedProviderIds, normalizeProviderBaseUrl } = await import("./provider-store")
 
 beforeEach(() => {
   providerRows = []
   credentialRows = []
+  removalRows = []
   dbAvailable = true
 })
 
@@ -110,18 +122,50 @@ describe("addCustomProvider", () => {
   })
 })
 
-describe("removeCustomProvider", () => {
-  it("deletes the provider and its stored credential together", async () => {
+describe("removeProvider", () => {
+  it("deletes a custom provider and its stored credential together", async () => {
     await addCustomProvider("a", { id: "my-endpoint", label: "x", protocol: "openai", baseUrl: "https://x.example.com" })
     credentialRows.push({ provider_id: "my-endpoint", encrypted_api_key: "sealed" })
-    const result = await removeCustomProvider("my-endpoint")
-    expect(result.ok).toBe(true)
+    const result = await removeProvider("admin-1", "my-endpoint")
+    expect(result).toEqual({ ok: true, kind: "custom" })
     expect(providerRows).toHaveLength(0)
     expect(credentialRows).toHaveLength(0)
+    expect(removalRows).toHaveLength(0)
   })
 
-  it("refuses to remove a built-in provider", async () => {
-    expect(await removeCustomProvider("groq")).toEqual({ ok: false, code: "PROVIDER_ID_RESERVED" })
+  it("records a built-in provider removal, purges its key, and lists it as removed", async () => {
+    credentialRows.push({ provider_id: "openai", encrypted_api_key: "sealed" })
+    const result = await removeProvider("admin-1", "openai")
+    expect(result).toEqual({ ok: true, kind: "built-in" })
+    expect(credentialRows).toHaveLength(0)
+    expect(await listRemovedProviderIds()).toEqual(["openai"])
+  })
+
+  it("is idempotent: removing a built-in twice keeps one removal row", async () => {
+    await removeProvider("admin-1", "openai")
+    await removeProvider("admin-1", "openai")
+    expect(removalRows).toHaveLength(1)
+  })
+
+  it("refuses an invalid id", async () => {
+    expect(await removeProvider("admin-1", "Bad Id")).toEqual({ ok: false, code: "PROVIDER_ID_INVALID" })
+  })
+
+  it("reports the store unavailable when no database is configured", async () => {
+    dbAvailable = false
+    expect(await removeProvider("admin-1", "openai")).toEqual({ ok: false, code: "PROVIDER_STORE_UNAVAILABLE" })
+  })
+})
+
+describe("restoreProvider", () => {
+  it("brings a removed built-in provider back", async () => {
+    await removeProvider("admin-1", "openai")
+    expect(await restoreProvider("openai")).toEqual({ ok: true })
+    expect(await listRemovedProviderIds()).toEqual([])
+  })
+
+  it("refuses to restore something that is not a built-in provider", async () => {
+    expect(await restoreProvider("my-endpoint")).toEqual({ ok: false, code: "PROVIDER_NOT_BUILT_IN" })
   })
 })
 

@@ -139,16 +139,21 @@ export async function addCustomProvider(
 }
 
 /**
- * Removes a custom provider. The stored credential is deleted first so a removed
- * provider leaves no orphaned key behind; if the credential delete fails the whole
- * removal is refused rather than leaving a key with no provider to belong to.
+ * Removes a provider for real, built-in or not.
+ *
+ * A custom provider is removed by deleting its row. A built-in provider is compiled
+ * into the code and cannot be deleted, so removing it records its id in
+ * `horizon_ai_provider_removals`; that row is what makes the removal real — the
+ * provider drops out of `listProviderStatuses`, the runtime refuses to select it, and
+ * its stored credential is purged. Either way the stored key is deleted first, so a
+ * removal never leaves a key behind with no provider to belong to.
  */
-export async function removeCustomProvider(
+export async function removeProvider(
+  adminId: string,
   providerId: string,
-): Promise<{ ok: true } | { ok: false; code: string }> {
+): Promise<{ ok: true; kind: "custom" | "built-in" } | { ok: false; code: string }> {
   const id = providerId.trim().toLowerCase()
   if (!isValidProviderId(id)) return { ok: false, code: "PROVIDER_ID_INVALID" }
-  if (isBuiltInProviderId(id)) return { ok: false, code: "PROVIDER_ID_RESERVED" }
 
   const db = createJourneyDb()
   if (!db) return { ok: false, code: "PROVIDER_STORE_UNAVAILABLE" }
@@ -156,7 +161,44 @@ export async function removeCustomProvider(
   const credentialDelete = await db.from("horizon_ai_provider_credentials").delete().eq("provider_id", id)
   if (credentialDelete.error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
 
-  const { error } = await db.from("horizon_ai_providers").delete().eq("id", id)
+  if (!isBuiltInProviderId(id)) {
+    const { error } = await db.from("horizon_ai_providers").delete().eq("id", id)
+    if (error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+    return { ok: true, kind: "custom" }
+  }
+
+  const { error } = await db.from("horizon_ai_provider_removals").upsert(
+    { id, removed_by: adminId, removed_at: new Date().toISOString() },
+    { onConflict: "id" },
+  )
   if (error) return { ok: false, code: "PROVIDER_DELETE_FAILED" }
+  return { ok: true, kind: "built-in" }
+}
+
+/**
+ * Brings a removed built-in provider back. Deleting the removal row is the whole
+ * action: the provider was never gone from the code, only switched off.
+ */
+export async function restoreProvider(
+  providerId: string,
+): Promise<{ ok: true } | { ok: false; code: string }> {
+  const id = providerId.trim().toLowerCase()
+  if (!isValidProviderId(id)) return { ok: false, code: "PROVIDER_ID_INVALID" }
+  if (!isBuiltInProviderId(id)) return { ok: false, code: "PROVIDER_NOT_BUILT_IN" }
+
+  const db = createJourneyDb()
+  if (!db) return { ok: false, code: "PROVIDER_STORE_UNAVAILABLE" }
+
+  const { error } = await db.from("horizon_ai_provider_removals").delete().eq("id", id)
+  if (error) return { ok: false, code: "PROVIDER_RESTORE_FAILED" }
   return { ok: true }
+}
+
+/** The built-in provider ids the owner has removed. Returns [] when the store is unset. */
+export async function listRemovedProviderIds(): Promise<string[]> {
+  const db = createJourneyDb()
+  if (!db) return []
+  const { data, error } = await db.from("horizon_ai_provider_removals").select("id")
+  if (error || !data) return []
+  return (data as Array<{ id: string }>).map((row) => row.id)
 }

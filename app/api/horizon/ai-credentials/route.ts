@@ -4,6 +4,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { isAiConnectProviderId } from "@/lib/horizon/ai-connect/providers"
 import { isValidProviderId } from "@/lib/horizon/ai-connect/provider-types"
+import { listRemovedProviderIds } from "@/lib/horizon/ai-connect/provider-store"
 import { sealAiCredential } from "@/lib/horizon/ai-connect/credentials"
 
 export const runtime = "nodejs"
@@ -70,6 +71,10 @@ export async function POST(request: Request) {
   const { provider, apiKey, modelHint, enabled } = parsed.data
   if (apiKey !== undefined && (!apiKey.trim() || apiKey.length > 8192)) {
     return NextResponse.json({ code: "INVALID_API_KEY" }, { status: 400 })
+  }
+  // A removed provider has no key to save or rotate; restore it first.
+  if ((await listRemovedProviderIds()).includes(provider)) {
+    return NextResponse.json({ code: "PROVIDER_REMOVED" }, { status: 409 })
   }
   try {
     const db = adminDb()

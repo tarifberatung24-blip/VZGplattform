@@ -2,7 +2,7 @@ import "server-only"
 
 import { createClient } from "@supabase/supabase-js"
 import { openAiCredential } from "@/lib/horizon/ai-connect/credentials"
-import { listCustomProviders } from "@/lib/horizon/ai-connect/provider-store"
+import { listCustomProviders, listRemovedProviderIds } from "@/lib/horizon/ai-connect/provider-store"
 import type { AiConnectProviderId } from "@/lib/horizon/ai-connect/providers"
 
 type RuntimeProvider = {
@@ -63,6 +63,11 @@ function normalizeBaseUrl(value: string) {
 
 async function resolveProvider(): Promise<RuntimeProvider> {
   const requested = (process.env.HORIZON_AI_ROUTING_PROVIDER || "groq").trim() as AiConnectProviderId | "groq"
+
+  // A provider the owner removed from the console is refused before anything else, so
+  // an env var pointing at a removed provider fails loudly instead of quietly calling
+  // an endpoint the owner switched off.
+  if ((await listRemovedProviderIds()).includes(requested)) throw new Error("AI_PROVIDER_REMOVED")
 
   // A provider the owner added from the console is not in the compiled `defaults`,
   // so it is resolved from the registry. Its definition (protocol, base URL, model)

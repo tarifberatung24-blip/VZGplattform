@@ -1,5 +1,6 @@
 import "server-only"
 
+import { listRemovedProviderIds } from "./provider-store"
 import type { CustomAiProvider } from "./provider-types"
 
 export type AiConnectProviderId =
@@ -66,17 +67,20 @@ function config(): ProviderConfig[] {
   ]
 }
 
-export function listProviderStatuses(): ProviderStatus[] {
-  return config().map((provider) => ({
-    id: provider.id,
-    label: provider.label,
-    configured: provider.configured,
-    local: provider.local,
-    protocol: provider.kind === "ollama" ? "Ollama REST" : provider.kind === "anthropic" ? "Anthropic Messages" : "OpenAI-compatible",
-    baseUrlConfigured: Boolean(provider.baseUrl),
-    credentialConfigured: Boolean(provider.apiKey),
-    modelHint: provider.modelHint || null,
-  }))
+export async function listProviderStatuses(): Promise<ProviderStatus[]> {
+  const removed = new Set(await listRemovedProviderIds())
+  return config()
+    .filter((provider) => !removed.has(provider.id))
+    .map((provider) => ({
+      id: provider.id,
+      label: provider.label,
+      configured: provider.configured,
+      local: provider.local,
+      protocol: provider.kind === "ollama" ? "Ollama REST" : provider.kind === "anthropic" ? "Anthropic Messages" : "OpenAI-compatible",
+      baseUrlConfigured: Boolean(provider.baseUrl),
+      credentialConfigured: Boolean(provider.apiKey),
+      modelHint: provider.modelHint || null,
+    }))
 }
 
 function headersFor(provider: ProviderConfig): Record<string, string> {

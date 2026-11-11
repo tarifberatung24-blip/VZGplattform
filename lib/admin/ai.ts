@@ -57,7 +57,7 @@ export async function loadAi(admin: AdminIdentity, locale: "bg" | "de"): Promise
 
   const base = {
     agents,
-    providers: listProviderStatuses(),
+    providers: await listProviderStatuses(),
     model: HORIZON_AI_MODEL,
     promptVersions: Object.values(HORIZON_PROMPT_VERSIONS),
     capabilities: HORIZON_AI_CAPABILITIES,
