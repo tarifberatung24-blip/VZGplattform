@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest"
+import { readPlatformStatus } from "./status"
+
+const EMPTY: Record<string, string | undefined> = {}
+
+describe("platform status", () => {
+  it("reports liveness even when nothing is configured", () => {
+    const status = readPlatformStatus(EMPTY)
+    expect(status.status).toBe("ok")
+    expect(status.capabilities.send).toBe(false)
+    expect(status.capabilities.automationHandoff).toBe(false)
+    expect(status.integrations.awin).toBe(false)
+  })
+
+  it("reports send capability only when SMTP is fully configured", () => {
+    const status = readPlatformStatus({
+      HORIZON_SMTP_HOST: "smtp.example.com",
+      HORIZON_SMTP_PORT: "465",
+      HORIZON_SMTP_USER: "mailer",
+      HORIZON_SMTP_PASSWORD: "secret",
+      HORIZON_SMTP_FROM: "no-reply@example.com",
+    })
+    expect(status.capabilities.send).toBe(true)
+  })
+
+  it("never echoes a secret value, the SMTP host or the username", () => {
+    const serialized = JSON.stringify(
+      readPlatformStatus({
+        HORIZON_SMTP_HOST: "smtp.example.com",
+        HORIZON_SMTP_PORT: "465",
+        HORIZON_SMTP_USER: "mailer",
+        HORIZON_SMTP_PASSWORD: "secret-value",
+        HORIZON_SMTP_FROM: "no-reply@example.com",
+      }),
+    )
+    expect(serialized).not.toContain("secret-value")
+    expect(serialized).not.toContain("smtp.example.com")
+    expect(serialized).not.toContain("mailer")
+  })
+
+  it("accepts an https automation webhook and refuses a plain-http one", () => {
+    expect(readPlatformStatus({ AUTOMATION_WEBHOOK_URL: "https://hooks.example.com/x" }).capabilities.automationHandoff).toBe(true)
+    expect(readPlatformStatus({ AUTOMATION_WEBHOOK_URL: "http://hooks.example.com/x" }).capabilities.automationHandoff).toBe(false)
+  })
+
+  it("reports an unknown revision rather than guessing one", () => {
+    expect(readPlatformStatus(EMPTY).revision).toBe("unknown")
+    expect(readPlatformStatus({ RENDER_GIT_COMMIT: "abc123" }).revision).toBe("abc123")
+  })
+})

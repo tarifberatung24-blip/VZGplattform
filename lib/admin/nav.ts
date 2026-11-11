@@ -8,12 +8,17 @@
  */
 export type AdminNavId =
   | "overview"
+  | "platform"
   | "logs"
   | "agents"
+  | "ai"
   | "security"
   | "data"
   | "analytics"
   | "integrations"
+  | "connectors"
+  | "api"
+  | "emails"
   | "users"
   | "forum"
   | "editor"
@@ -30,12 +35,17 @@ export type AdminNavItem = {
 
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { id: "overview", href: "/admin", group: "ops" },
+  { id: "platform", href: "/admin/platform", group: "ops" },
   { id: "logs", href: "/admin/logs", group: "ops" },
   { id: "agents", href: "/admin/agents", group: "ops" },
+  { id: "ai", href: "/admin/ai", group: "ops" },
   { id: "security", href: "/admin/security", group: "ops" },
   { id: "data", href: "/admin/data", group: "data" },
   { id: "analytics", href: "/admin/analytics", group: "data" },
   { id: "integrations", href: "/admin/integrations", group: "data" },
+  { id: "connectors", href: "/admin/connectors", group: "data" },
+  { id: "api", href: "/admin/api", group: "data" },
+  { id: "emails", href: "/admin/emails", group: "system" },
   { id: "users", href: "/admin/users", group: "people" },
   { id: "forum", href: "/admin/forum", group: "content" },
   { id: "editor", href: "/admin/editor", group: "content" },
