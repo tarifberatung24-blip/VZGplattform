@@ -1,9 +1,17 @@
 ---
 name: horizon-upload-guard
-description: Diagnose and harden document upload validation without weakening project or tenant boundaries.
+description: Diagnose and harden document upload validation without weakening project or tenant boundaries. Use for upload, storage, project-identity, file-type, size, or document-ingestion changes.
+license: Proprietary
+metadata:
+  author: tarifberatung24-blip
+  version: "1.0.0"
 ---
 
 Use for upload, storage, project-identity, file-type, size, or document-ingestion changes.
+
+## When not to use
+
+- General storage features with no upload or project-identity concern.
 
 - Read `PROJECT_RULES.md`, `supabase/project.json`, `lib/documents/validation.ts`, the upload route, and related tests.
 - Treat the canonical Supabase project as configuration, not as a value to infer from environment or legacy references.

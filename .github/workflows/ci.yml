@@ -40,6 +40,9 @@ jobs:
       - name: Tests
         run: pnpm run --if-present test
 
+      - name: Agent Skills conformance
+        run: pnpm run --if-present skills:check
+
       - name: i18n checks
         run: pnpm run i18n:verify
 

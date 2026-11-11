@@ -1,9 +1,17 @@
 ---
 name: horizon-release-gate
-description: Run the final quality gate for a focused HORIZON change and produce an auditable handoff.
+description: Run the final quality gate for a focused HORIZON change and produce an auditable handoff. Use before calling a focused change ready for review, merge, or deployment.
+license: Proprietary
+metadata:
+  author: tarifberatung24-blip
+  version: "1.0.0"
 ---
 
 Use before calling a focused change ready for review, merge, or deployment.
+
+## When not to use
+
+- Mid-implementation checks — run `tsc`, `eslint`, and the tests directly.
 
 Run the applicable checks in order: `git diff --check`, `pnpm exec tsc --noEmit`, `pnpm lint`, focused tests, full tests, and `pnpm build`.
 Record commands that were not run and why. Distinguish PASS, FAIL, and BLOCKED; do not convert missing cloud credentials into success.
