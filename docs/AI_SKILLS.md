@@ -1,6 +1,6 @@
 # HORIZON AI skills
 
-Project-local reusable skills live under `.openhands/skills/`. There are 34 skills. They are intentionally narrow: each skill routes an agent to the relevant repository rules and verification criteria; they do not authorize deployment, merge, schema changes, or access to customer data.
+Project-local reusable skills live under `.openhands/skills/`. There are 36 skills. They are intentionally narrow: each skill routes an agent to the relevant repository rules and verification criteria; they do not authorize deployment, merge, schema changes, or access to customer data.
 
 | Skill | Use for |
 |---|---|
@@ -18,6 +18,11 @@ Project-local reusable skills live under `.openhands/skills/`. There are 34 skil
 | `horizon-retry-resilience` | retry behavior, resilience, and failure recovery |
 
 These skills accelerate implementation and review. They do not make an unverified product phase DONE.
+
+Two of the 36 are vendored from [supabase/agent-skills](https://github.com/supabase/agent-skills)
+(MIT): `supabase` and `supabase-postgres-best-practices`. They carry the generic Supabase/Postgres
+guidance the `horizon-*` skills build on, and each names in its own `## When not to use` section the
+HORIZON-specific rules that take precedence over it.
 
 They follow the open Agent Skills format and are validated by `pnpm skills:check` in CI; see
 [AGENT_SKILLS.md](AGENT_SKILLS.md) for the format and how to add one.

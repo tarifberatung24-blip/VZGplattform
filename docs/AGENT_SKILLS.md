@@ -47,11 +47,15 @@ runtime. That is the failure this project guards against.
 
 Two families exist and are **not** interchangeable:
 
-1. **`.openhands/skills/`** — the project's 34 Agent Skills. Each is a real
+1. **`.openhands/skills/`** — the project's 36 Agent Skills. Each is a real
    `SKILL.md` directory conforming to the format above. This is the set the
    conformance check covers and the set documented in
    [`AI_SKILLS.md`](./AI_SKILLS.md) and
-   [`AI_ORCHESTRATION.md`](./AI_ORCHESTRATION.md).
+   [`AI_ORCHESTRATION.md`](./AI_ORCHESTRATION.md). 34 are HORIZON-authored
+   (`horizon-*`); 2 are vendored from
+   [`supabase/agent-skills`](https://github.com/supabase/agent-skills) (`supabase`,
+   `supabase-postgres-best-practices`, MIT), committed as real directories with the
+   project conventions layered on so they pass the same check.
 2. **`skills/`** — seven **Alpha Team SOP contracts** (`SOP-*-00x`). These are
    internal procedure documents read by `lib/horizon/agent/skills.ts`, not Agent
    Skills: they carry a version line, procedure, refusal conditions and output
@@ -60,6 +64,15 @@ Two families exist and are **not** interchangeable:
 
 A third, machine-generated `graft` skill lives under `.claude/skills/`, which is
 gitignored and therefore not part of the repository.
+
+### Adding a vendored skill
+
+`npx skills add <owner>/<repo>` writes real directories under the gitignored
+`.agents/skills/` and leaves **symlinks** in `.openhands/skills/`. Do not commit
+those symlinks: they point outside the repository and break the check in CI.
+Copy the skill directory in as real files instead, then satisfy the project
+conventions (`license`, `metadata.version`, a `## When not to use` section) so
+`pnpm skills:check` stays green.
 
 ## How conformance is enforced
 
