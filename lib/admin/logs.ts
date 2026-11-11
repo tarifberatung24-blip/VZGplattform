@@ -2,8 +2,9 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
+import { normalizePage, toIsoBound } from "./log-filters"
 
-const LIMIT = 100
+export const LOG_PAGE_SIZE = 50
 
 export type AuditRow = {
   id: string
@@ -23,23 +24,70 @@ export type ProductEventRow = {
   createdAt: string
 }
 
-export type LogsResult = { audit: AuditRow[]; events: ProductEventRow[]; error: string | null }
+export type LogFilters = {
+  /** ISO date (yyyy-mm-dd) inclusive lower bound. */
+  from?: string
+  /** ISO date (yyyy-mm-dd) inclusive upper bound. */
+  to?: string
+  /** Free-text filter against the action (audit) or the event name (product). */
+  action?: string
+  page?: number
+}
+
+export type LogsResult = {
+  audit: AuditRow[]
+  events: ProductEventRow[]
+  auditTotal: number
+  eventsTotal: number
+  page: number
+  pageSize: number
+  error: string | null
+  notConfigured: boolean
+}
+
 
 /**
  * Unified logs: admin actions from `audit_events` and product activity from
- * `product_events`. Metadata is shown as-is (ids and counts), never expanded into
- * case or document content.
+ * `product_events`, filtered by date and free text and paged. Metadata is shown
+ * as-is (ids and counts), never expanded into case or document content.
  */
-export async function loadLogs(admin: AdminIdentity): Promise<LogsResult> {
+export async function loadLogs(admin: AdminIdentity, filters: LogFilters = {}): Promise<LogsResult> {
+  const page = normalizePage(filters.page)
+  const offset = (page - 1) * LOG_PAGE_SIZE
+  const from = toIsoBound(filters.from, false)
+  const to = toIsoBound(filters.to, true)
+  const text = filters.action?.trim()
+
   const db = createJourneyDb()
-  if (!db) return { audit: [], events: [], error: null }
+  if (!db) {
+    return { audit: [], events: [], auditTotal: 0, eventsTotal: 0, page, pageSize: LOG_PAGE_SIZE, error: null, notConfigured: true }
+  }
 
-  const [auditResult, eventsResult] = await Promise.all([
-    db.from("audit_events").select("id,actor_id,action,case_id,created_at").order("created_at", { ascending: false }).limit(LIMIT),
-    db.from("product_events").select("id,user_id,event,module,step,code,created_at").order("created_at", { ascending: false }).limit(LIMIT),
-  ])
+  let auditQuery = db
+    .from("audit_events")
+    .select("id,actor_id,action,case_id,created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+  if (from) auditQuery = auditQuery.gte("created_at", from)
+  if (to) auditQuery = auditQuery.lte("created_at", to)
+  if (text) auditQuery = auditQuery.ilike("action", `%${text}%`)
+  auditQuery = auditQuery.range(offset, offset + LOG_PAGE_SIZE - 1)
 
-  await recordAdminAudit(db, admin, "admin.view_logs", { audit: (auditResult.data ?? []).length, events: (eventsResult.data ?? []).length })
+  let eventsQuery = db
+    .from("product_events")
+    .select("id,user_id,event,module,step,code,created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+  if (from) eventsQuery = eventsQuery.gte("created_at", from)
+  if (to) eventsQuery = eventsQuery.lte("created_at", to)
+  if (text) eventsQuery = eventsQuery.ilike("event", `%${text}%`)
+  eventsQuery = eventsQuery.range(offset, offset + LOG_PAGE_SIZE - 1)
+
+  const [auditResult, eventsResult] = await Promise.all([auditQuery, eventsQuery])
+
+  await recordAdminAudit(db, admin, "admin.view_logs", {
+    audit: (auditResult.data ?? []).length,
+    events: (eventsResult.data ?? []).length,
+    page,
+  })
 
   const audit: AuditRow[] = (auditResult.data ?? []).map((row) => ({
     id: row.id,
@@ -58,5 +106,14 @@ export async function loadLogs(admin: AdminIdentity): Promise<LogsResult> {
     createdAt: row.created_at,
   }))
 
-  return { audit, events, error: auditResult.error?.message ?? eventsResult.error?.message ?? null }
+  return {
+    audit,
+    events,
+    auditTotal: auditResult.count ?? audit.length,
+    eventsTotal: eventsResult.count ?? events.length,
+    page,
+    pageSize: LOG_PAGE_SIZE,
+    error: auditResult.error?.message ?? eventsResult.error?.message ?? null,
+    notConfigured: false,
+  }
 }

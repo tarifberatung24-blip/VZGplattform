@@ -24,7 +24,7 @@ function duration(row: AgentRunRow, locale: AdminLocale): string {
 }
 
 /** Agent runs: status, attempts, duration and step counts. Never objective text content beyond the stored label. */
-export function AgentsView({ locale, runs, error }: { locale: AdminLocale; runs: AgentRunRow[]; error: string | null }) {
+export function AgentsView({ locale, runs, error, notConfigured }: { locale: AdminLocale; runs: AgentRunRow[]; error: string | null; notConfigured: boolean }) {
   const copy = adminCopy(locale)
   return (
     <div className="px-4 py-6 sm:px-6">
@@ -33,6 +33,7 @@ export function AgentsView({ locale, runs, error }: { locale: AdminLocale; runs:
         <p className="mt-1 text-sm text-muted-foreground">{copy.agentsSubtitle}</p>
       </header>
 
+      {notConfigured ? <p className="paper mt-5 p-4 text-sm text-muted-foreground">{copy.notConfigured}</p> : null}
       {error ? <p role="alert" className="paper paper-note paper-note-danger mt-4 p-3 text-sm text-destructive">{`${copy.partial} ${error}`}</p> : null}
 
       {runs.length === 0 ? (

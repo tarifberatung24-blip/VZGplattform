@@ -19,6 +19,7 @@ const localizedStaticPaths = new Set([
   "/affiliate-hinweis", "/widerruf", "/app", "/functions", "/anfrage", "/zayavka",
   "/email-generator", "/pruefung", "/security", "/versicherungen", "/admin", "/admin/editor", "/admin/users",
   "/admin/forum", "/admin/logs", "/admin/agents", "/admin/security", "/kosten-senken", "/forum", "/schufa",
+  "/admin/data", "/admin/analytics", "/admin/integrations", "/admin/settings", "/admin/commercial",
 ])
 
 function isKnownLocalizedPath(pathname: string) {
@@ -124,6 +125,9 @@ export async function proxy(request: NextRequest) {
     if (!isKnownLocalizedPath(pathname)) return localizedNotFound(segment)
     const requestHeaders = new Headers(request.headers)
     requestHeaders.set("x-locale", segment)
+    // The admin layout needs the path to decide whether to render its chrome: the
+    // editor is a full-screen Puck surface and must not receive the admin rail.
+    requestHeaders.set("x-pathname", pathname)
     const localizedRequest = new NextRequest(request, { headers: requestHeaders })
     const response = await updateSession(localizedRequest)
     response.cookies.set(LOCALE_COOKIE_KEY, segment, { path: "/", maxAge: 31536000, sameSite: "lax" })
