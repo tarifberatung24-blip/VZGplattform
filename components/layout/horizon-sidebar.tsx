@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LogOut } from "lucide-react"
+import { LogOut, ShieldCheck } from "lucide-react"
 
 import {
   Sidebar,
@@ -28,7 +28,7 @@ import { isDestinationActive, navGroups } from "@/lib/navigation/horizon-nav"
  * lib/navigation/horizon-nav.ts, the single navigation source of truth, which is guarded against
  * public destinations by lib/navigation/horizon-nav.test.ts.
  */
-export function HorizonSidebar() {
+export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: boolean } = {}) {
   const pathname = usePathname() ?? "/"
   const { locale, t } = useLanguage()
   const active = stripLocale(pathname)
@@ -51,6 +51,23 @@ export function HorizonSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {showAdminLink ? (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip={de ? "Admin-Konsole" : "Админ конзола"}
+                    render={<Link href={localizedPath("/admin", locale)} />}
+                  >
+                    <ShieldCheck aria-hidden="true" />
+                    <span>{de ? "Admin" : "Админ"}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
         {navGroups.map((group) => (
           <SidebarGroup key={group.id}>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">

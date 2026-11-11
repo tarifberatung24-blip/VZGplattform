@@ -26,7 +26,7 @@ import { isKintexWorkspacePath } from "@/lib/kintex-navigation"
  * and friends relative to it, so removing it would strip styling from the
  * authenticated workspace components.
  */
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+export function WorkspaceShell({ children, showAdminLink = false }: { children: ReactNode; showAdminLink?: boolean }) {
   const pathname = usePathname() ?? "/"
   const [mobilePanel, setMobilePanel] = useState<MobileWorkspacePanel>("closed")
 
@@ -50,7 +50,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <a href="#workspace-content" className="kintex-skip">
           {skipText}
         </a>
-        <HorizonSidebar />
+        <HorizonSidebar showAdminLink={showAdminLink} />
         <SidebarInset
           id="workspace-content"
           tabIndex={-1}

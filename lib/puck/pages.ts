@@ -2,6 +2,7 @@ import "server-only"
 import type { Data } from "@puckeditor/core"
 import { createClient } from "@supabase/supabase-js"
 import { getAuthenticatedUser } from "@/lib/office/supabase/auth"
+import { recordAdminAudit } from "@/lib/admin/audit"
 
 function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -42,5 +43,10 @@ export async function savePage(locale: PageLocale, slug: string, data: Data, pub
     { locale, slug, data, published, updated_by: email, updated_at: new Date().toISOString() },
     { onConflict: "locale,slug" },
   )
-  return error ? { error: error.message } : { ok: true as const }
+  if (error) return { error: error.message }
+  // Publishing a page is a customer-visible write, so it is recorded. The metadata
+  // names the page and whether it went live; it never carries the page body.
+  const { user } = await getAuthenticatedUser()
+  if (user) await recordAdminAudit(admin, { id: user.id, email }, "admin.save_page", { locale, slug, published })
+  return { ok: true as const }
 }

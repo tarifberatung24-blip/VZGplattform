@@ -16,6 +16,8 @@ import { SmokeLayer } from "@/components/marketing/smoke-layer"
 import { Toaster } from "@/components/ui/sonner"
 import { LanguageProvider } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale, type Locale } from "@/lib/i18n/dictionaries"
+import { isAdminPath, isKintexWorkspacePath } from "@/lib/kintex-navigation"
+import { getAdmin } from "@/lib/admin/access"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { SITE_URL } from "@/lib/seo/site"
 import { JsonLdScript } from "@/components/seo/json-ld-script"
@@ -87,6 +89,13 @@ export default async function RootLayout({
   const routeLocale = requestHeaders.get("x-locale")
   const stored = cookieStore.get(LOCALE_COOKIE_KEY)?.value
   const initialLocale: Locale = isLocale(routeLocale) ? routeLocale : isLocale(stored) ? stored : defaultLocale
+  // The admin console and the Puck editor render their own chrome; the public
+  // marketing header, footer and tracking must not wrap them.
+  const requestPath = requestHeaders.get("x-pathname") ?? ""
+  const bareChrome = isAdminPath(requestPath)
+  // The admin entry point is offered only to an admin and only inside the workspace
+  // shell, so a public page never pays for the extra auth lookup.
+  const showAdminLink = !bareChrome && isKintexWorkspacePath(requestPath) ? Boolean(await getAdmin()) : false
 
   return (
     <html lang={initialLocale} suppressHydrationWarning className={`${inter.variable} ${geistSans.variable} ${geistMono.variable} bg-background`}>
@@ -105,16 +114,22 @@ export default async function RootLayout({
       <body className="font-sans antialiased">
         <ThemeProvider>
           <LanguageProvider initialLocale={initialLocale}>
-            <SmokeLayer />
-            <NetworkThreads />
-            <GlobalHeader />
-            <Suspense fallback={null}><WorkspaceShell>{children}</WorkspaceShell></Suspense>
-            <PwaServiceWorker />
-            <JourneyTracker />
-            <CookieNotice />
-            <ImpactTracking />
-            <GlobalFooter />
-            <Toaster />
+            {bareChrome ? (
+              children
+            ) : (
+              <>
+                <SmokeLayer />
+                <NetworkThreads />
+                <GlobalHeader />
+                <Suspense fallback={null}><WorkspaceShell showAdminLink={showAdminLink}>{children}</WorkspaceShell></Suspense>
+                <PwaServiceWorker />
+                <JourneyTracker />
+                <CookieNotice />
+                <ImpactTracking />
+                <GlobalFooter />
+                <Toaster />
+              </>
+            )}
           </LanguageProvider>
         </ThemeProvider>
       </body>

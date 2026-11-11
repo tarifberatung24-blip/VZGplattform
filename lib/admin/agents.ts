@@ -19,7 +19,7 @@ export type AgentRunRow = {
   steps: number
 }
 
-export type AgentsResult = { runs: AgentRunRow[]; error: string | null }
+export type AgentsResult = { runs: AgentRunRow[]; error: string | null; notConfigured: boolean }
 
 /**
  * Agent runs and their step counts. The console shows references and counts only —
@@ -28,7 +28,7 @@ export type AgentsResult = { runs: AgentRunRow[]; error: string | null }
  */
 export async function loadAgentRuns(admin: AdminIdentity): Promise<AgentsResult> {
   const db = createJourneyDb()
-  if (!db) return { runs: [], error: null }
+  if (!db) return { runs: [], error: null, notConfigured: true }
 
   const runsResult = await db
     .from("agent_runs")
@@ -61,5 +61,5 @@ export async function loadAgentRuns(admin: AdminIdentity): Promise<AgentsResult>
     steps: stepCounts.get(run.id) ?? 0,
   }))
 
-  return { runs: rows, error: runsResult.error?.message ?? stepsResult.error?.message ?? null }
+  return { runs: rows, error: runsResult.error?.message ?? stepsResult.error?.message ?? null, notConfigured: false }
 }

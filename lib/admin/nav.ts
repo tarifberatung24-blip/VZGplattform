@@ -6,8 +6,20 @@
  * in the public catch-all `pages` map. Each new destination also has to be added to
  * `proxy.ts` `localizedStaticPaths`, or it 404s before it renders.
  */
-export type AdminNavId = "overview" | "logs" | "agents" | "security" | "users" | "forum" | "editor"
-export type AdminNavGroupId = "ops" | "people" | "content"
+export type AdminNavId =
+  | "overview"
+  | "logs"
+  | "agents"
+  | "security"
+  | "data"
+  | "analytics"
+  | "integrations"
+  | "users"
+  | "forum"
+  | "editor"
+  | "settings"
+  | "commercial"
+export type AdminNavGroupId = "ops" | "data" | "people" | "content" | "system"
 
 export type AdminNavItem = {
   id: AdminNavId
@@ -21,12 +33,17 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { id: "logs", href: "/admin/logs", group: "ops" },
   { id: "agents", href: "/admin/agents", group: "ops" },
   { id: "security", href: "/admin/security", group: "ops" },
+  { id: "data", href: "/admin/data", group: "data" },
+  { id: "analytics", href: "/admin/analytics", group: "data" },
+  { id: "integrations", href: "/admin/integrations", group: "data" },
   { id: "users", href: "/admin/users", group: "people" },
   { id: "forum", href: "/admin/forum", group: "content" },
   { id: "editor", href: "/admin/editor", group: "content" },
+  { id: "settings", href: "/admin/settings", group: "system" },
+  { id: "commercial", href: "/admin/commercial", group: "system" },
 ]
 
-export const ADMIN_NAV_GROUPS: readonly AdminNavGroupId[] = ["ops", "people", "content"]
+export const ADMIN_NAV_GROUPS: readonly AdminNavGroupId[] = ["ops", "data", "people", "content", "system"]
 
 /** `/admin` matches only itself; every other entry matches its subtree. */
 export function isAdminNavActive(path: string, href: string) {
@@ -34,7 +51,11 @@ export function isAdminNavActive(path: string, href: string) {
   return path === href || path.startsWith(`${href}/`)
 }
 
-/** The editor is a full-screen Puck surface and must not receive the admin chrome. */
+/**
+ * The editor is a full-screen Puck surface with its own header, so the admin layout
+ * must stand aside and render only its children for it — otherwise the admin rail
+ * and Puck's own chrome appear side by side.
+ */
 export function isChromelessAdminPath(path: string) {
   return path === "/admin/editor"
 }

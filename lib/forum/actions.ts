@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { getAdmin } from "@/lib/admin/access"
+import { recordAdminAudit } from "@/lib/admin/audit"
 import { createJourneyDb } from "@/lib/journey/db"
 import { isLocale } from "@/lib/i18n/dictionaries"
 import { createClient } from "@/lib/supabase/server"
@@ -170,6 +171,13 @@ export async function moderateForumPost(formData: FormData) {
     .update({ status, is_locked: locked === "true" })
     .eq("id", postId.data)
   if (!error) {
+    // Moderation is a write on customer-visible content, so it is recorded the same
+    // way an admin read is. The metadata carries the target and the new state only.
+    await recordAdminAudit(db, admin, "admin.moderate_forum_post", {
+      postId: postId.data,
+      status,
+      locked: locked === "true",
+    })
     revalidatePath(`/${locale}/forum`)
     revalidatePath(`/${locale}/admin/forum`)
   }

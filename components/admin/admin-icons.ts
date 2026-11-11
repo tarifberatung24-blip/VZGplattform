@@ -1,11 +1,16 @@
 import {
   Activity,
-  ScrollText,
-  ShieldCheck,
+  BarChart3,
+  CreditCard,
+  Database,
   LayoutDashboard,
-  Users,
   MessagesSquare,
   PenLine,
+  Plug,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -17,7 +22,12 @@ export const adminIcons: Record<AdminNavId, LucideIcon> = {
   logs: ScrollText,
   agents: Activity,
   security: ShieldCheck,
+  data: Database,
+  analytics: BarChart3,
+  integrations: Plug,
   users: Users,
   forum: MessagesSquare,
   editor: PenLine,
+  settings: Settings,
+  commercial: CreditCard,
 }

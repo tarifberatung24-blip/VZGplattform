@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { isAdminPath, isKintexWorkspacePath } from "@/lib/kintex-navigation"
 import { isProtectedAppPath } from "@/lib/supabase/auth-routing"
+import { ADMIN_NAV, isChromelessAdminPath } from "./nav"
 
 /**
  * Contract for the admin console.
@@ -31,16 +32,21 @@ function walk(dir: string, out: string[] = []): string[] {
 const adminPages = walk(join(root, "app/[locale]/admin")).filter((file) => file.endsWith("page.tsx"))
 
 describe("admin console contract", () => {
-  it("has the admin index and the four new sections", () => {
+  it("has a page for every navigation destination", () => {
     const relative = adminPages.map((file) => file.replace(root + "/", ""))
-    for (const page of [
-      "app/[locale]/admin/page.tsx",
-      "app/[locale]/admin/logs/page.tsx",
-      "app/[locale]/admin/agents/page.tsx",
-      "app/[locale]/admin/security/page.tsx",
-    ]) {
-      expect(relative).toContain(page)
+    for (const item of ADMIN_NAV) {
+      const page = item.href === "/admin" ? "app/[locale]/admin/page.tsx" : `app/[locale]/admin${item.href.slice("/admin".length)}/page.tsx`
+      expect(relative, `${item.id} (${item.href}) has no page`).toContain(page)
     }
+  })
+
+  it("keeps the editor chromeless in the layout", () => {
+    // The layout must withhold its chrome for the editor, or a full-screen Puck
+    // surface renders beside the admin rail.
+    const layout = read("app/[locale]/admin/layout.tsx")
+    expect(layout).toContain("isChromelessAdminPath")
+    expect(isChromelessAdminPath("/admin/editor")).toBe(true)
+    expect(isChromelessAdminPath("/admin/logs")).toBe(false)
   })
 
   it("gates every admin page with an admin check and answers notFound", () => {

@@ -16,6 +16,6 @@ export default async function AdminAgentsPage({ params }: Props) {
   if (locale !== "bg" && locale !== "de") notFound()
   const admin = await getAdmin()
   if (!admin) notFound()
-  const { runs, error } = await loadAgentRuns(admin)
-  return <AgentsView locale={toAdminLocale(locale)} runs={runs} error={error} />
+  const result = await loadAgentRuns(admin)
+  return <AgentsView locale={toAdminLocale(locale)} runs={result.runs} error={result.error} notConfigured={result.notConfigured} />
 }

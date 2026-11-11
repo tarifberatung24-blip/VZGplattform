@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { SecurityView } from "@/components/admin/security-view"
 import { getAdmin } from "@/lib/admin/access"
 import { toAdminLocale } from "@/lib/admin/locale"
-import { loadConsents } from "@/lib/admin/security"
+import { loadSecurity } from "@/lib/admin/security"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { robots: { index: false, follow: false } }
@@ -16,6 +16,14 @@ export default async function AdminSecurityPage({ params }: Props) {
   if (locale !== "bg" && locale !== "de") notFound()
   const admin = await getAdmin()
   if (!admin) notFound()
-  const { purposes, error } = await loadConsents(admin)
-  return <SecurityView locale={toAdminLocale(locale)} purposes={purposes} error={error} />
+  const result = await loadSecurity(admin)
+  return (
+    <SecurityView
+      locale={toAdminLocale(locale)}
+      purposes={result.purposes}
+      accounts={result.accounts}
+      error={result.error}
+      notConfigured={result.notConfigured}
+    />
+  )
 }
