@@ -2,6 +2,7 @@ import "server-only"
 
 import { createClient } from "@supabase/supabase-js"
 import { openAiCredential } from "@/lib/horizon/ai-connect/credentials"
+import { listCustomProviders } from "@/lib/horizon/ai-connect/provider-store"
 import type { AiConnectProviderId } from "@/lib/horizon/ai-connect/providers"
 
 type RuntimeProvider = {
@@ -62,7 +63,23 @@ function normalizeBaseUrl(value: string) {
 
 async function resolveProvider(): Promise<RuntimeProvider> {
   const requested = (process.env.HORIZON_AI_ROUTING_PROVIDER || "groq").trim() as AiConnectProviderId | "groq"
-  if (!(requested in defaults)) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+
+  // A provider the owner added from the console is not in the compiled `defaults`,
+  // so it is resolved from the registry. Its definition (protocol, base URL, model)
+  // is data; its key still comes from the encrypted vault, exactly like a built-in.
+  if (!(requested in defaults)) {
+    const custom = (await listCustomProviders()).find((provider) => provider.id === requested && provider.enabled)
+    if (!custom) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+    // `requested` is not "groq" here (groq is a built-in in `defaults`), so it is a
+    // provider id for the credential lookup.
+    const saved = await savedAdminCredential(requested as AiConnectProviderId)
+    const apiKey = saved?.apiKey || ""
+    const baseUrl = normalizeBaseUrl(custom.baseUrl)
+    const model = saved?.modelHint || custom.modelHint || "gpt-4.1-mini"
+    if (!apiKey && custom.protocol !== "ollama") throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+    return { id: requested as AiConnectProviderId, baseUrl, apiKey, model, protocol: custom.protocol }
+  }
+
   const spec = defaults[requested]
   const saved = requested === "groq" ? null : await savedAdminCredential(requested)
   const apiKey = saved?.apiKey || process.env[spec.envKey] || ""

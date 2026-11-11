@@ -1,5 +1,7 @@
 import "server-only"
 
+import type { CustomAiProvider } from "./provider-types"
+
 export type AiConnectProviderId =
   | "ollama"
   | "openai"
@@ -139,4 +141,32 @@ export async function testProviderWithCredential(
 
 export function isAiConnectProviderId(value: unknown): value is AiConnectProviderId {
   return typeof value === "string" && ["ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"].includes(value)
+}
+
+/**
+ * Builds the same runtime-facing config shape for a provider the owner added, so a
+ * custom endpoint is tested by exactly the code that tests a built-in one. The
+ * protocol selects the auth header and the discovery path; nothing else differs.
+ */
+export function customProviderConfig(custom: CustomAiProvider): ProviderConfig {
+  return {
+    id: custom.id as AiConnectProviderId,
+    label: custom.label,
+    kind: custom.protocol === "anthropic" ? "anthropic" : custom.protocol === "ollama" ? "ollama" : "openai-compatible",
+    baseUrl: custom.baseUrl,
+    apiKey: "",
+    configured: Boolean(custom.baseUrl),
+    local: false,
+    modelHint: custom.modelHint ?? "",
+  }
+}
+
+export async function testCustomProviderWithCredential(
+  custom: CustomAiProvider,
+  apiKey: string,
+): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
+  if (!apiKey || apiKey.length > 8192) throw new Error("PROVIDER_CREDENTIAL_INVALID")
+  const provider = customProviderConfig(custom)
+  if (!provider.baseUrl) throw new Error("PROVIDER_NOT_CONFIGURED")
+  return testProviderConfig({ ...provider, apiKey, configured: true })
 }
