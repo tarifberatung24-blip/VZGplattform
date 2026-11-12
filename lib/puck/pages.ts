@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js"
 import { getAuthenticatedUser } from "@/lib/office/supabase/auth"
 import { recordAdminAudit } from "@/lib/admin/audit"
 import { isPuckSlug } from "@/lib/puck/slugs"
+import { invalidatePublishedPuckPage } from "@/lib/puck/published-exists"
 
 function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -44,6 +45,10 @@ export async function savePage(locale: PageLocale, slug: string, data: Data, pub
     { onConflict: "locale,slug" },
   )
   if (error) return { error: error.message }
+  // The proxy caches published/unpublished answers. Drop this locale+slug so a
+  // just-published page is not 404'd until the negative TTL expires, and a just
+  // unpublished page is not served as live until the positive TTL expires.
+  invalidatePublishedPuckPage(locale, slug)
   // Publishing a page is a customer-visible write, so it is recorded. The metadata
   // names the page and whether it went live; it never carries the page body.
   const { user } = await getAuthenticatedUser()
