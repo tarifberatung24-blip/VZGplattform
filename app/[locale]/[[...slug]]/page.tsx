@@ -86,6 +86,13 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
     return { title: { absolute: "HORIZON by VZG — VZG CONSULT" }, description: "HORIZON by VZG — administrative support for life in Germany" }
   }
 
+  // Login and the rest of the auth flow are not public documents. This is the
+  // only metadata a crawler sees for `/bg/auth/*`, because those URLs render
+  // through this catch-all rather than `app/auth/layout.tsx`.
+  if (path === "auth" || path.startsWith("auth/")) {
+    return { robots: { index: false, follow: false } }
+  }
+
   // Every page in `pages` below renders as a child of this route, so its own
   // `metadata` export never runs and this is the only metadata a crawler sees.
   // Returning `{}` here shipped one title for all sixteen public pages.

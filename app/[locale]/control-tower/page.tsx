@@ -10,7 +10,7 @@ import { createAgentRunService } from "@/lib/horizon/agent-runs"
 import { buildControlTower, type ControlTowerInput } from "@/lib/control-tower/view-model"
 
 export const metadata: Metadata = {
-  title: "Контролна кула | HORIZON by VZG",
+  title: "Контролна кула",
   description:
     "Единен изглед: лични и бизнес дела, срокове, документи, активност на агентите и чакащи одобрения. / Einheitliche Ansicht: persönliche und geschäftliche Vorgänge, Fristen, Dokumente, Agenten-Aktivität und offene Freigaben.",
 }

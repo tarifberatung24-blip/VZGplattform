@@ -33,6 +33,20 @@ describe("updateSession redirects keep a refreshed session", () => {
     expect(response.cookies.get("sb-test-auth-token")?.value).toBe("rotated")
   })
 
+  it("sends an unauthenticated visitor on MFA verify to the localized login page", async () => {
+    currentUser = null
+    const response = await updateSession(new NextRequest("https://horizon.test/bg/auth/mfa-verify"))
+    expect(response.headers.get("location")).toBe("https://horizon.test/bg/auth/login")
+    expect(response.status).toBe(307)
+    expect(response.cookies.get("sb-test-auth-token")?.value).toBe("rotated")
+  })
+
+  it("keeps a mid-login destination when MFA is opened without a session", async () => {
+    currentUser = null
+    const response = await updateSession(new NextRequest("https://horizon.test/de/auth/mfa-verify?next=%2Fde%2Fforum"))
+    expect(response.headers.get("location")).toBe("https://horizon.test/de/auth/login?next=%2Fde%2Fforum")
+  })
+
   it("keeps the locale and destination on the redirect to MFA", async () => {
     currentUser = { id: "user-1" }
     currentAssurance = { currentLevel: "aal1", nextLevel: "aal2" }

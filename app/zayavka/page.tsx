@@ -1,9 +1,10 @@
 import { ServiceRequestWizard } from "@/components/marketing/service-request-wizard"
 import { isServiceRequestKind, type ServiceRequestKind } from "@/lib/service-request"
+import { requestLocale } from "@/lib/i18n/server-locale"
+import { publicPageMetadata } from "@/lib/seo/public-pages"
 
-export const metadata = {
-  title: "Заявка за оферта | HORIZON by VZG",
-  description: "Кратка заявка за ток, газ, Kfz застраховка, кредит или SCHUFA ориентация.",
+export async function generateMetadata() {
+  return publicPageMetadata("/zayavka", await requestLocale())
 }
 
 function readKind(value: string | string[] | undefined): ServiceRequestKind | undefined {

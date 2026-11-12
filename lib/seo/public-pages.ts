@@ -1,4 +1,6 @@
-import type { Locale } from "@/lib/i18n/dictionaries"
+import type { Metadata } from "next"
+import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/dictionaries"
+import { pageMetadata } from "./metadata"
 
 /**
  * Titles and descriptions for the public pages rendered by the localized catch-all.
@@ -19,6 +21,18 @@ export type PublicPageMeta = {
   description: Record<Locale, string>
   keywords?: Record<Locale, string[]>
 }
+
+const serviceRequestMeta: PublicPageMeta = {
+    title: { bg: "Заявка за оферта", de: "Angebot anfragen" },
+    description: {
+      bg: "Кратка заявка за ток, газ, Kfz застраховка, кредит или SCHUFA ориентация.",
+      de: "Kurze Anfrage zu Strom, Gas, Kfz-Versicherung, Kredit oder SCHUFA-Orientierung.",
+    },
+    keywords: {
+      bg: ["заявка за оферта", "ток", "газ", "Kfz застраховка", "SCHUFA"],
+      de: ["Angebot anfragen", "Strom", "Gas", "Kfz-Versicherung", "SCHUFA"],
+    },
+  }
 
 export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
   "": {
@@ -152,6 +166,8 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
       de: ["HORIZON Leistungen", "was HORIZON kann", "Funktionen", "Dokumente", "Steuern", "Verträge"],
     },
   },
+  anfrage: serviceRequestMeta,
+  zayavka: serviceRequestMeta,
   pricing: {
     title: { bg: "Планове и цени", de: "Tarife und Preise" },
     description: {
@@ -167,4 +183,22 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
 
 export function publicPageMetaFor(path: string): PublicPageMeta | undefined {
   return publicPageMeta[path]
+}
+
+/**
+ * Metadata for a public page, with a locale-correct title that does not include
+ * the brand. The locale layout's title template appends "· HORIZON by VZG".
+ */
+export function publicPageMetadata(path: string, locale: string): Metadata {
+  const key = path.replace(/^\//, "")
+  const meta = publicPageMetaFor(key)
+  if (!meta) return {}
+  const resolved = isLocale(locale) ? locale : defaultLocale
+  return pageMetadata({
+    path: path.startsWith("/") ? path : `/${path}`,
+    locale: resolved,
+    title: meta.title[resolved],
+    description: meta.description[resolved],
+    keywords: meta.keywords?.[resolved],
+  })
 }

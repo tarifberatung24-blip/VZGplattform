@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSupabaseConfig, hasSupabaseConfig, missingConfigurationMessage } from './config'
-import { isProtectedAppPath, isOnboardingComplete, isKnownOnboardingStep, normalizeOnboardingStep, isOnboardingPath, isAuthFlowPath, pathLocale, requiresMfa } from './auth-routing'
+import { isProtectedAppPath, isOnboardingComplete, isKnownOnboardingStep, normalizeOnboardingStep, isOnboardingPath, isAuthFlowPath, isMfaVerifyPath, pathLocale, requiresMfa } from './auth-routing'
 import { localizedPath } from '../i18n/routing'
 
 /**
@@ -69,11 +69,19 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (isProtectedAppPath(request.nextUrl.pathname) && !user) {
+  if ((isProtectedAppPath(request.nextUrl.pathname) || isMfaVerifyPath(request.nextUrl.pathname)) && !user) {
     const url = request.nextUrl.clone()
     url.pathname = localizedPath('/auth/login', pathLocale(request.nextUrl.pathname))
     url.search = ''
-    url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
+    if (isProtectedAppPath(request.nextUrl.pathname)) {
+      url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
+    } else {
+      // Stay on the login page if the visitor opened MFA with no session. Keep a
+      // caller-supplied `next` only when it is already present, so a mid-login
+      // challenge can still return to its original destination after sign-in.
+      const next = request.nextUrl.searchParams.get('next')
+      if (next) url.searchParams.set('next', next)
+    }
     return redirectWithSession(url, supabaseResponse)
   }
 
