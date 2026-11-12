@@ -6,8 +6,8 @@ export const runtime = "nodejs"
 /**
  * Direct transport, step 2: verify the stored object, then record it.
  *
- * Re-reads size and magic-byte MIME from storage before the `source_documents`
- * row and the audit event are written; a refused object is removed.
+ * Only a path issued by upload-url (pending record) is accepted; size and MIME
+ * are checked against that record before the row and audit are written.
  */
 export async function POST(
   request: Request,
@@ -19,7 +19,6 @@ export async function POST(
     caseId,
     kind: body?.kind,
     path: body?.path,
-    mime: body?.mime,
   })
   return Response.json(result, { status: result.ok ? 201 : directUploadStatus(result.error) })
 }

@@ -32,7 +32,9 @@ export async function uploadCaseDocumentDirect(input: {
     mime,
     sizeBytes: input.file.size,
   })
-  if (prepared?.error === "DIRECT_UPLOAD_DISABLED") return "fallback"
+  // Disabled, or enabled before the pending-uploads migration is applied:
+  // the legacy multipart route still works, so use it.
+  if (prepared?.error === "DIRECT_UPLOAD_DISABLED" || prepared?.error === "DIRECT_UPLOAD_NOT_READY") return "fallback"
   if (!prepared?.ok || typeof prepared.path !== "string" || typeof prepared.token !== "string") {
     return toState(prepared?.error)
   }
@@ -40,7 +42,7 @@ export async function uploadCaseDocumentDirect(input: {
   const uploaded = await input.upload({ path: prepared.path, token: prepared.token, file: input.file, contentType: mime })
   if (uploaded.error) return { error: "UPLOAD_FAILED", ok: false }
 
-  const finalized = await postJson(doFetch, `${base}/finalize`, { path: prepared.path, kind: input.kind, mime })
+  const finalized = await postJson(doFetch, `${base}/finalize`, { path: prepared.path, kind: input.kind })
   if (finalized?.ok === true) return { error: null, ok: true }
   return toState(finalized?.error)
 }

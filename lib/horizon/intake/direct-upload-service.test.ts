@@ -1,48 +1,54 @@
+import { createHash } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createFakeAdmin, createFakeState, fakeStorageFetch, streamOf, type FakeState } from "./direct-upload.fake"
 
 /**
- * Direct transport: the server is still the authorization and integrity
- * boundary. Case engine, storage and fetch are mocked; validation is real.
+ * Direct transport: the server is the authorization and integrity boundary.
+ * Case engine, database and storage are faked in memory; validation is real.
  */
 
 const OWNER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 const CASE = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
-const DOC = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
-const PATH = `${OWNER}/${CASE}/${DOC}-brief.pdf`
+const OTHER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 
-const state = vi.hoisted(() => ({
+const h = vi.hoisted(() => ({
+  fake: null as unknown as FakeState,
   userId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as string | null,
   owned: true,
   admin: true,
-  signUploadError: null as null | { message: string },
-  signReadError: null as null | { message: string },
-  objectBytes: new Uint8Array() as Uint8Array,
-  insertError: null as string | null,
-  auditError: null as string | null,
-  signedUploadPaths: [] as { path: string; options: unknown }[],
-  removed: [] as string[][],
-  attached: [] as Record<string, unknown>[],
+  auditFail: null as string | null,
+  attachFail: null as { error: string; code?: string } | null,
   audits: [] as { action: string; metadata: Record<string, unknown> }[],
-  deletedRows: [] as string[],
+  rate: { allowed: true, retryAfter: 0 },
+  rateKeys: [] as string[],
 }))
 
 vi.mock("server-only", () => ({}))
+vi.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: (key: string) => {
+    h.rateKeys.push(key)
+    return { ...h.rate, remaining: 1 }
+  },
+}))
 
 vi.mock("@/lib/horizon/case", () => ({
   createCaseEngine: async () => ({
-    userId: state.userId,
-    repository: state.userId
+    userId: h.userId,
+    repository: h.userId
       ? {
-          getMine: async (id: string) =>
-            state.owned && id ? { data: { id }, error: null } : { data: null, error: "Case not found" },
-          attachSourceDocument: async (input: Record<string, unknown>) => {
-            state.attached.push(input)
-            if (state.insertError) return { data: null, error: state.insertError }
-            return { data: { id: "doc-row-1", sha256: input.sha256 }, error: null }
+          getMine: async (id: string) => (h.owned && id ? { data: { id }, error: null } : { data: null, error: "Case not found" }),
+          attachSourceDocument: async (input: { caseId: string; path: string; mime: string; sizeBytes: number; sha256: string }) => {
+            if (h.attachFail) return { data: null, error: h.attachFail.error, code: h.attachFail.code ?? null }
+            const rows = h.fake.tables.source_documents
+            if (rows.some((r) => r.path === input.path)) return { data: null, error: "duplicate key", code: "23505" }
+            const row = { id: `doc-${rows.length + 1}`, owner_id: h.userId, case_id: input.caseId, path: input.path, mime: input.mime, size_bytes: input.sizeBytes, sha256: input.sha256 }
+            rows.push(row)
+            h.audits.push({ action: "document_attached", metadata: { documentId: row.id } })
+            return { data: row, error: null, code: null }
           },
           appendAudit: async (_caseId: string, action: string, metadata: Record<string, unknown>) => {
-            state.audits.push({ action, metadata })
-            if (action === "document_intake_added" && state.auditError) return { data: null, error: state.auditError }
+            if (action === "document_intake_added" && h.auditFail) return { data: null, error: h.auditFail }
+            h.audits.push({ action, metadata })
             return { data: {}, error: null }
           },
         }
@@ -51,63 +57,21 @@ vi.mock("@/lib/horizon/case", () => ({
 }))
 
 vi.mock("@/lib/office/supabase/admin", () => ({
-  createAdminClient: () =>
-    state.admin
-      ? {
-          storage: {
-            from: () => ({
-              createSignedUploadUrl: async (path: string, options: unknown) => {
-                state.signedUploadPaths.push({ path, options })
-                if (state.signUploadError) return { data: null, error: state.signUploadError }
-                return { data: { path, token: "tok", signedUrl: `https://x.supabase.co/upload/${path}?token=tok` }, error: null }
-              },
-              createSignedUrl: async (path: string) =>
-                state.signReadError
-                  ? { data: null, error: state.signReadError }
-                  : { data: { signedUrl: `https://x.supabase.co/read/${path}` }, error: null },
-              remove: async (paths: string[]) => {
-                state.removed.push(paths)
-                return { data: [], error: null }
-              },
-            }),
-          },
-          from: () => ({
-            delete: () => ({
-              eq: (_c: string, id: string) => ({
-                eq: async () => {
-                  state.deletedRows.push(id)
-                  return { error: null }
-                },
-              }),
-            }),
-          }),
-        }
-      : null,
+  createAdminClient: () => (h.admin ? createFakeAdmin(h.fake) : null),
 }))
 
 import { finalizeDirectUpload, inspectObjectStream, prepareDirectUpload } from "./direct-upload-service"
 
-const PDF_BYTES = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF")
-
-function streamOf(bytes: Uint8Array, chunk = 4): ReadableStream<Uint8Array> {
-  let offset = 0
-  return new ReadableStream({
-    pull(controller) {
-      if (offset >= bytes.length) return controller.close()
-      controller.enqueue(bytes.slice(offset, offset + chunk))
-      offset += chunk
-    },
-  })
-}
+const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF")
+const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex")
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS", "1")
-  Object.assign(state, {
-    userId: OWNER, owned: true, admin: true, signUploadError: null, signReadError: null,
-    objectBytes: PDF_BYTES, insertError: null, auditError: null,
-    signedUploadPaths: [], removed: [], attached: [], audits: [], deletedRows: [],
+  Object.assign(h, {
+    fake: createFakeState(), userId: OWNER, owned: true, admin: true, auditFail: null, attachFail: null,
+    audits: [], rate: { allowed: true, retryAfter: 0 }, rateKeys: [],
   })
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(streamOf(state.objectBytes), { status: 200 })))
+  vi.stubGlobal("fetch", vi.fn(fakeStorageFetch(h.fake)))
 })
 
 afterEach(() => {
@@ -115,131 +79,239 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const prepareInput = { caseId: CASE, fileName: "Brief vom Amt.pdf", mime: "application/pdf", sizeBytes: 2048 }
+async function prepared(bytes = PDF, mime = "application/pdf") {
+  const result = await prepareDirectUpload({ caseId: CASE, fileName: "Brief vom Amt.pdf", mime, sizeBytes: bytes.length })
+  if (!result.ok) throw new Error(`prepare failed: ${result.error}`)
+  return result.path
+}
+const upload = (path: string, bytes: Uint8Array) => h.fake.objects.set(path, bytes)
+const finalize = (path: unknown, kind = "pdf") => finalizeDirectUpload({ caseId: CASE, kind, path })
+const pendingRow = () => h.fake.tables.pending_document_uploads[0]
 
 describe("prepareDirectUpload", () => {
   it("is refused while the flag is off (full rollback)", async () => {
     vi.stubEnv("NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS", "")
-    expect(await prepareDirectUpload(prepareInput)).toEqual({ ok: false, error: "DIRECT_UPLOAD_DISABLED" })
-    expect(state.signedUploadPaths).toHaveLength(0)
+    expect(await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 9 }))
+      .toEqual({ ok: false, error: "DIRECT_UPLOAD_DISABLED" })
   })
 
-  it("issues a signed URL for a server-built owner/case path, never upsert", async () => {
-    const result = await prepareDirectUpload(prepareInput)
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.path).toMatch(new RegExp(`^${OWNER}/${CASE}/[0-9a-f-]{36}-Brief_vom_Amt\\.pdf$`))
-    expect(result.token).toBe("tok")
-    expect(state.signedUploadPaths).toEqual([{ path: result.path, options: { upsert: false } }])
+  it("records a pending upload bound to user, case, id, mime, size and expiry, then signs that path only", async () => {
+    const before = Date.now()
+    const path = await prepared()
+    expect(path).toMatch(new RegExp(`^${OWNER}/${CASE}/[0-9a-f-]{36}-Brief_vom_Amt\\.pdf$`))
+    const row = pendingRow()
+    expect(row).toMatchObject({ owner_id: OWNER, case_id: CASE, path, declared_mime: "application/pdf", declared_size_bytes: PDF.length, status: "pending" })
+    expect(path.split("/")[2].startsWith(`${row.id}-`)).toBe(true)
+    const ttl = Date.parse(String(row.expires_at)) - before
+    expect(ttl).toBeGreaterThan(119 * 60_000)
+    expect(ttl).toBeLessThanOrEqual(120 * 60_000 + 1000)
+    expect(h.fake.signedUploads).toEqual([{ path, options: { upsert: false } }])
   })
 
-  it("requires a signed-in user", async () => {
-    state.userId = null
-    expect(await prepareDirectUpload(prepareInput)).toEqual({ ok: false, error: "UNAUTHORIZED" })
+  it("rate-limits per user before any database or storage work", async () => {
+    h.rate = { allowed: false, retryAfter: 42 }
+    expect(await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 9 }))
+      .toEqual({ ok: false, error: "RATE_LIMITED", retryAfter: 42 })
+    expect(h.rateKeys).toEqual([`horizon-direct-upload:prepare:user:${OWNER}`])
+    expect(h.fake.tables.pending_document_uploads).toHaveLength(0)
+    expect(h.fake.signedUploads).toHaveLength(0)
   })
 
-  it("refuses a case the user does not own before touching storage", async () => {
-    state.owned = false
-    expect(await prepareDirectUpload(prepareInput)).toEqual({ ok: false, error: "CASE_NOT_FOUND" })
-    expect(state.signedUploadPaths).toHaveLength(0)
+  it("refuses unauthenticated users and foreign cases", async () => {
+    h.owned = false
+    expect((await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 9 })).error).toBe("CASE_NOT_FOUND")
+    h.userId = null
+    expect((await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 9 })).error).toBe("UNAUTHORIZED")
+    expect(h.fake.tables.pending_document_uploads).toHaveLength(0)
   })
 
-  it("rejects bad metadata without issuing a URL", async () => {
-    expect(await prepareDirectUpload({ ...prepareInput, sizeBytes: 11 * 1024 * 1024 })).toEqual({ ok: false, error: "FILE_TOO_LARGE" })
-    expect(await prepareDirectUpload({ ...prepareInput, mime: "text/html" })).toEqual({ ok: false, error: "FILE_TYPE_NOT_ALLOWED" })
-    expect(state.signedUploadPaths).toHaveLength(0)
+  it("rejects bad metadata without recording anything", async () => {
+    expect((await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 11 * 1024 * 1024 })).error).toBe("FILE_TOO_LARGE")
+    expect((await prepareDirectUpload({ caseId: CASE, fileName: "a.html", mime: "text/html", sizeBytes: 9 })).error).toBe("FILE_TYPE_NOT_ALLOWED")
+    expect(h.fake.tables.pending_document_uploads).toHaveLength(0)
   })
 
-  it("reports missing storage configuration and signing failure with stable codes", async () => {
-    state.admin = false
-    expect(await prepareDirectUpload(prepareInput)).toEqual({ ok: false, error: "STORAGE_NOT_CONFIGURED" })
-    state.admin = true
-    state.signUploadError = { message: "provider detail" }
-    expect(await prepareDirectUpload(prepareInput)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
+  it("reports DIRECT_UPLOAD_NOT_READY when the migration is not applied", async () => {
+    h.fake.fail["pending_document_uploads.insert"] = { message: 'relation "public.pending_document_uploads" does not exist', code: "42P01" }
+    expect((await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 9 })).error).toBe("DIRECT_UPLOAD_NOT_READY")
+  })
+
+  it("drops the pending record when signing fails", async () => {
+    h.fake.signUploadError = { message: "provider detail" }
+    expect((await prepareDirectUpload({ caseId: CASE, fileName: "a.pdf", mime: "application/pdf", sizeBytes: 9 })).error).toBe("UPLOAD_FAILED")
+    expect(h.fake.tables.pending_document_uploads).toHaveLength(0)
   })
 })
 
-const finalizeInput = { caseId: CASE, kind: "pdf", path: PATH, mime: "application/pdf" }
-
 describe("finalizeDirectUpload", () => {
-  it("verifies the stored bytes, records the row with a real sha256 and audits it", async () => {
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: true, error: null })
-    const { createHash } = await import("node:crypto")
-    const sha = createHash("sha256").update(PDF_BYTES).digest("hex")
-    expect(state.attached).toEqual([{ caseId: CASE, path: PATH, mime: "application/pdf", sizeBytes: PDF_BYTES.length, sha256: sha }])
-    expect(state.audits).toEqual([{
-      action: "document_intake_added",
-      metadata: { document_id: "doc-row-1", input_type: "pdf", mime: "application/pdf", size_bytes: PDF_BYTES.length, sha256: sha, transport: "direct" },
-    }])
-    expect(state.removed).toHaveLength(0)
+  it("verifies against the pending record, records the row, audits and marks it finalized", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    expect(await finalize(path)).toEqual({ ok: true, error: null })
+    expect(h.fake.tables.source_documents).toMatchObject([{ path, mime: "application/pdf", size_bytes: PDF.length, sha256: sha(PDF) }])
+    expect(h.audits.map((a) => a.action)).toEqual(["document_attached", "document_intake_added"])
+    expect(h.audits[1].metadata).toMatchObject({ transport: "direct", sha256: sha(PDF), input_type: "pdf" })
+    expect(pendingRow()).toMatchObject({ status: "finalized", source_document_id: "doc-1" })
+    expect(h.fake.removed).toHaveLength(0)
   })
 
-  it("refuses a path outside the user's case folder without reading storage", async () => {
-    const other = `cccccccc-cccc-4ccc-8ccc-cccccccccccc/${CASE}/${DOC}-brief.pdf`
-    expect(await finalizeDirectUpload({ ...finalizeInput, path: other })).toEqual({ ok: false, error: "UPLOAD_NOT_FOUND" })
+  // MEDIUM 1: a path not issued by prepare is refused and nothing is deleted.
+  it("refuses an un-issued path inside the user's own case folder and never deletes it", async () => {
+    const recordedPath = `${OWNER}/${CASE}/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee-legacy.png`
+    h.fake.tables.source_documents.push({ id: "doc-legacy", owner_id: OWNER, case_id: CASE, path: recordedPath })
+    h.fake.objects.set(recordedPath, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    expect(await finalize(recordedPath)).toEqual({ ok: false, error: "UPLOAD_NOT_FOUND" })
+    expect(h.fake.removed).toHaveLength(0)
+    expect(h.fake.objects.has(recordedPath)).toBe(true)
+    expect(h.fake.tables.source_documents).toHaveLength(1)
     expect(fetch).not.toHaveBeenCalled()
-    expect(state.removed).toHaveLength(0)
   })
 
-  it("refuses a case the user does not own", async () => {
-    state.owned = false
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "CASE_NOT_FOUND" })
-    expect(state.attached).toHaveLength(0)
+  it("never deletes an object that already has a documents row, even on a mismatching object", async () => {
+    const path = await prepared()
+    upload(path, new TextEncoder().encode("not a pdf at all, wrong bytes"))
+    h.fake.tables.source_documents.push({ id: "doc-existing", owner_id: OWNER, case_id: CASE, path })
+    expect(await finalize(path)).toEqual({ ok: true, error: null })
+    expect(h.fake.removed).toHaveLength(0)
+    expect(pendingRow()).toMatchObject({ status: "finalized", source_document_id: "doc-existing" })
   })
 
-  it("reports a missing object", async () => {
-    state.signReadError = { message: "Object not found" }
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "UPLOAD_NOT_FOUND" })
-    expect(state.attached).toHaveLength(0)
+  it("refuses a path of another user's folder and a pending record of another case", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    expect(await finalize(path.replace(OWNER, OTHER))).toEqual({ ok: false, error: "UPLOAD_NOT_FOUND" })
+    expect(await finalizeDirectUpload({ caseId: OTHER, kind: "pdf", path })).toEqual({ ok: false, error: "UPLOAD_NOT_FOUND" })
+    expect(h.fake.removed).toHaveLength(0)
   })
 
-  it("removes and audits a mislabelled object (text uploaded as PDF)", async () => {
-    state.objectBytes = new TextEncoder().encode("just text, not a pdf")
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "FILE_INVALID_SIGNATURE" })
-    expect(state.removed).toEqual([[PATH]])
-    expect(state.attached).toHaveLength(0)
-    expect(state.audits).toEqual([{ action: "document_intake_rejected", metadata: { transport: "direct", reason: "FILE_INVALID_SIGNATURE" } }])
+  it("refuses an expired pending upload and leaves it to the sweeper", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    pendingRow().expires_at = new Date(Date.now() - 1000).toISOString()
+    expect(await finalize(path)).toEqual({ ok: false, error: "UPLOAD_EXPIRED" })
+    expect(h.fake.removed).toHaveLength(0)
   })
 
-  it("removes an object larger than the limit", async () => {
-    const big = new Uint8Array(10 * 1024 * 1024 + 10)
-    big.set(new TextEncoder().encode("%PDF-"))
-    state.objectBytes = big
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(streamOf(big, 1024 * 1024), { status: 200 })))
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "FILE_TOO_LARGE" })
-    expect(state.removed).toEqual([[PATH]])
+  it("keeps the record retryable when the object is not uploaded yet", async () => {
+    const path = await prepared()
+    expect(await finalize(path)).toEqual({ ok: false, error: "UPLOAD_NOT_FOUND" })
+    expect(pendingRow().status).toBe("pending")
+    upload(path, PDF)
+    expect(await finalize(path)).toEqual({ ok: true, error: null })
   })
 
-  it("cleans up object and row when the audit write fails", async () => {
-    state.auditError = "audit down"
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
-    expect(state.removed).toEqual([[PATH]])
-    expect(state.deletedRows).toEqual(["doc-row-1"])
+  it("uses the declared mime from the record, not the request: mislabelled bytes are removed and audited", async () => {
+    const path = await prepared()
+    upload(path, new TextEncoder().encode("just text, not a pdf!!!!!!!!!!!!!!!!!".slice(0, PDF.length)))
+    expect(await finalize(path)).toEqual({ ok: false, error: "FILE_INVALID_SIGNATURE" })
+    expect(h.fake.removed).toEqual([[path]])
+    expect(pendingRow().status).toBe("rejected")
+    expect(h.fake.tables.source_documents).toHaveLength(0)
+    expect(h.audits).toEqual([{ action: "document_intake_rejected", metadata: { transport: "direct", reason: "FILE_INVALID_SIGNATURE", pending_upload_id: pendingRow().id } }])
   })
 
-  it("removes the object when the row insert fails, but not on a duplicate finalize", async () => {
-    state.insertError = "insert failed"
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
-    expect(state.removed).toEqual([[PATH]])
-    state.removed = []
-    state.insertError = 'duplicate key value violates unique constraint "source_documents_path_key"'
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
-    expect(state.removed).toEqual([])
+  it("refuses an object whose size differs from the declared size", async () => {
+    const path = await prepared()
+    upload(path, new Uint8Array([...PDF, 0x20]))
+    expect(await finalize(path)).toEqual({ ok: false, error: "FILE_SIZE_MISMATCH" })
+    expect(h.fake.removed).toEqual([[path]])
   })
 
-  it("is refused while the flag is off", async () => {
+  // Minor (b): failed storage removals are logged + audited and left for the sweeper.
+  it("audits a failed storage removal and keeps the record pending for the sweeper", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    const path = await prepared()
+    upload(path, new TextEncoder().encode("x".repeat(PDF.length)))
+    h.fake.removeError = { message: "storage down" }
+    expect(await finalize(path)).toEqual({ ok: false, error: "FILE_INVALID_SIGNATURE" })
+    expect(pendingRow().status).toBe("pending")
+    expect(h.audits.map((a) => a.action)).toEqual(["document_storage_cleanup_failed", "document_intake_rejected"])
+    expect(error).toHaveBeenCalledWith("[direct-upload] storage cleanup failed", expect.objectContaining({ reason: "FILE_INVALID_SIGNATURE" }))
+    error.mockRestore()
+  })
+
+  // Minor (a): compensating audit after rollback of the attached row.
+  it("rolls back row + object and emits a compensating document_detached when the intake audit fails", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    h.auditFail = "audit down"
+    expect(await finalize(path)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
+    expect(h.fake.tables.source_documents).toHaveLength(0)
+    expect(h.fake.removed).toEqual([[path]])
+    expect(h.audits.map((a) => a.action)).toEqual(["document_attached", "document_detached"])
+    expect(h.audits[1].metadata).toMatchObject({ document_id: "doc-1", reason: "intake_audit_failed" })
+    expect(pendingRow().status).toBe("rejected")
+  })
+
+  it("keeps the object when the row rollback itself fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    const path = await prepared()
+    upload(path, PDF)
+    h.auditFail = "audit down"
+    h.fake.fail["source_documents.delete"] = { message: "delete failed" }
+    expect(await finalize(path)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
+    expect(h.fake.removed).toHaveLength(0)
+    expect(pendingRow()).toMatchObject({ status: "finalized", source_document_id: "doc-1" })
+    error.mockRestore()
+  })
+
+  // Minor (c): repeated finalize is idempotent.
+  it("returns ok for a repeated finalize of the same upload", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    expect(await finalize(path)).toEqual({ ok: true, error: null })
+    expect(await finalize(path)).toEqual({ ok: true, error: null })
+    expect(h.fake.tables.source_documents).toHaveLength(1)
+    expect(h.fake.removed).toHaveLength(0)
+  })
+
+  it("treats a unique violation (23505) on insert as an idempotent success", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    h.attachFail = { error: "duplicate key value violates unique constraint", code: "23505" }
+    // A concurrent finalize recorded it between our check and our insert.
+    const original = h.fake.tables.source_documents
+    const fetchImpl = fakeStorageFetch(h.fake)
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      original.push({ id: "doc-concurrent", owner_id: OWNER, case_id: CASE, path })
+      return fetchImpl(url)
+    }))
+    expect(await finalize(path)).toEqual({ ok: true, error: null })
+    expect(pendingRow()).toMatchObject({ status: "finalized", source_document_id: "doc-concurrent" })
+    expect(h.fake.removed).toHaveLength(0)
+  })
+
+  it("does not let two finalizes proceed at once", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    pendingRow().status = "finalizing"
+    expect(await finalize(path)).toEqual({ ok: false, error: "UPLOAD_IN_PROGRESS" })
+  })
+
+  it("removes the object when the insert fails for another reason", async () => {
+    const path = await prepared()
+    upload(path, PDF)
+    h.attachFail = { error: "insert failed" }
+    expect(await finalize(path)).toEqual({ ok: false, error: "UPLOAD_FAILED" })
+    expect(h.fake.removed).toEqual([[path]])
+    expect(pendingRow().status).toBe("rejected")
+  })
+
+  it("is refused while the flag is off, and reports a missing table", async () => {
     vi.stubEnv("NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS", "0")
-    expect(await finalizeDirectUpload(finalizeInput)).toEqual({ ok: false, error: "DIRECT_UPLOAD_DISABLED" })
+    expect(await finalize(`${OWNER}/${CASE}/cccccccc-cccc-4ccc-8ccc-cccccccccccc-a.pdf`)).toEqual({ ok: false, error: "DIRECT_UPLOAD_DISABLED" })
+    vi.stubEnv("NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS", "1")
+    h.fake.fail["pending_document_uploads.select"] = { message: "Could not find the table 'public.pending_document_uploads' in the schema cache", code: "PGRST205" }
+    expect(await finalize(`${OWNER}/${CASE}/cccccccc-cccc-4ccc-8ccc-cccccccccccc-a.pdf`)).toEqual({ ok: false, error: "DIRECT_UPLOAD_NOT_READY" })
   })
 })
 
 describe("inspectObjectStream", () => {
   it("hashes across chunk boundaries and keeps the first 16 bytes", async () => {
-    const { createHash } = await import("node:crypto")
-    const result = await inspectObjectStream(streamOf(PDF_BYTES, 3), 1024)
-    expect(result.sizeBytes).toBe(PDF_BYTES.length)
-    expect(result.sha256).toBe(createHash("sha256").update(PDF_BYTES).digest("hex"))
-    expect(Array.from(result.head)).toEqual(Array.from(PDF_BYTES.slice(0, 16)))
+    const result = await inspectObjectStream(streamOf(PDF, 3), 1024)
+    expect(result.sizeBytes).toBe(PDF.length)
+    expect(result.sha256).toBe(sha(PDF))
+    expect(Array.from(result.head)).toEqual(Array.from(PDF.slice(0, 16)))
     expect(result.mime).toBe("application/pdf")
   })
   it("stops reading once the limit is exceeded", async () => {

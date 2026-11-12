@@ -19,8 +19,12 @@ export async function POST(
     mime: body?.mime,
     sizeBytes: body?.sizeBytes,
   })
+  const headers: Record<string, string> = { "cache-control": "no-store" }
+  if (!result.ok && result.error === "RATE_LIMITED" && result.retryAfter) {
+    headers["retry-after"] = String(result.retryAfter)
+  }
   return Response.json(result, {
     status: result.ok ? 200 : directUploadStatus(result.error),
-    headers: { "cache-control": "no-store" },
+    headers,
   })
 }

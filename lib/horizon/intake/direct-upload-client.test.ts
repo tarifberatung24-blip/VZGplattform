@@ -24,7 +24,7 @@ describe("uploadCaseDocumentDirect", () => {
     const calls = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls
     expect(calls[0][0]).toBe(`/api/horizon/cases/${CASE}/documents/upload-url`)
     expect(JSON.parse(calls[0][1].body)).toEqual({ fileName: "brief.pdf", mime: "application/pdf", sizeBytes: file.size })
-    expect(JSON.parse(calls[1][1].body)).toEqual({ path: "u/c/d-brief.pdf", kind: "pdf", mime: "application/pdf" })
+    expect(JSON.parse(calls[1][1].body)).toEqual({ path: "u/c/d-brief.pdf", kind: "pdf" })
   })
 
   it("falls back to the legacy route when the server has it disabled", async () => {
@@ -34,6 +34,25 @@ describe("uploadCaseDocumentDirect", () => {
       fetchImpl: fakeFetch({ "upload-url": { ok: false, error: "DIRECT_UPLOAD_DISABLED" } }),
     })
     expect(result).toBe("fallback")
+    expect(upload).not.toHaveBeenCalled()
+  })
+
+  it("falls back to the legacy route when the pending-uploads migration is not applied", async () => {
+    const upload = vi.fn()
+    const result = await uploadCaseDocumentDirect({
+      caseId: CASE, kind: "pdf", file, upload,
+      fetchImpl: fakeFetch({ "upload-url": { ok: false, error: "DIRECT_UPLOAD_NOT_READY" } }),
+    })
+    expect(result).toBe("fallback")
+    expect(upload).not.toHaveBeenCalled()
+  })
+
+  it("maps RATE_LIMITED to UPLOAD_FAILED without uploading", async () => {
+    const upload = vi.fn()
+    expect(await uploadCaseDocumentDirect({
+      caseId: CASE, kind: "pdf", file, upload,
+      fetchImpl: fakeFetch({ "upload-url": { ok: false, error: "RATE_LIMITED", retryAfter: 30 } }),
+    })).toEqual({ error: "UPLOAD_FAILED", ok: false })
     expect(upload).not.toHaveBeenCalled()
   })
 

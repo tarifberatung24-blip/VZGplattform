@@ -76,22 +76,26 @@ describe("detectCaseDocumentMime / judgeStoredObject", () => {
     expect(detectCaseDocumentMime(new Uint8Array())).toBeNull()
   })
   it("accepts when detected and declared MIME agree", () => {
-    expect(judgeStoredObject({ sizeBytes: 9, head: PDF, mime: "application/pdf" }, "application/pdf"))
+    expect(judgeStoredObject({ sizeBytes: 9, head: PDF, mime: "application/pdf" }, { mime: "application/pdf", sizeBytes: 9 }))
       .toEqual({ ok: true, mime: "application/pdf", sizeBytes: 9 })
   })
   it("refuses a mislabelled object (text declared as PDF)", () => {
-    expect(judgeStoredObject({ sizeBytes: 5, head: new Uint8Array(), mime: null }, "application/pdf"))
+    expect(judgeStoredObject({ sizeBytes: 5, head: new Uint8Array(), mime: null }, { mime: "application/pdf", sizeBytes: 5 }))
       .toEqual({ ok: false, code: "FILE_INVALID_SIGNATURE" })
   })
   it("refuses a PNG declared as PDF", () => {
-    expect(judgeStoredObject({ sizeBytes: 10, head: PNG, mime: "image/png" }, "application/pdf"))
+    expect(judgeStoredObject({ sizeBytes: 10, head: PNG, mime: "image/png" }, { mime: "application/pdf", sizeBytes: 10 }))
       .toEqual({ ok: false, code: "FILE_INVALID_SIGNATURE" })
   })
+  it("refuses an object whose size differs from the declared size", () => {
+    expect(judgeStoredObject({ sizeBytes: 9, head: PDF, mime: "application/pdf" }, { mime: "application/pdf", sizeBytes: 10 }))
+      .toEqual({ ok: false, code: "FILE_SIZE_MISMATCH" })
+  })
   it("refuses empty, oversized and undeclared objects", () => {
-    expect(judgeStoredObject({ sizeBytes: 0, head: PDF, mime: "application/pdf" }, "application/pdf").ok).toBe(false)
-    expect(judgeStoredObject({ sizeBytes: MAX_DOCUMENT_BYTES + 1, head: PDF, mime: "application/pdf" }, "application/pdf"))
+    expect(judgeStoredObject({ sizeBytes: 0, head: PDF, mime: "application/pdf" }, { mime: "application/pdf", sizeBytes: 0 }).ok).toBe(false)
+    expect(judgeStoredObject({ sizeBytes: MAX_DOCUMENT_BYTES + 1, head: PDF, mime: "application/pdf" }, { mime: "application/pdf", sizeBytes: MAX_DOCUMENT_BYTES + 1 }))
       .toEqual({ ok: false, code: "FILE_TOO_LARGE" })
-    expect(judgeStoredObject({ sizeBytes: 9, head: PDF, mime: "application/pdf" }, "text/plain"))
+    expect(judgeStoredObject({ sizeBytes: 9, head: PDF, mime: "application/pdf" }, { mime: "text/plain", sizeBytes: 9 }))
       .toEqual({ ok: false, code: "FILE_TYPE_NOT_ALLOWED" })
   })
 })

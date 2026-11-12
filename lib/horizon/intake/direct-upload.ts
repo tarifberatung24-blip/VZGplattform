@@ -36,7 +36,18 @@ export type DirectUploadFailureCode =
   | CaseDocumentFailureCode
   | "missing_case"
   | "DIRECT_UPLOAD_DISABLED"
+  | "DIRECT_UPLOAD_NOT_READY"
+  | "RATE_LIMITED"
   | "UPLOAD_NOT_FOUND"
+  | "UPLOAD_EXPIRED"
+  | "UPLOAD_IN_PROGRESS"
+  | "FILE_SIZE_MISMATCH"
+
+/** Signed upload URLs are valid for 2 hours (Supabase); the record matches. */
+export const PENDING_UPLOAD_TTL_MS = 2 * 60 * 60 * 1000
+
+/** Per-user cap on issued upload URLs (in-memory, per instance). */
+export const PREPARE_RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 } as const
 
 export type DirectUploadRequest = {
   name: string
@@ -104,18 +115,23 @@ export type InspectedObject = {
 /**
  * Decides whether a stored object may become a `source_documents` row.
  *
- * `declaredMime` is what the browser said at prepare time; the detected MIME
- * from the leading bytes must match it, which is the same guarantee the legacy
+ * `declared` is the mime and size bound in the pending upload record at prepare
+ * time (never the finalize request); the detected MIME from the leading bytes
+ * must match it, which is the same guarantee the legacy
  * path gets from `validateDocument` (a text file named `.pdf` is refused).
  */
 export function judgeStoredObject(
   inspected: InspectedObject,
-  declaredMime: unknown,
-): { ok: true; mime: CaseDocumentMime; sizeBytes: number } | { ok: false; code: CaseDocumentFailureCode } {
+  declared: { mime: unknown; sizeBytes: number },
+):
+  | { ok: true; mime: CaseDocumentMime; sizeBytes: number }
+  | { ok: false; code: CaseDocumentFailureCode | "FILE_SIZE_MISMATCH" } {
   if (inspected.sizeBytes <= 0) return { ok: false, code: "FILE_EMPTY" }
   if (inspected.sizeBytes > MAX_DOCUMENT_BYTES) return { ok: false, code: "FILE_TOO_LARGE" }
-  if (!isCaseDocumentMime(declaredMime)) return { ok: false, code: "FILE_TYPE_NOT_ALLOWED" }
-  if (!inspected.mime || inspected.mime !== declaredMime) return { ok: false, code: "FILE_INVALID_SIGNATURE" }
+  if (!isCaseDocumentMime(declared.mime)) return { ok: false, code: "FILE_TYPE_NOT_ALLOWED" }
+  if (!inspected.mime || inspected.mime !== declared.mime) return { ok: false, code: "FILE_INVALID_SIGNATURE" }
+  // Bound at prepare time: the object must be the file that was declared.
+  if (inspected.sizeBytes !== declared.sizeBytes) return { ok: false, code: "FILE_SIZE_MISMATCH" }
   return { ok: true, mime: inspected.mime, sizeBytes: inspected.sizeBytes }
 }
 

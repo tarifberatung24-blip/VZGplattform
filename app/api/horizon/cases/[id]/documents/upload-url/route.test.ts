@@ -38,8 +38,16 @@ describe("POST /api/horizon/cases/[id]/documents/upload-url", () => {
     ["FILE_TOO_LARGE", 400],
     ["STORAGE_NOT_CONFIGURED", 503],
     ["UPLOAD_FAILED", 502],
+    ["DIRECT_UPLOAD_NOT_READY", 503],
   ])("maps %s to %i", async (error, status) => {
     state.result = { ok: false, error }
     expect((await post({})).status).toBe(status)
+  })
+
+  it("returns 429 with Retry-After when rate-limited", async () => {
+    state.result = { ok: false, error: "RATE_LIMITED", retryAfter: 37 }
+    const response = await post({})
+    expect(response.status).toBe(429)
+    expect(response.headers.get("retry-after")).toBe("37")
   })
 })
