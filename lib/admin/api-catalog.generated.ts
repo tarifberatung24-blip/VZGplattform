@@ -55,6 +55,8 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/cases/[id]/assistant", methods: ["POST"], summary: "P7 — case-scoped assistant." },
   { path: "/api/horizon/cases/[id]/document-kind", methods: ["POST"], summary: "" },
   { path: "/api/horizon/cases/[id]/documents", methods: ["POST"], summary: "" },
+  { path: "/api/horizon/cases/[id]/documents/finalize", methods: ["POST"], summary: "Direct transport, step 2: verify the stored object, then record it." },
+  { path: "/api/horizon/cases/[id]/documents/upload-url", methods: ["POST"], summary: "Direct transport, step 1 (behind NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS=1)." },
   { path: "/api/horizon/cases/[id]/intake/text", methods: ["POST"], summary: "" },
   { path: "/api/horizon/cases/[id]/letter", methods: ["GET"], summary: "P14 — owner-scoped download of the newest generated Kündigung letter." },
   { path: "/api/horizon/cases/[id]/tax-form", methods: ["GET"], summary: "P15 — owner-scoped download of the newest generated tax form." },

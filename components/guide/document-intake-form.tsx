@@ -4,6 +4,9 @@ import { useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import type { DocumentIntakeState } from "@/lib/horizon/intake/document-actions"
 import { CASE_DOCUMENT_MAX_BYTES } from "@/lib/horizon/intake/document"
+import { isDirectUploadEnabled } from "@/lib/horizon/intake/direct-upload"
+import { uploadCaseDocumentDirect } from "@/lib/horizon/intake/direct-upload-client"
+import { createClient } from "@/lib/supabase/client"
 
 const initialState: DocumentIntakeState = { error: null, ok: false }
 
@@ -106,14 +109,32 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
     setPending(true)
     setState(initialState)
     try {
-      const response = await fetch(`/api/horizon/cases/${caseId}/documents`, {
-        method: "POST",
-        body: new FormData(form),
-      })
-      const payload = await response.json().catch(() => null) as DocumentIntakeState | null
-      const nextState = payload && typeof payload.ok === "boolean"
-        ? payload
-        : { error: "UPLOAD_FAILED" as const, ok: false }
+      const data = new FormData(form)
+      let nextState: DocumentIntakeState | "fallback" = "fallback"
+      const file = data.get("file")
+      // Direct transport (flagged): bytes go browser -> Supabase Storage, the
+      // app server only authorizes and verifies. Falls back to the legacy
+      // multipart route whenever the server reports it disabled.
+      if (isDirectUploadEnabled() && file instanceof File && file.size > 0) {
+        const storage = createClient().storage.from("source-documents")
+        nextState = await uploadCaseDocumentDirect({
+          caseId,
+          kind: String(data.get("kind") ?? ""),
+          file,
+          upload: ({ path, token, file: body, contentType }) =>
+            storage.uploadToSignedUrl(path, token, body, { contentType }),
+        })
+      }
+      if (nextState === "fallback") {
+        const response = await fetch(`/api/horizon/cases/${caseId}/documents`, {
+          method: "POST",
+          body: data,
+        })
+        const payload = await response.json().catch(() => null) as DocumentIntakeState | null
+        nextState = payload && typeof payload.ok === "boolean"
+          ? payload
+          : { error: "UPLOAD_FAILED" as const, ok: false }
+      }
       setState(nextState)
       if (nextState.ok) {
         form.reset()
