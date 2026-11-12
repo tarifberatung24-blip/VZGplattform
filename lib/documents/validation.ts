@@ -30,6 +30,18 @@ const signatures: Record<SupportedDocument, (bytes: Uint8Array) => boolean> = {
     bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a,
 }
 
+/**
+ * Identifies a supported document from its leading bytes, independent of any
+ * client-supplied type. Used where the bytes reach the server without a `File`
+ * (e.g. a direct-to-storage upload verified after the fact).
+ */
+export function detectDocumentType(bytes: Uint8Array): SupportedDocument | null {
+  for (const type of Object.keys(signatures) as SupportedDocument[]) {
+    if (signatures[type](bytes)) return type
+  }
+  return null
+}
+
 export function normalizeDocumentName(name: string) {
   const normalizedInput = name.normalize("NFKC")
   if (/[\\/]/.test(normalizedInput) || normalizedInput.includes("..")) {

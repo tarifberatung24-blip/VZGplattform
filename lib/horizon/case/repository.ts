@@ -459,7 +459,7 @@ export class CaseEngineRepository {
       })
       .select("*")
       .single()
-    if (error) return fail(error.message)
+    if (error) return fail(error.message, error.code)
     await this.appendAudit(input.caseId, "document_attached", { documentId: data.id })
     // A document is intake: the case is no longer an empty draft. Best-effort,
     // because the document is stored either way and the status is derived.
