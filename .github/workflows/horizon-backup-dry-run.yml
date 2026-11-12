@@ -1,0 +1,96 @@
+name: HORIZON backup and dry run
+
+# Manual production backup + transactional dry-run. This workflow never applies
+# (commits) a migration. It is not triggered by push or pull_request.
+#
+# Order:
+#   1. pg_dump 17 custom-format dump of the canonical project, verified with
+#      pg_restore --list, then gpg AES256 encryption, then upload as an
+#      artifact (7-day retention). The unencrypted dump never leaves the runner.
+#   2. Snapshot fingerprints of public.organizations, public.organization_members
+#      and supabase_migrations.schema_migrations. Apply repo migrations whose
+#      version is not in the ledger inside one transaction, issue an explicit
+#      ROLLBACK, and fail if the fingerprints changed.
+#
+# Secrets (set on the repo; never printed):
+#   - VZG_DB_PASSWORD — database password only (not a URI). The DSN is built
+#     in the job from this password and the project ref below.
+#   - BACKUP_GPG_PASSPHRASE — symmetric passphrase for the artifact.
+#
+# This workflow deliberately does not read or set SUPABASE_DB_URL. That secret
+# is reserved for .github/workflows/horizon-apply-migration.yml (apply) and
+# needs a separate owner approval.
+#
+# Connection (session-mode shared pooler, IPv4):
+#   postgresql://postgres.<ref>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres
+#   user: postgres.mteguzgbiuexmdcrqajj
+#   sslmode=require
+#   The password is supplied via PGPASSWORD, never placed on a command line.
+#
+# Sources for the host/user/port, and the remaining assumption, are listed in
+# scripts/ci/horizon-backup-dry-run.sh and in the pull request body.
+#
+# The existing "Migrations dry run" workflow (.github/workflows/migrations-dry-run.yml)
+# is left unchanged: it replays migrations into a throwaway GitHub Actions
+# Postgres and must not be pointed at production.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # contents: read alone is not enough to upload artifacts: specifying a
+  # permissions block replaces the default grant. actions: write is required
+  # for actions/upload-artifact and does not grant write access to the repo.
+  actions: write
+
+concurrency:
+  group: horizon-backup-dry-run
+  cancel-in-progress: false
+
+jobs:
+  backup-and-dry-run:
+    name: Backup, encrypt, then dry-run with ROLLBACK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
+          sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | sudo gpg --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          pg_dump --version
+          pg_restore --version
+
+      - name: Backup, verify, and encrypt
+        id: backup
+        env:
+          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          BACKUP_OUT_DIR: ${{ runner.temp }}/vzg-backup
+        run: scripts/ci/horizon-backup-dry-run.sh backup
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vzg-plattform-pg-dump-gpg
+          path: ${{ runner.temp }}/vzg-backup/*.dump.gpg
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Dry run pending migrations (single transaction + ROLLBACK)
+        env:
+          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+        run: scripts/ci/horizon-backup-dry-run.sh dry-run
