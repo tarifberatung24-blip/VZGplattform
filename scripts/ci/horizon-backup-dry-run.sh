@@ -265,7 +265,8 @@ list_ledger_versions() {
 #
 # Scan after stripping, in order:
 #   1. dollar-quoted bodies ($tag$...$tag$), so PL/pgSQL BEGIN/END inside
-#      functions is not treated as transaction control;
+#      functions is not treated as transaction control. A '$' immediately
+#      preceded by a letter, digit or underscore does not start a tag;
 #   2. -- line comments and /* */ block comments (PostgreSQL-nested) that
 #      sit outside string literals and quoted identifiers;
 #   3. split the remainder on ';' (not inside strings or quoted identifiers)
@@ -297,7 +298,9 @@ my $src = <$fh>;
 # --- dollar-quoted bodies: keep delimiters, preserve newlines --------------
 sub strip_dollar_quotes {
   my ($s) = @_;
-  $s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
+  # A "$" immediately preceded by a letter, digit or underscore is part of
+  # an identifier (e.g. a$b$c) and must not start a dollar-quote tag.
+  $s =~ s{(?<![A-Za-z0-9_])(\$[A-Za-z_0-9]*\$)(.*?)\1}{
     my $open = $1;
     my $body = $2;
     my $nls = ($body =~ tr/\n/\n/);
@@ -558,7 +561,7 @@ for my $stmt (split_statements($stripped)) {
   my $line = line_at($stripped, $offset + $lead);
   $offset += length($stmt) + 1;
   my $kind;
-  if ($stmt =~ /^\s*(begin|start\s+transaction|commit|end|rollback|abort|savepoint|release)\b/i) {
+  if ($stmt =~ /^\s*(begin|start\s+transaction|prepare\s+transaction|commit|end|rollback|abort|savepoint|release)\b/i) {
     $kind = "tx";
   } elsif ($stmt =~ /concurrently/i || $stmt =~ /^\s*vacuum\b/i) {
     $kind = "other";
