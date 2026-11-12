@@ -5,6 +5,11 @@ import { loadPage } from "@/lib/puck/pages"
 
 export const dynamic = "force-dynamic"
 
+// `notFound()` is still required here as a backstop, but it cannot set the HTTP
+// status: the root layout reads cookies, so the response is already streaming at
+// 200. Unknown slugs are therefore also rejected in `proxy.ts`, the same way
+// unknown guide topics are, so a crawler sees a real 404.
+
 export default async function PublicEditedPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params
   if (locale !== "bg" && locale !== "de") notFound()

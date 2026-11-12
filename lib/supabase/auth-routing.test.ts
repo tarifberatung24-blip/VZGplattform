@@ -6,6 +6,7 @@ import {
   isOnboardingComplete,
   isOnboardingPath,
   normalizeOnboardingStep,
+  isMfaVerifyPath,
   isProtectedAppPath,
   localizedLoginPath,
   pathLocale,
@@ -49,6 +50,14 @@ describe("auth routing", () => {
     expect(isProtectedAppPath("/anspruch")).toBe(true)
     expect(isProtectedAppPath("/bg/anspruch")).toBe(true)
     expect(isProtectedAppPath("/bg/auth/login")).toBe(false)
+  })
+
+  it("treats the MFA challenge as an auth-flow route, not a protected app path", () => {
+    expect(isMfaVerifyPath("/bg/auth/mfa-verify")).toBe(true)
+    expect(isMfaVerifyPath("/de/auth/mfa-verify")).toBe(true)
+    expect(isMfaVerifyPath("/auth/mfa-verify")).toBe(true)
+    expect(isMfaVerifyPath("/bg/auth/login")).toBe(false)
+    expect(isProtectedAppPath("/bg/auth/mfa-verify")).toBe(false)
   })
 
   it("requires a challenge only when an enrolled factor can raise AAL1 to AAL2", () => {

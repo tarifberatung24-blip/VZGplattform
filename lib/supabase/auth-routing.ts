@@ -79,6 +79,11 @@ export function isAuthFlowPath(pathname: string) {
   return path === "/auth" || path.startsWith("/auth/")
 }
 
+/** The MFA challenge itself is not a protected app path: a user mid-login must reach it. */
+export function isMfaVerifyPath(pathname: string) {
+  return stripLocale(pathname) === "/auth/mfa-verify"
+}
+
 /** The locale prefix of a pathname, defaulting to the app default. */
 export function pathLocale(pathname: string) {
   const segment = pathname.split("/")[1]

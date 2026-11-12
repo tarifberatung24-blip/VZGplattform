@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { SchufaWorkspace } from "@/components/schufa/schufa-workspace"
 
 export const metadata: Metadata = {
-  title: "Шуфа помощ | HORIZON by VZG",
+  title: "Шуфа помощ",
   description:
     "Безплатна SCHUFA справка, качване в платформата и план за възстановяване на платежоспособността. / Kostenlose SCHUFA-Auskunft, Upload und ein Sanierungsplan.",
 }

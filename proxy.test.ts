@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest, NextResponse } from "next/server"
 
-const { updateSessionMock } = vi.hoisted(() => ({ updateSessionMock: vi.fn() }))
+const { updateSessionMock, publishedPuckPageExistsMock } = vi.hoisted(() => ({
+  updateSessionMock: vi.fn(),
+  publishedPuckPageExistsMock: vi.fn(),
+}))
 
 vi.mock("./lib/supabase/proxy", () => ({
   updateSession: updateSessionMock,
+}))
+
+vi.mock("./lib/puck/published-exists", () => ({
+  publishedPuckPageExists: publishedPuckPageExistsMock,
 }))
 
 import { proxy } from "./proxy"
@@ -13,10 +20,62 @@ describe("localized workspace routes", () => {
   beforeEach(() => {
     updateSessionMock.mockReset()
     updateSessionMock.mockResolvedValue(NextResponse.next())
+    publishedPuckPageExistsMock.mockReset()
+    publishedPuckPageExistsMock.mockResolvedValue(null)
   })
 
   it.each(["/bg/forum", "/de/forum", "/bg/admin/forum"])("passes %s through the proxy", async (path) => {
     const response = await proxy(new NextRequest(`https://horizon.test${path}`))
+
+    expect(response.status).toBe(200)
+    expect(updateSessionMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("unknown public CMS pages", () => {
+  beforeEach(() => {
+    updateSessionMock.mockReset()
+    updateSessionMock.mockResolvedValue(NextResponse.next())
+    publishedPuckPageExistsMock.mockReset()
+  })
+
+  it("answers 404 for an ill-formed /p slug before the layout can stream a 200", async () => {
+    const response = await proxy(new NextRequest("https://horizon.test/bg/p/Not-Valid"))
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get("x-robots-tag")).toBe("noindex")
+    expect(updateSessionMock).not.toHaveBeenCalled()
+    expect(publishedPuckPageExistsMock).not.toHaveBeenCalled()
+  })
+
+  it("answers 404 when the slug is well-formed but no published page exists", async () => {
+    publishedPuckPageExistsMock.mockResolvedValue(false)
+
+    const response = await proxy(
+      new NextRequest("https://horizon.test/bg/p/qa-nonexistent-slug-startup-qa-bot"),
+    )
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get("x-robots-tag")).toBe("noindex")
+    expect(await response.text()).toContain("Страницата не е намерена")
+    expect(publishedPuckPageExistsMock).toHaveBeenCalledWith("bg", "qa-nonexistent-slug-startup-qa-bot")
+    expect(updateSessionMock).not.toHaveBeenCalled()
+  })
+
+  it("passes a published slug through to the page", async () => {
+    publishedPuckPageExistsMock.mockResolvedValue(true)
+
+    const response = await proxy(new NextRequest("https://horizon.test/de/p/about"))
+
+    expect(response.status).toBe(200)
+    expect(publishedPuckPageExistsMock).toHaveBeenCalledWith("de", "about")
+    expect(updateSessionMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not hide a live page when the existence check cannot run", async () => {
+    publishedPuckPageExistsMock.mockResolvedValue(null)
+
+    const response = await proxy(new NextRequest("https://horizon.test/bg/p/about"))
 
     expect(response.status).toBe(200)
     expect(updateSessionMock).toHaveBeenCalledTimes(1)

@@ -7,6 +7,8 @@ import { pathAliasTarget } from "./lib/navigation/path-aliases"
 import { learningCenterRedirectTarget } from "./lib/navigation/learning-center-redirects"
 import { isGuideSlug } from "./lib/ratgeber/slugs"
 import { isVorlageSlug } from "./lib/horizon/vorlagen/slugs"
+import { isPuckSlug } from "./lib/puck/slugs"
+import { publishedPuckPageExists } from "./lib/puck/published-exists"
 
 const localizedStaticPaths = new Set([
   "/", "/anspruch", "/kindergeld", "/za-nas", "/vertraege", "/documents", "/auth/login",
@@ -31,7 +33,9 @@ function isKnownLocalizedPath(pathname: string) {
   if (localizedStaticPaths.has(path)) return true
   if (segments[0] === "angebote" && segments.length === 2) return isAffiliateOfferId(segments[1])
   if (segments[0] === "go" && segments.length === 2) return isAffiliateOfferId(segments[1])
-  if (segments[0] === "p" && segments.length === 2) return true
+  // Only a well-formed slug can be a published page. An invalid slug is rejected
+  // here, before the layout starts streaming, so it answers as a real 404.
+  if (segments[0] === "p" && segments.length === 2) return isPuckSlug(segments[1])
   if (segments[0] === "admin" && segments[1] === "users" && segments.length === 3) return true
   if (segments[0] === "guide" && (segments.length === 1 || segments.length === 2)) return true
   // A guide topic is checked against the slug list rather than the corpus, so an
@@ -125,6 +129,19 @@ export async function proxy(request: NextRequest) {
 
   if (isLocale(segment)) {
     if (!isKnownLocalizedPath(pathname)) return localizedNotFound(segment)
+    // Published CMS pages are stored in the database, so the allowlist above can
+    // only check the slug shape. The page's own `notFound()` cannot set the
+    // status: the root layout reads cookies and the response is already streaming
+    // at 200. A definite miss is therefore answered here. A transient lookup
+    // failure (`null`) is left to the page so a live page is not hidden.
+    // The lookup caches answers in this bundle. Invalidation from `savePage`
+    // most likely does not reach this Map, so a newly published page may 404
+    // for up to 15s and an unpublished one may stay visible for up to 60s.
+    const segments = pathname.split("/").slice(2)
+    if (segments[0] === "p" && segments.length === 2) {
+      const exists = await publishedPuckPageExists(segment, segments[1])
+      if (exists === false) return localizedNotFound(segment)
+    }
     const requestHeaders = new Headers(request.headers)
     requestHeaders.set("x-locale", segment)
     // The admin layout needs the path to decide whether to render its chrome: the
