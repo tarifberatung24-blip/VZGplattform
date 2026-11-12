@@ -1,0 +1,51 @@
+name: Migrations dry run
+
+# Replays the whole supabase/migrations chain into a throwaway PostgreSQL on every
+# PR that touches migrations or the dry-run harness, using the same script as the
+# Validate step of "HORIZON Apply Migration". Read-only: no secrets, no
+# connection to any Supabase project.
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/rls/README_*_local_harness.sql"
+      - "scripts/ci/migration-dry-run.sh"
+      - ".github/workflows/horizon-apply-migration.yml"
+      - ".github/workflows/migrations-dry-run.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Dry run newest migration on top of the full chain
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: migrate_validation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Dry run
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: migrate_validation
+        run: |
+          NEWEST="$(cd supabase/migrations && ls -1 -- *.sql | LC_ALL=C sort | tail -n 1)"
+          scripts/ci/migration-dry-run.sh "$NEWEST"

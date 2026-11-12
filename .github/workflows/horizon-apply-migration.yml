@@ -8,8 +8,10 @@ name: HORIZON Apply Migration
 # production:
 #
 #   1. Validate — the migration is applied to a throwaway PostgreSQL service in
-#      this job, on top of the minimal Supabase-like harness (roles, `auth` schema).
-#      A file that does not apply cleanly fails here and never reaches step 2.
+#      this job, on top of the minimal Supabase-like harness (roles, `auth`,
+#      `storage` schemas) and every migration that sorts before it, so its
+#      dependencies exist (scripts/ci/migration-dry-run.sh). A file that does not
+#      apply cleanly fails here and never reaches step 2.
 #   2. Apply — only when `apply` is true. Runs the same file against the production
 #      database over the Supavisor pooler. Wrapped in a single transaction, so a
 #      failure leaves the database unchanged.
@@ -79,17 +81,18 @@ jobs:
 
       - name: Validate against a throwaway PostgreSQL
         env:
+          PGHOST: localhost
+          PGUSER: postgres
           PGPASSWORD: postgres
+          PGDATABASE: migrate_validation
+          MIGRATION: ${{ inputs.migration }}
         run: |
-          psql -h localhost -U postgres -d migrate_validation -v ON_ERROR_STOP=1 \
-            -f supabase/tests/rls/README_agent_runs_local_harness.sql
-          psql -h localhost -U postgres -d migrate_validation -v ON_ERROR_STOP=1 \
-            -f "${{ steps.locate.outputs.file }}"
-          # A second apply proves the file is idempotent, which is what makes a
-          # re-run after a partial failure safe.
-          psql -h localhost -U postgres -d migrate_validation -v ON_ERROR_STOP=1 \
-            -f "${{ steps.locate.outputs.file }}"
-          echo "Validated ${{ inputs.migration }} (applies cleanly and is idempotent)."
+          # Replays the harness and every earlier migration first, so a file that
+          # depends on objects production already has (e.g. public.cases) is
+          # validated in the same context it will meet in production. Then the
+          # target is applied twice: the second apply proves it is idempotent,
+          # which is what makes a re-run after a partial failure safe.
+          scripts/ci/migration-dry-run.sh "$MIGRATION"
 
       - name: Apply to production
         if: ${{ inputs.apply }}
