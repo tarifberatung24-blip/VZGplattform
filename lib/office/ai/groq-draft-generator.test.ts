@@ -18,6 +18,7 @@ const input: DraftInput = {
     service_request_id: null,
     institution: "Behörde",
     deadline: null,
+    organization_id: null,
     created_at: "2026-10-20T00:00:00.000Z",
   },
   facts: [{ key: "request", value: "Bitte bestätigen Sie den Eingang." }],
