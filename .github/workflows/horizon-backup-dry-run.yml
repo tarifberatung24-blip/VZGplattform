@@ -3,18 +3,24 @@ name: HORIZON backup and dry run
 # Manual production backup + transactional dry-run. This workflow never applies
 # (commits) a migration. It is not triggered by push or pull_request.
 #
+# Run this workflow at a quiet hour. The dry-run opens a write transaction on
+# production and can hold locks until it rolls back; lock_timeout is 5s and
+# statement_timeout is 120s so a blocked or long statement fails fast.
+#
 # Order:
 #   1. pg_dump 17 custom-format dump of the canonical project, verified with
 #      pg_restore --list, then gpg AES256 encryption, then upload as an
 #      artifact (7-day retention). The unencrypted dump never leaves the runner.
-#   2. Snapshot fingerprints of public.organizations, public.organization_members
-#      and supabase_migrations.schema_migrations. Apply repo migrations whose
+#   2. Snapshot fingerprints of public.organizations, public.organization_members,
+#      supabase_migrations.schema_migrations, and public-schema object counts
+#      (tables, policies, functions, triggers). Apply repo migrations whose
 #      version is not in the ledger inside one transaction, issue an explicit
 #      ROLLBACK, and fail if the fingerprints changed.
 #
 # Secrets (set on the repo; never printed):
-#   - VZG_DB_PASSWORD — database password only (not a URI). The DSN is built
-#     in the job from this password and the project ref below.
+#   - VZG_DB_PASSWORD — database password only (not a URI). The job builds
+#     the connection from this password and the project ref below, using libpq
+#     env vars and PGPASSWORD (no URI file is written).
 #   - BACKUP_GPG_PASSPHRASE — symmetric passphrase for the artifact.
 #
 # This workflow deliberately does not read or set SUPABASE_DB_URL. That secret
@@ -39,10 +45,8 @@ on:
 
 permissions:
   contents: read
-  # contents: read alone is not enough to upload artifacts: specifying a
-  # permissions block replaces the default grant. actions: write is required
-  # for actions/upload-artifact and does not grant write access to the repo.
-  actions: write
+  # upload-artifact v4+ authenticates with ACTIONS_RUNTIME_TOKEN, so this
+  # job does not need actions: write.
 
 concurrency:
   group: horizon-backup-dry-run

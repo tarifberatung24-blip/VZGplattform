@@ -12,6 +12,7 @@
 #   - does not echo the DSN, the password, the passphrase, or row data
 #   - does not commit schema changes: dry-run ends with an explicit ROLLBACK
 #   - does not read or write SUPABASE_DB_URL
+#   - dry-run should be started at a quiet hour (see the workflow header)
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
@@ -38,10 +39,9 @@ set -euo pipefail
 #     session pooler so the runner can reach the database over IPv4, matching
 #     the in-repo apply-workflow comment.
 #
-# The DSN is built in-process from VZG_DB_PASSWORD. The URI is never printed and
-# never placed on a command line (libpq env vars + PGPASSWORD instead, so a
-# password that contains reserved URI characters also needs no percent-encoding
-# for the actual connection).
+# Connection is made with libpq environment variables and PGPASSWORD, never
+# with a URI on a command line and never by writing a DSN file. The password
+# therefore needs no percent-encoding for the live connection.
 # ---------------------------------------------------------------------------
 
 readonly PROJECT_REF="mteguzgbiuexmdcrqajj"
@@ -63,51 +63,14 @@ require_secret() {
   fi
 }
 
-# Point libpq at the built connection. PGPASSWORD is exported; the constructed
-# URI is written to a 0600 file only so it can be shredded later, and is not used
-# as a process argument.
+# Point libpq at the project via environment variables only.
 configure_connection() {
   require_secret VZG_DB_PASSWORD
   export PGPASSWORD="${VZG_DB_PASSWORD}"
-
-  local dsn_file
-  dsn_file="$(mktemp "${TMPDIR:-/tmp}/vzg-dsn.XXXXXX")"
-  chmod 600 "$dsn_file"
-  python3 - "$dsn_file" <<'PY'
-import os, sys, urllib.parse
-path = sys.argv[1]
-password = os.environ["VZG_DB_PASSWORD"]
-user = os.environ["PGUSER"]
-host = os.environ["PGHOST"]
-port = os.environ["PGPORT"]
-db = os.environ["PGDATABASE"]
-sslmode = os.environ["PGSSLMODE"]
-dsn = (
-    "postgresql://"
-    + urllib.parse.quote(user, safe="")
-    + ":"
-    + urllib.parse.quote(password, safe="")
-    + "@"
-    + host
-    + ":"
-    + port
-    + "/"
-    + db
-    + "?sslmode="
-    + sslmode
-)
-with open(path, "w", encoding="utf-8") as fh:
-    fh.write(dsn)
-os.chmod(path, 0o600)
-PY
-  DSN_FILE="$dsn_file"
   trap cleanup EXIT
 }
 
 cleanup() {
-  if [ -n "${DSN_FILE:-}" ] && [ -f "$DSN_FILE" ]; then
-    shred -u "$DSN_FILE" 2>/dev/null || rm -f "$DSN_FILE"
-  fi
   if [ -n "${PLAIN_DUMP:-}" ] && [ -f "$PLAIN_DUMP" ]; then
     shred -u "$PLAIN_DUMP" 2>/dev/null || rm -f "$PLAIN_DUMP"
   fi
@@ -117,10 +80,36 @@ cleanup() {
   unset PGPASSWORD || true
 }
 
+assert_pg17() {
+  local ver
+  ver="$(pg_dump --version)"
+  echo "pg_dump: $ver"
+  if ! printf '%s\n' "$ver" | grep -Eq '\(PostgreSQL\) 17(\.|$)'; then
+    die "expected pg_dump major version 17, got: $ver"
+  fi
+}
+
+# pg_dump 17 can dump servers 15 and 16 as well as 17. Abort only when the
+# server is 18 or newer (server_version_num >= 180000), whose dump format
+# this client cannot be assumed to read back.
+assert_server_version() {
+  local ver num
+  ver="$(psql -X -q --no-password -v ON_ERROR_STOP=1 -At -c 'SHOW server_version')"
+  num="$(psql -X -q --no-password -v ON_ERROR_STOP=1 -At -c 'SHOW server_version_num')"
+  echo "server_version: ${ver} (server_version_num=${num})"
+  if ! printf '%s' "$num" | grep -Eq '^[0-9]+$'; then
+    die "could not parse server_version_num: ${num}"
+  fi
+  if [ "$num" -ge 180000 ]; then
+    die "server major version is 18 or newer (server_version_num=${num}); this workflow accepts 15, 16, or 17"
+  fi
+}
+
 cmd_backup() {
   require_secret BACKUP_GPG_PASSPHRASE
   configure_connection
   assert_pg17
+  assert_server_version
 
   local out_dir stamp encrypted toc entries plain_hash decrypted_hash
   out_dir="${BACKUP_OUT_DIR:-${RUNNER_TEMP:-/tmp}/vzg-backup}"
@@ -199,47 +188,64 @@ PY
   fi
 }
 
-assert_pg17() {
-  local ver
-  ver="$(pg_dump --version)"
-  echo "pg_dump: $ver"
-  if ! printf '%s\n' "$ver" | grep -Eq '\(PostgreSQL\) 17(\.|$)'; then
-    die "expected pg_dump major version 17, got: $ver"
-  fi
-}
-
 # Counts and hashes only — no row payloads in the output.
+#
+# Organization columns verified from
+# supabase/migrations/20261112090000_horizon_organizations_rls.sql
+# (no later migration adds columns to these two tables):
+#   public.organizations: id (uuid, not null, pk),
+#     name (text, not null),
+#     created_by (uuid, nullable, ON DELETE SET NULL),
+#     created_at (timestamptz, not null)
+#   public.organization_members: organization_id (uuid, not null),
+#     user_id (uuid, not null),
+#     role (text, not null),
+#     created_at (timestamptz, not null)
+# Every concatenated column is wrapped in coalesce, including the NOT NULL ones.
 control_snapshot() {
   psql -X -q --no-password -v ON_ERROR_STOP=1 -At <<'SQL'
 SELECT format(
-  'ledger_count=%s ledger_max=%s ledger_hash=%s organizations_count=%s organizations_hash=%s organization_members_count=%s organization_members_hash=%s',
+  'ledger_count=%s ledger_max=%s ledger_hash=%s organizations_count=%s organizations_hash=%s organization_members_count=%s organization_members_hash=%s public_tables=%s public_policies=%s public_functions=%s public_triggers=%s',
   CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'MISSING'
        ELSE (SELECT count(*)::text FROM supabase_migrations.schema_migrations) END,
   CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'MISSING'
        ELSE (SELECT coalesce(max(version), 'empty') FROM supabase_migrations.schema_migrations) END,
   CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'MISSING'
-       ELSE (SELECT coalesce(md5(string_agg(version, '|' ORDER BY version)), 'empty') FROM supabase_migrations.schema_migrations) END,
+       ELSE (SELECT coalesce(md5(string_agg(coalesce(version, ''), '|' ORDER BY version)), 'empty') FROM supabase_migrations.schema_migrations) END,
   CASE WHEN to_regclass('public.organizations') IS NULL THEN 'MISSING'
        ELSE (SELECT count(*)::text FROM public.organizations) END,
   CASE WHEN to_regclass('public.organizations') IS NULL THEN 'MISSING'
        ELSE (SELECT coalesce(md5(string_agg(
-              id::text || ':' || name || ':' || coalesce(created_by::text, '') || ':' || created_at::text,
+              coalesce(id::text, '') || ':' ||
+              coalesce(name, '') || ':' ||
+              coalesce(created_by::text, '') || ':' ||
+              coalesce(created_at::text, ''),
               '|' ORDER BY id)), 'empty') FROM public.organizations) END,
   CASE WHEN to_regclass('public.organization_members') IS NULL THEN 'MISSING'
        ELSE (SELECT count(*)::text FROM public.organization_members) END,
   CASE WHEN to_regclass('public.organization_members') IS NULL THEN 'MISSING'
        ELSE (SELECT coalesce(md5(string_agg(
-              organization_id::text || ':' || user_id::text || ':' || role || ':' || created_at::text,
-              '|' ORDER BY organization_id, user_id)), 'empty') FROM public.organization_members) END
+              coalesce(organization_id::text, '') || ':' ||
+              coalesce(user_id::text, '') || ':' ||
+              coalesce(role, '') || ':' ||
+              coalesce(created_at::text, ''),
+              '|' ORDER BY organization_id, user_id)), 'empty') FROM public.organization_members) END,
+  (SELECT count(*)::text FROM pg_catalog.pg_tables WHERE schemaname = 'public'),
+  (SELECT count(*)::text FROM pg_catalog.pg_policies WHERE schemaname = 'public'),
+  (SELECT count(*)::text
+     FROM pg_catalog.pg_proc p
+     JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'),
+  (SELECT count(*)::text
+     FROM pg_catalog.pg_trigger t
+     JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND NOT t.tgisinternal)
 );
 SQL
 }
 
 list_ledger_versions() {
-  if ! psql -X -q --no-password -v ON_ERROR_STOP=1 -At -c \
-    "SELECT CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN '' ELSE 'ok' END"; then
-    die "could not query the migration ledger"
-  fi
   local present
   present="$(psql -X -q --no-password -v ON_ERROR_STOP=1 -At -c \
     "SELECT CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'missing' ELSE 'ok' END")"
@@ -250,8 +256,37 @@ list_ledger_versions() {
     "SELECT version FROM supabase_migrations.schema_migrations"
 }
 
+# A COMMIT (or other transaction-control statement) inside a file would persist
+# even with psql --single-transaction. CONCURRENTLY cannot run in a transaction.
+# Pattern (case-insensitive): ^\s*(begin|commit|end|rollback)\b  and  concurrently
+assert_pending_files_safe() {
+  local mig_dir="$1"
+  shift
+  local name path matches failed=0
+  for name in "$@"; do
+    path="${mig_dir}/${name}"
+    [ -f "$path" ] || die "pending migration not found: ${path}"
+    matches="$(grep -Ein '^\s*(begin|commit|end|rollback)\b' "$path" || true)"
+    if [ -n "$matches" ]; then
+      echo "::error::${name} contains BEGIN/COMMIT/END/ROLLBACK at the start of a line; a COMMIT would persist even with --single-transaction" >&2
+      printf '%s\n' "$matches" >&2
+      failed=1
+    fi
+    matches="$(grep -Ein 'concurrently' "$path" || true)"
+    if [ -n "$matches" ]; then
+      echo "::error::${name} mentions CONCURRENTLY, which cannot run inside a transaction" >&2
+      printf '%s\n' "$matches" >&2
+      failed=1
+    fi
+  done
+  if [ "$failed" -ne 0 ]; then
+    die "refusing to dry-run pending migrations that contain transaction-control statements or CONCURRENTLY"
+  fi
+}
+
 cmd_dry_run() {
   configure_connection
+  assert_server_version
 
   local before after ledger_file pending_file mig_dir name version
   local -a pending=()
@@ -280,7 +315,13 @@ cmd_dry_run() {
       pending+=("$name")
       printf '%s\n' "$name" >>"$pending_file"
     fi
-  done < <(cd "$mig_dir" && ls -1 -- *.sql | LC_ALL=C sort)
+  done < <(
+    # Same file order as scripts/ci/migration-dry-run.sh and the Supabase CLI
+    # (LC_ALL=C byte sort of the directory listing). Filenames are versioned
+    # [0-9]*_*.sql, so ls is safe here.
+    # shellcheck disable=SC2012
+    cd "$mig_dir" && ls -1 -- *.sql | LC_ALL=C sort
+  )
 
   echo "Pending migration files (not in the ledger): ${#pending[@]}"
   if [ "${#pending[@]}" -gt 0 ]; then
@@ -295,17 +336,25 @@ cmd_dry_run() {
     esac
   done
 
+  if [ "${#pending[@]}" -gt 0 ]; then
+    assert_pending_files_safe "$mig_dir" "${pending[@]}"
+  fi
+
   # --single-transaction issues BEGIN at the start and COMMIT at the end.
   # The script ends with an explicit ROLLBACK so the automatic COMMIT is a
   # no-op ("there is no transaction in progress") and nothing is applied.
+  # lock_timeout / statement_timeout are set inside the same transaction so
+  # they apply to the dry-run statements and are rolled back with it.
   {
-    echo "\\set ON_ERROR_STOP on"
+    printf '\\set ON_ERROR_STOP on\n'
+    echo "SET lock_timeout = '5s';"
+    echo "SET statement_timeout = '120s';"
     if [ "${#pending[@]}" -eq 0 ]; then
       echo "SELECT 'no pending migrations' AS dry_run_status;"
     else
       for name in "${pending[@]}"; do
-        echo "\\echo dry-run including ${name}"
-        echo "\\i ${mig_dir}/${name}"
+        printf '\\echo dry-run including %s\n' "$name"
+        printf '\\i %s/%s\n' "$mig_dir" "$name"
       done
     fi
     echo "ROLLBACK;"
@@ -317,9 +366,9 @@ cmd_dry_run() {
   rm -f "$ledger_file" "$pending_file"
 
   if [ "$before" != "$after" ]; then
-    die "control snapshot changed after the dry-run; expected ROLLBACK to leave organizations, organization_members and the migration ledger unchanged. before=${before} after=${after}"
+    die "control snapshot changed after the dry-run; expected ROLLBACK to leave organizations, organization_members, the migration ledger and the public-schema fingerprint unchanged. before=${before} after=${after}"
   fi
-  echo "Control snapshot unchanged: org tables and migration ledger match the pre-dry-run fingerprint."
+  echo "Control snapshot unchanged: org tables, migration ledger and public-schema fingerprint match the pre-dry-run values."
 
   if [ "$dry_run_ok" -ne 1 ]; then
     die "dry-run psql failed; the control snapshot is unchanged, so the explicit or implicit ROLLBACK left production rows as they were"
@@ -337,8 +386,8 @@ cmd_dry_run() {
           echo "  - \`${name}\`"
         done
       fi
-      echo "- \`psql -v ON_ERROR_STOP=1 --single-transaction\` with an explicit \`ROLLBACK\`"
-      echo "- Control snapshot (organizations, organization_members, schema_migrations): **unchanged**"
+      echo "- \`psql -v ON_ERROR_STOP=1 --single-transaction\` with \`SET lock_timeout = '5s'\`, \`SET statement_timeout = '120s'\`, and an explicit \`ROLLBACK\`"
+      echo "- Control snapshot (organizations, organization_members, schema_migrations, public tables/policies/functions/triggers): **unchanged**"
       echo "- Control fingerprint: \`${before}\`"
     } >>"$GITHUB_STEP_SUMMARY"
   fi
