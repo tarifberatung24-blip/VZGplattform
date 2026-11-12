@@ -188,7 +188,7 @@ describe("publishedPuckPageExists", () => {
 })
 
 describe("savePage cache invalidation", () => {
-  it("drops the cached entry for the saved locale and slug after a successful write", () => {
+  it("still calls invalidate after a successful write as a best-effort hook", () => {
     const source = readFileSync(join(process.cwd(), "lib/puck/pages.ts"), "utf8")
     expect(source).toContain('import { invalidatePublishedPuckPage } from "@/lib/puck/published-exists"')
     const errorReturn = source.indexOf('if (error) return { error: error.message }')

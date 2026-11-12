@@ -134,6 +134,9 @@ export async function proxy(request: NextRequest) {
     // status: the root layout reads cookies and the response is already streaming
     // at 200. A definite miss is therefore answered here. A transient lookup
     // failure (`null`) is left to the page so a live page is not hidden.
+    // The lookup caches answers in this bundle. Invalidation from `savePage`
+    // most likely does not reach this Map, so a newly published page may 404
+    // for up to 15s and an unpublished one may stay visible for up to 60s.
     const segments = pathname.split("/").slice(2)
     if (segments[0] === "p" && segments.length === 2) {
       const exists = await publishedPuckPageExists(segment, segments[1])

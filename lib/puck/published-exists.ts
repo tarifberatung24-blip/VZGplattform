@@ -38,7 +38,17 @@ function writeCache(key: string, value: boolean) {
   cache.set(key, { value, expiresAt: Date.now() + ttl })
 }
 
-/** Drop a cached existence answer after a save, publish, or unpublish of that page. */
+/**
+ * Best-effort: drop a cached existence answer for this locale+slug.
+ *
+ * Next compiles `proxy.ts` into a separate bundle from server actions, so a
+ * call from `savePage` most likely clears a different Map instance than the
+ * one the proxy reads. The call is kept because it is harmless and is
+ * effective only when both sites share the same module instance (tests, or a
+ * single process that loaded the module once). Across bundles the TTLs are
+ * the real bound: a newly published page may 404 for up to 15s, and an
+ * unpublished page may stay visible for up to 60s.
+ */
 export function invalidatePublishedPuckPage(locale: string, slug: string) {
   cache.delete(cacheKey(locale, slug))
 }
