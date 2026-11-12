@@ -263,57 +263,338 @@ list_ledger_versions() {
 # persist even with psql --single-transaction. CONCURRENTLY and VACUUM cannot
 # run inside a transaction, and a psql meta-command can change session state.
 #
-# Scan after stripping dollar-quoted bodies ($tag$...$tag$) so PL/pgSQL
-# BEGIN/END inside functions is not treated as transaction control. Then
-# strip -- line comments that sit outside single-quoted literals, because
-# "concurrently" is unanchored and a comment could otherwise abort the run.
-# Newlines inside stripped dollar-quoted bodies are preserved so grep -n
-# line numbers still match the source file. perl is preinstalled on the
-# ubuntu-24.04 runner (perl-base).
-strip_sql_for_scan() {
+# Scan after stripping, in order:
+#   1. dollar-quoted bodies ($tag$...$tag$), so PL/pgSQL BEGIN/END inside
+#      functions is not treated as transaction control;
+#   2. -- line comments and /* */ block comments (PostgreSQL-nested) that
+#      sit outside string literals and quoted identifiers;
+#   3. split the remainder on ';' (not inside strings or quoted identifiers)
+#      and apply the fail-closed regexes to each statement, anchored at
+#      statement start, so "select 1; commit;" on one line is caught.
+#   4. flag any backslash outside a string literal, and also apply
+#      (?m)^\s*\\ over the whole stripped text, because psql meta-commands
+#      do not end with ';' (e.g. a leading \! on the next line, or \gexec
+#      mid-line after a string).
+# CONCURRENTLY stays unanchored inside the statement so "create index
+# concurrently" is still caught. String tracking understands E'...'
+# (backslash escapes) and "..." quoted identifiers ("" escape). Unclosed
+# E' strings, or a "..." that contains an apostrophe, are fail-closed.
+# perl is preinstalled on the ubuntu-24.04 runner (perl-base).
+# Print unsafe findings as "line:kind:text" on stdout (empty if none).
+scan_sql_for_unsafe() {
   local path="$1"
   command -v perl >/dev/null || die "perl is required to strip dollar-quoted SQL before the dry-run safety scan"
   # Program comes from the heredoc (stdin); the SQL file is opened by path.
   perl -0777 - "$path" <<'PERL'
 use strict;
 use warnings;
+
 my $path = $ARGV[0];
 local $/;
 open my $fh, "<", $path or die "cannot read $path: $!";
-my $s = <$fh>;
-# 1. Remove dollar-quoted bodies, keeping the delimiters and the same
-#    number of newlines so line numbers stay aligned.
-$s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
-  my $open = $1;
-  my $body = $2;
-  my $nls = ($body =~ tr/\n/\n/);
-  $open . ("\n" x $nls) . $open
-}ges;
-# 2. Remove -- comments that are not inside single-quoted strings
-#    (standard SQL escaped quote is a doubled apostrophe).
-$s =~ s{('(?:[^']|'')*')|(--[^\n]*)}{defined $1 ? $1 : ""}ge;
-print $s;
+my $src = <$fh>;
+
+# --- dollar-quoted bodies: keep delimiters, preserve newlines --------------
+sub strip_dollar_quotes {
+  my ($s) = @_;
+  $s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
+    my $open = $1;
+    my $body = $2;
+    my $nls = ($body =~ tr/\n/\n/);
+    $open . ("\n" x $nls) . $open
+  }ges;
+  return $s;
+}
+
+sub is_ident_char {
+  my ($c) = @_;
+  return defined $c && $c =~ /[A-Za-z0-9_]/;
+}
+
+# E' / e' starts an escape string only when E is not part of an identifier.
+sub is_escape_string_at {
+  my ($s, $i) = @_;
+  return 0 if $i + 1 >= length($s);
+  my $c = substr($s, $i, 1);
+  return 0 unless $c eq "E" || $c eq "e";
+  return 0 unless substr($s, $i + 1, 1) eq "'";
+  return 1 if $i == 0;
+  return !is_ident_char(substr($s, $i - 1, 1));
+}
+
+# Advance past a '...' standard string ('' escape). Returns undef if unclosed.
+sub skip_standard_string {
+  my ($s, $i) = @_;
+  my $n = length($s);
+  return undef if $i >= $n || substr($s, $i, 1) ne "'";
+  $i++;
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    $i++;
+    if ($c eq "'") {
+      if ($i < $n && substr($s, $i, 1) eq "'") { $i++; next; }
+      return $i;
+    }
+  }
+  return undef;
+}
+
+# Advance past E'...' with backslash escapes. Returns undef if unclosed.
+sub skip_escape_string {
+  my ($s, $i) = @_;
+  my $n = length($s);
+  return undef unless is_escape_string_at($s, $i);
+  $i += 2;
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    if ($c eq "\\") {
+      return undef if $i + 1 >= $n; # dangling backslash: fail closed
+      $i += 2;
+      next;
+    }
+    $i++;
+    if ($c eq "'") { return $i; }
+  }
+  return undef;
+}
+
+# Advance past "..." quoted identifier ("" escape).
+# Returns ($new_i, $had_apostrophe) or (undef, 0) if unclosed.
+sub skip_quoted_ident {
+  my ($s, $i) = @_;
+  my $n = length($s);
+  return (undef, 0) if $i >= $n || substr($s, $i, 1) ne '"';
+  $i++;
+  my $had_apos = 0;
+  while ($i < $n) {
+    my $c = substr($s, $i, 1);
+    $had_apos = 1 if $c eq "'";
+    if ($c eq '"') {
+      if ($i + 1 < $n && substr($s, $i + 1, 1) eq '"') { $i += 2; next; }
+      return ($i + 1, $had_apos);
+    }
+    $i++;
+  }
+  return (undef, $had_apos);
+}
+
+# Strip -- and /* */ (nested) outside strings and quoted identifiers.
+# Also records parse-doubt findings (unclosed E' / unclosed ident).
+# Newlines inside comments are kept.
+sub strip_comments {
+  my ($s) = @_;
+  my $out = "";
+  my $i = 0;
+  my $n = length($s);
+  my @doubt;
+  while ($i < $n) {
+    if (is_escape_string_at($s, $i)) {
+      my $start = $i;
+      my $end = skip_escape_string($s, $i);
+      if (!defined $end) {
+        push @doubt, [line_at($s, $start), "unclosed E' string"];
+        $out .= substr($s, $i);
+        last;
+      }
+      $out .= substr($s, $i, $end - $i);
+      $i = $end;
+      next;
+    }
+    my $ch = substr($s, $i, 1);
+    if ($ch eq "'") {
+      my $end = skip_standard_string($s, $i);
+      if (!defined $end) {
+        push @doubt, [line_at($s, $i), "unclosed string literal"];
+        $out .= substr($s, $i);
+        last;
+      }
+      $out .= substr($s, $i, $end - $i);
+      $i = $end;
+      next;
+    }
+    if ($ch eq '"') {
+      my $start = $i;
+      my ($end, $had_apos) = skip_quoted_ident($s, $i);
+      if (!defined $end) {
+        push @doubt, [line_at($s, $start), 'unclosed quoted identifier'];
+        $out .= substr($s, $i);
+        last;
+      }
+      if ($had_apos) {
+        push @doubt, [line_at($s, $start), 'quoted identifier contains an apostrophe'];
+      }
+      $out .= substr($s, $i, $end - $i);
+      $i = $end;
+      next;
+    }
+    if ($ch eq "-" && $i + 1 < $n && substr($s, $i + 1, 1) eq "-") {
+      while ($i < $n && substr($s, $i, 1) ne "\n") { $i++; }
+      next;
+    }
+    if ($ch eq "/" && $i + 1 < $n && substr($s, $i + 1, 1) eq "*") {
+      $i += 2;
+      my $depth = 1;
+      while ($i < $n && $depth > 0) {
+        my $pair = ($i + 1 < $n) ? substr($s, $i, 2) : "";
+        if ($pair eq "/*") { $depth++; $i += 2; next; }
+        if ($pair eq "*/") { $depth--; $i += 2; next; }
+        $out .= "\n" if substr($s, $i, 1) eq "\n";
+        $i++;
+      }
+      next;
+    }
+    $out .= $ch;
+    $i++;
+  }
+  return ($out, \@doubt);
+}
+
+# Split on ';' that are not inside standard/E' strings or quoted identifiers.
+sub split_statements {
+  my ($s) = @_;
+  my @stmts;
+  my $cur = "";
+  my $i = 0;
+  my $n = length($s);
+  while ($i < $n) {
+    if (is_escape_string_at($s, $i)) {
+      my $end = skip_escape_string($s, $i);
+      if (!defined $end) { $cur .= substr($s, $i); last; }
+      $cur .= substr($s, $i, $end - $i);
+      $i = $end;
+      next;
+    }
+    my $ch = substr($s, $i, 1);
+    if ($ch eq "'") {
+      my $end = skip_standard_string($s, $i);
+      if (!defined $end) { $cur .= substr($s, $i); last; }
+      $cur .= substr($s, $i, $end - $i);
+      $i = $end;
+      next;
+    }
+    if ($ch eq '"') {
+      my ($end, $had) = skip_quoted_ident($s, $i);
+      if (!defined $end) { $cur .= substr($s, $i); last; }
+      $cur .= substr($s, $i, $end - $i);
+      $i = $end;
+      next;
+    }
+    if ($ch eq ";") {
+      push @stmts, $cur;
+      $cur = "";
+      $i++;
+      next;
+    }
+    $cur .= $ch;
+    $i++;
+  }
+  push @stmts, $cur if $cur =~ /\S/;
+  return @stmts;
+}
+
+sub line_at {
+  my ($s, $off) = @_;
+  return 1 + (substr($s, 0, $off) =~ tr/\n/\n/);
+}
+
+sub emit {
+  my ($hits, $line, $kind, $text) = @_;
+  $text =~ s/^\s+//;
+  $text =~ s/\s+\z//;
+  $text =~ s/\s+/ /g;
+  my $key = "$line:$kind:$text";
+  return if $hits->{_seen}{$key}++;
+  push @{$hits->{rows}}, [$line, $kind, $text];
+}
+
+sub find_unquoted_backslashes {
+  my ($s, $hits) = @_;
+  my $i = 0;
+  my $n = length($s);
+  while ($i < $n) {
+    if (is_escape_string_at($s, $i)) {
+      my $end = skip_escape_string($s, $i);
+      last if !defined $end;
+      $i = $end;
+      next;
+    }
+    my $ch = substr($s, $i, 1);
+    if ($ch eq "'") {
+      my $end = skip_standard_string($s, $i);
+      last if !defined $end;
+      $i = $end;
+      next;
+    }
+    if ($ch eq '"') {
+      my ($end, $had) = skip_quoted_ident($s, $i);
+      last if !defined $end;
+      $i = $end;
+      next;
+    }
+    if ($ch eq "\\") {
+      my $line = line_at($s, $i);
+      my $start = rindex($s, "\n", $i - 1) + 1;
+      my $end = index($s, "\n", $i);
+      $end = $n if $end < 0;
+      emit($hits, $line, "meta", substr($s, $start, $end - $start));
+    }
+    $i++;
+  }
+}
+
+# --- main scan -------------------------------------------------------------
+my ($stripped, $doubt) = strip_comments(strip_dollar_quotes($src));
+my $hits = { rows => [], _seen => {} };
+
+for my $d (@$doubt) {
+  my ($line, $why) = @$d;
+  emit($hits, $line, "guard", $why);
+}
+
+my $offset = 0;
+for my $stmt (split_statements($stripped)) {
+  my $lead = 0;
+  $lead = length($1) if $stmt =~ /^(\s*)/;
+  my $line = line_at($stripped, $offset + $lead);
+  $offset += length($stmt) + 1;
+  my $kind;
+  if ($stmt =~ /^\s*(begin|start\s+transaction|commit|end|rollback|abort|savepoint|release)\b/i) {
+    $kind = "tx";
+  } elsif ($stmt =~ /concurrently/i || $stmt =~ /^\s*vacuum\b/i) {
+    $kind = "other";
+  } else {
+    next;
+  }
+  emit($hits, $line, $kind, $stmt);
+}
+
+find_unquoted_backslashes($stripped, $hits);
+
+while ($stripped =~ /(?m)^\s*\\/g) {
+  my $off = $-[0];
+  my $line = line_at($stripped, $off);
+  my $start = rindex($stripped, "\n", $off - 1) + 1;
+  my $end = index($stripped, "\n", $off);
+  $end = length($stripped) if $end < 0;
+  emit($hits, $line, "meta", substr($stripped, $start, $end - $start));
+}
+
+for my $row (sort { $a->[0] <=> $b->[0] || $a->[1] cmp $b->[1] } @{$hits->{rows}}) {
+  printf "%d:%s:%s\n", @$row;
+}
 PERL
 }
 
 assert_pending_files_safe() {
   local mig_dir="$1"
   shift
-  local name path stripped matches failed=0
+  local name path matches failed=0
   for name in "$@"; do
     path="${mig_dir}/${name}"
     [ -f "$path" ] || die "pending migration not found: ${path}"
-    stripped="$(strip_sql_for_scan "$path")"
-    matches="$(grep -Ein '^\s*(begin|start\s+transaction|commit|end|rollback|abort|savepoint|release)\b' <<<"$stripped" || true)"
+    matches="$(scan_sql_for_unsafe "$path")"
     if [ -n "$matches" ]; then
-      echo "::error::${name} contains a transaction-control statement at the SQL level; a COMMIT would persist even with --single-transaction" >&2
-      printf '%s\n' "$matches" >&2
-      failed=1
-    fi
-    # shellcheck disable=SC1003  # trailing \\ is a literal backslash for psql meta-commands
-    matches="$(grep -Ein 'concurrently|^\s*vacuum\b|^\s*\\' <<<"$stripped" || true)"
-    if [ -n "$matches" ]; then
-      echo "::error::${name} contains CONCURRENTLY, VACUUM, or a psql meta-command, which cannot run safely inside the dry-run transaction" >&2
+      echo "::error::${name} contains a transaction-control statement, CONCURRENTLY, VACUUM, or a psql meta-command; a COMMIT would persist even with --single-transaction" >&2
       printf '%s\n' "$matches" >&2
       failed=1
     fi
