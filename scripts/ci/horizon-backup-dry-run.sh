@@ -263,12 +263,19 @@ list_ledger_versions() {
 # persist even with psql --single-transaction. CONCURRENTLY and VACUUM cannot
 # run inside a transaction, and a psql meta-command can change session state.
 #
-# Scan after stripping dollar-quoted bodies ($tag$...$tag$) so PL/pgSQL
-# BEGIN/END inside functions is not treated as transaction control. Then
-# strip -- line comments that sit outside single-quoted literals, because
-# "concurrently" is unanchored and a comment could otherwise abort the run.
-# Newlines inside stripped dollar-quoted bodies are preserved so grep -n
-# line numbers still match the source file. perl is preinstalled on the
+# Scan after stripping, in order:
+#   1. dollar-quoted bodies ($tag$...$tag$), so PL/pgSQL BEGIN/END inside
+#      functions is not treated as transaction control;
+#   2. -- line comments and /* */ block comments (PostgreSQL-nested) that
+#      sit outside single-quoted literals;
+#   3. split the remainder on ';' (not inside strings) and apply the
+#      fail-closed regexes to each statement, anchored at statement start,
+#      so "select 1; commit;" on one line is caught. CONCURRENTLY stays
+#      unanchored inside the statement so "create index concurrently" is
+#      still caught. Nothing about this scan is weakened relative to the
+#      previous line-oriented grep.
+# Newlines inside stripped bodies/comments are preserved so reported line
+# numbers still match the source file. perl is preinstalled on the
 # ubuntu-24.04 runner (perl-base).
 strip_sql_for_scan() {
   local path="$1"
@@ -281,39 +288,218 @@ my $path = $ARGV[0];
 local $/;
 open my $fh, "<", $path or die "cannot read $path: $!";
 my $s = <$fh>;
-# 1. Remove dollar-quoted bodies, keeping the delimiters and the same
-#    number of newlines so line numbers stay aligned.
-$s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
-  my $open = $1;
-  my $body = $2;
-  my $nls = ($body =~ tr/\n/\n/);
-  $open . ("\n" x $nls) . $open
-}ges;
-# 2. Remove -- comments that are not inside single-quoted strings
-#    (standard SQL escaped quote is a doubled apostrophe).
-$s =~ s{('(?:[^']|'')*')|(--[^\n]*)}{defined $1 ? $1 : ""}ge;
-print $s;
+print strip_sql($s);
+
+sub strip_sql {
+  my ($s) = @_;
+  # 1. Remove dollar-quoted bodies, keeping the delimiters and the same
+  #    number of newlines so line numbers stay aligned.
+  $s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
+    my $open = $1;
+    my $body = $2;
+    my $nls = ($body =~ tr/\n/\n/);
+    $open . ("\n" x $nls) . $open
+  }ges;
+  # 2. Remove -- line comments and /* */ block comments (nested, as in
+  #    PostgreSQL) that are not inside single-quoted strings. Quotes are
+  #    escaped as a doubled apostrophe. Newlines in comments are kept.
+  return strip_comments($s);
+}
+
+sub strip_comments {
+  my ($s) = @_;
+  my $out = "";
+  my $i = 0;
+  my $n = length($s);
+  while ($i < $n) {
+    my $ch = substr($s, $i, 1);
+    if ($ch eq "'") {
+      $out .= $ch;
+      $i++;
+      while ($i < $n) {
+        my $c = substr($s, $i, 1);
+        $out .= $c;
+        $i++;
+        if ($c eq "'") {
+          if ($i < $n && substr($s, $i, 1) eq "'") {
+            $out .= "'";
+            $i++;
+            next;
+          }
+          last;
+        }
+      }
+      next;
+    }
+    if ($ch eq "-" && $i + 1 < $n && substr($s, $i + 1, 1) eq "-") {
+      while ($i < $n && substr($s, $i, 1) ne "\n") { $i++; }
+      next;
+    }
+    if ($ch eq "/" && $i + 1 < $n && substr($s, $i + 1, 1) eq "*") {
+      $i += 2;
+      my $depth = 1;
+      while ($i < $n && $depth > 0) {
+        my $pair = ($i + 1 < $n) ? substr($s, $i, 2) : "";
+        if ($pair eq "/*") { $depth++; $i += 2; next; }
+        if ($pair eq "*/") { $depth--; $i += 2; next; }
+        $out .= "\n" if substr($s, $i, 1) eq "\n";
+        $i++;
+      }
+      next;
+    }
+    $out .= $ch;
+    $i++;
+  }
+  return $out;
+}
+PERL
+}
+
+# Print unsafe statements as "line:kind:text" on stdout (empty if none).
+scan_sql_for_unsafe() {
+  local path="$1"
+  command -v perl >/dev/null || die "perl is required to strip dollar-quoted SQL before the dry-run safety scan"
+  perl -0777 - "$path" <<'PERL'
+use strict;
+use warnings;
+my $path = $ARGV[0];
+local $/;
+open my $fh, "<", $path or die "cannot read $path: $!";
+my $s = <$fh>;
+
+sub strip_sql {
+  my ($s) = @_;
+  $s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
+    my $open = $1;
+    my $body = $2;
+    my $nls = ($body =~ tr/\n/\n/);
+    $open . ("\n" x $nls) . $open
+  }ges;
+  return strip_comments($s);
+}
+
+sub strip_comments {
+  my ($s) = @_;
+  my $out = "";
+  my $i = 0;
+  my $n = length($s);
+  while ($i < $n) {
+    my $ch = substr($s, $i, 1);
+    if ($ch eq "'") {
+      $out .= $ch;
+      $i++;
+      while ($i < $n) {
+        my $c = substr($s, $i, 1);
+        $out .= $c;
+        $i++;
+        if ($c eq "'") {
+          if ($i < $n && substr($s, $i, 1) eq "'") {
+            $out .= "'";
+            $i++;
+            next;
+          }
+          last;
+        }
+      }
+      next;
+    }
+    if ($ch eq "-" && $i + 1 < $n && substr($s, $i + 1, 1) eq "-") {
+      while ($i < $n && substr($s, $i, 1) ne "\n") { $i++; }
+      next;
+    }
+    if ($ch eq "/" && $i + 1 < $n && substr($s, $i + 1, 1) eq "*") {
+      $i += 2;
+      my $depth = 1;
+      while ($i < $n && $depth > 0) {
+        my $pair = ($i + 1 < $n) ? substr($s, $i, 2) : "";
+        if ($pair eq "/*") { $depth++; $i += 2; next; }
+        if ($pair eq "*/") { $depth--; $i += 2; next; }
+        $out .= "\n" if substr($s, $i, 1) eq "\n";
+        $i++;
+      }
+      next;
+    }
+    $out .= $ch;
+    $i++;
+  }
+  return $out;
+}
+
+# Split on ';' that are not inside single-quoted strings.
+sub split_statements {
+  my ($s) = @_;
+  my @stmts;
+  my $cur = "";
+  my $i = 0;
+  my $n = length($s);
+  while ($i < $n) {
+    my $ch = substr($s, $i, 1);
+    if ($ch eq "'") {
+      $cur .= $ch;
+      $i++;
+      while ($i < $n) {
+        my $c = substr($s, $i, 1);
+        $cur .= $c;
+        $i++;
+        if ($c eq "'") {
+          if ($i < $n && substr($s, $i, 1) eq "'") {
+            $cur .= "'";
+            $i++;
+            next;
+          }
+          last;
+        }
+      }
+      next;
+    }
+    if ($ch eq ";") {
+      push @stmts, $cur;
+      $cur = "";
+      $i++;
+      next;
+    }
+    $cur .= $ch;
+    $i++;
+  }
+  push @stmts, $cur if $cur =~ /\S/;
+  return @stmts;
+}
+
+my $stripped = strip_sql($s);
+my $offset = 0;
+for my $stmt (split_statements($stripped)) {
+  my $lead = 0;
+  $lead = length($1) if $stmt =~ /^(\s*)/;
+  my $line = 1 + (substr($stripped, 0, $offset + $lead) =~ tr/\n/\n/);
+  $offset += length($stmt) + 1; # +1 for the semicolon
+  my $kind;
+  # Anchored at statement start (not /m): ^ is the start of this statement.
+  if ($stmt =~ /^\s*(begin|start\s+transaction|commit|end|rollback|abort|savepoint|release)\b/i) {
+    $kind = "tx";
+  } elsif ($stmt =~ /concurrently/i || $stmt =~ /^\s*vacuum\b/i || $stmt =~ /^\s*\\/) {
+    $kind = "other";
+  } else {
+    next;
+  }
+  my $text = $stmt;
+  $text =~ s/^\s+//;
+  $text =~ s/\s+\z//;
+  $text =~ s/\s+/ /g;
+  printf "%d:%s:%s\n", $line, $kind, $text;
+}
 PERL
 }
 
 assert_pending_files_safe() {
   local mig_dir="$1"
   shift
-  local name path stripped matches failed=0
+  local name path matches failed=0
   for name in "$@"; do
     path="${mig_dir}/${name}"
     [ -f "$path" ] || die "pending migration not found: ${path}"
-    stripped="$(strip_sql_for_scan "$path")"
-    matches="$(grep -Ein '^\s*(begin|start\s+transaction|commit|end|rollback|abort|savepoint|release)\b' <<<"$stripped" || true)"
+    matches="$(scan_sql_for_unsafe "$path")"
     if [ -n "$matches" ]; then
-      echo "::error::${name} contains a transaction-control statement at the SQL level; a COMMIT would persist even with --single-transaction" >&2
-      printf '%s\n' "$matches" >&2
-      failed=1
-    fi
-    # shellcheck disable=SC1003  # trailing \\ is a literal backslash for psql meta-commands
-    matches="$(grep -Ein 'concurrently|^\s*vacuum\b|^\s*\\' <<<"$stripped" || true)"
-    if [ -n "$matches" ]; then
-      echo "::error::${name} contains CONCURRENTLY, VACUUM, or a psql meta-command, which cannot run safely inside the dry-run transaction" >&2
+      echo "::error::${name} contains a transaction-control statement, CONCURRENTLY, VACUUM, or a psql meta-command; a COMMIT would persist even with --single-transaction" >&2
       printf '%s\n' "$matches" >&2
       failed=1
     fi

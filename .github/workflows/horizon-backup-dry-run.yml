@@ -7,8 +7,8 @@ name: HORIZON backup and dry run
 # production and can hold locks until it rolls back; lock_timeout is 5s and
 # statement_timeout is 120s so a blocked or long statement fails fast.
 # The dry-run safety scan uses perl (preinstalled as perl-base on ubuntu-24.04)
-# to strip dollar-quoted function bodies and -- line comments before grepping
-# for transaction-control statements.
+# to strip dollar-quoted function bodies, -- line comments and /* */ block
+# comments, then scan each statement (split on ';') for transaction-control.
 #
 # Order:
 #   1. pg_dump 17 custom-format dump of the canonical project, verified with
@@ -71,8 +71,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
           sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-            | sudo gpg --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          key_file="$(mktemp)"
+          curl -fsSL -o "$key_file" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          sudo gpg --batch --yes --no-tty --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg "$key_file"
+          rm -f "$key_file"
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update
