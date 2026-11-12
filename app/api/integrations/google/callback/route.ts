@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
 import { exchangeGoogleCode, googleAccount, oauthStateHash, sealToken } from "@/lib/horizon/email/google-oauth"
+import { LOCALE_COOKIE_KEY, isLocale } from "@/lib/i18n/routing"
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
@@ -22,7 +23,11 @@ export async function GET(request: Request) {
     const email = await googleAccount(token.access_token)
     const { error } = await supabase.from("user_email_connections").upsert({ user_id: user.id, provider: "google", email, access_token_ciphertext: sealToken(token.access_token), refresh_token_ciphertext: sealToken(token.refresh_token), access_token_expires_at: new Date(Date.now() + token.expires_in * 1000).toISOString(), scopes: (token.scope ?? "").split(" ").filter(Boolean), updated_at: new Date().toISOString() }, { onConflict: "user_id" })
     if (error) return NextResponse.json({ code: "GOOGLE_CONNECTION_SAVE_FAILED" }, { status: 500 })
-    return NextResponse.redirect(publicUrl("/bg/vertraege?email=google_connected", request))
+    // Return to the contracts page in the locale the visitor was using; a German
+    // visitor must not land on the Bulgarian page after consent.
+    const cookieLocale = cookieStore.get(LOCALE_COOKIE_KEY)?.value
+    const locale = isLocale(cookieLocale) ? cookieLocale : "bg"
+    return NextResponse.redirect(publicUrl(`/${locale}/vertraege?email=google_connected`, request))
   } catch {
     return NextResponse.json({ code: "GOOGLE_OAUTH_FAILED" }, { status: 502 })
   }
