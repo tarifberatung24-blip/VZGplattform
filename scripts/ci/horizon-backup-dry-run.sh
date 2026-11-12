@@ -77,6 +77,9 @@ cleanup() {
   if [ -n "${PASS_FILE:-}" ] && [ -f "$PASS_FILE" ]; then
     shred -u "$PASS_FILE" 2>/dev/null || rm -f "$PASS_FILE"
   fi
+  if [ -n "${DRY_RUN_SQL:-}" ] && [ -f "$DRY_RUN_SQL" ]; then
+    rm -f "$DRY_RUN_SQL"
+  fi
   unset PGPASSWORD || true
 }
 
@@ -256,31 +259,67 @@ list_ledger_versions() {
     "SELECT version FROM supabase_migrations.schema_migrations"
 }
 
-# A COMMIT (or other transaction-control statement) inside a file would persist
-# even with psql --single-transaction. CONCURRENTLY cannot run in a transaction.
-# Pattern (case-insensitive): ^\s*(begin|commit|end|rollback)\b  and  concurrently
+# A COMMIT (or other transaction-control statement) at the SQL level would
+# persist even with psql --single-transaction. CONCURRENTLY and VACUUM cannot
+# run inside a transaction, and a psql meta-command can change session state.
+#
+# Scan after stripping dollar-quoted bodies ($tag$...$tag$) so PL/pgSQL
+# BEGIN/END inside functions is not treated as transaction control. Then
+# strip -- line comments that sit outside single-quoted literals, because
+# "concurrently" is unanchored and a comment could otherwise abort the run.
+# Newlines inside stripped dollar-quoted bodies are preserved so grep -n
+# line numbers still match the source file. perl is preinstalled on the
+# ubuntu-24.04 runner (perl-base).
+strip_sql_for_scan() {
+  local path="$1"
+  command -v perl >/dev/null || die "perl is required to strip dollar-quoted SQL before the dry-run safety scan"
+  # Program comes from the heredoc (stdin); the SQL file is opened by path.
+  perl -0777 - "$path" <<'PERL'
+use strict;
+use warnings;
+my $path = $ARGV[0];
+local $/;
+open my $fh, "<", $path or die "cannot read $path: $!";
+my $s = <$fh>;
+# 1. Remove dollar-quoted bodies, keeping the delimiters and the same
+#    number of newlines so line numbers stay aligned.
+$s =~ s{(\$[A-Za-z_0-9]*\$)(.*?)\1}{
+  my $open = $1;
+  my $body = $2;
+  my $nls = ($body =~ tr/\n/\n/);
+  $open . ("\n" x $nls) . $open
+}ges;
+# 2. Remove -- comments that are not inside single-quoted strings
+#    (standard SQL escaped quote is a doubled apostrophe).
+$s =~ s{('(?:[^']|'')*')|(--[^\n]*)}{defined $1 ? $1 : ""}ge;
+print $s;
+PERL
+}
+
 assert_pending_files_safe() {
   local mig_dir="$1"
   shift
-  local name path matches failed=0
+  local name path stripped matches failed=0
   for name in "$@"; do
     path="${mig_dir}/${name}"
     [ -f "$path" ] || die "pending migration not found: ${path}"
-    matches="$(grep -Ein '^\s*(begin|commit|end|rollback)\b' "$path" || true)"
+    stripped="$(strip_sql_for_scan "$path")"
+    matches="$(grep -Ein '^\s*(begin|start\s+transaction|commit|end|rollback|abort|savepoint|release)\b' <<<"$stripped" || true)"
     if [ -n "$matches" ]; then
-      echo "::error::${name} contains BEGIN/COMMIT/END/ROLLBACK at the start of a line; a COMMIT would persist even with --single-transaction" >&2
+      echo "::error::${name} contains a transaction-control statement at the SQL level; a COMMIT would persist even with --single-transaction" >&2
       printf '%s\n' "$matches" >&2
       failed=1
     fi
-    matches="$(grep -Ein 'concurrently' "$path" || true)"
+    # shellcheck disable=SC1003  # trailing \\ is a literal backslash for psql meta-commands
+    matches="$(grep -Ein 'concurrently|^\s*vacuum\b|^\s*\\' <<<"$stripped" || true)"
     if [ -n "$matches" ]; then
-      echo "::error::${name} mentions CONCURRENTLY, which cannot run inside a transaction" >&2
+      echo "::error::${name} contains CONCURRENTLY, VACUUM, or a psql meta-command, which cannot run safely inside the dry-run transaction" >&2
       printf '%s\n' "$matches" >&2
       failed=1
     fi
   done
   if [ "$failed" -ne 0 ]; then
-    die "refusing to dry-run pending migrations that contain transaction-control statements or CONCURRENTLY"
+    die "refusing to dry-run pending migrations that contain transaction-control statements, CONCURRENTLY, VACUUM, or psql meta-commands"
   fi
 }
 
@@ -329,8 +368,6 @@ cmd_dry_run() {
   fi
 
   for name in "${pending[@]}"; do
-    # Validate names before they reach the psql pipeline (the pipe would
-    # otherwise trap `die` in a subshell).
     case "$name" in
       */*|*..*|"") die "unexpected migration file name: ${name}" ;;
     esac
@@ -345,6 +382,10 @@ cmd_dry_run() {
   # no-op ("there is no transaction in progress") and nothing is applied.
   # lock_timeout / statement_timeout are set inside the same transaction so
   # they apply to the dry-run statements and are rolled back with it.
+  # The generated script is written to a temp file and passed with -f rather
+  # than on stdin, so psql reports a filename on errors.
+  DRY_RUN_SQL="$(mktemp "${TMPDIR:-/tmp}/vzg-dry-run.XXXXXX")"
+  chmod 600 "$DRY_RUN_SQL"
   {
     printf '\\set ON_ERROR_STOP on\n'
     echo "SET lock_timeout = '5s';"
@@ -358,7 +399,10 @@ cmd_dry_run() {
       done
     fi
     echo "ROLLBACK;"
-  } | psql -X --no-password -v ON_ERROR_STOP=1 --single-transaction && dry_run_ok=1 || dry_run_ok=0
+  } >"$DRY_RUN_SQL"
+  psql -X --no-password -v ON_ERROR_STOP=1 --single-transaction -f "$DRY_RUN_SQL" && dry_run_ok=1 || dry_run_ok=0
+  rm -f "$DRY_RUN_SQL"
+  DRY_RUN_SQL=""
 
   echo "Taking post-dry-run control snapshot."
   after="$(control_snapshot)"

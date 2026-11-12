@@ -6,6 +6,9 @@ name: HORIZON backup and dry run
 # Run this workflow at a quiet hour. The dry-run opens a write transaction on
 # production and can hold locks until it rolls back; lock_timeout is 5s and
 # statement_timeout is 120s so a blocked or long statement fails fast.
+# The dry-run safety scan uses perl (preinstalled as perl-base on ubuntu-24.04)
+# to strip dollar-quoted function bodies and -- line comments before grepping
+# for transaction-control statements.
 #
 # Order:
 #   1. pg_dump 17 custom-format dump of the canonical project, verified with
