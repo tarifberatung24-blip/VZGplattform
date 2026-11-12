@@ -3,7 +3,7 @@ import { createFakeAdmin, createFakeState, type FakeState } from "./direct-uploa
 
 vi.mock("server-only", () => ({}))
 
-import { PENDING_UPLOAD_RECORD_RETENTION_MS, sweepExpiredPendingUploads } from "./pending-upload-sweeper"
+import { FINALIZING_GRACE_MS, PENDING_UPLOAD_RECORD_RETENTION_MS, sweepExpiredPendingUploads } from "./pending-upload-sweeper"
 
 const NOW = new Date("2026-11-12T12:00:00.000Z")
 const past = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
@@ -28,9 +28,9 @@ beforeEach(() => {
 describe("sweepExpiredPendingUploads", () => {
   it("removes objects of expired, never-finalized uploads and marks them expired", async () => {
     const a = pending("p1", "pending", past(1000))
-    const b = pending("p2", "finalizing", past(1000))
+    const b = pending("p2", "finalizing", past(1000), past(FINALIZING_GRACE_MS + 1000))
     const result = await sweepExpiredPendingUploads(admin(), { now: NOW })
-    expect(result).toEqual({ scanned: 2, expired: 2, repaired: 0, failed: 0, purgedRecords: 0 })
+    expect(result).toEqual({ scanned: 2, skipped: 0, expired: 2, repaired: 0, failed: 0, purgedRecords: 0 })
     expect(fake.objects.has(a)).toBe(false)
     expect(fake.objects.has(b)).toBe(false)
     expect(row("p1")?.status).toBe("expired")
@@ -43,13 +43,43 @@ describe("sweepExpiredPendingUploads", () => {
   })
 
   it("never deletes an object that has a documents row; repairs the record instead", async () => {
-    const path = pending("p1", "finalizing", past(1000))
+    const path = pending("p1", "finalizing", past(1000), past(FINALIZING_GRACE_MS + 1000))
     fake.tables.source_documents.push({ id: "doc-1", owner_id: OWNER, path })
     const result = await sweepExpiredPendingUploads(admin(), { now: NOW })
     expect(result).toMatchObject({ repaired: 1, expired: 0 })
     expect(fake.removed).toHaveLength(0)
     expect(fake.objects.has(path)).toBe(true)
     expect(row("p1")).toMatchObject({ status: "finalized", source_document_id: "doc-1" })
+  })
+
+  it("leaves an expired `finalizing` record alone while its claim is recent (finalize in flight)", async () => {
+    const path = pending("p1", "finalizing", past(1000), past(FINALIZING_GRACE_MS - 60_000))
+    const result = await sweepExpiredPendingUploads(admin(), { now: NOW })
+    expect(result).toMatchObject({ scanned: 0, expired: 0 })
+    expect(fake.removed).toHaveLength(0)
+    expect(fake.objects.has(path)).toBe(true)
+    expect(row("p1")?.status).toBe("finalizing")
+  })
+
+  it("does not delete when a finalize claims the record between selection and deletion", async () => {
+    const path = pending("p1", "pending", past(1000))
+    const base = createFakeAdmin(fake)
+    // Simulate finalize claiming right after the sweeper read source_documents.
+    const racing = {
+      ...base,
+      from: (table: string) => {
+        if (table === "source_documents") {
+          const r = row("p1")
+          if (r) Object.assign(r, { status: "finalizing", updated_at: NOW.toISOString() })
+        }
+        return base.from(table)
+      },
+    } as unknown as Parameters<typeof sweepExpiredPendingUploads>[0]
+    const result = await sweepExpiredPendingUploads(racing, { now: NOW })
+    expect(result).toMatchObject({ scanned: 1, skipped: 1, expired: 0 })
+    expect(fake.removed).toHaveLength(0)
+    expect(fake.objects.has(path)).toBe(true)
+    expect(row("p1")?.status).toBe("finalizing")
   })
 
   it("counts a failed removal, keeps the record for the next run", async () => {

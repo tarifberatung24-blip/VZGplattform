@@ -46,9 +46,13 @@ Rollback: unset the flag + redeploy. The table can stay; see
 `x-horizon-cron-secret: $NOTIFICATIONS_CRON_SECRET` (same secret as the existing
 GitHub Actions crons; 503 when unset, 401 when wrong). Per run (max 200 records):
 
-- expired `pending` / `finalizing` records: if a `source_documents` row exists
+- expired `pending` records, and expired `finalizing` records whose claim
+  (`updated_at`) is older than 10 minutes (an in-flight finalize owns it until
+  then): if a `source_documents` row exists
   for the path, the record is repaired to `finalized` and the object kept;
-  otherwise the object is removed and the record marked `expired`;
+  otherwise the record is first claimed as `expired` (conditioned on the state
+  that was read, so a concurrent finalize claim wins) and only then the object
+  is removed; a failed removal hands the record back for the next run;
 - terminal records older than 30 days are deleted (data minimisation).
 
 The response contains counts only. **Nothing schedules it yet.** Run manually:
