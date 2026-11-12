@@ -69,6 +69,36 @@ describe("hero envelope cases", () => {
     expect(envelopeCopy.bg.upload).toBe("Качи писмото в HORIZON")
   })
 
+  it("does not promise that HORIZON prepares a Widerspruch or dispute letter", () => {
+    for (const locale of ["bg", "de"] as const) {
+      const text = JSON.stringify(envelopeCopy[locale].cases)
+      expect(text).not.toMatch(/писмо за оспорване/i)
+      expect(text).not.toMatch(/подготвя Widerspruch/i)
+      expect(text).not.toMatch(/Widerspruch vorbereiten/i)
+      expect(text).not.toMatch(/bereitet (den |HORIZON einen )?Widerspruch/i)
+      expect(text).not.toMatch(/Einspruch vorbereiten/i)
+    }
+  })
+
+  it("frames the Inkasso and Jobcenter demos as explaining the claim and preparing questions", () => {
+    expect(envelopeCopy.bg.cases.inkasso.steps[1]).toBe(
+      "Ако е платен, HORIZON обяснява таксите и подготвя въпросите ти към инкасо фирмата.",
+    )
+    expect(envelopeCopy.de.cases.inkasso.steps[1]).toBe(
+      "Wenn ja, erklärt HORIZON die Gebühren und bereitet deine Fragen an das Inkassobüro vor.",
+    )
+    expect(envelopeCopy.bg.cases.jobcenter.steps[0]).toBe(
+      "HORIZON обяснява претенцията и подготвя въпросите ти към Jobcenter.",
+    )
+    expect(envelopeCopy.de.cases.jobcenter.steps[0]).toBe(
+      "HORIZON erklärt die Forderung und bereitet deine Fragen an das Jobcenter vor.",
+    )
+    expect(envelopeCopy.bg.cases.inkasso.action).toBe("Подготви въпросите към инкасо фирмата")
+    expect(envelopeCopy.de.cases.inkasso.action).toBe("Fragen an das Inkassobüro vorbereiten")
+    expect(envelopeCopy.bg.cases.jobcenter.action).toBe("Подготви въпросите към Jobcenter")
+    expect(envelopeCopy.de.cases.jobcenter.action).toBe("Fragen an das Jobcenter vorbereiten")
+  })
+
   it("marks the partner offer as a partner offer and keeps the tax benefit general", () => {
     expect(envelopeCopy.bg.cases.energy.note).toMatch(/Партньорска оферта/)
     expect(envelopeCopy.de.cases.energy.note).toMatch(/Partnerangebot/)

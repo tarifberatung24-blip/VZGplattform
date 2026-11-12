@@ -59,6 +59,15 @@ describe("how-it-works copy", () => {
     }
   })
 
+  it("describes Inkasso Check as explaining fees and preparing questions, not a dispute draft", () => {
+    const inkasso = (locale: "bg" | "de") =>
+      howItWorksCopy[locale].groups.flatMap((group) => group.services).find((service) => service.id === "inkasso")
+    expect(inkasso("bg")?.result).toBe("Разбивка на претенцията, обяснение на таксите и въпроси към инкасо фирмата.")
+    expect(inkasso("de")?.result).toBe("Eine Aufteilung der Forderung, eine Erklärung der Gebühren und Fragen an das Inkassobüro.")
+    expect(JSON.stringify(inkasso("bg"))).not.toMatch(/чернова|оспорван|Widerspruch/i)
+    expect(JSON.stringify(inkasso("de"))).not.toMatch(/Entwurf|Widerspruch|Einspruch/i)
+  })
+
   it("keeps the no-replacement-for-advice notice", () => {
     expect(howItWorksCopy.bg.notice).toMatch(/Не заменя данъчна, правна или социална консултация/)
     expect(howItWorksCopy.de.notice).toMatch(/ersetzt keine Steuer-, Rechts- oder Sozialberatung/)

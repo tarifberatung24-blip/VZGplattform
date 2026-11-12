@@ -206,11 +206,11 @@ export const envelopeCopy: Record<Locale, EnvelopeCopy> = {
         ],
         steps: [
           "Провери в банковото извлечение дали август е платен.",
-          "Ако е платен, HORIZON подготвя писмо за оспорване на немски.",
+          "Ако е платен, HORIZON обяснява таксите и подготвя въпросите ти към инкасо фирмата.",
           "Ако дългът е реален, поискай разбивка на таксите, преди да платиш.",
         ],
-        action: "Подготви писмо за оспорване",
-        note: "Чернова. Ти решаваш дали и кога да я изпратиш.",
+        action: "Подготви въпросите към инкасо фирмата",
+        note: "Ти решаваш дали и как да действаш.",
       },
       energy: {
         tag: "Спестяване",
@@ -245,12 +245,12 @@ export const envelopeCopy: Record<Locale, EnvelopeCopy> = {
           { label: "Стъпки", value: "3" },
         ],
         steps: [
-          "HORIZON подготвя Widerspruch на немски, за да не изтече срокът.",
+          "HORIZON обяснява претенцията и подготвя въпросите ти към Jobcenter.",
           "Поискай разчета (Berechnungsbogen) и провери Freibetrag.",
           "Ако сумата остане, поискай да я платиш на вноски.",
         ],
-        action: "Подготви Widerspruch",
-        note: "Чернова. Не заменя социална или правна консултация.",
+        action: "Подготви въпросите към Jobcenter",
+        note: "Не заменя социална или правна консултация.",
       },
       tax: {
         tag: "Възможност",
@@ -305,11 +305,11 @@ export const envelopeCopy: Record<Locale, EnvelopeCopy> = {
         ],
         steps: [
           "Prüfe im Kontoauszug, ob der August bezahlt ist.",
-          "Wenn ja, bereitet HORIZON einen Widerspruch auf Deutsch vor.",
+          "Wenn ja, erklärt HORIZON die Gebühren und bereitet deine Fragen an das Inkassobüro vor.",
           "Stimmt die Forderung, verlange vor der Zahlung eine Aufstellung der Gebühren.",
         ],
-        action: "Widerspruch vorbereiten",
-        note: "Entwurf. Du entscheidest, ob und wann er rausgeht.",
+        action: "Fragen an das Inkassobüro vorbereiten",
+        note: "Du entscheidest, ob und wie du handelst.",
       },
       energy: {
         tag: "Ersparnis",
@@ -344,12 +344,12 @@ export const envelopeCopy: Record<Locale, EnvelopeCopy> = {
           { label: "Schritte", value: "3" },
         ],
         steps: [
-          "HORIZON bereitet den Widerspruch auf Deutsch vor, damit die Frist gewahrt bleibt.",
+          "HORIZON erklärt die Forderung und bereitet deine Fragen an das Jobcenter vor.",
           "Fordere den Berechnungsbogen an und prüfe den Freibetrag.",
           "Bleibt ein Betrag offen, beantrage Ratenzahlung.",
         ],
-        action: "Widerspruch vorbereiten",
-        note: "Entwurf. Ersetzt keine Sozial- oder Rechtsberatung.",
+        action: "Fragen an das Jobcenter vorbereiten",
+        note: "Ersetzt keine Sozial- oder Rechtsberatung.",
       },
       tax: {
         tag: "Chance",
