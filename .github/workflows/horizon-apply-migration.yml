@@ -114,7 +114,7 @@ jobs:
           fi
           # Keep the DDL and its canonical migration-ledger entry atomic.
           # A same-version/different-name row is treated as an error.
-          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \\$assert\\$;"
+          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \$assert\$;"
           psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction \
             -f "${{ steps.locate.outputs.file }}" \
             -c "$LEDGER_SQL"
