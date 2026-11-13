@@ -207,44 +207,87 @@ PY
 # Every concatenated column is wrapped in coalesce, including the NOT NULL ones.
 control_snapshot() {
   psql -X -q --no-password -v ON_ERROR_STOP=1 -At <<'SQL'
-SELECT format(
-  'ledger_count=%s ledger_max=%s ledger_hash=%s organizations_count=%s organizations_hash=%s organization_members_count=%s organization_members_hash=%s public_tables=%s public_policies=%s public_functions=%s public_triggers=%s',
-  CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'MISSING'
-       ELSE (SELECT count(*)::text FROM supabase_migrations.schema_migrations) END,
-  CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'MISSING'
-       ELSE (SELECT coalesce(max(version), 'empty') FROM supabase_migrations.schema_migrations) END,
-  CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'MISSING'
-       ELSE (SELECT coalesce(md5(string_agg(coalesce(version, ''), '|' ORDER BY version)), 'empty') FROM supabase_migrations.schema_migrations) END,
-  CASE WHEN to_regclass('public.organizations') IS NULL THEN 'MISSING'
-       ELSE (SELECT count(*)::text FROM public.organizations) END,
-  CASE WHEN to_regclass('public.organizations') IS NULL THEN 'MISSING'
-       ELSE (SELECT coalesce(md5(string_agg(
-              coalesce(id::text, '') || ':' ||
-              coalesce(name, '') || ':' ||
-              coalesce(created_by::text, '') || ':' ||
-              coalesce(created_at::text, ''),
-              '|' ORDER BY id)), 'empty') FROM public.organizations) END,
-  CASE WHEN to_regclass('public.organization_members') IS NULL THEN 'MISSING'
-       ELSE (SELECT count(*)::text FROM public.organization_members) END,
-  CASE WHEN to_regclass('public.organization_members') IS NULL THEN 'MISSING'
-       ELSE (SELECT coalesce(md5(string_agg(
-              coalesce(organization_id::text, '') || ':' ||
-              coalesce(user_id::text, '') || ':' ||
-              coalesce(role, '') || ':' ||
-              coalesce(created_at::text, ''),
-              '|' ORDER BY organization_id, user_id)), 'empty') FROM public.organization_members) END,
-  (SELECT count(*)::text FROM pg_catalog.pg_tables WHERE schemaname = 'public'),
-  (SELECT count(*)::text FROM pg_catalog.pg_policies WHERE schemaname = 'public'),
-  (SELECT count(*)::text
-     FROM pg_catalog.pg_proc p
-     JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'),
-  (SELECT count(*)::text
-     FROM pg_catalog.pg_trigger t
-     JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
-     JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public' AND NOT t.tgisinternal)
-);
+CREATE TEMP TABLE horizon_control_snapshot (value text);
+
+DO $snapshot$
+DECLARE
+  v_ledger_count text := 'MISSING';
+  v_ledger_max text := 'MISSING';
+  v_ledger_hash text := 'MISSING';
+  v_org_count text := 'MISSING';
+  v_org_hash text := 'MISSING';
+  v_members_count text := 'MISSING';
+  v_members_hash text := 'MISSING';
+  v_public_tables text;
+  v_public_policies text;
+  v_public_functions text;
+  v_public_triggers text;
+BEGIN
+  -- Use dynamic SQL for optional relations. CASE does not protect a missing
+  -- relation from parse-time name resolution in PostgreSQL.
+  IF to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
+    EXECUTE $q$ SELECT count(*)::text FROM supabase_migrations.schema_migrations $q$
+      INTO v_ledger_count;
+    EXECUTE $q$ SELECT coalesce(max(version), 'empty') FROM supabase_migrations.schema_migrations $q$
+      INTO v_ledger_max;
+    EXECUTE $q$
+      SELECT coalesce(md5(string_agg(coalesce(version, ''), '|' ORDER BY version)), 'empty')
+      FROM supabase_migrations.schema_migrations
+    $q$ INTO v_ledger_hash;
+  END IF;
+
+  IF to_regclass('public.organizations') IS NOT NULL THEN
+    EXECUTE $q$ SELECT count(*)::text FROM public.organizations $q$
+      INTO v_org_count;
+    EXECUTE $q$
+      SELECT coalesce(md5(string_agg(
+        coalesce(id::text, '') || ':' ||
+        coalesce(name, '') || ':' ||
+        coalesce(created_by::text, '') || ':' ||
+        coalesce(created_at::text, ''),
+        '|' ORDER BY id)), 'empty')
+      FROM public.organizations
+    $q$ INTO v_org_hash;
+  END IF;
+
+  IF to_regclass('public.organization_members') IS NOT NULL THEN
+    EXECUTE $q$ SELECT count(*)::text FROM public.organization_members $q$
+      INTO v_members_count;
+    EXECUTE $q$
+      SELECT coalesce(md5(string_agg(
+        coalesce(organization_id::text, '') || ':' ||
+        coalesce(user_id::text, '') || ':' ||
+        coalesce(role, '') || ':' ||
+        coalesce(created_at::text, ''),
+        '|' ORDER BY organization_id, user_id)), 'empty')
+      FROM public.organization_members
+    $q$ INTO v_members_hash;
+  END IF;
+
+  SELECT count(*)::text INTO v_public_tables
+    FROM pg_catalog.pg_tables WHERE schemaname = 'public';
+  SELECT count(*)::text INTO v_public_policies
+    FROM pg_catalog.pg_policies WHERE schemaname = 'public';
+  SELECT count(*)::text INTO v_public_functions
+    FROM pg_catalog.pg_proc p
+    JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public';
+  SELECT count(*)::text INTO v_public_triggers
+    FROM pg_catalog.pg_trigger t
+    JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND NOT t.tgisinternal;
+
+  INSERT INTO pg_temp.horizon_control_snapshot(value)
+  VALUES (format(
+    'ledger_count=%s ledger_max=%s ledger_hash=%s organizations_count=%s organizations_hash=%s organization_members_count=%s organization_members_hash=%s public_tables=%s public_policies=%s public_functions=%s public_triggers=%s',
+    v_ledger_count, v_ledger_max, v_ledger_hash,
+    v_org_count, v_org_hash, v_members_count, v_members_hash,
+    v_public_tables, v_public_policies, v_public_functions, v_public_triggers));
+END;
+$snapshot$;
+
+SELECT value FROM pg_temp.horizon_control_snapshot;
 SQL
 }
 

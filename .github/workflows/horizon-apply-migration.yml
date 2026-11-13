@@ -98,15 +98,27 @@ jobs:
         if: ${{ inputs.apply }}
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          MIGRATION: ${{ inputs.migration }}
         run: |
+          set -euo pipefail
           if [ -z "$DB_URL" ]; then
             echo "::notice::SUPABASE_DB_URL is not set; production was NOT changed."
             exit 0
           fi
-          # --single-transaction: the whole file commits or nothing does.
+          VERSION="${MIGRATION%%_*}"
+          NAME="${MIGRATION#*_}"
+          NAME="${NAME%.sql}"
+          if [[ ! "$VERSION" =~ ^[0-9]{14}$ || ! "$NAME" =~ ^[a-z0-9_]+$ ]]; then
+            echo "::error::migration filename must be YYYYMMDDHHMMSS_snake_case.sql"
+            exit 1
+          fi
+          # Keep the DDL and its canonical migration-ledger entry atomic.
+          # A same-version/different-name row is treated as an error.
+          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \$assert\$;"
           psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction \
-            -f "${{ steps.locate.outputs.file }}"
-          echo "Applied ${{ inputs.migration }} to production."
+            -f "${{ steps.locate.outputs.file }}" \
+            -c "$LEDGER_SQL"
+          echo "Applied $MIGRATION to production and recorded its canonical version."
 
       - name: Summary
         env:
