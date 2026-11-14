@@ -172,7 +172,7 @@ export function VollmachtCenter({
       customer: {
         firstName: String(form.get("firstName") ?? ""),
         lastName: String(form.get("lastName") ?? ""),
-        birthYear: String(form.get("birthYear") ?? ""),
+        birthDate: String(form.get("birthDate") ?? ""),
         street: String(form.get("street") ?? ""),
         postalCode: String(form.get("postalCode") ?? ""),
         city: String(form.get("city") ?? ""),
@@ -181,6 +181,10 @@ export function VollmachtCenter({
         contractNumber: String(form.get("contractNumber") ?? ""),
         meterNumber: category === "energy" ? String(form.get("meterNumber") ?? "") : "",
         maloId: category === "energy" ? String(form.get("maloId") ?? "") : "",
+        insuranceNumber: String(form.get("insuranceNumber") ?? ""),
+        propertyAddress: category === "energy" ? String(form.get("propertyAddress") ?? "") : "",
+        taskDescription: String(form.get("taskDescription") ?? ""),
+        expiryDate: String(form.get("expiryDate") ?? ""),
         additionalIdentifiers,
       },
       authorityScope: selectedScopes,
@@ -410,8 +414,9 @@ export function VollmachtCenter({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="provider-category">{copy.providerCategory}</Label>
-              <Input id="provider-category" list="vollmacht-provider-categories" value={categoryQuery} onChange={(event) => changeCategory(event.target.value)} autoComplete="off" required />
-              <datalist id="vollmacht-provider-categories">{categoryEntries.map(([key, label]) => <option key={key} value={label} />)}</datalist>
+              <select id="provider-category" value={categoryQuery} onChange={(event) => changeCategory(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" required>
+                {categoryEntries.map(([key, label]) => <option key={key} value={label}>{label}</option>)}
+              </select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="provider-id">{copy.providerCatalogLabel}</Label>
@@ -470,39 +475,52 @@ export function VollmachtCenter({
             <legend className="px-1 text-sm font-medium">{copy.customerDetails}</legend>
             <Field id="customer-first-name" name="firstName" label={copy.firstName} required autoComplete="given-name" />
             <Field id="customer-last-name" name="lastName" label={copy.lastName} required autoComplete="family-name" />
-            <Field id="customer-birth-year" name="birthYear" label={copy.birthYear} inputMode="numeric" maxLength={4} />
             <Field id="customer-email" name="customerEmail" label={copy.customerEmail} required type="email" defaultValue={userEmail} autoComplete="email" />
+            <Field id="customer-birth-date" name="birthDate" label={copy.birthDate} placeholder={copy.datePlaceholder} />
             <Field id="customer-street" name="street" label={copy.street} required autoComplete="street-address" />
             <Field id="customer-postal-code" name="postalCode" label={copy.postalCode} required autoComplete="postal-code" />
             <Field id="customer-city" name="city" label={copy.city} required autoComplete="address-level2" />
-            <Field id="customer-number" name="customerNumber" label={copy.customerNumber} />
-            <Field id="contract-number" name="contractNumber" label={copy.contractNumber} />
             {category === "energy" ? <>
+              <Field id="property-address" name="propertyAddress" label={copy.propertyAddress} />
               <Field id="meter-number" name="meterNumber" label={copy.meterNumber} />
               <Field id="malo-id" name="maloId" label={copy.maloId} />
             </> : null}
-            <div className="space-y-2 sm:col-span-2"><Label htmlFor="additional-identifiers">{flow.additionalIdentifiers}</Label><textarea id="additional-identifiers" name="additionalIdentifiers" rows={3} placeholder={flow.identifierHint} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+            {category === "telecom" ? <>
+              <Field id="task-description" name="taskDescription" label={copy.taskDescription} />
+              <Field id="expiry-date" name="expiryDate" label={copy.expiryDate} placeholder={copy.datePlaceholder} />
+            </> : null}
+            {category === "authorities" ? <>
+              <Field id="insurance-number" name="insuranceNumber" label={copy.insuranceNumber} />
+            </> : null}
+            <details className="sm:col-span-2">
+              <summary className="cursor-pointer text-sm font-medium text-primary">{copy.optionalFields}</summary>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Field id="customer-number" name="customerNumber" label={copy.customerNumber} />
+                <Field id="contract-number" name="contractNumber" label={copy.contractNumber} />
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor="additional-identifiers">{flow.additionalIdentifiers}</Label><textarea id="additional-identifiers" name="additionalIdentifiers" rows={2} placeholder={flow.identifierHint} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+              </div>
+            </details>
           </fieldset>
 
-          <fieldset className="space-y-3 rounded-xl border border-border p-4">
+          <fieldset key={selectedTemplate?.id ?? "no-template"} className="space-y-3 rounded-xl border border-border p-4">
             <legend className="px-1 text-sm font-medium">{flow.scopeTitle}</legend>
             {authorityScopes.map((scope) => {
               const allowed = selectedTemplate?.authority_scope.includes(scope) ?? false
-              return <label key={scope} className={`flex items-start gap-3 text-sm leading-5 ${allowed ? "" : "text-muted-foreground"}`}>
-                <input type="checkbox" name="authorityScope" value={scope} disabled={!allowed} className="mt-1 size-4 accent-primary" />
+              return <label key={scope} className={`flex items-start gap-3 text-sm leading-5 ${allowed ? "" : "hidden"}`}>
+                <input type="checkbox" name="authorityScope" value={scope} defaultChecked={allowed} disabled={!allowed} className="mt-1 size-4 accent-primary" />
                 <span>{flow.scopes[scope]}</span>
               </label>
             })}
           </fieldset>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" variant="outline" disabled={searching} onClick={() => void searchOfficialSources()}>
-              {searching ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Search className="mr-2 size-4" aria-hidden="true" />}
-              {flow.searchContacts}
-            </Button>
             <Button type="submit" disabled={busy || !categoryIsValid || !hasTemplatesForCategory || !selectedTemplate}>
               {busy ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <FileText className="mr-2 size-4" aria-hidden="true" />}
               {copy.continue}
+            </Button>
+            <Button type="button" variant="ghost" disabled={searching} onClick={() => void searchOfficialSources()}>
+              {searching ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Search className="mr-2 size-4" aria-hidden="true" />}
+              {flow.searchContacts}
             </Button>
           </div>
           {!hasTemplatesForCategory ? <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm leading-6 text-amber-800 dark:text-amber-200">{copy.unavailable}</p> : null}
@@ -534,11 +552,12 @@ export function VollmachtCenter({
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={intentConfirmed} onChange={(event) => setIntentConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{signatureConsent.text}</span></label>
           <div className="space-y-2"><Label htmlFor="signature-name">{flow.signatureName}</Label><Input id="signature-name" value={signatureName} onChange={(event) => setSignatureName(event.target.value)} autoComplete="name" required minLength={3} maxLength={201} /></div>
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={signatureConfirmed} onChange={(event) => setSignatureConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{flow.signatureConsent}</span></label>
-          <div className="rounded-xl border border-border p-4">
-            <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground"><MapPin className="mt-1 size-4 shrink-0" aria-hidden="true" />{flow.gpsExplanation}</p>
+          <details className="rounded-xl border border-border p-4">
+            <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-primary"><MapPin className="size-4 shrink-0" aria-hidden="true" />{flow.gpsOptional}</summary>
+            <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted-foreground">{flow.gpsExplanation}</p>
             <label className="mt-3 flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={gpsConsent} onChange={(event) => { setGpsConsent(event.target.checked); if (!event.target.checked) setLocation(null) }} className="mt-1 size-4 accent-primary" /><span>{flow.gpsConsent}</span></label>
             <Button type="button" variant="outline" className="mt-3" disabled={!gpsConsent || Boolean(location)} onClick={addLocationEvidence}>{flow.gpsAction}</Button>
-          </div>
+          </details>
           <Button type="submit" disabled={busy || !reviewedPdf || !intentConfirmed || !signatureConfirmed || signatureName.trim().length < 3}>
             {busy ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="mr-2 size-4" aria-hidden="true" />}
             {busy ? flow.signing : flow.sign}

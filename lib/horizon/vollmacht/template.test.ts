@@ -16,7 +16,7 @@ const input: VollmachtDraftInput = {
   customer: {
     firstName: "Мария",
     lastName: "Иванова",
-    birthYear: "1990",
+    birthDate: "01.01.1990",
     street: "Musterstraße 12",
     postalCode: "12345",
     city: "Berlin",
@@ -25,6 +25,10 @@ const input: VollmachtDraftInput = {
     contractNumber: "V-456",
     meterNumber: "Z-789",
     maloId: "DE0000000000000000000000000000001",
+    insuranceNumber: "",
+    propertyAddress: "",
+    taskDescription: "",
+    expiryDate: "",
     additionalIdentifiers: [],
   },
   authorityScope: ["provider_information"],
@@ -53,6 +57,30 @@ describe("Vollmacht template and PDF", () => {
     expect(germanSigningDate(date)).toContain("1. Januar 2027")
   })
 
+  it("renders the owner's digitized template placeholders and rejects unknown ones", () => {
+    const ownerTemplate = {
+      ...template,
+      legal_text: [
+        "Geburtsdatum: {{CUSTOMER_BIRTH_DATE}}",
+        "Anschrift: {{CUSTOMER_ADDRESS}}",
+        "Objekt: {{PROPERTY_ADDRESS}}",
+        "Zählernummer: {{METER_NUMBER}}",
+        "Marktlokation: {{MALO_ID}}",
+        "Versichertennummer: {{INSURANCE_NUMBER}}",
+        "Angelegenheit: {{TASK_DESCRIPTION}}",
+        "Gültig bis: {{EXPIRY_DATE}}",
+        "Organisation: {{REPRESENTATIVE_ORGANIZATION}}",
+      ].join("\n"),
+    }
+    const text = renderLockedLegalText(ownerTemplate, input, new Date("2026-01-01T00:00:00.000Z"))
+    expect(text).toContain("Geburtsdatum: 01.01.1990")
+    expect(text).toContain("Objekt: —")
+    expect(text).toContain("Zählernummer: Z-789")
+    expect(text).toContain("Organisation: VZG CONSULT")
+    expect(text).not.toContain("{{")
+    expect(() => renderLockedLegalText({ ...template, legal_text: "{{NOT_SUPPORTED}}" }, input)).toThrow("template_placeholder_not_supported")
+  })
+
   it("refuses unreviewed templates and out-of-scope powers", () => {
     expect(() => renderLockedLegalText({ ...template, review_status: "draft", approved_at: null }, input)).toThrow("template_not_approved")
     expect(() => renderLockedLegalText({ ...template, authority_scope: [] }, input)).toThrow("scope_not_approved")
@@ -66,7 +94,7 @@ describe("Vollmacht template and PDF", () => {
       customerName: `${input.customer.firstName} ${input.customer.lastName}`,
       customerAddress: `${input.customer.street}, ${input.customer.postalCode} ${input.customer.city}`,
       customerEmail: input.customer.email,
-      birthYear: input.customer.birthYear,
+      birthDate: input.customer.birthDate,
       customerIdentifiers: [{ label: "Kundennummer", value: input.customer.customerNumber ?? "" }],
       representativeName: "Vilislav Gitsov",
       representativeOrganization: "VZG CONSULT",

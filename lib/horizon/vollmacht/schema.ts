@@ -12,6 +12,7 @@ export type AuthorityScope = (typeof authorityScopes)[number]
 
 const personName = z.string().trim().min(1).max(100)
 const optionalShortText = z.string().trim().max(160).optional().default("")
+const optionalLongText = z.string().trim().max(600).optional().default("")
 
 export const vollmachtDraftSchema = z.object({
   locale: z.enum(["bg", "de"]),
@@ -35,7 +36,7 @@ export const vollmachtDraftSchema = z.object({
   customer: z.object({
     firstName: personName,
     lastName: personName,
-    birthYear: z.string().regex(/^\d{4}$/).optional().or(z.literal("")),
+    birthDate: optionalShortText,
     street: z.string().trim().min(1).max(240),
     postalCode: z.string().trim().min(4).max(12),
     city: z.string().trim().min(1).max(120),
@@ -44,17 +45,15 @@ export const vollmachtDraftSchema = z.object({
     contractNumber: optionalShortText,
     meterNumber: optionalShortText,
     maloId: optionalShortText,
+    insuranceNumber: optionalShortText,
+    propertyAddress: optionalShortText,
+    taskDescription: optionalLongText,
+    expiryDate: optionalShortText,
     additionalIdentifiers: z.array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(160) }).strict()).max(8).default([]),
   }).strict(),
   authorityScope: z.array(z.enum(authorityScopes)).min(1).max(authorityScopes.length),
 }).strict().superRefine((value, context) => {
-  const birthYear = value.customer.birthYear
-  if (birthYear) {
-    const year = Number(birthYear)
-    const currentYear = new Date().getFullYear()
-    if (year < 1900 || year > currentYear) context.addIssue({ code: "custom", path: ["customer", "birthYear"], message: "Invalid birth year" })
-  }
-  if (value.providerCategory !== "energy" && (value.customer.meterNumber || value.customer.maloId)) {
+  if (value.providerCategory !== "energy" && (value.customer.meterNumber || value.customer.maloId || value.customer.propertyAddress)) {
     context.addIssue({ code: "custom", path: ["customer"], message: "Energy identifiers are only valid for energy providers" })
   }
 })

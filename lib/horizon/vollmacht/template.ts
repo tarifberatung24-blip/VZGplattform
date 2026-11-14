@@ -47,15 +47,24 @@ export function renderLockedLegalText(template: ApprovedTemplate, input: Vollmac
   const values: Record<string, string> = {
     PROVIDER_NAME: input.providerName,
     CUSTOMER_NAME: `${input.customer.firstName} ${input.customer.lastName}`,
+    CUSTOMER_FIRST_NAME: input.customer.firstName,
+    CUSTOMER_LAST_NAME: input.customer.lastName,
     CUSTOMER_ADDRESS: `${input.customer.street}, ${input.customer.postalCode} ${input.customer.city}`,
     CUSTOMER_EMAIL: input.customer.email,
+    CUSTOMER_BIRTH_DATE: input.customer.birthDate || "—",
     REPRESENTATIVE_NAME: representative.name,
+    REPRESENTATIVE_ORGANIZATION: representative.organization ?? "—",
     REPRESENTATIVE_ADDRESS: representative.address,
     SIGNING_DATE: signedAt ? germanSigningDate(signedAt) : "[wird bei der Unterschrift eingetragen]",
     AUTHORITY_SCOPE: input.authorityScope.map((scope) => scopeText[scope]).join("\n"),
     CUSTOMER_NUMBER: input.customer.customerNumber || "—",
     CONTRACT_NUMBER: input.customer.contractNumber || "—",
-    BIRTH_YEAR: input.customer.birthYear || "—",
+    METER_NUMBER: input.customer.meterNumber || "—",
+    MALO_ID: input.customer.maloId || "—",
+    INSURANCE_NUMBER: input.customer.insuranceNumber || "—",
+    PROPERTY_ADDRESS: input.customer.propertyAddress || "—",
+    TASK_DESCRIPTION: input.customer.taskDescription || "—",
+    EXPIRY_DATE: input.customer.expiryDate || "—",
   }
   return template.legal_text.replace(/\{\{([A-Z_]+)\}\}/g, (placeholder, key: string) => {
     if (!(key in values)) throw new Error("template_placeholder_not_supported")
@@ -87,7 +96,7 @@ export async function createVollmachtPdf(input: {
   customerName: string
   customerAddress: string
   customerEmail: string
-  birthYear?: string
+  birthDate?: string
   customerIdentifiers: readonly { label: string; value: string }[]
   representativeName: string
   representativeOrganization: string | null
@@ -122,7 +131,7 @@ export async function createVollmachtPdf(input: {
   addLine(`Name: ${input.customerName}`)
   addLine(`Anschrift: ${input.customerAddress}`)
   addLine(`E-Mail: ${input.customerEmail}`)
-  if (input.birthYear) addLine(`Geburtsjahr: ${input.birthYear}`)
+  if (input.birthDate) addLine(`Geburtsdatum: ${input.birthDate}`)
   for (const identifier of input.customerIdentifiers) addLine(`${identifier.label}: ${identifier.value}`)
   y -= 4
   addLine("Bevollmächtigte Person", { size: 11, isBold: true })
