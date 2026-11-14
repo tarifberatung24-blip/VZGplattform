@@ -1,15 +1,11 @@
-# VZGplattform Copilot Instructions
+# GitHub Copilot instructions
 
-Canonical identity: LEGAL ENTITY `Tarifberater24`, EXPERT BRAND `VZG CONSULT`, PRODUCT `HORIZON by VZG`, CODEBASE `VZGplattform`. Keep these distinct. See `/PROJECT_RULES.md`.
+Repository-wide rules are defined only in `/AGENTS.md`. Read that file first.
 
-Source of truth: `tarifberatung24-blip/VZGplattform` (`main`).
-
-Before proposing or making changes:
-
-- Read `/AGENTS.md`, `/PROJECT_RULES.md`, and `/AI_WORKFLOW.md`. Read `/docs/TERRA_START.md` when the task is Terra-related or touches the currently assigned work package.
-- Inspect the latest `main` branch and existing implementation.
-- Modify only the requested scope; do not rewrite unrelated modules.
-- Only one writer per module at a time; do not overwrite another agent's uncommitted work.
-- Do not change Vercel infrastructure or protected settings without explicit instruction.
-- Do not apply migrations or deploy to production without explicit authorization for that exact action.
-- Report validation results and blockers, including typecheck, build, tests, and route checks when applicable.
+- Inspect the relevant implementation before editing.
+- Change only what the user requested; preserve unrelated work.
+- Load only task-relevant documentation. Do not require legacy phase files or workflow checklists.
+- Never read secrets or customer data.
+- Do not change production infrastructure, environment variables, database schema/RLS, or deploy
+  without the owner's explicit approval.
+- Report checks actually run and clearly identify anything not run.
