@@ -179,6 +179,20 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
       de: ["HORIZON Preise", "Tarife", "Abo", "Business Tarif"],
     },
   },
+  "welcome-desk": {
+    title: {
+      bg: "EU-Workforce Welcome Desk — онбординг на служители от BG/RO",
+      de: "EU-Workforce Welcome Desk – Onboarding für Mitarbeitende aus BG/RO",
+    },
+    description: {
+      bg: "Безплатен B2B пилот за онбординг на нови служители от България и Румъния: един обект, до 15 души, 30 дни. Списъци и обяснения на BG/RO/DE, проверка на документи, канал за въпроси с ескалация към HR; данните се пазят криптирано в Supabase.",
+      de: "Kostenloser B2B-Pilot für das Onboarding neuer Mitarbeitender aus Bulgarien und Rumänien: ein Standort, bis zu 15 Personen, 30 Tage. Checklisten und Erklärungen in BG/RO/DE, Unterlagen-Check, Fragen-Kanal mit Eskalation an HR; die Daten liegen verschlüsselt in Supabase.",
+    },
+    keywords: {
+      bg: ["онбординг служители Германия", "Zeitarbeit", "Bulgarien Rumänien", "Krankenkasse Anmeldung"],
+      de: ["Onboarding Mitarbeitende Deutschland", "Zeitarbeit", "Bulgarien Rumänien", "Krankenkasse Anmeldung"],
+    },
+  },
 }
 
 export function publicPageMetaFor(path: string): PublicPageMeta | undefined {
