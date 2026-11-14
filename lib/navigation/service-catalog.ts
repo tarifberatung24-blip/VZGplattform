@@ -66,6 +66,20 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "писмо отговор институция превод немски", de: "brief schreiben behörde antwort übersetzung" },
   },
   {
+    id: "email",
+    href: "/konto/integrationen/email",
+    title: { bg: "Имейл", de: "E-Mail" },
+    detail: { bg: "Свържи личния си Gmail и управлявай връзката", de: "Persönliches Gmail verbinden und verwalten" },
+    terms: { bg: "имейл gmail поща свързване изпращане", de: "e-mail email gmail postfach verbinden senden" },
+  },
+  {
+    id: "vollmacht",
+    href: "/konto/vollmacht",
+    title: { bg: "Център за пълномощни", de: "Vollmacht-Center" },
+    detail: { bg: "Подготви и управлявай пълномощно безплатно", de: "Vollmacht kostenlos vorbereiten und verwalten" },
+    terms: { bg: "пълномощно представител институция доставчик", de: "vollmacht bevollmächtigung vertretung versorger behörde" },
+  },
+  {
     id: "documents",
     href: "/documents",
     title: { bg: "Документи", de: "Dokumente" },
@@ -106,13 +120,6 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     title: { bg: "HORIZON Forum", de: "HORIZON Forum" },
     detail: { bg: "Въпроси и опит от общността", de: "Fragen und Erfahrungen teilen" },
     terms: { bg: "форум мнение въпрос тема", de: "forum frage meinung thema" },
-  },
-  {
-    id: "finanzbildung",
-    href: "/finanzbildung",
-    title: { bg: "Финансово обучение", de: "Finanzbildung" },
-    detail: { bg: "Разбери основите спокойно", de: "Grundlagen verständlich erklärt" },
-    terms: { bg: "учене знания финанси", de: "lernen wissen finanzen" },
   },
   {
     id: "profile",

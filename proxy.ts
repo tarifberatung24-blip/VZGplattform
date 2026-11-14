@@ -15,7 +15,7 @@ const localizedStaticPaths = new Set([
   "/auth/sign-up", "/auth/sign-up-success", "/auth/error", "/auth/forgot-password",
   "/auth/update-password", "/auth/mfa-verify", "/finanzamt", "/profil", "/dashboard",
   "/control-tower",
-  "/protected", "/assistant", "/konto/sicherheit", "/steuer", "/steuer/providers", "/steuer/review",
+  "/protected", "/assistant", "/konto/sicherheit", "/konto/integrationen/email", "/konto/vollmacht", "/vollmacht", "/steuer", "/steuer/providers", "/steuer/review",
   "/finanzbildung", "/datenschutz", "/agb", "/impressum", "/contact", "/learning-center",
   "/service-center", "/business", "/sentinel", "/pricing",
   "/affiliate-hinweis", "/widerruf", "/app", "/functions", "/anfrage", "/zayavka",
@@ -47,7 +47,7 @@ function isKnownLocalizedPath(pathname: string) {
   // Same reason as the guide slugs: the template page cannot set the status once the
   // layout has begun streaming, so an unknown letter is rejected here and answered 404.
   if (segments[0] === "vorlagen" && segments.length === 2 && isVorlageSlug(segments[1])) return true
-  if (segments[0] === "onboarding" && ["profile", "tour", "finish"].includes(segments[1] ?? "")) return true
+  if (segments[0] === "onboarding" && ["profile", "email", "tour", "finish"].includes(segments[1] ?? "")) return true
   return false
 }
 

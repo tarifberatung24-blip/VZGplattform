@@ -24,6 +24,7 @@ describe("KintexBG workspace navigation", () => {
     expect(activeKintexModule("/bg/protected/home-office", null)).toBe("assistant")
     expect(activeKintexModule("/de/vertraege", "credits")).toBe("contracts")
     expect(activeKintexModule("/bg/profil", null)).toBe("profile")
+    expect(activeKintexModule("/de/konto/integrationen/email", null)).toBe("email")
     expect(activeKintexModule("/konto/sicherheit", null)).toBeNull()
   })
 

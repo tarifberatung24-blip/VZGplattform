@@ -75,10 +75,11 @@ describe("auth routing", () => {
 
 describe("first-login onboarding routing", () => {
   it("accepts current steps and the legacy language value", () => {
-    for (const step of ["language", "profile", "tour", "finish", "completed"]) {
+    for (const step of ["language", "profile", "email", "tour", "finish", "completed"]) {
       expect(isKnownOnboardingStep(step)).toBe(true)
     }
     expect(normalizeOnboardingStep("language")).toBe("profile")
+    expect(normalizeOnboardingStep("tour")).toBe("email")
     expect(normalizeOnboardingStep("profile")).toBe("profile")
     expect(normalizeOnboardingStep("../../evil")).toBeNull()
   })

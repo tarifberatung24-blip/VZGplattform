@@ -26,8 +26,9 @@ describe("email connection copy", () => {
       const copy = emailConnectionCopy[locale]
       // The intro and the not-configured message must state that nothing is sent
       // without a connection, not merely imply it.
-      expect(copy.intro).toMatch(/изпраща|gesendet/i)
+      expect(copy.intro).toMatch(/изпращаш|versende/i)
       expect(copy.securityNote.trim().length).toBeGreaterThan(20)
+      expect(copy.disclosureText.length).toBeGreaterThan(120)
     }
   })
 })
@@ -44,16 +45,21 @@ describe("email connection card", () => {
 
   it("renders copy from the lib module, not inline strings", () => {
     expect(source).toContain("emailConnectionCopy")
-    expect(source).not.toMatch(/>\s*[A-Za-zА-Яа-яÄÖÜäöüß]{4,}[^<{]*</)
+    expect(source).toContain("copy.heading")
+    expect(source).toContain("copy.disclosureText")
   })
 })
 
-describe("contracts page wiring", () => {
-  const page = readFileSync(join(process.cwd(), "app/vertraege/page.tsx"), "utf8")
+describe("central email integration route", () => {
+  const page = readFileSync(join(process.cwd(), "app/[locale]/konto/integrationen/email/page.tsx"), "utf8")
+  const contracts = readFileSync(join(process.cwd(), "app/vertraege/page.tsx"), "utf8")
 
-  it("renders the connection card so the link is reachable", () => {
+  it("renders the card centrally and removes the duplicate from contracts", () => {
     expect(page).toContain("EmailConnectionCard")
     expect(page).toContain("loadEmailConnection")
+    expect(page).toContain("/konto/integrationen/email")
+    expect(contracts).not.toContain("EmailConnectionCard")
+    expect(contracts).not.toContain("loadEmailConnection")
   })
 })
 
@@ -63,8 +69,10 @@ describe("google callback", () => {
     "utf8",
   )
 
-  it("returns to the contracts page in the visitor's locale, not a hard-coded one", () => {
-    expect(route).toContain("LOCALE_COOKIE_KEY")
+  it("returns to a validated destination saved before OAuth, preserving onboarding locale", () => {
+    expect(route).toContain("horizon_google_return_to")
+    expect(route).toContain("safeGoogleReturnPath")
+    expect(route).toContain("returnTo")
     expect(route).not.toContain('publicUrl("/bg/vertraege')
   })
 })

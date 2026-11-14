@@ -16,6 +16,8 @@ import {
 } from "@/lib/onboarding/state"
 import { getOnboardingCopy } from "./copy"
 import { BrandText } from "@/components/brand/horizon-wordmark"
+import { EmailConnectionCard } from "@/components/finance/email-connection-card"
+import type { EmailConnectionState } from "@/lib/horizon/email/connection"
 
 type StepProps = { userId: string; step: OnboardingStep; previous: OnboardingStep | null }
 type PersistResult = { error: { message: string } | null }
@@ -137,6 +139,29 @@ export function ProfileStep({ userId, step, previous }: StepProps) {
           {busy ? copy.saving : copy.next}
         </Button>
       </form>
+    </Frame>
+  )
+}
+
+export function EmailStep({ userId, step, previous, connection }: StepProps & { connection: EmailConnectionState }) {
+  const { locale } = useLanguage()
+  const { busy, error, copy, advance } = useAdvance(userId, step)
+
+  return (
+    <Frame previous={previous}>
+      <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground"><BrandText text={copy.email.title} /></h1>
+      <p className="mt-2 leading-6 text-muted-foreground"><BrandText text={copy.email.benefit} /></p>
+      <div className="mt-6">
+        <EmailConnectionCard
+          locale={locale}
+          {...connection}
+          returnTo={`/${locale}/onboarding/email`}
+        />
+      </div>
+      {error ? <p role="alert" className="mt-4 text-sm text-destructive">{error}</p> : null}
+      <Button className="mt-6 w-full" variant={connection.connected ? "default" : "outline"} disabled={busy} onClick={() => void advance()}>
+        {busy ? copy.saving : connection.connected ? copy.email.continue : copy.email.later}
+      </Button>
     </Frame>
   )
 }

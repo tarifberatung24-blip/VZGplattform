@@ -1439,6 +1439,56 @@ after a module meets the full DONE definition.
 
 ---
 
+## VOLLMACHT CENTER + EMAIL ACTIVATION
+
+- **ID:** outside P0–P17; owner-directed extension from the Vollmacht Center + Email Activation brief.
+- **SYSTEM:** authenticated Vollmacht workflow, optional Gmail connection card, onboarding email step,
+  campaign attribution and public BG/DE information pages.
+- **CURRENT STATUS:** **IN PROGRESS / EXTERNAL SETUP BLOCKED.** The user explicitly declined new
+  integrations, environment variables and script application. The migration is prepared only and
+  has not been applied. No live schema/RLS or full signed-document-to-Gmail flow is verified.
+- **CURRENT IMPLEMENTATION:** on branch `v0/vollmacht-center`:
+  - `app/[locale]/vollmacht`, `/konto/vollmacht`, `/konto/integrationen/email` and `/onboarding/email`;
+    localized BG/DE copy, public landing, profile → email → finish onboarding mapping, and optional
+    Gmail connection state using the existing OAuth routes and least-privilege send scope.
+  - `app/api/vollmacht/*` and `lib/horizon/vollmacht/*`: server-validated draft creation, fixed
+    template rendering, consent/evidence signing, private PDF storage/download/deletion, revocation,
+    user-approved Gmail send, sourced provider-contact records, campaign event tracking and tests.
+  - `supabase/migrations/20261114090000_vollmacht_center.sql` is additive, with case-owner composite
+    FKs, optional `providers.id`, owner RLS, immutable signed evidence and 90-day retention. It reuses
+    the private `generated-documents` bucket with the exact case/document PDF paths; it creates no
+    bucket and is **not applied**.
+  - `supabase/migrations/20261114100000_profiles_onboarding_email_step.sql` expands the existing
+    onboarding check to permit `email` while retaining legacy values and without rewriting profiles.
+    `docs/VOLLMACHT_DATA_MAP.md` records the final relationships and Storage paths.
+  - PR #220 migration dry-run exposed non-idempotent policy creation on the second apply. Policy and
+    trigger creation is now guarded by `pg_policies` / `pg_trigger`. The workflow rechecks this
+    migration plus the newest one in separate disposable databases; the targeted contract tests pass.
+    PR CI rerun is pending a branch update.
+  - `supabase/tests/rls/vollmacht_ownership.sql` is prepared for a disposable migrated database and
+    **has not been executed**. `docs/VOLLMACHT_EVE_CAMPAIGNS.md` contains human-approved BG/DE
+    organic campaign copy; no automated group posting or direct messaging is implemented.
+- **LOCAL VALIDATION:** `pnpm typecheck`, `pnpm lint`, full `pnpm test`, `pnpm i18n:verify`, API
+  catalog check (94 routes) and `pnpm build` pass. Public BG/DE landings render in local preview;
+  the protected Vollmacht route returns `SUPABASE_NOT_CONFIGURED` because no integration was
+  configured. The Supabase configuration check could not pass without the declined credentials; the
+  disposable-database RLS SQL test was not executed. Neither migration was applied.
+- **VERCEL:** inspected deployment build logs for `ce5473d` (base branch) and `8cb8d58` (Vollmacht
+  branch). Both complete `next build` and fail at output deployment with Vercel's
+  `invalid deployment package for a Serverless Function` / symlinked-directory message. The same
+  failure on the base commit predates this feature; existing project settings were not changed, and
+  the deployments remain `ERROR`. Running `vercel build --yes` while the checkout was unlinked also
+  created a separate repo-connected `v0-project` with no deployments; cleanup requires owner approval.
+- **MISSING / BLOCKERS:** no approved legal template exists in the prepared migration; the seeded
+  German template is explicitly draft and cannot be signed. The user declined Supabase configuration,
+  so new tables, existing-bucket policies, live RLS and end-to-end database/Gmail flows cannot be
+  verified. Existing account deletion has no storage cleanup flow; per-document deletion removes its
+  PDF through the server endpoint. Obtain legal review and configure existing service credentials,
+  then apply the migrations only through controlled rollout before production use.
+- **FROZEN:** NO
+
+---
+
 ## Standing rules for this ledger
 
 1. Update the ledger in the same change that advances a phase's real status.
