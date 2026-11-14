@@ -22,6 +22,8 @@ export type ScannerCopy = {
   found: string
   processing: string
   pagesTitle: string
+  restoring: string
+  restored: string
   rotate: string
   remove: string
   moveLeft: string
@@ -87,6 +89,8 @@ export const scannerCopy: Record<Locale, ScannerCopy> = {
     found: "Документът е в рамката",
     processing: "Обработвам страницата",
     pagesTitle: "Сканирани страници",
+    restoring: "Възстановявам запазените страници",
+    restored: "Възстанових запазените страници",
     rotate: "Завърти",
     remove: "Премахни",
     moveLeft: "Премести наляво",
@@ -150,6 +154,8 @@ export const scannerCopy: Record<Locale, ScannerCopy> = {
     found: "Dokument ist im Rahmen",
     processing: "Seite wird verarbeitet",
     pagesTitle: "Gescannte Seiten",
+    restoring: "Gespeicherte Seiten werden geladen",
+    restored: "Gespeicherte Seiten geladen",
     rotate: "Drehen",
     remove: "Entfernen",
     moveLeft: "Nach links",

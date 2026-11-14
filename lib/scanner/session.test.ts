@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createStabilityTracker, sessionReducer, type ScanPage } from "./session"
+import { createStabilityTracker, planScanPageSync, sessionReducer, type ScanPage, type SavedPageState } from "./session"
 import type { Corners } from "./vision"
 
 const page = (id: string): ScanPage => ({ id, dataUrl: `blob:${id}`, rotation: 0 })
@@ -38,6 +38,46 @@ describe("sessionReducer", () => {
     expect(sessionReducer(pages, { type: "move", id: "c", to: 0 }).map((p) => p.id)).toEqual(["c", "a", "b"])
     expect(sessionReducer(pages, { type: "move", id: "a", to: 99 }).map((p) => p.id)).toEqual(["b", "c", "a"])
     expect(sessionReducer(pages, { type: "move", id: "missing", to: 0 })).toBe(pages)
+  })
+})
+
+describe("planScanPageSync", () => {
+  const local = (...ids: string[]) => ids.map((id) => ({ id, rotation: 0 }))
+
+  it("uploads every page the server does not have yet", () => {
+    const plan = planScanPageSync(local("a", "b"), {})
+    expect(plan.uploads).toEqual([
+      { pageKey: "a", position: 1, rotation: 0 },
+      { pageKey: "b", position: 2, rotation: 0 },
+    ])
+    expect(plan.updates).toEqual([])
+    expect(plan.deletes).toEqual([])
+  })
+
+  it("does nothing when the server already matches", () => {
+    const saved: SavedPageState = { a: { position: 1, rotation: 0 }, b: { position: 2, rotation: 0 } }
+    expect(planScanPageSync(local("a", "b"), saved)).toEqual({ uploads: [], updates: [], deletes: [] })
+  })
+
+  it("reports a reorder as an update, not a re-upload", () => {
+    const saved: SavedPageState = { a: { position: 1, rotation: 0 }, b: { position: 2, rotation: 0 } }
+    const plan = planScanPageSync(local("b", "a"), saved)
+    expect(plan.uploads).toEqual([])
+    expect(plan.updates).toEqual([
+      { pageKey: "b", position: 1, rotation: 0 },
+      { pageKey: "a", position: 2, rotation: 0 },
+    ])
+  })
+
+  it("reports a rotation change as an update", () => {
+    const saved: SavedPageState = { a: { position: 1, rotation: 0 } }
+    expect(planScanPageSync([{ id: "a", rotation: 2 }], saved).updates).toEqual([{ pageKey: "a", position: 1, rotation: 2 }])
+  })
+
+  it("deletes a key no longer present locally", () => {
+    const saved: SavedPageState = { a: { position: 1, rotation: 0 }, b: { position: 2, rotation: 0 } }
+    const plan = planScanPageSync(local("a"), saved)
+    expect(plan.deletes).toEqual(["b"])
   })
 })
 
