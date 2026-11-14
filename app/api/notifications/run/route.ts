@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { secretMatches } from "@/lib/affiliate/operator-auth"
 import { publicOrigin } from "@/lib/http/public-origin"
+import { SCAN_PAGES_BUCKET } from "@/lib/scanner/pages"
 import {
   createNotificationsServiceClient,
   emailPendingNotifications,
@@ -21,7 +22,6 @@ import {
 const CRON_SECRET_HEADER = "x-horizon-cron-secret"
 const PAGE_SIZE = 200
 const MAX_USERS_PER_RUN = 2000
-const SCAN_PAGES_BUCKET = "generated-documents"
 
 function readCronSecret(): string | null {
   const value = process.env.NOTIFICATIONS_CRON_SECRET?.trim()
@@ -29,18 +29,26 @@ function readCronSecret(): string | null {
 }
 
 /**
- * Removes scanner page images older than the retention window and deletes their
- * storage objects. Best effort: a missing table or function (migration not yet
- * applied) yields `null`, never a failed run, so this route keeps working before
- * the migration lands.
+ * Removes scanner page images older than the retention window.
+ *
+ * Two steps, in this order, so a transient Storage error cannot orphan a file:
+ * list the expired paths (read-only), delete the objects, and only then delete
+ * the rows whose objects are gone. If the object delete fails, the rows stay and
+ * the next run retries them — a lost row never leaves a file behind.
+ *
+ * Best effort: a missing table or function (migration not yet applied) yields
+ * `null`, never a failed run, so this route keeps working before it lands.
  */
 async function purgeScanPages(client: SupabaseClient): Promise<number | null> {
-  const { data, error } = await client.rpc("purge_vollmacht_scan_pages")
-  if (error) return null
-  const paths = Array.isArray(data) ? (data as string[]) : []
+  const listed = await client.rpc("list_expired_vollmacht_scan_pages")
+  if (listed.error) return null
+  const paths = Array.isArray(listed.data) ? (listed.data as string[]) : []
   if (paths.length === 0) return 0
   const { error: removeError } = await client.storage.from(SCAN_PAGES_BUCKET).remove(paths)
-  return removeError ? null : paths.length
+  if (removeError) return null
+  const removed = await client.rpc("delete_vollmacht_scan_pages", { paths })
+  if (removed.error) return null
+  return Number(removed.data ?? paths.length)
 }
 
 export async function POST(request: Request) {

@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label"
 import { cameraSupport, openCamera, stopStream, ScannerCameraError, type CameraErrorCode } from "@/lib/scanner/camera"
 import { createPageProcessor, type PageProcessor } from "@/lib/scanner/worker-client"
 import { ENHANCE_MODES, frameCorners, type Corners, type EnhanceMode } from "@/lib/scanner/vision"
-import { createStabilityTracker, sessionReducer, type ScanPage } from "@/lib/scanner/session"
+import { createStabilityTracker, planScanPageSync, sessionReducer, type SavedPageState, type ScanPage } from "@/lib/scanner/session"
+import { deleteScanPage, deleteScanSession, imageBlobFromUrl, loadSavedScanSessions, saveScanPage, scannerSessionId, startNewScannerSession, updateScanSession } from "@/lib/scanner/pages"
 import type { ScannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 
 /**
@@ -26,6 +27,24 @@ export type DocumentScannerProps = {
   /** Called with the processed page images when the customer confirms. */
   onComplete: (pages: ScanPage[]) => void
   onClose: () => void
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error("read_failed"))
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function dataUrlToBlob(dataUrl: string): Promise<Blob | null> {
+  try {
+    const response = await fetch(dataUrl)
+    return await response.blob()
+  } catch {
+    return null
+  }
 }
 
 function errorCopy(copy: ScannerCopy, code: CameraErrorCode): string {
@@ -63,6 +82,19 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
   const [captureCorners, setCaptureCorners] = useState<Corners | null>(null)
   const [dragCorner, setDragCorner] = useState<number | null>(null)
   const [videoSize, setVideoSize] = useState({ w: 0, h: 0 })
+  const [restoring, setRestoring] = useState(false)
+  const [restoredNotice, setRestoredNotice] = useState(false)
+
+  // The saved pages the server holds for this session, keyed by page key. Kept
+  // in refs so the sync effect reads the latest value without re-subscribing.
+  const savedRef = useRef<SavedPageState>({})
+  const sessionIdRef = useRef<string>("")
+  const pagesRef = useRef<ScanPage[]>(pages)
+
+  // Declared before the sync effect so the ref is current by the time it reads it.
+  useEffect(() => {
+    pagesRef.current = pages
+  }, [pages])
 
   const stopDetection = useCallback(() => {
     if (detectTimerRef.current !== null) {
@@ -111,6 +143,81 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
       release()
     }
   }, [release])
+
+  // Restore the pages saved for this browser's session, so a reload or a
+  // re-login resumes the scan instead of losing it. A failure here leaves the
+  // scanner working from empty; the 7-day run still clears anything stale.
+  useEffect(() => {
+    let cancelled = false
+    const sessionId = scannerSessionId()
+    sessionIdRef.current = sessionId
+    setRestoring(true)
+    loadSavedScanSessions()
+      .then(async (sessions) => {
+        if (cancelled || !sessions) return
+        const session = sessions.find((entry) => entry.sessionId === sessionId) ?? sessions[0]
+        if (!session || session.pages.length === 0) return
+        sessionIdRef.current = session.sessionId
+        const restored: ScanPage[] = []
+        const saved: SavedPageState = {}
+        for (const page of session.pages) {
+          const blob = await imageBlobFromUrl(page.url)
+          if (cancelled || !blob) continue
+          const dataUrl = await blobToDataUrl(blob)
+          saved[page.pageKey] = { position: page.position, rotation: page.rotation }
+          restored.push({ id: page.pageKey, dataUrl, rotation: page.rotation })
+        }
+        if (cancelled || restored.length === 0) return
+        savedRef.current = saved
+        setPages(restored)
+        setRestoredNotice(true)
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setRestoring(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Mirror the local pages to the server: upload what is new, rewrite order and
+  // rotation of what is stored, delete what was removed. Runs after the restore
+  // settles, so a restored page is never re-uploaded. The loop re-reads the
+  // latest pages after each pass, so a change made mid-sync is never dropped.
+  // Best effort: a failed save only means the page is not resumable, never a
+  // broken scan.
+  useEffect(() => {
+    if (restoring) return
+    const sessionId = sessionIdRef.current || scannerSessionId()
+    sessionIdRef.current = sessionId
+    let cancelled = false
+    void (async () => {
+      for (let pass = 0; pass < 10 && !cancelled; pass += 1) {
+        const plan = planScanPageSync(pagesRef.current, savedRef.current)
+        if (plan.uploads.length === 0 && plan.updates.length === 0 && plan.deletes.length === 0) return
+        for (const upload of plan.uploads) {
+          const page = pagesRef.current.find((entry) => entry.id === upload.pageKey)
+          if (!page) continue
+          const blob = await dataUrlToBlob(page.dataUrl)
+          if (!blob) continue
+          const ok = await saveScanPage({ sessionId, pageKey: upload.pageKey, position: upload.position, rotation: upload.rotation, blob })
+          if (ok) savedRef.current[upload.pageKey] = { position: upload.position, rotation: upload.rotation }
+        }
+        if (plan.updates.length > 0) {
+          await updateScanSession(sessionId, plan.updates.map((update) => ({ pageKey: update.pageKey, position: update.position, rotation: update.rotation })))
+          for (const update of plan.updates) savedRef.current[update.pageKey] = { position: update.position, rotation: update.rotation }
+        }
+        for (const pageKey of plan.deletes) {
+          await deleteScanPage(sessionId, pageKey)
+          delete savedRef.current[pageKey]
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [pages, restoring])
 
   const grabFrame = useCallback((): { data: Uint8ClampedArray; w: number; h: number } | null => {
     const video = videoRef.current
@@ -248,13 +355,14 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
               </svg>
             ) : null}
             <p className="absolute left-0 right-0 top-3 text-center text-xs text-white/80">
-              {processing ? copy.processing : detected ? copy.found : copy.searching}
+              {restoring ? copy.restoring : processing ? copy.processing : detected ? copy.found : copy.searching}
             </p>
           </>
         )}
       </div>
 
       <div className="space-y-3 px-4 py-4">
+        {restoredNotice ? <p role="status" className="text-center text-xs text-emerald-300">{copy.restored}</p> : null}
         {pages.length > 0 ? (
           <div className="flex gap-2 overflow-x-auto">
             {pages.map((page, index) => (
@@ -343,7 +451,20 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
           <Button type="button" variant="secondary" onClick={onClose}>
             {copy.cancel}
           </Button>
-          <Button type="button" className="ml-auto" onClick={() => onComplete(pages)} disabled={pages.length === 0}>
+          <Button
+            type="button"
+            className="ml-auto"
+            onClick={async () => {
+              // The scan is handed to the wizard, so the saved pages are no
+              // longer needed: clear them now rather than leave them for 7 days.
+              const sessionId = sessionIdRef.current
+              savedRef.current = {}
+              if (sessionId) await deleteScanSession(sessionId)
+              startNewScannerSession()
+              onComplete(pages)
+            }}
+            disabled={pages.length === 0}
+          >
             {copy.done}
           </Button>
         </div>

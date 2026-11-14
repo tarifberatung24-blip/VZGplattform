@@ -35,23 +35,38 @@ describe("notifications run retention", () => {
     expect((await POST(request("wrong"))).status).toBe(401)
   })
 
-  it("deletes the storage objects returned by the scan-page purge", async () => {
+  it("lists expired pages, deletes the objects, then deletes the rows", async () => {
     rpc.mockImplementation((fn: string) => {
-      if (fn === "purge_vollmacht_scan_pages") {
+      if (fn === "list_expired_vollmacht_scan_pages") {
         return Promise.resolve({ data: ["u/s/1.jpg", "u/s/2.jpg"], error: null })
       }
+      if (fn === "delete_vollmacht_scan_pages") return Promise.resolve({ data: 2, error: null })
       return Promise.resolve({ data: 0, error: null })
     })
     remove.mockResolvedValue({ error: null })
 
     const body = (await (await POST(request())).json()) as { scanPagesPurged: number | null }
     expect(remove).toHaveBeenCalledWith(["u/s/1.jpg", "u/s/2.jpg"])
+    expect(rpc).toHaveBeenCalledWith("delete_vollmacht_scan_pages", { paths: ["u/s/1.jpg", "u/s/2.jpg"] })
     expect(body.scanPagesPurged).toBe(2)
   })
 
-  it("degrades to null when the purge function is missing", async () => {
+  it("keeps the rows when the object delete fails, so nothing is orphaned", async () => {
     rpc.mockImplementation((fn: string) =>
-      fn === "purge_vollmacht_scan_pages"
+      fn === "list_expired_vollmacht_scan_pages"
+        ? Promise.resolve({ data: ["u/s/1.jpg"], error: null })
+        : Promise.resolve({ data: 1, error: null }),
+    )
+    remove.mockResolvedValue({ error: { message: "storage down" } })
+
+    const body = (await (await POST(request())).json()) as { scanPagesPurged: number | null }
+    expect(rpc).not.toHaveBeenCalledWith("delete_vollmacht_scan_pages", expect.anything())
+    expect(body.scanPagesPurged).toBeNull()
+  })
+
+  it("degrades to null when the listing function is missing", async () => {
+    rpc.mockImplementation((fn: string) =>
+      fn === "list_expired_vollmacht_scan_pages"
         ? Promise.resolve({ data: null, error: { message: "function does not exist" } })
         : Promise.resolve({ data: 0, error: null }),
     )

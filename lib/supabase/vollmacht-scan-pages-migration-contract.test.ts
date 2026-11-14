@@ -22,17 +22,35 @@ describe("Vollmacht scan-page schema security contract", () => {
     expect(executable).toContain("vollmacht_scan_pages_document_fk")
   })
 
+  it("uses a dedicated private bucket, never the PDF-only generated-documents bucket", () => {
+    expect(executable).toContain("'vollmacht-scan-pages'")
+    expect(executable).toContain("false, 10485760")
+    expect(executable).toContain("array['image/jpeg','image/png']")
+    expect(executable).not.toContain("bucket_id = 'generated-documents'")
+    expect(executable).not.toContain("insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues ('generated-documents'")
+  })
+
+  it("identifies a page by its key, not by its position, so a reorder never moves an object", () => {
+    expect(executable).toContain("page_key uuid not null")
+    expect(executable).toContain("unique (user_id, session_id, page_key)")
+    expect(executable).not.toContain("unique (user_id, session_id, page_no)")
+    expect(executable).toContain("position integer not null")
+  })
+
   it("stores no OCR text and no extracted field", () => {
     expect(executable).not.toMatch(/ocr_text|first_name|last_name|customer_number|meter_number/)
     expect(executable).toContain("page_sha256")
   })
 
-  it("gates retention on service_role and returns the storage paths", () => {
-    expect(executable).toContain("purge_vollmacht_scan_pages")
+  it("retains in two steps: object first, row after, service-role only", () => {
+    expect(executable).toContain("list_expired_vollmacht_scan_pages")
+    expect(executable).toContain("delete_vollmacht_scan_pages")
     expect(executable).toContain("current_user <> 'service_role'")
     expect(executable).toContain("returns text[]")
-    expect(executable).toContain("returning storage_path")
-    expect(executable).toContain("revoke all on function public.purge_vollmacht_scan_pages() from public, anon, authenticated")
+    expect(executable).toContain("revoke all on function public.list_expired_vollmacht_scan_pages(integer) from public, anon, authenticated")
+    expect(executable).toContain("revoke all on function public.delete_vollmacht_scan_pages(text[]) from public, anon, authenticated")
+    // The one-step purge is superseded because it deleted rows before objects.
+    expect(executable).toContain("drop function if exists public.purge_vollmacht_scan_pages()")
   })
 
   it("ships a prepared behavioral RLS test", () => {

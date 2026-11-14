@@ -44,6 +44,49 @@ export function sessionReducer(pages: ScanPage[], action: SessionAction): ScanPa
   }
 }
 
+/** A page as it is stored on the server: identity (key) plus order and rotation. */
+export type SavedScanPageRef = { position: number; rotation: number }
+
+/**
+ * What the server currently holds for one scan session, keyed by the page's
+ * client-generated key (identity). Order is a column, not the key, so a reorder
+ * is a cheap metadata change and never moves or renames a stored object.
+ */
+export type SavedPageState = Record<string, SavedScanPageRef>
+
+export type ScanPageSyncPlan = {
+  /** Pages the server does not have yet: the image must be uploaded. */
+  uploads: { pageKey: string; position: number; rotation: number }[]
+  /** Pages already stored whose order or rotation changed: metadata only. */
+  updates: { pageKey: string; position: number; rotation: number }[]
+  /** Keys the server holds but the local session no longer contains. */
+  deletes: string[]
+}
+
+/**
+ * The minimal work to make the server match the local pages. Pure, so the sync
+ * logic is tested without a browser.
+ */
+export function planScanPageSync(
+  pages: readonly { id: string; rotation: number }[],
+  saved: SavedPageState,
+): ScanPageSyncPlan {
+  const uploads: ScanPageSyncPlan["uploads"] = []
+  const updates: ScanPageSyncPlan["updates"] = []
+  const present = new Set<string>()
+  pages.forEach((page, index) => {
+    present.add(page.id)
+    const position = index + 1
+    const current = saved[page.id]
+    if (!current) uploads.push({ pageKey: page.id, position, rotation: page.rotation })
+    else if (current.position !== position || current.rotation !== page.rotation) {
+      updates.push({ pageKey: page.id, position, rotation: page.rotation })
+    }
+  })
+  const deletes = Object.keys(saved).filter((pageKey) => !present.has(pageKey))
+  return { uploads, updates, deletes }
+}
+
 /** Largest allowed corner movement, in pixels, between two stable frames. */
 export const STABLE_CORNER_TOLERANCE_PX = 12
 /** How many consecutive stable frames are required before auto-capture. */
