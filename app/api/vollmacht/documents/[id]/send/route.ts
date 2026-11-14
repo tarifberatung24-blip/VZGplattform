@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (document.status !== "signed" || !document.document_sha256 || !document.storage_path) return NextResponse.json({ code: "SIGNED_DOCUMENT_REQUIRED" }, { status: 409 })
   if (document.send_status === "sent" || document.send_status === "sending") return NextResponse.json({ code: "SEND_ALREADY_PROCESSED", status: document.send_status }, { status: 409 })
 
-  const { data: pdf, error: pdfError } = await supabase.storage.from("vollmacht-documents").download(document.storage_path)
+  const { data: pdf, error: pdfError } = await supabase.storage.from("generated-documents").download(document.storage_path)
   if (pdfError || !pdf) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 503 })
   const bytes = new Uint8Array(await pdf.arrayBuffer())
   if (sha256(bytes) !== document.document_sha256) return NextResponse.json({ code: "DOCUMENT_HASH_MISMATCH" }, { status: 409 })

@@ -3,10 +3,11 @@ import { createClient } from "@/lib/supabase/server"
 import { createVollmachtServiceDb } from "@/lib/horizon/vollmacht/service-db"
 import { trustedClientIp } from "@/lib/horizon/vollmacht/ip-evidence"
 import { vollmachtSignSchema } from "@/lib/horizon/vollmacht/schema"
+import { vollmachtStoragePath } from "@/lib/horizon/vollmacht/storage-path"
 import { appendSignatureEvidencePdf, createVollmachtPdf, germanSigningDate, renderLockedLegalText, sha256, type ApprovedTemplate } from "@/lib/horizon/vollmacht/template"
 import type { VollmachtDraftInput } from "@/lib/horizon/vollmacht/schema"
 import type { RepresentativeSnapshot } from "@/lib/horizon/vollmacht/representatives"
-import { vollmachtCopy } from "@/lib/horizon/vollmacht/copy"
+import { vollmachtSignatureConsent } from "@/lib/horizon/vollmacht/copy"
 import { campaignAttributionFromMetadata } from "@/lib/horizon/vollmacht/campaign-attribution"
 import { writeVollmachtCampaignEvent } from "@/lib/horizon/vollmacht/campaign-events"
 
@@ -24,12 +25,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { data: document, error: documentError } = await supabase
     .from("vollmacht_documents")
-    .select("id,user_id,template_id,template_version,provider_category,provider_name,provider_contact_email,representative_snapshot,customer_data,authority_scope,status,document_reference,draft_sha256,storage_path")
+    .select("id,user_id,case_id,provider_id,template_id,template_version,provider_category,provider_name,provider_contact_email,representative_snapshot,customer_data,authority_scope,status,document_reference,draft_sha256,storage_path")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle()
   if (documentError || !document) return NextResponse.json({ code: "VOLLMACHT_DOCUMENT_NOT_FOUND" }, { status: 404 })
   if (document.status !== "draft" || !document.storage_path || !document.draft_sha256) return NextResponse.json({ code: "VOLLMACHT_DOCUMENT_NOT_SIGNABLE" }, { status: 409 })
+  const expectedDraftPath = vollmachtStoragePath({ userId: user.id, caseId: document.case_id, documentId: id, artifact: "draft" })
+  if (document.storage_path !== expectedDraftPath) return NextResponse.json({ code: "VOLLMACHT_STORAGE_PATH_INVALID" }, { status: 409 })
 
   const { data: template, error: templateError } = await supabase
     .from("vollmacht_templates")
@@ -51,14 +54,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (parsed.data.reviewedSha256 !== document.draft_sha256) return NextResponse.json({ code: "DOCUMENT_CHANGED_REVIEW_AGAIN" }, { status: 409 })
 
-  const { data: draftFile, error: downloadError } = await supabase.storage.from("vollmacht-documents").download(document.storage_path)
+  const { data: draftFile, error: downloadError } = await supabase.storage.from("generated-documents").download(document.storage_path)
   if (downloadError || !draftFile) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 503 })
   const draftBytes = new Uint8Array(await draftFile.arrayBuffer())
   if (sha256(draftBytes) !== document.draft_sha256) return NextResponse.json({ code: "DOCUMENT_HASH_MISMATCH" }, { status: 409 })
 
   const signedAt = new Date()
-  const consentText = vollmachtCopy[parsed.data.locale].consent
-  const consentVersion = `vollmacht-consent-${parsed.data.locale}-v1`
+  const { text: consentText, version: consentVersion } = vollmachtSignatureConsent(parsed.data.locale)
   const representative = document.representative_snapshot as RepresentativeSnapshot
   const customerData = document.customer_data as VollmachtDraftInput["customer"]
   const representativeInput = representative.kind === "vzg-consult"
@@ -67,6 +69,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const draftInput: VollmachtDraftInput = {
     locale: parsed.data.locale,
     templateId: document.template_id,
+    providerId: document.provider_id,
     providerCategory: document.provider_category,
     providerName: document.provider_name,
     providerContactEmail: document.provider_contact_email ?? "",
@@ -103,7 +106,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     signedBytes = await appendSignatureEvidencePdf(unsignedPdf, {
       name: givenName,
       signingDate: germanSigningDate(signedAt),
-      consentText: vollmachtCopy.de.consent,
+      consentText,
       consentVersion,
       documentReference: document.document_reference,
       reviewedDraftSha256: document.draft_sha256,
@@ -113,8 +116,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const signedHash = sha256(signedBytes)
-  const signedPath = `${user.id}/${id}-signed.pdf`
-  const { error: uploadError } = await supabase.storage.from("vollmacht-documents").upload(signedPath, signedBytes, { contentType: "application/pdf", upsert: false })
+  const signedPath = vollmachtStoragePath({ userId: user.id, caseId: document.case_id, documentId: id, artifact: "signed" })
+  const { error: uploadError } = await supabase.storage.from("generated-documents").upload(signedPath, signedBytes, { contentType: "application/pdf", upsert: false })
   if (uploadError) return NextResponse.json({ code: "VOLLMACHT_PDF_STORAGE_FAILED" }, { status: 503 })
 
   const eventId = crypto.randomUUID()
@@ -138,11 +141,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     p_gps_consent: parsed.data.locationConsent,
   })
   if (signError) {
-    await supabase.storage.from("vollmacht-documents").remove([signedPath])
+    await serviceDb.storage.from("generated-documents").remove([signedPath])
     return NextResponse.json({ code: "SIGNATURE_SAVE_FAILED" }, { status: 409 })
   }
 
-  await supabase.storage.from("vollmacht-documents").remove([document.storage_path])
+  await serviceDb.storage.from("generated-documents").remove([document.storage_path])
   await writeVollmachtCampaignEvent({ userId: user.id, event: "signed", locale: parsed.data.locale, referenceId: id, attribution: campaignAttributionFromMetadata(user.user_metadata) })
   return NextResponse.json({ status: "signed", signedAt: signedAt.toISOString(), localSigningDate: germanSigningDate(signedAt), sha256: signedHash, signatureEventId: eventId })
 }

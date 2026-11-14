@@ -13,12 +13,39 @@ insert into public.vollmacht_templates (id, template_key, provider_category, lan
 values ('73000000-0000-4000-8000-000000000003', 'rls-test', 'other', 'de', 77, 'DRAFT – NOT SIGNABLE', array['provider_information'], 'draft');
 
 set local role service_role;
+insert into public.cases (id, owner_id, title, intent)
+values
+  ('76000000-0000-4000-8000-000000000006', '71000000-0000-4000-8000-000000000001', 'Vollmacht case A', 'document_request'),
+  ('77000000-0000-4000-8000-000000000007', '72000000-0000-4000-8000-000000000002', 'Vollmacht case B', 'document_request');
+insert into public.providers (id, name, category)
+values ('78000000-0000-4000-8000-000000000008', 'Provider A', 'other');
+
 insert into public.vollmacht_documents (
-  id, document_reference, user_id, template_id, template_version, provider_category,
-  provider_name, representative_snapshot, customer_data, authority_scope, draft_sha256, storage_path
+  id, document_reference, user_id, case_id, provider_id, template_id, template_version,
+  provider_category, provider_name, representative_snapshot, customer_data,
+  authority_scope, draft_sha256, storage_path
 ) values
-  ('74000000-0000-4000-8000-000000000004', 'HZN-RLS-A', '71000000-0000-4000-8000-000000000001', '73000000-0000-4000-8000-000000000003', 77, 'other', 'Provider A', '{"kind":"other","name":"Representative A"}', '{"firstName":"Anna"}', array['provider_information'], repeat('a', 64), '71000000-0000-4000-8000-000000000001/a.pdf'),
-  ('75000000-0000-4000-8000-000000000005', 'HZN-RLS-B', '72000000-0000-4000-8000-000000000002', '73000000-0000-4000-8000-000000000003', 77, 'other', 'Provider B', '{"kind":"other","name":"Representative B"}', '{"firstName":"Boris"}', array['provider_information'], repeat('b', 64), '72000000-0000-4000-8000-000000000002/b.pdf');
+  ('74000000-0000-4000-8000-000000000004', 'HZN-RLS-A', '71000000-0000-4000-8000-000000000001', '76000000-0000-4000-8000-000000000006', '78000000-0000-4000-8000-000000000008', '73000000-0000-4000-8000-000000000003', 77, 'other', 'Provider A', '{"kind":"other","name":"Representative A"}', '{"firstName":"Anna"}', array['provider_information'], repeat('a', 64), '71000000-0000-4000-8000-000000000001/76000000-0000-4000-8000-000000000006/vollmacht/74000000-0000-4000-8000-000000000004/draft.pdf'),
+  ('75000000-0000-4000-8000-000000000005', 'HZN-RLS-B', '72000000-0000-4000-8000-000000000002', '77000000-0000-4000-8000-000000000007', null, '73000000-0000-4000-8000-000000000003', 77, 'other', 'Provider B', '{"kind":"other","name":"Representative B"}', '{"firstName":"Boris"}', array['provider_information'], repeat('b', 64), '72000000-0000-4000-8000-000000000002/77000000-0000-4000-8000-000000000007/vollmacht/75000000-0000-4000-8000-000000000005/draft.pdf');
+
+do $$
+begin
+  begin
+    insert into public.vollmacht_documents (
+      id, document_reference, user_id, case_id, template_id, template_version,
+      provider_category, provider_name, representative_snapshot, customer_data, authority_scope
+    ) values (
+      '79000000-0000-4000-8000-000000000009', 'HZN-RLS-CROSS',
+      '71000000-0000-4000-8000-000000000001', '77000000-0000-4000-8000-000000000007',
+      '73000000-0000-4000-8000-000000000003', 77, 'other', 'Provider B',
+      '{"kind":"other","name":"Representative B"}', '{"firstName":"Anna"}', array['provider_information']
+    );
+    raise exception 'RLS_TEST_FAILED: cross-user case relationship was accepted';
+  exception when foreign_key_violation then
+    null;
+  end;
+end;
+$$;
 insert into public.vollmacht_events (document_id, user_id, event_type)
 values
   ('74000000-0000-4000-8000-000000000004', '71000000-0000-4000-8000-000000000001', 'created'),
@@ -28,6 +55,20 @@ reset role;
 select set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"71000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 set local role authenticated;
+
+insert into storage.objects (bucket_id, name)
+values ('generated-documents', '71000000-0000-4000-8000-000000000001/76000000-0000-4000-8000-000000000006/vollmacht/74000000-0000-4000-8000-000000000004/draft.pdf');
+do $$
+begin
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('generated-documents', '72000000-0000-4000-8000-000000000002/77000000-0000-4000-8000-000000000007/vollmacht/75000000-0000-4000-8000-000000000005/draft.pdf');
+    raise exception 'RLS_TEST_FAILED: customer A must not write customer B Storage path';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$$;
 
 do $$
 begin
@@ -56,6 +97,8 @@ reset role;
 select set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"72000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
+insert into storage.objects (bucket_id, name)
+values ('generated-documents', '72000000-0000-4000-8000-000000000002/77000000-0000-4000-8000-000000000007/vollmacht/75000000-0000-4000-8000-000000000005/draft.pdf');
 do $$
 begin
   if (select count(*) from public.vollmacht_documents) <> 1 then
@@ -63,6 +106,12 @@ begin
   end if;
   if exists (select 1 from public.vollmacht_documents where id = '74000000-0000-4000-8000-000000000004') then
     raise exception 'RLS_TEST_FAILED: customer B must not see customer A document';
+  end if;
+  if (select count(*) from storage.objects where bucket_id = 'generated-documents' and name like '72000000-0000-4000-8000-000000000002/%') <> 1 then
+    raise exception 'RLS_TEST_FAILED: customer B must see its own Storage object';
+  end if;
+  if exists (select 1 from storage.objects where bucket_id = 'generated-documents' and name like '71000000-0000-4000-8000-000000000001/%') then
+    raise exception 'RLS_TEST_FAILED: customer B must not see customer A Storage object';
   end if;
 end;
 $$;

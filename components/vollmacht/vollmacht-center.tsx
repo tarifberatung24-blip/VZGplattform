@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmailConnectionCard } from "@/components/finance/email-connection-card"
-import { vollmachtCopy } from "@/lib/horizon/vollmacht/copy"
+import { vollmachtCopy, vollmachtSignatureConsent } from "@/lib/horizon/vollmacht/copy"
 import { vollmachtWorkflowCopy } from "@/lib/horizon/vollmacht/workflow-copy"
 import { VZG_REPRESENTATIVE } from "@/lib/horizon/vollmacht/representatives"
 import { authorityScopes, type ProviderCategory } from "@/lib/horizon/vollmacht/schema"
@@ -44,12 +44,14 @@ type VollmachtDocument = {
 
 type DraftPreview = { id: string; documentReference: string; draftSha256: string; legalText: string; templateVersion: number }
 type SearchSource = { title: string; url: string; snippet?: string | null }
+type CatalogProvider = { id: string; name: string; category: string }
 
 export function VollmachtCenter({
   locale,
   userEmail,
   templates,
   templatesUnavailable,
+  providers,
   documents,
   documentsUnavailable,
   emailConnection,
@@ -58,16 +60,20 @@ export function VollmachtCenter({
   userEmail: string
   templates: Template[]
   templatesUnavailable: boolean
+  providers: CatalogProvider[]
   documents: VollmachtDocument[]
   documentsUnavailable: boolean
   emailConnection: EmailConnectionState
 }) {
   const router = useRouter()
   const copy = vollmachtCopy[locale]
+  const signatureConsent = vollmachtSignatureConsent(locale)
   const flow = vollmachtWorkflowCopy[locale]
   const categoryEntries = Object.entries(copy.categories) as [ProviderCategory, string][]
   const [category, setCategory] = useState<ProviderCategory>("energy")
   const [categoryQuery, setCategoryQuery] = useState(categoryEntries.find(([key]) => key === "energy")?.[1] ?? "")
+  const [selectedProviderId, setSelectedProviderId] = useState("")
+  const [providerName, setProviderName] = useState("")
   const [selectedTemplateId, setSelectedTemplateId] = useState("")
   const [representativeKind, setRepresentativeKind] = useState<"vzg-consult" | "other">("vzg-consult")
   const [busy, setBusy] = useState(false)
@@ -95,6 +101,7 @@ export function VollmachtCenter({
   useEffect(() => setNow(Date.now()), [])
   const approvedTemplates = now === null ? [] : templates.filter((template) => template.review_status === "approved" && template.approved_at && (!template.expires_at || Date.parse(template.expires_at) > now))
   const categoryTemplates = approvedTemplates.filter((template) => template.provider_category === category)
+  const categoryProviders = providers.filter((provider) => provider.category.trim().toLocaleLowerCase() === category)
   const selectedTemplate = categoryTemplates.find((template) => template.id === selectedTemplateId) ?? categoryTemplates[0] ?? null
   const hasTemplatesForCategory = categoryTemplates.length > 0
   const categoryIsValid = categoryEntries.some(([, label]) => label.toLocaleLowerCase(locale) === categoryQuery.trim().toLocaleLowerCase(locale))
@@ -104,6 +111,8 @@ export function VollmachtCenter({
     const matched = categoryEntries.find(([, label]) => label.toLocaleLowerCase(locale) === value.trim().toLocaleLowerCase(locale))
     if (matched) {
       setCategory(matched[0])
+      setSelectedProviderId("")
+      setProviderName("")
       setSelectedTemplateId("")
       setActiveDraft(null)
     }
@@ -155,6 +164,7 @@ export function VollmachtCenter({
     const payload = {
       locale,
       templateId: selectedTemplate.id,
+      providerId: selectedProviderId || null,
       providerCategory: category,
       providerName: String(form.get("providerName") ?? ""),
       providerContactEmail: String(form.get("providerContactEmail") ?? ""),
@@ -404,8 +414,20 @@ export function VollmachtCenter({
               <datalist id="vollmacht-provider-categories">{categoryEntries.map(([key, label]) => <option key={key} value={label} />)}</datalist>
             </div>
             <div className="space-y-2">
+              <Label htmlFor="provider-id">{copy.providerCatalogLabel}</Label>
+              <select id="provider-id" value={selectedProviderId} onChange={(event) => {
+                const id = event.target.value
+                setSelectedProviderId(id)
+                setProviderName(providers.find((provider) => provider.id === id)?.name ?? "")
+              }} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">{copy.providerManualLabel}</option>
+                {categoryProviders.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+              </select>
               <Label htmlFor="provider-name">{copy.providerName}</Label>
-              <Input id="provider-name" name="providerName" required maxLength={240} autoComplete="organization" />
+              <Input id="provider-name" name="providerName" value={providerName} onChange={(event) => {
+                setProviderName(event.target.value)
+                setSelectedProviderId("")
+              }} required maxLength={240} autoComplete="organization" />
             </div>
             <Field id="provider-contact-email" name="providerContactEmail" label={flow.recipient} type="email" autoComplete="email" />
           </div>
@@ -509,7 +531,7 @@ export function VollmachtCenter({
         </article>
         <form onSubmit={signDocument} className="space-y-4">
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={reviewedPdf} onChange={(event) => setReviewedPdf(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{flow.reviewedPdf}</span></label>
-          <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={intentConfirmed} onChange={(event) => setIntentConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{copy.consent}</span></label>
+          <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={intentConfirmed} onChange={(event) => setIntentConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{signatureConsent.text}</span></label>
           <div className="space-y-2"><Label htmlFor="signature-name">{flow.signatureName}</Label><Input id="signature-name" value={signatureName} onChange={(event) => setSignatureName(event.target.value)} autoComplete="name" required minLength={3} maxLength={201} /></div>
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={signatureConfirmed} onChange={(event) => setSignatureConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{flow.signatureConsent}</span></label>
           <div className="rounded-xl border border-border p-4">

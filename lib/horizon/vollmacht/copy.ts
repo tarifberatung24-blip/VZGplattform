@@ -14,6 +14,8 @@ export const vollmachtCopy: Record<Locale, {
   providerCategory: string
   providerName: string
   providerPlaceholder: string
+  providerCatalogLabel: string
+  providerManualLabel: string
   representative: string
   ownRepresentative: string
   customerDetails: string
@@ -57,6 +59,8 @@ export const vollmachtCopy: Record<Locale, {
     providerCategory: "Kategorie der Stelle",
     providerName: "Name des Unternehmens oder der Behörde",
     providerPlaceholder: "Name selbst eingeben; ein verifiziertes Verzeichnis ist noch nicht verfügbar",
+    providerCatalogLabel: "Kataloganbieter",
+    providerManualLabel: "Manuell eingeben",
     representative: "Bevollmächtigte Person",
     ownRepresentative: "Andere bevollmächtigte Person",
     customerDetails: "Deine Angaben",
@@ -107,6 +111,8 @@ export const vollmachtCopy: Record<Locale, {
     providerCategory: "Категория на организацията",
     providerName: "Име на фирмата или институцията",
     providerPlaceholder: "Въведи името; проверен справочник още не е наличен",
+    providerCatalogLabel: "Доставчик от каталога",
+    providerManualLabel: "Въвеждане ръчно",
     representative: "Упълномощено лице",
     ownRepresentative: "Друго упълномощено лице",
     customerDetails: "Твоите данни",
@@ -143,4 +149,11 @@ export const vollmachtCopy: Record<Locale, {
     documentsLink: "Управлявай документите си сигурно",
     learningLink: "Разгледай възможностите на HORIZON",
   },
+}
+
+export function vollmachtSignatureConsent(locale: "bg" | "de") {
+  return {
+    text: vollmachtCopy[locale].consent,
+    version: `vollmacht-consent-${locale}-v2`,
+  }
 }

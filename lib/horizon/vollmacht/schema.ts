@@ -16,6 +16,7 @@ const optionalShortText = z.string().trim().max(160).optional().default("")
 export const vollmachtDraftSchema = z.object({
   locale: z.enum(["bg", "de"]),
   templateId: z.string().uuid(),
+  providerId: z.string().uuid().nullable().optional().default(null),
   providerCategory: z.enum(providerCategories),
   providerName: z.string().trim().min(1).max(240),
   providerContactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),

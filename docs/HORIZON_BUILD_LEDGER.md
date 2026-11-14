@@ -1454,23 +1454,33 @@ after a module meets the full DONE definition.
   - `app/api/vollmacht/*` and `lib/horizon/vollmacht/*`: server-validated draft creation, fixed
     template rendering, consent/evidence signing, private PDF storage/download/deletion, revocation,
     user-approved Gmail send, sourced provider-contact records, campaign event tracking and tests.
-  - `supabase/migrations/20261114090000_vollmacht_center.sql` is additive, with owner RLS,
-    service-authorized signing/send/revocation, versioned legal templates, private storage policies,
-    immutable signed evidence and 90-day IP/GPS/campaign retention. It is **not applied**.
+  - `supabase/migrations/20261114090000_vollmacht_center.sql` is additive, with case-owner composite
+    FKs, optional `providers.id`, owner RLS, immutable signed evidence and 90-day retention. It reuses
+    the private `generated-documents` bucket with the exact case/document PDF paths; it creates no
+    bucket and is **not applied**.
+  - `supabase/migrations/20261114100000_profiles_onboarding_email_step.sql` expands the existing
+    onboarding check to permit `email` while retaining legacy values and without rewriting profiles.
+    `docs/VOLLMACHT_DATA_MAP.md` records the final relationships and Storage paths.
   - `supabase/tests/rls/vollmacht_ownership.sql` is prepared for a disposable migrated database and
     **has not been executed**. `docs/VOLLMACHT_EVE_CAMPAIGNS.md` contains human-approved BG/DE
     organic campaign copy; no automated group posting or direct messaging is implemented.
-- **LOCAL VALIDATION:** TypeScript, lint, full unit suite, i18n parity/hardcoded checks and production
-  build pass. The public BG/DE landing pages render in desktop and mobile previews. `supabase:check`
-  could not run because the user declined Supabase configuration; the SQL migration and RLS test
-  were not applied or executed.
+- **LOCAL VALIDATION:** `pnpm typecheck`, `pnpm lint`, full `pnpm test`, `pnpm i18n:verify`, API
+  catalog check (94 routes) and `pnpm build` pass. Public BG/DE landings render in local preview;
+  the protected Vollmacht route returns `SUPABASE_NOT_CONFIGURED` because no integration was
+  configured. The Supabase configuration check could not pass without the declined credentials; the
+  disposable-database RLS SQL test was not executed. Neither migration was applied.
+- **VERCEL:** inspected deployment build logs for `ce5473d` (base branch) and `8cb8d58` (Vollmacht
+  branch). Both complete `next build` and fail at output deployment with Vercel's
+  `invalid deployment package for a Serverless Function` / symlinked-directory message. The same
+  failure on the base commit predates this feature; existing project settings were not changed, and
+  the deployments remain `ERROR`. Running `vercel build --yes` while the checkout was unlinked also
+  created a separate repo-connected `v0-project` with no deployments; cleanup requires owner approval.
 - **MISSING / BLOCKERS:** no approved legal template exists in the prepared migration; the seeded
-  German template is explicitly draft and cannot be signed. The user declined the required Supabase
-  integration/credentials, so new tables, storage bucket, live RLS and end-to-end DB flows cannot
-  be verified. Gmail sending also depends on the existing OAuth/provider configuration. Existing
-  account deletion has no storage cleanup flow; per-document deletion removes its PDF through the
-  server endpoint. Obtain legal review, configure approved wording and required existing service
-  credentials, then apply the migration only through controlled rollout before production use.
+  German template is explicitly draft and cannot be signed. The user declined Supabase configuration,
+  so new tables, existing-bucket policies, live RLS and end-to-end database/Gmail flows cannot be
+  verified. Existing account deletion has no storage cleanup flow; per-document deletion removes its
+  PDF through the server endpoint. Obtain legal review and configure existing service credentials,
+  then apply the migrations only through controlled rollout before production use.
 - **FROZEN:** NO
 
 ---

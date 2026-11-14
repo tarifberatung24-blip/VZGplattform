@@ -19,9 +19,10 @@ export default async function VollmachtCenterPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(localizedLoginPath(locale, `/${locale}/konto/vollmacht`))
 
-  const [templateResult, documentsResult, emailConnection] = await Promise.all([
+  const [templateResult, documentsResult, providersResult, emailConnection] = await Promise.all([
     supabase.from("vollmacht_templates").select("id,template_key,provider_category,provider_key,version,legal_text,authority_scope,review_status,approved_at,expires_at").eq("language", "de").order("version", { ascending: false }),
     supabase.from("vollmacht_documents").select("id,document_reference,provider_name,provider_category,provider_contact_email,template_version,status,document_sha256,signed_at,send_status,storage_path").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
+    supabase.from("providers").select("id,name,category").order("name"),
     loadEmailConnection(),
   ])
 
@@ -32,6 +33,7 @@ export default async function VollmachtCenterPage() {
         userEmail={user.email ?? ""}
         templates={templateResult.data ?? []}
         templatesUnavailable={Boolean(templateResult.error)}
+        providers={providersResult.data ?? []}
         documents={documentsResult.data ?? []}
         documentsUnavailable={Boolean(documentsResult.error)}
         emailConnection={emailConnection}

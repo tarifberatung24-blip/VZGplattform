@@ -8,6 +8,7 @@ import type { VollmachtDraftInput } from "./schema"
 const input: VollmachtDraftInput = {
   locale: "bg",
   templateId: "a5d6b56d-e1bc-4b52-9f69-72c9a75b7439",
+  providerId: null,
   providerCategory: "energy",
   providerName: "Stadtwerke München",
   providerContactEmail: "",

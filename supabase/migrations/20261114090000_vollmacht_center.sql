@@ -36,6 +36,8 @@ create table if not exists public.vollmacht_documents (
   id uuid primary key default gen_random_uuid(),
   document_reference text not null unique,
   user_id uuid not null references auth.users(id) on delete cascade,
+  case_id uuid not null,
+  provider_id uuid references public.providers(id) on delete set null,
   template_id uuid not null references public.vollmacht_templates(id) on delete restrict,
   template_version integer not null check (template_version > 0),
   provider_category text not null check (provider_category in ('energy','authorities','telecom','insurance','banking','other')),
@@ -70,6 +72,12 @@ create table if not exists public.vollmacht_documents (
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint vollmacht_documents_case_owner_fk foreign key (case_id, user_id)
+    references public.cases(id, owner_id) on delete cascade,
+  check (storage_path is null or storage_path in (
+    user_id::text || '/' || case_id::text || '/vollmacht/' || id::text || '/draft.pdf',
+    user_id::text || '/' || case_id::text || '/vollmacht/' || id::text || '/signed.pdf'
+  )),
   check (status <> 'signed' or (signed_at is not null and signature_name is not null and signature_event_id is not null and document_sha256 is not null and storage_path is not null and consent_text_version is not null)),
   check (gps_consent or (gps_latitude is null and gps_longitude is null and gps_accuracy_m is null)),
   check (status <> 'revoked' or revoked_at is not null)
@@ -77,6 +85,10 @@ create table if not exists public.vollmacht_documents (
 
 create index if not exists vollmacht_documents_owner_created_idx
   on public.vollmacht_documents(user_id, created_at desc);
+create index if not exists vollmacht_documents_case_owner_idx
+  on public.vollmacht_documents(case_id, user_id);
+create index if not exists vollmacht_documents_provider_idx
+  on public.vollmacht_documents(provider_id) where provider_id is not null;
 
 create table if not exists public.vollmacht_events (
   id uuid primary key default gen_random_uuid(),
@@ -146,7 +158,10 @@ grant all on public.vollmacht_templates, public.vollmacht_documents, public.voll
 grant usage, select on sequence public.vollmacht_campaign_events_id_seq to anon, authenticated, service_role;
 
 create policy vollmacht_templates_read on public.vollmacht_templates for select to authenticated using (true);
-create policy vollmacht_documents_owner_select on public.vollmacht_documents for select to authenticated using ((select auth.uid()) = user_id);
+create policy vollmacht_documents_owner_select on public.vollmacht_documents for select to authenticated using (
+  (select auth.uid()) = user_id
+  and exists (select 1 from public.cases c where c.id = vollmacht_documents.case_id and c.owner_id = (select auth.uid()))
+);
 create policy vollmacht_events_owner_select on public.vollmacht_events for select to authenticated using ((select auth.uid()) = user_id);
 create policy vollmacht_contacts_owner_all on public.vollmacht_provider_contacts for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy vollmacht_campaign_owner_read on public.vollmacht_campaign_events for select to authenticated using ((select auth.uid()) = user_id);
@@ -163,7 +178,9 @@ begin
   end if;
 
   if current_user <> 'service_role' then raise exception 'vollmacht_document_mutation_requires_server_authorization'; end if;
-  if old.user_id <> new.user_id or old.template_id <> new.template_id or old.template_version <> new.template_version or old.draft_sha256 is distinct from new.draft_sha256 then
+  if old.user_id <> new.user_id or old.case_id <> new.case_id or old.provider_id is distinct from new.provider_id
+     or old.template_id <> new.template_id or old.template_version <> new.template_version
+     or old.draft_sha256 is distinct from new.draft_sha256 then
     raise exception 'vollmacht_document_identity_is_immutable';
   end if;
 
@@ -262,6 +279,8 @@ begin
          gps_accuracy_m = p_gps_accuracy_m, gps_consent = p_gps_consent, updated_at = now()
    where d.id = p_document_id and d.user_id = p_user_id and d.status = 'draft'
      and d.draft_sha256 = p_draft_sha256
+     and d.storage_path = d.user_id::text || '/' || d.case_id::text || '/vollmacht/' || d.id::text || '/draft.pdf'
+     and p_storage_path = d.user_id::text || '/' || d.case_id::text || '/vollmacht/' || d.id::text || '/signed.pdf'
      and exists (
        select 1 from public.vollmacht_templates t
         where t.id = d.template_id and t.review_status = 'approved'
@@ -336,17 +355,31 @@ $$;
 revoke all on function public.purge_vollmacht_request_evidence() from public, anon, authenticated;
 grant execute on function public.purge_vollmacht_request_evidence() to service_role;
 
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('vollmacht-documents', 'vollmacht-documents', false, 10485760, array['application/pdf'])
-on conflict (id) do nothing;
+create policy vollmacht_generated_documents_owner_insert on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'generated-documents'
+    and array_length(storage.foldername(name), 1) = 4
+    and array_length(string_to_array(name, '/'), 1) = 5
+    and (storage.foldername(name))[1] = (select auth.uid()::text)
+    and (storage.foldername(name))[3] = 'vollmacht'
+    and split_part(name, '/', 5) in ('draft.pdf','signed.pdf')
+    and exists (
+      select 1 from public.cases c
+       where c.id::text = (storage.foldername(name))[2]
+         and c.owner_id = (select auth.uid())
+    )
+    and exists (
+      select 1 from public.vollmacht_documents d
+       where d.id::text = (storage.foldername(name))[4]
+         and d.case_id::text = (storage.foldername(name))[2]
+         and d.user_id = (select auth.uid())
+         and (
+           (split_part(name, '/', 5) = 'draft.pdf' and d.storage_path = name)
+           or (split_part(name, '/', 5) = 'signed.pdf' and d.status = 'draft')
+         )
+    )
+  );
 
-create policy vollmacht_storage_owner_select on storage.objects for select to authenticated
-  using (bucket_id = 'vollmacht-documents' and (storage.foldername(name))[1] = (select auth.uid()::text));
-create policy vollmacht_storage_owner_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'vollmacht-documents' and (storage.foldername(name))[1] = (select auth.uid()::text));
-create policy vollmacht_storage_owner_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'vollmacht-documents' and (storage.foldername(name))[1] = (select auth.uid()::text));
-
-comment on table public.vollmacht_documents is 'Private, owner-scoped mandate drafts and signatures. User signature evidence (IP, user agent, optional GPS) is purged after 90 days by the service-role retention function; deletion cascades on account removal.';
+comment on table public.vollmacht_documents is 'Private, owner-scoped mandate drafts and signatures. User signature evidence (IP, user agent, optional GPS) is purged after 90 days by the service-role retention function. Per-document deletion removes the generated-document object through the server endpoint; account deletion must also clean the user storage prefix.';
 comment on table public.vollmacht_templates is 'Versioned legal text registry. Drafts are not signable; approved wording is immutable to customers and only new versions may replace it.';
 comment on table public.vollmacht_campaign_events is 'Campaign-attribution funnel events contain no IP, user agent, email, or document content and are deleted after 90 days by the existing daily notifications maintenance route.';

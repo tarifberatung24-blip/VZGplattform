@@ -34,6 +34,28 @@ describe("Vollmacht schema security contract", () => {
     expect(executable).toContain("current_user <> 'service_role'")
   })
 
+  it("binds documents to the same owner's case and uses the canonical provider table", () => {
+    expect(executable).toContain("case_id uuid not null")
+    expect(executable).toContain("provider_id uuid references public.providers(id) on delete set null")
+    expect(executable).toMatch(/foreign key \(case_id, user_id\)\s+references public\.cases\(id, owner_id\) on delete cascade/)
+    expect(executable).toContain("vollmacht_documents_case_owner_idx")
+    expect(rlsTest).toContain("cross-user case relationship was accepted")
+    expect(rlsTest).toContain("provider_id")
+  })
+
+  it("reuses the existing generated-documents bucket with exact owner/case isolation", () => {
+    expect(executable).toContain("bucket_id = 'generated-documents'")
+    expect(executable).toContain("array_length(storage.foldername(name), 1) = 4")
+    expect(executable).toContain("(storage.foldername(name))[3] = 'vollmacht'")
+    expect(executable).toContain("split_part(name, '/', 5) in ('draft.pdf','signed.pdf')")
+    expect(executable).toContain("storage_path is null or storage_path in (")
+    expect(executable).toContain("'/vollmacht/' || id::text || '/draft.pdf'")
+    expect(executable).toContain("storage.foldername(name))[2]")
+    expect(executable).not.toContain("insert into storage.buckets")
+    expect(executable).not.toContain("vollmacht-documents")
+    expect(rlsTest).toContain("customer B must not see customer A Storage object")
+  })
+
   it("locks legal content and signature authorization behind service-only routines", () => {
     expect(executable).toContain("template_content_is_versioned_and_immutable")
     expect(executable).toContain("template_approval_requires_service_role")

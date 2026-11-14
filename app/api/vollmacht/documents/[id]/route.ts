@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .maybeSingle()
   if (error || !document) return NextResponse.json({ code: "VOLLMACHT_DOCUMENT_NOT_FOUND" }, { status: 404 })
   if (!document.storage_path) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 404 })
-  const { data: file, error: urlError } = await supabase.storage.from("vollmacht-documents").createSignedUrl(document.storage_path, 120, { download: `${document.document_reference}.pdf` })
+  const { data: file, error: urlError } = await supabase.storage.from("generated-documents").createSignedUrl(document.storage_path, 120, { download: `${document.document_reference}.pdf` })
   if (urlError || !file?.signedUrl) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 503 })
 
   let legalText: string | null = null
@@ -71,7 +71,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const serviceDb = createVollmachtServiceDb()
   if (!serviceDb) return NextResponse.json({ code: "VOLLMACHT_DELETE_UNAVAILABLE" }, { status: 503 })
   if (document.storage_path) {
-    const { error: storageError } = await serviceDb.storage.from("vollmacht-documents").remove([document.storage_path])
+    const { error: storageError } = await serviceDb.storage.from("generated-documents").remove([document.storage_path])
     if (storageError) return NextResponse.json({ code: "VOLLMACHT_DELETE_FAILED" }, { status: 503 })
   }
   const { error: deleteError } = await serviceDb.from("vollmacht_documents").delete().eq("id", id).eq("user_id", user.id)
