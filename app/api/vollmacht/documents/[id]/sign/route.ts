@@ -85,6 +85,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ["Vertragsnummer", customerData.contractNumber],
       ["Zählernummer", customerData.meterNumber],
       ["MaLo-ID", customerData.maloId],
+      ["Versichertennummer / Kindergeldnummer", customerData.insuranceNumber],
       ...customerData.additionalIdentifiers.map((identifier) => [identifier.label, identifier.value]),
     ].flatMap(([label, value]) => value ? [{ label: String(label), value: String(value) }] : [])
     const unsignedPdf = await createVollmachtPdf({
@@ -93,7 +94,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       customerName: `${customerData.firstName} ${customerData.lastName}`,
       customerAddress: `${customerData.street}, ${customerData.postalCode} ${customerData.city}`,
       customerEmail: customerData.email,
-      birthYear: customerData.birthYear || undefined,
+      birthDate: customerData.birthDate || undefined,
       customerIdentifiers: identifiers,
       representativeName: representative.name,
       representativeOrganization: representative.organization,

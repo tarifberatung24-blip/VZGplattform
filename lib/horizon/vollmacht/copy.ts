@@ -21,7 +21,7 @@ export const vollmachtCopy: Record<Locale, {
   customerDetails: string
   firstName: string
   lastName: string
-  birthYear: string
+  birthDate: string
   street: string
   postalCode: string
   city: string
@@ -30,6 +30,12 @@ export const vollmachtCopy: Record<Locale, {
   contractNumber: string
   meterNumber: string
   maloId: string
+  insuranceNumber: string
+  propertyAddress: string
+  taskDescription: string
+  expiryDate: string
+  optionalFields: string
+  datePlaceholder: string
   legalStatus: string
   unavailable: string
   contactUnavailable: string
@@ -66,7 +72,7 @@ export const vollmachtCopy: Record<Locale, {
     customerDetails: "Deine Angaben",
     firstName: "Vorname",
     lastName: "Nachname",
-    birthYear: "Geburtsjahr",
+    birthDate: "Geburtsdatum",
     street: "Straße und Hausnummer",
     postalCode: "Postleitzahl",
     city: "Ort",
@@ -75,6 +81,12 @@ export const vollmachtCopy: Record<Locale, {
     contractNumber: "Vertragsnummer",
     meterNumber: "Zählernummer",
     maloId: "MaLo-ID",
+    insuranceNumber: "Versichertennummer / Kindergeldnummer",
+    propertyAddress: "Adresse des Objekts (falls abweichend)",
+    taskDescription: "Konkrete Angelegenheit (bei einmaliger Vollmacht)",
+    expiryDate: "Gültig bis (optional, z. B. 30.11.2026)",
+    optionalFields: "Weitere Angaben (optional)",
+    datePlaceholder: "TT.MM.JJJJ",
     legalStatus: "Vorlagenstatus",
     unavailable: "Für diese Stelle ist noch keine juristisch geprüfte Vorlage freigegeben. Deshalb sind Erstellung, Signatur und Versand gesperrt; deine Eingaben werden bis dahin nicht gespeichert.",
     contactUnavailable: "Die Live-Suche nach offiziellen Kontaktdaten ist derzeit nicht verfügbar. Bitte gib eine Empfängeradresse selbst ein und prüfe sie auf der offiziellen Website der Stelle.",
@@ -118,7 +130,7 @@ export const vollmachtCopy: Record<Locale, {
     customerDetails: "Твоите данни",
     firstName: "Име",
     lastName: "Фамилия",
-    birthYear: "Година на раждане",
+    birthDate: "Дата на раждане",
     street: "Улица и номер",
     postalCode: "Пощенски код",
     city: "Град",
@@ -127,6 +139,12 @@ export const vollmachtCopy: Record<Locale, {
     contractNumber: "Номер на договор",
     meterNumber: "Номер на електромера",
     maloId: "MaLo-ID",
+    insuranceNumber: "Осигурителен номер / номер за Kindergeld",
+    propertyAddress: "Адрес на имота (ако е различен)",
+    taskDescription: "Конкретна задача (при еднократно пълномощно)",
+    expiryDate: "Валидно до (по избор, напр. 30.11.2026)",
+    optionalFields: "Допълнителни данни (по избор)",
+    datePlaceholder: "ДД.ММ.ГГГГ",
     legalStatus: "Статус на образеца",
     unavailable: "За тази организация все още няма одобрен юридически прегледан образец. Затова създаването, подписването и изпращането са блокирани; въведените данни няма да бъдат запазени.",
     contactUnavailable: "Търсенето на официални контакти в реално време не е налично. Въведи адрес на получателя и го провери на официалния сайт на организацията.",

@@ -66,6 +66,7 @@ export async function POST(request: Request) {
     ["Vertragsnummer", input.customer.contractNumber],
     ["Zählernummer", input.customer.meterNumber],
     ["MaLo-ID", input.customer.maloId],
+    ["Versichertennummer / Kindergeldnummer", input.customer.insuranceNumber],
     ...input.customer.additionalIdentifiers.map((identifier) => [identifier.label, identifier.value]),
   ].flatMap(([label, value]) => value ? [{ label: String(label), value: String(value) }] : [])
   const documentBytes = await createVollmachtPdf({
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     customerName: `${input.customer.firstName} ${input.customer.lastName}`,
     customerAddress: `${input.customer.street}, ${input.customer.postalCode} ${input.customer.city}`,
     customerEmail: input.customer.email,
-    birthYear: input.customer.birthYear || undefined,
+    birthDate: input.customer.birthDate || undefined,
     customerIdentifiers,
     representativeName: representative.name,
     representativeOrganization: representative.organization,

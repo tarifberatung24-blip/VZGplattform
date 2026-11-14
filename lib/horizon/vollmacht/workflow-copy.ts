@@ -23,6 +23,7 @@ export const vollmachtWorkflowCopy: Record<Locale, {
   intentConsent: string
   signatureConsent: string
   gpsExplanation: string
+  gpsOptional: string
   gpsAction: string
   gpsStatus: string
   sign: string
@@ -103,6 +104,7 @@ export const vollmachtWorkflowCopy: Record<Locale, {
     intentConsent: "Ich habe den vollständigen Dokumententwurf gelesen und möchte die ausgewählte Berechtigung erteilen.",
     signatureConsent: "Ich bestätige ausdrücklich, dass ich dieses Dokument elektronisch signiere.",
     gpsExplanation: "Optionaler Standortnachweis. GPS ist nicht erforderlich und wird nur nach deiner gesonderten Zustimmung angefragt. IP-Adresse, GPS und Postanschrift werden getrennt gespeichert; IP- und Standortdaten werden nach 90 Tagen gelöscht.",
+    gpsOptional: "Optional: Standortnachweis hinzufügen",
     gpsAction: "Standort einmalig hinzufügen",
     gpsStatus: "Standortberechtigung erteilt. Du kannst sie vor dem Signieren wieder entfernen.",
     sign: "Dokument signieren",
@@ -183,6 +185,7 @@ export const vollmachtWorkflowCopy: Record<Locale, {
     intentConsent: "Прочетох целия проект на документа и желая да предоставя избраното правомощие.",
     signatureConsent: "Изрично потвърждавам, че подписвам този документ електронно.",
     gpsExplanation: "Незадължително доказателство за местоположение. GPS не е необходим и ще бъде поискан само след отделно съгласие. IP адресът, GPS и пощенският адрес се пазят отделно; IP и данните за местоположение се изтриват след 90 дни.",
+    gpsOptional: "По избор: добави доказателство за местоположение",
     gpsAction: "Добави местоположение еднократно",
     gpsStatus: "Разреши местоположението. Можеш да го премахнеш преди подписване.",
     sign: "Подпиши документа",
