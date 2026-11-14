@@ -49,9 +49,11 @@ jobs:
         run: |
           VOLLMACHT="20261114090000_vollmacht_center.sql"
           if [ -f "supabase/migrations/$VOLLMACHT" ]; then
-            scripts/ci/migration-dry-run.sh "$VOLLMACHT"
+            PGDATABASE=postgres psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE migration_vollmacht"
+            PGDATABASE=migration_vollmacht scripts/ci/migration-dry-run.sh "$VOLLMACHT"
           fi
           NEWEST="$(cd supabase/migrations && ls -1 -- *.sql | LC_ALL=C sort | tail -n 1)"
           if [ "$NEWEST" != "$VOLLMACHT" ]; then
-            scripts/ci/migration-dry-run.sh "$NEWEST"
+            PGDATABASE=postgres psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE migration_newest"
+            PGDATABASE=migration_newest scripts/ci/migration-dry-run.sh "$NEWEST"
           fi

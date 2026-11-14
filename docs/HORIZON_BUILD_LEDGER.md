@@ -1462,9 +1462,9 @@ after a module meets the full DONE definition.
     onboarding check to permit `email` while retaining legacy values and without rewriting profiles.
     `docs/VOLLMACHT_DATA_MAP.md` records the final relationships and Storage paths.
   - PR #220 migration dry-run exposed non-idempotent policy creation on the second apply. Policy and
-    trigger creation is now guarded by `pg_policies` / `pg_trigger`, and
-    `.github/workflows/migrations-dry-run.yml` rechecks this migration plus the newest one. Targeted
-    migration contract tests pass; PR CI rerun is pending a branch update.
+    trigger creation is now guarded by `pg_policies` / `pg_trigger`. The workflow rechecks this
+    migration plus the newest one in separate disposable databases; the targeted contract tests pass.
+    PR CI rerun is pending a branch update.
   - `supabase/tests/rls/vollmacht_ownership.sql` is prepared for a disposable migrated database and
     **has not been executed**. `docs/VOLLMACHT_EVE_CAMPAIGNS.md` contains human-approved BG/DE
     organic campaign copy; no automated group posting or direct messaging is implemented.
