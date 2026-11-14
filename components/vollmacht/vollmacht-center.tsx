@@ -10,6 +10,9 @@ import { Label } from "@/components/ui/label"
 import { EmailConnectionCard } from "@/components/finance/email-connection-card"
 import { vollmachtCopy, vollmachtSignatureConsent } from "@/lib/horizon/vollmacht/copy"
 import { vollmachtWorkflowCopy } from "@/lib/horizon/vollmacht/workflow-copy"
+import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
+import { VollmachtInputMethods } from "@/components/vollmacht/vollmacht-input-methods"
+import type { ProfilePrefill } from "@/lib/scanner/profile-prefill"
 import { VZG_REPRESENTATIVE } from "@/lib/horizon/vollmacht/representatives"
 import { authorityScopes, type ProviderCategory } from "@/lib/horizon/vollmacht/schema"
 import type { EmailConnectionState } from "@/lib/horizon/email/connection"
@@ -55,6 +58,7 @@ export function VollmachtCenter({
   documents,
   documentsUnavailable,
   emailConnection,
+  profilePrefill,
 }: {
   locale: Locale
   userEmail: string
@@ -64,11 +68,13 @@ export function VollmachtCenter({
   documents: VollmachtDocument[]
   documentsUnavailable: boolean
   emailConnection: EmailConnectionState
+  profilePrefill: ProfilePrefill
 }) {
   const router = useRouter()
   const copy = vollmachtCopy[locale]
   const signatureConsent = vollmachtSignatureConsent(locale)
   const flow = vollmachtWorkflowCopy[locale]
+  const scan = scannerCopy[locale]
   const categoryEntries = Object.entries(copy.categories) as [ProviderCategory, string][]
   const [category, setCategory] = useState<ProviderCategory>("energy")
   const [categoryQuery, setCategoryQuery] = useState(categoryEntries.find(([key]) => key === "energy")?.[1] ?? "")
@@ -403,6 +409,13 @@ export function VollmachtCenter({
 
       {notice ? <p role="status" className="paper p-4 text-sm leading-6 text-primary">{notice}</p> : null}
       {templatesUnavailable ? <p role="status" className="paper p-4 text-sm text-muted-foreground">{flow.templateUnavailable}</p> : null}
+
+      <VollmachtInputMethods
+        copy={scan}
+        profile={profilePrefill}
+        formId="vollmacht-provider-form"
+        scopes={authorityScopes.map((scope) => ({ value: scope, label: flow.scopes[scope] }))}
+      />
 
       <section className="paper space-y-6 p-5 sm:p-7" aria-labelledby="vollmacht-form-title">
         <div>

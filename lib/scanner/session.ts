@@ -1,0 +1,94 @@
+import type { Corners } from "./vision"
+
+/**
+ * Pure scan-session state: the captured pages and the frame-stability tracker
+ * that decides when auto-capture may fire. No DOM, no React — the same logic
+ * runs in the component and in tests.
+ */
+
+export type ScanPage = {
+  id: string
+  /** Object URL or data URL of the processed page image. */
+  dataUrl: string
+  /** Quarter-turns clockwise applied to the page. */
+  rotation: number
+}
+
+export type SessionAction =
+  | { type: "add"; page: ScanPage }
+  | { type: "remove"; id: string }
+  | { type: "rotate"; id: string }
+  | { type: "move"; id: string; to: number }
+  | { type: "clear" }
+
+export function sessionReducer(pages: ScanPage[], action: SessionAction): ScanPage[] {
+  switch (action.type) {
+    case "add":
+      return [...pages, action.page]
+    case "remove":
+      return pages.filter((page) => page.id !== action.id)
+    case "rotate":
+      return pages.map((page) => (page.id === action.id ? { ...page, rotation: (page.rotation + 1) % 4 } : page))
+    case "move": {
+      const from = pages.findIndex((page) => page.id === action.id)
+      if (from < 0) return pages
+      const to = Math.max(0, Math.min(pages.length - 1, action.to))
+      if (from === to) return pages
+      const next = pages.slice()
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    }
+    case "clear":
+      return []
+  }
+}
+
+/** Largest allowed corner movement, in pixels, between two stable frames. */
+export const STABLE_CORNER_TOLERANCE_PX = 12
+/** How many consecutive stable frames are required before auto-capture. */
+export const STABLE_FRAMES_REQUIRED = 5
+
+export type StabilityTracker = {
+  /** Feed the current frame's detected quad (null when nothing is detected). */
+  update: (corners: Corners | null, frameWidth: number) => boolean
+  reset: () => void
+}
+
+/**
+ * Auto-capture fires only after the document has been detected and held still
+ * for several frames: the quad must be present and every corner must move less
+ * than the tolerance (scaled by frame width so small previews behave the same).
+ */
+export function createStabilityTracker(
+  required = STABLE_FRAMES_REQUIRED,
+  tolerance = STABLE_CORNER_TOLERANCE_PX,
+): StabilityTracker {
+  let previous: Corners | null = null
+  let streak = 0
+  return {
+    update(corners, frameWidth) {
+      if (!corners) {
+        previous = null
+        streak = 0
+        return false
+      }
+      const limit = (tolerance * Math.max(frameWidth, 1)) / 640
+      if (previous) {
+        let moved = 0
+        for (let i = 0; i < 4; i++) {
+          moved = Math.max(moved, Math.hypot(corners[i][0] - previous[i][0], corners[i][1] - previous[i][1]))
+        }
+        streak = moved <= limit ? streak + 1 : 1
+      } else {
+        streak = 1
+      }
+      previous = corners
+      return streak >= required
+    },
+    reset() {
+      previous = null
+      streak = 0
+    },
+  }
+}
