@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { createVollmachtServiceDb } from "@/lib/horizon/vollmacht/service-db"
 import { renderLockedLegalText, type ApprovedTemplate } from "@/lib/horizon/vollmacht/template"
 import { vollmachtDraftSchema } from "@/lib/horizon/vollmacht/schema"
 import type { RepresentativeSnapshot } from "@/lib/horizon/vollmacht/representatives"
@@ -67,11 +68,13 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
   const { data: document, error } = await supabase.from("vollmacht_documents").select("storage_path").eq("id", id).eq("user_id", user.id).maybeSingle()
   if (error || !document) return NextResponse.json({ code: "VOLLMACHT_DOCUMENT_NOT_FOUND" }, { status: 404 })
+  const serviceDb = createVollmachtServiceDb()
+  if (!serviceDb) return NextResponse.json({ code: "VOLLMACHT_DELETE_UNAVAILABLE" }, { status: 503 })
   if (document.storage_path) {
-    const { error: storageError } = await supabase.storage.from("vollmacht-documents").remove([document.storage_path])
+    const { error: storageError } = await serviceDb.storage.from("vollmacht-documents").remove([document.storage_path])
     if (storageError) return NextResponse.json({ code: "VOLLMACHT_DELETE_FAILED" }, { status: 503 })
   }
-  const { error: deleteError } = await supabase.from("vollmacht_documents").delete().eq("id", id).eq("user_id", user.id)
+  const { error: deleteError } = await serviceDb.from("vollmacht_documents").delete().eq("id", id).eq("user_id", user.id)
   if (deleteError) return NextResponse.json({ code: "VOLLMACHT_DELETE_FAILED" }, { status: 503 })
   return NextResponse.json({ status: "deleted" })
 }

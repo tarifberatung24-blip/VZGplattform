@@ -22,7 +22,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   }
 }
 
-export default async function VollmachtLandingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type VollmachtLandingProps = {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function VollmachtLandingPage({ params, searchParams }: VollmachtLandingProps) {
   const [{ locale: rawLocale }, rawSearch] = await Promise.all([params, searchParams])
   const locale = isLocale(rawLocale) ? rawLocale : "bg"
   const copy = vollmachtCopy[locale]

@@ -40,6 +40,12 @@ begin
   if has_table_privilege(current_user, 'public.vollmacht_documents', 'INSERT') then
     raise exception 'RLS_TEST_FAILED: customers must not directly insert signature-bearing documents';
   end if;
+  if has_table_privilege(current_user, 'public.vollmacht_documents', 'DELETE') then
+    raise exception 'RLS_TEST_FAILED: document deletion must go through the server to remove its private PDF';
+  end if;
+  if has_table_privilege(current_user, 'public.vollmacht_campaign_events', 'INSERT') then
+    raise exception 'RLS_TEST_FAILED: campaign funnel events must be server-attributed';
+  end if;
   if has_function_privilege(current_user, 'public.complete_vollmacht_signature(uuid,uuid,timestamptz,text,uuid,text,text,text,text,text,inet,text,boolean,double precision,double precision,double precision,boolean)', 'EXECUTE') then
     raise exception 'RLS_TEST_FAILED: authenticated users must not execute the privileged signing RPC';
   end if;

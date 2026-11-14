@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, ExternalLink, FileText, LoaderCircle, MapPin, Search, ShieldAlert, Trash2 } from "lucide-react"
@@ -90,8 +90,10 @@ export function VollmachtCenter({
   const [body, setBody] = useState("")
   const [recipientConfirmed, setRecipientConfirmed] = useState(false)
   const [sendConfirmed, setSendConfirmed] = useState(false)
+  const [now, setNow] = useState<number | null>(null)
 
-  const approvedTemplates = useMemo(() => templates.filter((template) => template.review_status === "approved" && template.approved_at && (!template.expires_at || Date.parse(template.expires_at) > Date.now())), [templates])
+  useEffect(() => setNow(Date.now()), [])
+  const approvedTemplates = now === null ? [] : templates.filter((template) => template.review_status === "approved" && template.approved_at && (!template.expires_at || Date.parse(template.expires_at) > now))
   const categoryTemplates = approvedTemplates.filter((template) => template.provider_category === category)
   const selectedTemplate = categoryTemplates.find((template) => template.id === selectedTemplateId) ?? categoryTemplates[0] ?? null
   const hasTemplatesForCategory = categoryTemplates.length > 0

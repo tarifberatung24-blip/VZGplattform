@@ -1439,6 +1439,42 @@ after a module meets the full DONE definition.
 
 ---
 
+## VOLLMACHT CENTER + EMAIL ACTIVATION
+
+- **ID:** outside P0–P17; owner-directed extension from the Vollmacht Center + Email Activation brief.
+- **SYSTEM:** authenticated Vollmacht workflow, optional Gmail connection card, onboarding email step,
+  campaign attribution and public BG/DE information pages.
+- **CURRENT STATUS:** **IN PROGRESS / EXTERNAL SETUP BLOCKED.** The user explicitly declined new
+  integrations, environment variables and script application. The migration is prepared only and
+  has not been applied. No live schema/RLS or full signed-document-to-Gmail flow is verified.
+- **CURRENT IMPLEMENTATION:** on branch `v0/vollmacht-center`:
+  - `app/[locale]/vollmacht`, `/konto/vollmacht`, `/konto/integrationen/email` and `/onboarding/email`;
+    localized BG/DE copy, public landing, profile → email → finish onboarding mapping, and optional
+    Gmail connection state using the existing OAuth routes and least-privilege send scope.
+  - `app/api/vollmacht/*` and `lib/horizon/vollmacht/*`: server-validated draft creation, fixed
+    template rendering, consent/evidence signing, private PDF storage/download/deletion, revocation,
+    user-approved Gmail send, sourced provider-contact records, campaign event tracking and tests.
+  - `supabase/migrations/20261114090000_vollmacht_center.sql` is additive, with owner RLS,
+    service-authorized signing/send/revocation, versioned legal templates, private storage policies,
+    immutable signed evidence and 90-day IP/GPS/campaign retention. It is **not applied**.
+  - `supabase/tests/rls/vollmacht_ownership.sql` is prepared for a disposable migrated database and
+    **has not been executed**. `docs/VOLLMACHT_EVE_CAMPAIGNS.md` contains human-approved BG/DE
+    organic campaign copy; no automated group posting or direct messaging is implemented.
+- **LOCAL VALIDATION:** TypeScript, lint, full unit suite, i18n parity/hardcoded checks and production
+  build pass. The public BG/DE landing pages render in desktop and mobile previews. `supabase:check`
+  could not run because the user declined Supabase configuration; the SQL migration and RLS test
+  were not applied or executed.
+- **MISSING / BLOCKERS:** no approved legal template exists in the prepared migration; the seeded
+  German template is explicitly draft and cannot be signed. The user declined the required Supabase
+  integration/credentials, so new tables, storage bucket, live RLS and end-to-end DB flows cannot
+  be verified. Gmail sending also depends on the existing OAuth/provider configuration. Existing
+  account deletion has no storage cleanup flow; per-document deletion removes its PDF through the
+  server endpoint. Obtain legal review, configure approved wording and required existing service
+  credentials, then apply the migration only through controlled rollout before production use.
+- **FROZEN:** NO
+
+---
+
 ## Standing rules for this ledger
 
 1. Update the ledger in the same change that advances a phase's real status.

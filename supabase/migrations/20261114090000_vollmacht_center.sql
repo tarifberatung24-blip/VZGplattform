@@ -136,10 +136,10 @@ revoke all on public.vollmacht_events from anon, authenticated;
 revoke all on public.vollmacht_provider_contacts from anon, authenticated;
 revoke all on public.vollmacht_campaign_events from anon, authenticated;
 grant select on public.vollmacht_templates to authenticated;
-grant select, delete on public.vollmacht_documents to authenticated;
+grant select on public.vollmacht_documents to authenticated;
 grant select on public.vollmacht_events to authenticated;
 grant select, insert, update, delete on public.vollmacht_provider_contacts to authenticated;
-grant select, insert on public.vollmacht_campaign_events to authenticated;
+grant select on public.vollmacht_campaign_events to authenticated;
 grant select, insert on public.vollmacht_campaign_events to anon;
 grant all on public.vollmacht_templates, public.vollmacht_documents, public.vollmacht_events,
   public.vollmacht_provider_contacts, public.vollmacht_campaign_events to service_role;
@@ -147,11 +147,9 @@ grant usage, select on sequence public.vollmacht_campaign_events_id_seq to anon,
 
 create policy vollmacht_templates_read on public.vollmacht_templates for select to authenticated using (true);
 create policy vollmacht_documents_owner_select on public.vollmacht_documents for select to authenticated using ((select auth.uid()) = user_id);
-create policy vollmacht_documents_owner_delete on public.vollmacht_documents for delete to authenticated using ((select auth.uid()) = user_id);
 create policy vollmacht_events_owner_select on public.vollmacht_events for select to authenticated using ((select auth.uid()) = user_id);
 create policy vollmacht_contacts_owner_all on public.vollmacht_provider_contacts for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy vollmacht_campaign_owner_read on public.vollmacht_campaign_events for select to authenticated using ((select auth.uid()) = user_id);
-create policy vollmacht_campaign_owner_insert on public.vollmacht_campaign_events for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy vollmacht_campaign_anon_landing on public.vollmacht_campaign_events for insert to anon with check (user_id is null and event_type = 'landing_visit');
 
 create or replace function public.protect_vollmacht_document()
@@ -174,13 +172,24 @@ begin
   end if;
 
   if old.status <> 'draft' and (
+    old.document_reference is distinct from new.document_reference or
+    old.provider_category is distinct from new.provider_category or
+    old.provider_name is distinct from new.provider_name or
+    old.provider_contact_email is distinct from new.provider_contact_email or
+    old.provider_contact_source is distinct from new.provider_contact_source or
+    old.provider_contact_verified_at is distinct from new.provider_contact_verified_at or
+    old.representative_snapshot is distinct from new.representative_snapshot or
+    old.customer_data is distinct from new.customer_data or
+    old.authority_scope is distinct from new.authority_scope or
+    old.draft_sha256 is distinct from new.draft_sha256 or
     old.signed_at is distinct from new.signed_at or
     old.signature_name is distinct from new.signature_name or
     old.signature_event_id is distinct from new.signature_event_id or
     old.consent_text is distinct from new.consent_text or
     old.consent_text_version is distinct from new.consent_text_version or
     old.document_sha256 is distinct from new.document_sha256 or
-    (old.status = 'revoked' and new.storage_path is distinct from old.storage_path)
+    old.storage_path is distinct from new.storage_path or
+    old.email_verified is distinct from new.email_verified
   ) then
     raise exception 'signed_vollmacht_evidence_is_immutable';
   end if;
@@ -235,7 +244,11 @@ create or replace function public.complete_vollmacht_signature(
 ) returns void language plpgsql set search_path = '' as $$
 begin
   if current_user <> 'service_role' then raise exception 'signature_requires_server_authorization'; end if;
-  if length(trim(p_signature_name)) < 3 or length(trim(p_consent_text)) < 10 then raise exception 'signature_consent_invalid'; end if;
+  if p_signature_name is null or length(trim(p_signature_name)) < 3
+     or p_consent_text is null or length(trim(p_consent_text)) < 10
+     or p_consent_version is null or length(trim(p_consent_version)) < 1 then
+    raise exception 'signature_consent_invalid';
+  end if;
   if p_document_sha256 !~ '^[a-f0-9]{64}$' or p_draft_sha256 !~ '^[a-f0-9]{64}$' then raise exception 'document_hash_invalid'; end if;
   if p_gps_consent is distinct from (p_gps_latitude is not null and p_gps_longitude is not null and p_gps_accuracy_m is not null) then raise exception 'location_consent_invalid'; end if;
 
