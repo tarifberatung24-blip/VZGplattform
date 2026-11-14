@@ -157,15 +157,28 @@ grant all on public.vollmacht_templates, public.vollmacht_documents, public.voll
   public.vollmacht_provider_contacts, public.vollmacht_campaign_events to service_role;
 grant usage, select on sequence public.vollmacht_campaign_events_id_seq to anon, authenticated, service_role;
 
-create policy vollmacht_templates_read on public.vollmacht_templates for select to authenticated using (true);
-create policy vollmacht_documents_owner_select on public.vollmacht_documents for select to authenticated using (
-  (select auth.uid()) = user_id
-  and exists (select 1 from public.cases c where c.id = vollmacht_documents.case_id and c.owner_id = (select auth.uid()))
-);
-create policy vollmacht_events_owner_select on public.vollmacht_events for select to authenticated using ((select auth.uid()) = user_id);
-create policy vollmacht_contacts_owner_all on public.vollmacht_provider_contacts for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy vollmacht_campaign_owner_read on public.vollmacht_campaign_events for select to authenticated using ((select auth.uid()) = user_id);
-create policy vollmacht_campaign_anon_landing on public.vollmacht_campaign_events for insert to anon with check (user_id is null and event_type = 'landing_visit');
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'vollmacht_templates' and policyname = 'vollmacht_templates_read') then
+    execute $policy$create policy vollmacht_templates_read on public.vollmacht_templates for select to authenticated using (true)$policy$;
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'vollmacht_documents' and policyname = 'vollmacht_documents_owner_select') then
+    execute $policy$create policy vollmacht_documents_owner_select on public.vollmacht_documents for select to authenticated using ((select auth.uid()) = user_id and exists (select 1 from public.cases c where c.id = vollmacht_documents.case_id and c.owner_id = (select auth.uid())) )$policy$;
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'vollmacht_events' and policyname = 'vollmacht_events_owner_select') then
+    execute $policy$create policy vollmacht_events_owner_select on public.vollmacht_events for select to authenticated using ((select auth.uid()) = user_id)$policy$;
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'vollmacht_provider_contacts' and policyname = 'vollmacht_contacts_owner_all') then
+    execute $policy$create policy vollmacht_contacts_owner_all on public.vollmacht_provider_contacts for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)$policy$;
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'vollmacht_campaign_events' and policyname = 'vollmacht_campaign_owner_read') then
+    execute $policy$create policy vollmacht_campaign_owner_read on public.vollmacht_campaign_events for select to authenticated using ((select auth.uid()) = user_id)$policy$;
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'vollmacht_campaign_events' and policyname = 'vollmacht_campaign_anon_landing') then
+    execute $policy$create policy vollmacht_campaign_anon_landing on public.vollmacht_campaign_events for insert to anon with check (user_id is null and event_type = 'landing_visit')$policy$;
+  end if;
+end;
+$$;
 
 create or replace function public.protect_vollmacht_document()
 returns trigger language plpgsql set search_path = '' as $$
@@ -216,9 +229,18 @@ begin
 end;
 $$;
 
-create trigger protect_vollmacht_document_before_write
-  before insert or update on public.vollmacht_documents
-  for each row execute function public.protect_vollmacht_document();
+do $$
+begin
+  if not exists (
+    select 1 from pg_trigger
+     where tgrelid = 'public.vollmacht_documents'::regclass
+       and tgname = 'protect_vollmacht_document_before_write'
+       and not tgisinternal
+  ) then
+    execute $trigger$create trigger protect_vollmacht_document_before_write before insert or update on public.vollmacht_documents for each row execute function public.protect_vollmacht_document()$trigger$;
+  end if;
+end;
+$$;
 
 create or replace function public.protect_vollmacht_template()
 returns trigger language plpgsql set search_path = '' as $$
@@ -235,8 +257,18 @@ begin
   return new;
 end;
 $$;
-create trigger protect_vollmacht_template_before_update
-  before update on public.vollmacht_templates for each row execute function public.protect_vollmacht_template();
+do $$
+begin
+  if not exists (
+    select 1 from pg_trigger
+     where tgrelid = 'public.vollmacht_templates'::regclass
+       and tgname = 'protect_vollmacht_template_before_update'
+       and not tgisinternal
+  ) then
+    execute $trigger$create trigger protect_vollmacht_template_before_update before update on public.vollmacht_templates for each row execute function public.protect_vollmacht_template()$trigger$;
+  end if;
+end;
+$$;
 
 create or replace function public.approve_vollmacht_template(p_template_id uuid, p_reviewer text, p_expires_at timestamptz default null)
 returns void language plpgsql set search_path = '' as $$
@@ -355,30 +387,22 @@ $$;
 revoke all on function public.purge_vollmacht_request_evidence() from public, anon, authenticated;
 grant execute on function public.purge_vollmacht_request_evidence() to service_role;
 
-create policy vollmacht_generated_documents_owner_insert on storage.objects for insert to authenticated
-  with check (
-    bucket_id = 'generated-documents'
-    and array_length(storage.foldername(name), 1) = 4
-    and array_length(string_to_array(name, '/'), 1) = 5
-    and (storage.foldername(name))[1] = (select auth.uid()::text)
-    and (storage.foldername(name))[3] = 'vollmacht'
-    and split_part(name, '/', 5) in ('draft.pdf','signed.pdf')
-    and exists (
-      select 1 from public.cases c
-       where c.id::text = (storage.foldername(name))[2]
-         and c.owner_id = (select auth.uid())
-    )
-    and exists (
-      select 1 from public.vollmacht_documents d
-       where d.id::text = (storage.foldername(name))[4]
-         and d.case_id::text = (storage.foldername(name))[2]
-         and d.user_id = (select auth.uid())
-         and (
-           (split_part(name, '/', 5) = 'draft.pdf' and d.storage_path = name)
-           or (split_part(name, '/', 5) = 'signed.pdf' and d.status = 'draft')
-         )
-    )
-  );
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'vollmacht_generated_documents_owner_insert') then
+    execute $policy$create policy vollmacht_generated_documents_owner_insert on storage.objects for insert to authenticated with check (
+      bucket_id = 'generated-documents'
+      and array_length(storage.foldername(name), 1) = 4
+      and array_length(string_to_array(name, '/'), 1) = 5
+      and (storage.foldername(name))[1] = (select auth.uid()::text)
+      and (storage.foldername(name))[3] = 'vollmacht'
+      and split_part(name, '/', 5) in ('draft.pdf','signed.pdf')
+      and exists (select 1 from public.cases c where c.id::text = (storage.foldername(name))[2] and c.owner_id = (select auth.uid()))
+      and exists (select 1 from public.vollmacht_documents d where d.id::text = (storage.foldername(name))[4] and d.case_id::text = (storage.foldername(name))[2] and d.user_id = (select auth.uid()) and ((split_part(name, '/', 5) = 'draft.pdf' and d.storage_path = name) or (split_part(name, '/', 5) = 'signed.pdf' and d.status = 'draft')))
+    )$policy$;
+  end if;
+end;
+$$;
 
 comment on table public.vollmacht_documents is 'Private, owner-scoped mandate drafts and signatures. User signature evidence (IP, user agent, optional GPS) is purged after 90 days by the service-role retention function. Per-document deletion removes the generated-document object through the server endpoint; account deletion must also clean the user storage prefix.';
 comment on table public.vollmacht_templates is 'Versioned legal text registry. Drafts are not signable; approved wording is immutable to customers and only new versions may replace it.';

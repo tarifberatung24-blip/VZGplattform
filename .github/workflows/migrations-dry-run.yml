@@ -47,5 +47,11 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: migrate_validation
         run: |
+          VOLLMACHT="20261114090000_vollmacht_center.sql"
+          if [ -f "supabase/migrations/$VOLLMACHT" ]; then
+            scripts/ci/migration-dry-run.sh "$VOLLMACHT"
+          fi
           NEWEST="$(cd supabase/migrations && ls -1 -- *.sql | LC_ALL=C sort | tail -n 1)"
-          scripts/ci/migration-dry-run.sh "$NEWEST"
+          if [ "$NEWEST" != "$VOLLMACHT" ]; then
+            scripts/ci/migration-dry-run.sh "$NEWEST"
+          fi

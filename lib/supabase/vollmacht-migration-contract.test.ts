@@ -23,6 +23,10 @@ describe("Vollmacht schema security contract", () => {
     }
     expect(migration).toContain("not applied by the implementation task")
     expect(executable).not.toMatch(/drop\s+(table|column|policy|trigger|index)/)
+    expect([...executable.matchAll(/execute \$policy\$create policy/g)]).toHaveLength(7)
+    expect([...executable.matchAll(/from pg_policies/g)]).toHaveLength(7)
+    expect([...executable.matchAll(/execute \$trigger\$create trigger/g)]).toHaveLength(2)
+    expect([...executable.matchAll(/from pg_trigger/g)]).toHaveLength(2)
   })
 
   it("limits document and campaign mutation to server-controlled paths", () => {
