@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
-import type { DocumentKind, NextAction, RiskState } from "./classify"
+import { CAVEAT_NO_TEXT, type DocumentKind, type NextAction, type RiskState } from "./classify"
 import type { DeadlineEvidenceKind } from "./deadline"
 
 /**
@@ -86,8 +86,7 @@ export const unterlagenCopy: Record<Locale, UnterlagenCopy> = {
         "Es wurden Formulierungen gefunden, die auf Druck oder bekannte Betrugsmuster hindeuten können. Das ist kein Urteil über den Absender — bitte prüfe die zitierten Stellen selbst.",
       no_obvious_signals:
         "Es wurden keine der geprüften Muster gefunden. Das ist keine Freigabe: auch ohne erkannte Muster kann ein Schreiben problematisch sein.",
-      cannot_determine:
-        "Es liegt zu wenig Text vor, um Formulierungen zu prüfen. Eine Aussage über Risiken ist damit nicht möglich.",
+      cannot_determine: CAVEAT_NO_TEXT,
     },
     riskSignalsHeading: "Gefundene Stellen",
     riskQuoteLabel: "Zitat",

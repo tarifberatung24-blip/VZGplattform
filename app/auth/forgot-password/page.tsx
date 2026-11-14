@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { HorizonWordmark } from "@/components/brand/horizon-wordmark"
 import { classifyAuthError } from "@/lib/supabase/auth-errors"
+import { rateLimitedMessage } from "@/lib/i18n/common-errors"
 
 export default function ForgotPasswordPage() {
   const { locale, t } = useLanguage()
@@ -30,8 +31,8 @@ export default function ForgotPasswordPage() {
     if (resetError) {
       setError(classifyAuthError(resetError) === "rate_limited"
         ? isBg
-          ? "Направени са твърде много опити. Изчакай малко и опитай отново."
-          : "Zu viele Versuche. Warte kurz und versuche es erneut."
+          ? rateLimitedMessage.bg
+          : rateLimitedMessage.de
         : isBg
           ? "Линкът не беше изпратен. Опитай отново след малко."
           : "Der Link wurde nicht gesendet. Versuche es gleich noch einmal.")

@@ -182,9 +182,7 @@ export function HorizonHome({
           role="alert"
           className="paper paper-note paper-note-danger mt-4 px-4 py-3 text-sm text-destructive"
         >
-          {de
-            ? "Der Vorgang konnte nicht geöffnet werden. Bitte erneut versuchen."
-            : "Случаят не можа да бъде отворен. Опитай отново."}
+          {copy.startError}
         </p>
       ) : null}
 

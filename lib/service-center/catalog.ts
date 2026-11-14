@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
+import { horizonNotice } from "@/lib/legal/notices"
 import { horizonServiceCenterEntries } from "./horizon-services"
 
 /**
@@ -547,8 +548,7 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
       "Не дава правен, данъчен или застрахователен съвет.",
     ],
     noticeTitle: "Важно",
-    notice:
-      "HORIZON подрежда, обяснява и подготвя. Не взема автоматични решения. Не заменя данъчна, правна или социална консултация. HORIZON не е застраховател и не обещава цена, спестяване или одобрение. Партньорските връзки са означени.",
+    notice: horizonNotice.bg,
   },
   de: {
     back: "Zur Startseite",
@@ -613,8 +613,7 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
       "Keine Rechts-, Steuer- oder Versicherungsberatung.",
     ],
     noticeTitle: "Wichtig",
-    notice:
-      "HORIZON ordnet, erklärt und bereitet vor. Es trifft keine automatischen Entscheidungen und ersetzt keine Steuer-, Rechts- oder Sozialberatung. HORIZON ist kein Versicherer und verspricht keinen Preis, keine Ersparnis und keine Genehmigung. Partnerlinks sind gekennzeichnet.",
+    notice: horizonNotice.de,
   },
 }
 

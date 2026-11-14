@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Copy, FileText, Loader2, RotateCcw, Send } from "lucide-react"
 import { requestLetter, type LetterResult, type Recipient } from "./generate-letter-client"
+import { rateLimitedMessage } from "@/lib/i18n/common-errors"
 
 type OutputState =
   | null
@@ -221,8 +222,8 @@ function getErrorMessage(isBg: boolean, code?: string) {
   }
   if (code === "RATE_LIMITED") {
     return isBg
-      ? "Направени са твърде много опити. Изчакай малко и опитай отново."
-      : "Zu viele Versuche. Warte kurz und versuche es erneut."
+      ? rateLimitedMessage.bg
+      : rateLimitedMessage.de
   }
   return isBg
     ? "Писмото не беше създадено. Опитай отново след малко."

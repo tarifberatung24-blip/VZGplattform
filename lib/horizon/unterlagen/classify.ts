@@ -146,7 +146,7 @@ const RISK_PATTERNS: readonly { id: string; pattern: RegExp }[] = [
 const CAVEAT =
   "Diese Einschätzung prüft nur Formulierungen im vorliegenden Text. Sie ist kein Urteil über den Absender und keine Freigabe: auch ohne erkannte Muster kann ein Schreiben problematisch sein."
 
-const CAVEAT_NO_TEXT =
+export const CAVEAT_NO_TEXT =
   "Es liegt zu wenig Text vor, um Formulierungen zu prüfen. Eine Aussage über Risiken ist damit nicht möglich."
 
 export const RISK_CAVEATS: Record<RiskState, string> = {

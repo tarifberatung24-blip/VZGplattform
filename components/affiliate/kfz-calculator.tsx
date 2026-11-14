@@ -2,6 +2,7 @@
 
 import { InsuranceCalculator, type InsuranceCalculatorCopy, type InsuranceCalculatorField } from "./insurance-calculator"
 import type { Locale } from "@/lib/i18n/dictionaries"
+import { calculatorNotice } from "@/lib/affiliate/calculator-notice"
 
 export const kfzCalculatorFields: Record<Locale, InsuranceCalculatorField[]> = {
   bg: [
@@ -28,10 +29,9 @@ export const kfzCalculatorCopy: Record<Locale, InsuranceCalculatorCopy> = {
     intro:
       "Събери информацията за автомобила и избери коя категория покритие искаш да прегледаш при партньора. Тук не се изчислява цена и не се взема решение за приемане.",
     summaryTitle: "Твоите данни за преглед",
-    summaryEmpty: "Попълни полетата, които искаш да подготвиш. Нищо не се изпраща или запазва.",
-    limits:
-      "Тази форма само подготвя данните за въвеждане. Не дава гарантирана премия, не гарантира приемане и не посочва „най-добър“ застраховател. Крайната цена и приемането се определят от застрахователя.",
-    privacy: "Не въвеждай чувствителни данни за риска. Данните не се съхраняват и не се изпращат от HORIZON by VZG.",
+    summaryEmpty: calculatorNotice.bg.summaryEmpty,
+    limits: calculatorNotice.bg.limits,
+    privacy: calculatorNotice.bg.privacy,
     cta: "Сравни при партньора",
     unavailable: "Партньорската връзка за Kfz още не е настроена.",
   },
@@ -40,10 +40,9 @@ export const kfzCalculatorCopy: Record<Locale, InsuranceCalculatorCopy> = {
     intro:
       "Sammle die Fahrzeugdaten und wähle die Deckungsart, die du beim Partner ansehen möchtest. Hier wird kein Preis berechnet und keine Annahme entschieden.",
     summaryTitle: "Deine Angaben zur Kontrolle",
-    summaryEmpty: "Fülle die Felder aus, die du vorbereiten möchtest. Nichts wird gesendet oder gespeichert.",
-    limits:
-      "Dieses Formular bereitet nur die Eingabedaten vor. Es nennt keinen garantierten Beitrag, garantiert keine Annahme und bezeichnet keinen „besten“ Versicherer. Endpreis und Annahme kommen vom Versicherer.",
-    privacy: "Gib keine sensiblen Risikodaten ein. Die Angaben werden nicht gespeichert und nicht von HORIZON by VZG übermittelt.",
+    summaryEmpty: calculatorNotice.de.summaryEmpty,
+    limits: calculatorNotice.de.limits,
+    privacy: calculatorNotice.de.privacy,
     cta: "Beim Partner vergleichen",
     unavailable: "Der Kfz-Partnerlink ist noch nicht konfiguriert.",
   },

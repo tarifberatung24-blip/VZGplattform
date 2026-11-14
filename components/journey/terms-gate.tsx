@@ -9,13 +9,13 @@ import { TermsLabel } from "./terms-label"
 const COPY = {
   bg: {
     title: "Още една стъпка",
-    intro: "Преди да продължиш, приеми общите условия и се запознай с политиките.",
+    intro: "Приеми общите условия, за да продължиш.",
     button: "Продължи",
     error: "Потвърждението не се записа. Опитай отново.",
   },
   de: {
     title: "Noch ein Schritt",
-    intro: "Bevor du weitermachst, akzeptiere bitte die Bedingungen und lies die Richtlinien.",
+    intro: "Akzeptiere die Bedingungen, um fortzufahren.",
     button: "Weiter",
     error: "Die Bestätigung wurde nicht gespeichert. Bitte versuche es erneut.",
   },

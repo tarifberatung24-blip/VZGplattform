@@ -20,7 +20,6 @@ export const vollmachtWorkflowCopy: Record<Locale, {
   reviewedPdf: string
   signatureTitle: string
   signatureName: string
-  intentConsent: string
   signatureConsent: string
   gpsExplanation: string
   gpsOptional: string
@@ -98,11 +97,10 @@ export const vollmachtWorkflowCopy: Record<Locale, {
     sourceWarning: "Quellen sind Hinweise, keine bestätigte E-Mail-Adresse. Prüfe die Empfängeradresse selbst.",
     review: "Dokument prüfen",
     reviewText: "Prüfe den vollständigen, fest vorgegebenen Wortlaut. Die Vorlage kann nicht bearbeitet werden.",
-    reviewedPdf: "Ich habe die vollständige PDF geöffnet und den gesamten Wortlaut geprüft.",
+    reviewedPdf: "Ich habe die finale PDF geprüft.",
     signatureTitle: "Elektronisch unterschreiben",
     signatureName: "Vollständiger Name als elektronische Signatur",
-    intentConsent: "Ich habe den vollständigen Dokumententwurf gelesen und möchte die ausgewählte Berechtigung erteilen.",
-    signatureConsent: "Ich bestätige ausdrücklich, dass ich dieses Dokument elektronisch signiere.",
+    signatureConsent: "Ich signiere dieses Dokument elektronisch.",
     gpsExplanation: "Optionaler Standortnachweis. GPS ist nicht erforderlich und wird nur nach deiner gesonderten Zustimmung angefragt. IP-Adresse, GPS und Postanschrift werden getrennt gespeichert; IP- und Standortdaten werden nach 90 Tagen gelöscht.",
     gpsOptional: "Optional: Standortnachweis hinzufügen",
     gpsAction: "Standort einmalig hinzufügen",
@@ -179,11 +177,10 @@ export const vollmachtWorkflowCopy: Record<Locale, {
     sourceWarning: "Източниците са ориентир, а не потвърден имейл адрес. Провери адреса на получателя лично.",
     review: "Прегледай документа",
     reviewText: "Прегледай целия фиксиран текст. Образецът не може да бъде редактиран.",
-    reviewedPdf: "Отворих целия PDF и проверих пълния текст.",
+    reviewedPdf: "Прегледах окончателния PDF.",
     signatureTitle: "Електронен подпис",
     signatureName: "Трите имена като електронен подпис",
-    intentConsent: "Прочетох целия проект на документа и желая да предоставя избраното правомощие.",
-    signatureConsent: "Изрично потвърждавам, че подписвам този документ електронно.",
+    signatureConsent: "Подписвам този документ електронно.",
     gpsExplanation: "Незадължително доказателство за местоположение. GPS не е необходим и ще бъде поискан само след отделно съгласие. IP адресът, GPS и пощенският адрес се пазят отделно; IP и данните за местоположение се изтриват след 90 дни.",
     gpsOptional: "По избор: добави доказателство за местоположение",
     gpsAction: "Добави местоположение еднократно",
