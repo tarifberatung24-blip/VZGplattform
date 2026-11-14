@@ -23,7 +23,6 @@ export const navIcons: Record<NavDestinationId, LucideIcon> = {
   controlTower: LayoutGrid,
   dashboard: LayoutDashboard,
   business: BriefcaseBusiness,
-  sentinel: ShieldCheck,
   guide: Compass,
   documents: FileText,
   inkasso: FileWarning,
