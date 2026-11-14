@@ -63,6 +63,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/maintenance/pending-uploads/sweep", methods: ["POST"], summary: "Sweeps expired, never-finalized direct uploads (docs/DIRECT_UPLOADS.md)." },
   { path: "/api/horizon/scan/extract", methods: ["POST"], summary: "Reads a scanned document and returns structured fields with evidence." },
   { path: "/api/horizon/sentinel", methods: ["GET"], summary: "" },
+  { path: "/api/horizon/welcome-desk/checklist", methods: ["GET", "POST", "PATCH"], summary: "The Welcome Desk checklist API: one worker is one case, and this route keeps" },
   { path: "/api/inkasso/cases", methods: ["GET", "POST"], summary: "" },
   { path: "/api/inkasso/cases/[id]", methods: ["GET", "DELETE"], summary: "" },
   { path: "/api/inkasso/cases/[id]/drafts", methods: ["POST", "PUT"], summary: "Produces the letters the evaluation calls for." },
