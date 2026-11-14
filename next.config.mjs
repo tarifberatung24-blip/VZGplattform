@@ -10,7 +10,9 @@ const nextConfig = {
   turbopack: { root: projectRoot },
   serverExternalPackages: ["@napi-rs/canvas", "pdfjs-dist", "tesseract.js"],
   outputFileTracingIncludes: {
-    "/*": ["node_modules/pdfjs-dist/standard_fonts/**/*"],
+    // Trace the physical pnpm package directory, not node_modules/pdfjs-dist,
+    // which is a symlink and can make Vercel reject the Serverless Function bundle.
+    "/*": ["node_modules/.pnpm/pdfjs-dist@6.3.289/node_modules/pdfjs-dist/standard_fonts/**/*"],
   },
   experimental: {
     /**
