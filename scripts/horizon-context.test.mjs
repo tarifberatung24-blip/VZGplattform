@@ -194,11 +194,19 @@ test("frozen summary reports no frozen systems after the owner reopens P1", () =
 })
 
 test("canonical identity has all four distinct names", () => {
-  const identity = extractCanonicalIdentity(sources.projectRules, index.identityPattern)
+  const identity = extractCanonicalIdentity(sources.masterMap, index.identityPattern)
   for (const name of ["Tarifberater24", "VZG CONSULT", "HORIZON by VZG", "VZGplattform"]) {
     assert.ok(identity.includes(name), `identity must include ${name}`)
   }
   assert.equal(identity.split("\n").length, 4, "identity is exactly four lines")
+})
+
+
+test("canonical identity extraction tolerates label casing changes", () => {
+  const variant = sources.masterMap.replace("| LEGAL ENTITY |", "| legal entity |")
+  const identity = extractCanonicalIdentity(variant, index.identityPattern)
+  assert.ok(identity.includes("Tarifberater24"))
+  assert.equal(identity.split("\n").length, 4)
 })
 
 test("governance points at the canonical sources", () => {
@@ -206,9 +214,7 @@ test("governance points at the canonical sources", () => {
   for (const source of [
     "docs/HORIZON_MASTER_MAP.md",
     "docs/HORIZON_BUILD_LEDGER.md",
-    "PROJECT_RULES.md",
     "AGENTS.md",
-    "AI_WORKFLOW.md",
   ]) {
     assert.ok(context.GOVERNANCE.includes(source), `governance must cite ${source}`)
   }
@@ -285,7 +291,7 @@ test("the loader loads only the two canonical documents plus governance sources"
   for (const source of context.SOURCE_FILES.split("\n")) {
     assert.ok(source.startsWith("- "), "SOURCE_FILES lines are bullets")
   }
-  assert.equal(context.SOURCE_FILES.split("\n").length, 5)
+  assert.equal(context.SOURCE_FILES.split("\n").length, 3)
 })
 
 test("the loader is importable without executing the CLI", () => {
