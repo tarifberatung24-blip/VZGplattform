@@ -121,11 +121,11 @@ export function extractByHeadingName(markdown, headingName) {
 }
 
 export function extractCanonicalIdentity(projectRules, pattern) {
-  const expression = new RegExp(pattern, "gm")
+  const expression = new RegExp(pattern, "gim")
   const matches = projectRules.match(expression)
   if (!matches || matches.length < 4) {
     throw new HorizonContextError(
-      "Canonical identity block not found in PROJECT_RULES.md (expected four identity lines)",
+      "Canonical identity block not found in the configured canonical source (expected four identity rows)",
     )
   }
   return matches.join("\n")
@@ -302,7 +302,15 @@ export function buildContext(phase, options = {}) {
 
   const frozen = ledgerFrozenSummary(sources.buildLedger, index)
   const scope = outOfScopeSummary(index, phaseKey)
-  const canonicalIdentity = extractCanonicalIdentity(sources.projectRules, index.identityPattern)
+  const identitySourceKey = Object.entries(index.sources ?? {}).find(
+    ([, relativePath]) => relativePath === index.identitySource,
+  )?.[0]
+  if (!identitySourceKey || !sources[identitySourceKey]) {
+    throw new HorizonContextError(
+      `Identity source '${index.identitySource ?? "(unset)"}' is not configured in the context index.`,
+    )
+  }
+  const canonicalIdentity = extractCanonicalIdentity(sources[identitySourceKey], index.identityPattern)
   const governance = extractGovernance(sources.agents, index)
 
   const header = [
