@@ -40,8 +40,6 @@ export const vollmachtCopy: Record<Locale, {
   unavailable: string
   contactUnavailable: string
   consent: string
-  signatureLabel: string
-  signatureConfirm: string
   continue: string
   source: string
   categories: Record<string, string>
@@ -91,8 +89,6 @@ export const vollmachtCopy: Record<Locale, {
     unavailable: "Für diese Stelle ist noch keine juristisch geprüfte Vorlage freigegeben. Deshalb sind Erstellung, Signatur und Versand gesperrt; deine Eingaben werden bis dahin nicht gespeichert.",
     contactUnavailable: "Die Live-Suche nach offiziellen Kontaktdaten ist derzeit nicht verfügbar. Bitte gib eine Empfängeradresse selbst ein und prüfe sie auf der offiziellen Website der Stelle.",
     consent: "Ich habe den vollständigen Dokumententwurf gelesen und möchte die ausdrücklich bezeichnete Berechtigung erteilen.",
-    signatureLabel: "Vollständiger Name als elektronische Signatur",
-    signatureConfirm: "Ich bestätige ausdrücklich, dass ich dieses Dokument elektronisch signiere.",
     continue: "Angaben prüfen",
     source: "Quelle",
     categories: {
@@ -149,8 +145,6 @@ export const vollmachtCopy: Record<Locale, {
     unavailable: "За тази организация все още няма одобрен юридически прегледан образец. Затова създаването, подписването и изпращането са блокирани; въведените данни няма да бъдат запазени.",
     contactUnavailable: "Търсенето на официални контакти в реално време не е налично. Въведи адрес на получателя и го провери на официалния сайт на организацията.",
     consent: "Прочетох целия проект на документа и желая да предоставя изрично описаните правомощия.",
-    signatureLabel: "Трите имена като електронен подпис",
-    signatureConfirm: "Изрично потвърждавам, че подписвам този документ електронно.",
     continue: "Провери данните",
     source: "Източник",
     categories: {

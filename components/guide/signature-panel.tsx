@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import { privateStorageUnavailable } from "@/lib/guide/shared-errors"
 import { signGeneratedDocument, type SignatureState } from "@/lib/horizon/pdf/signature-actions"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 
@@ -60,7 +61,7 @@ export function SignaturePanel({
           "Das Dokument stimmt nicht mit der freigegebenen Fassung überein. Aus Sicherheitsgründen wird nicht signiert.",
         document_not_found: "Kein erzeugtes Dokument gefunden, das signiert werden könnte.",
         case_not_found: "Vorgang nicht gefunden.",
-        storage_unavailable: "Der private Speicher ist nicht verfügbar. Es wurde nichts gespeichert.",
+        storage_unavailable: privateStorageUnavailable.de,
         multiple_signatures_required:
           "Dieses Formular muss von beiden Ehegatten / Lebenspartnern unterschrieben werden. Eine einzelne Signatur würde das Dokument unvollständig lassen, deshalb wird nichts angewendet.",
         joint_assessment_unconfirmed:
@@ -94,7 +95,7 @@ export function SignaturePanel({
           "Документът не съвпада с одобрената версия. От съображения за сигурност не се подписва.",
         document_not_found: "Няма намерен създаден документ, който да бъде подписан.",
         case_not_found: "Случаят не е намерен.",
-        storage_unavailable: "Частното хранилище не е достъпно. Нищо не е запазено.",
+        storage_unavailable: privateStorageUnavailable.bg,
         multiple_signatures_required:
           "Този формуляр трябва да бъде подписан от двамата съпрузи / партньори. Един подпис би оставил документа непълен, затова нищо не се прилага.",
         joint_assessment_unconfirmed:

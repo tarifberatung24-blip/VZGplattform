@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
+import { horizonNotice } from "@/lib/legal/notices"
 
 /**
  * Copy for the HORIZON Learning Center.
@@ -107,8 +108,7 @@ export const learningCenterCopy: Record<Locale, LearningCenterCopy> = {
     dashboardPending:
       "Уроците в тази пътека са обявени като предстоящи. Няма да намериш тук незавършени функции.",
     noticeTitle: "Важно",
-    notice:
-      "HORIZON подрежда, обяснява и подготвя. Не взема автоматични решения. Не заменя данъчна, правна или социална консултация. HORIZON не е застраховател и не обещава цена, спестяване или одобрение. Партньорските връзки са означени.",
+    notice: horizonNotice.bg,
     primaryCta: "Създай профил",
     secondaryCta: "Вход",
     paths: [
@@ -187,8 +187,7 @@ export const learningCenterCopy: Record<Locale, LearningCenterCopy> = {
     dashboardPending:
       "Die Lektionen dieses Pfads sind als kommend gekennzeichnet. Unfertige Funktionen findest du hier nicht.",
     noticeTitle: "Wichtig",
-    notice:
-      "HORIZON ordnet, erklärt und bereitet vor. Es trifft keine automatischen Entscheidungen und ersetzt keine Steuer-, Rechts- oder Sozialberatung. HORIZON ist kein Versicherer und verspricht keinen Preis, keine Ersparnis und keine Genehmigung. Partnerlinks sind gekennzeichnet.",
+    notice: horizonNotice.de,
     primaryCta: "Profil erstellen",
     secondaryCta: "Anmelden",
     paths: [

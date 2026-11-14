@@ -7,6 +7,7 @@ import { CASE_DOCUMENT_MAX_BYTES } from "@/lib/horizon/intake/document"
 import { isDirectUploadEnabled } from "@/lib/horizon/intake/direct-upload"
 import { uploadCaseDocumentDirect } from "@/lib/horizon/intake/direct-upload-client"
 import { createClient } from "@/lib/supabase/client"
+import { storageUnavailable } from "@/lib/guide/shared-errors"
 
 const initialState: DocumentIntakeState = { error: null, ok: false }
 
@@ -46,7 +47,7 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
         invalidName: "Der Dateiname ist ungültig.",
         caseNotFound: "Vorgang nicht gefunden.",
         unauthorized: "Anmeldung erforderlich.",
-        storage: "Der Speicher ist nicht verfügbar. Bitte später erneut versuchen.",
+        storage: storageUnavailable.de,
         uploadFailed: "Anhängen fehlgeschlagen. Bitte erneut versuchen.",
       }
     : {
@@ -68,7 +69,7 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
         invalidName: "Името на файла е невалидно.",
         caseNotFound: "Случаят не е намерен.",
         unauthorized: "Изисква се вход.",
-        storage: "Хранилището не е достъпно. Опитай по-късно.",
+        storage: storageUnavailable.bg,
         uploadFailed: "Прикачването не успя. Опитай отново.",
       }
 

@@ -46,7 +46,7 @@ export default function SignUpPage() {
         authError: "Diese Registrierungsmethode ist derzeit nicht verfügbar.",
         existing: "Schon registriert?",
         login: "Anmelden",
-        termsRequired: "Bitte akzeptiere die Bedingungen, um fortzufahren.",
+        termsRequired: "Bitte akzeptiere die AGB.",
       }
     : {
         title: "Създай акаунт",
@@ -75,7 +75,7 @@ export default function SignUpPage() {
         authError: "Този начин за регистрация временно не е достъпен.",
         existing: "Вече си регистриран?",
         login: "Вход",
-        termsRequired: "Моля, приеми общите условия, за да продължиш.",
+        termsRequired: "Моля, приеми общите условия.",
       }
   const router = useRouter()
   const [name, setName] = useState("")

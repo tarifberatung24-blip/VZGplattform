@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import { privateStorageUnavailable } from "@/lib/guide/shared-errors"
 import { prepareOfficialForm, type PdfGenerationState } from "@/lib/horizon/pdf/actions"
 import {
   AGENTUR_FUER_ARBEIT_TEMPLATES,
@@ -99,7 +100,7 @@ export function OfficialFormPanel({
           "Ein bestätigter Wert passt nicht in das vorgesehene Feld. Der Wert wird nicht gekürzt.",
         unsupported_format_value:
           "Ein bestätigter Wert entspricht nicht dem erwarteten Format. Er wird nicht umgedeutet.",
-        storage_unavailable: "Der private Speicher ist nicht verfügbar. Es wurde nichts gespeichert.",
+        storage_unavailable: privateStorageUnavailable.de,
         nothing_to_fill:
           "Es sind noch keine bestätigten Angaben vorhanden, die eingesetzt werden könnten.",
         case_not_found: "Vorgang nicht gefunden.",
@@ -129,7 +130,7 @@ export function OfficialFormPanel({
           "Потвърдена стойност не се побира в предвиденото поле. Стойността не се съкращава.",
         unsupported_format_value:
           "Потвърдена стойност не отговаря на очаквания формат. Не се претълкува.",
-        storage_unavailable: "Частното хранилище не е достъпно. Нищо не е запазено.",
+        storage_unavailable: privateStorageUnavailable.bg,
         nothing_to_fill: "Още няма потвърдени данни, които да бъдат въведени.",
         case_not_found: "Случаят не е намерен.",
         failed: "Подготовката не успя.",

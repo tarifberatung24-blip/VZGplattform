@@ -24,7 +24,7 @@ export function TextIntakeForm({ caseId, locale }: { caseId: string; locale: str
   const copy = de
     ? {
         title: "Text oder E-Mail einfügen",
-        hint: "Der Text wird unverändert gespeichert. Für die Erklärung wird er gelesen; es werden keine Fakten, Fristen, Beträge oder Empfänger daraus als Falldaten angelegt.",
+        hint: "Der Text wird unverändert gespeichert und nur gelesen. Daraus werden keine Falldaten.",
         kindLabel: "Art der Eingabe",
         pasted: "Eingefügter Text",
         email: "E-Mail-Inhalt",

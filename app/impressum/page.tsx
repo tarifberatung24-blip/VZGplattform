@@ -2,6 +2,7 @@ import { Mail, Phone } from "lucide-react"
 import Link from "next/link"
 import { headers } from "next/headers"
 import { legalAddress, legalProfile } from "@/lib/legal-profile"
+import { publicPageMeta } from "@/lib/seo/public-pages"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 
 export default async function ImpressumPage() {
@@ -29,9 +30,7 @@ export default async function ImpressumPage() {
               {isBg ? "Импресум" : "Impressum"}
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              {isBg
-                ? "Законно необходимите данни за сайта и носителя на отговорност."
-                : "Gesetzlich vorgeschriebene Angaben zu diesem Angebot und zur verantwortlichen Stelle."}
+              {publicPageMeta.impressum.description[locale]}
             </p>
           </header>
 

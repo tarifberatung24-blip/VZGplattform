@@ -2,23 +2,14 @@ import Link from "next/link"
 import { CheckCircle2, LockKeyhole, ShieldCheck } from "lucide-react"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { localizedPath } from "@/lib/i18n/routing"
+import { publicSecurityItems } from "@/lib/legal/notices"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 
 type PublicSecurityPageProps = { locale: Locale }
 
 export default function PublicSecurityPage({ locale }: PublicSecurityPageProps) {
   const isBg = locale === "bg"
-  const items = isBg
-    ? [
-        ["Контрол от потребителя", "Нищо не се изпраща автоматично. Ти преглеждаш и одобряваш всяко действие."],
-        ["Ясно разделение", "Публичната информация за сигурност е отделна от настройките за сигурност на профила."],
-        ["Минимално и отговорно", "Използваме необходимия контекст и не представяме HORIZON като заместител на професионален съвет."],
-      ]
-    : [
-        ["Kontrolle durch dich", "Nichts wird automatisch versendet. Du prüfst und bestätigst jede Aktion."],
-        ["Klare Trennung", "Öffentliche Sicherheitsinformationen sind von den Kontosicherheitseinstellungen getrennt."],
-        ["Verantwortungsvoll und fokussiert", "Wir verwenden den notwendigen Kontext und ersetzen keine professionelle Beratung."],
-      ]
+  const items = publicSecurityItems[locale]
   const icons = [LockKeyhole, ShieldCheck, CheckCircle2]
   return (
     <main className="min-h-screen bg-background text-foreground">

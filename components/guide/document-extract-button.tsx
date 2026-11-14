@@ -6,6 +6,7 @@ import {
   type ExtractDocumentState,
 } from "@/lib/horizon/intake/extract-actions"
 import { MAX_OCR_PAGES } from "@/lib/documents/extraction-contract"
+import { storageUnavailable } from "@/lib/guide/shared-errors"
 
 const initialState: ExtractDocumentState = { error: null, ok: false, pageCount: 0 }
 
@@ -45,7 +46,7 @@ export function DocumentExtractButton({
         missingDocument: "Dokument nicht gefunden.",
         caseNotFound: "Vorgang nicht gefunden.",
         unauthorized: "Anmeldung erforderlich.",
-        storage: "Der Speicher ist nicht verfügbar. Bitte später erneut versuchen.",
+        storage: storageUnavailable.de,
         documentNotFound: "Dokument nicht gefunden.",
         unsupported: "Dieser Dateityp kann nicht ausgelesen werden.",
         failed: "Auslesen fehlgeschlagen. Bitte erneut versuchen.",
@@ -67,7 +68,7 @@ export function DocumentExtractButton({
         missingDocument: "Документът не е намерен.",
         caseNotFound: "Случаят не е намерен.",
         unauthorized: "Изисква се вход.",
-        storage: "Хранилището не е достъпно. Опитай по-късно.",
+        storage: storageUnavailable.bg,
         documentNotFound: "Документът не е намерен.",
         unsupported: "Този тип файл не може да се изчете.",
         failed: "Изчитането не успя. Опитай отново.",

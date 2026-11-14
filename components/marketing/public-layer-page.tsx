@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ArrowRight, CheckCircle2, LockKeyhole, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { localizedPath } from "@/lib/i18n/routing"
+import { publicSecurityItems } from "@/lib/legal/notices"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 
@@ -15,22 +16,14 @@ export function PublicLayerPage({ locale }: PublicLayerPageProps) {
       ? {
           title: "Сигурността е част от всеки следващ ход.",
           intro: "HORIZON е създаден да помага с чувствителни документи и административни въпроси, без да отнема контрола от теб.",
-          items: [
-            ["Контрол от потребителя", "Нищо не се изпраща автоматично. Ти преглеждаш и одобряваш всяко действие."],
-            ["Ясно разделение", "Публичната информация за сигурност е отделна от настройките за сигурност на профила."],
-            ["Минимално и отговорно", "Използваме необходимия контекст и не представяме HORIZON като заместител на професионален съвет."],
-          ],
+          items: publicSecurityItems.bg,
           cta: "Регистрация",
           secondary: "Свържи се с нас",
         }
       : {
           title: "Sicherheit gehört zu jedem nächsten Schritt.",
           intro: "HORIZON unterstützt dich bei sensiblen Dokumenten und Verwaltungsfragen, ohne dir die Kontrolle abzunehmen.",
-          items: [
-            ["Kontrolle durch dich", "Nichts wird automatisch versendet. Du prüfst und bestätigst jede Aktion."],
-            ["Klare Trennung", "Öffentliche Sicherheitsinformationen sind von den Kontosicherheitseinstellungen getrennt."],
-            ["Verantwortungsvoll und fokussiert", "Wir verwenden den notwendigen Kontext und ersetzen keine professionelle Beratung."],
-          ],
+          items: publicSecurityItems.de,
           cta: "Registrieren",
           secondary: "Kontakt aufnehmen",
         }
