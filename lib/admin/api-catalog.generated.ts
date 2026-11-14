@@ -61,6 +61,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/cases/[id]/letter", methods: ["GET"], summary: "P14 — owner-scoped download of the newest generated Kündigung letter." },
   { path: "/api/horizon/cases/[id]/tax-form", methods: ["GET"], summary: "P15 — owner-scoped download of the newest generated tax form." },
   { path: "/api/horizon/maintenance/pending-uploads/sweep", methods: ["POST"], summary: "Sweeps expired, never-finalized direct uploads (docs/DIRECT_UPLOADS.md)." },
+  { path: "/api/horizon/scan/extract", methods: ["POST"], summary: "Reads a scanned document and returns structured fields with evidence." },
   { path: "/api/horizon/sentinel", methods: ["GET"], summary: "" },
   { path: "/api/inkasso/cases", methods: ["GET", "POST"], summary: "" },
   { path: "/api/inkasso/cases/[id]", methods: ["GET", "DELETE"], summary: "" },
