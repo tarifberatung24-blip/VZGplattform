@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { secretMatches } from "@/lib/affiliate/operator-auth"
 import { publicOrigin } from "@/lib/http/public-origin"
 import {
@@ -20,10 +21,26 @@ import {
 const CRON_SECRET_HEADER = "x-horizon-cron-secret"
 const PAGE_SIZE = 200
 const MAX_USERS_PER_RUN = 2000
+const SCAN_PAGES_BUCKET = "generated-documents"
 
 function readCronSecret(): string | null {
   const value = process.env.NOTIFICATIONS_CRON_SECRET?.trim()
   return value && value.length >= 16 ? value : null
+}
+
+/**
+ * Removes scanner page images older than the retention window and deletes their
+ * storage objects. Best effort: a missing table or function (migration not yet
+ * applied) yields `null`, never a failed run, so this route keeps working before
+ * the migration lands.
+ */
+async function purgeScanPages(client: SupabaseClient): Promise<number | null> {
+  const { data, error } = await client.rpc("purge_vollmacht_scan_pages")
+  if (error) return null
+  const paths = Array.isArray(data) ? (data as string[]) : []
+  if (paths.length === 0) return 0
+  const { error: removeError } = await client.storage.from(SCAN_PAGES_BUCKET).remove(paths)
+  return removeError ? null : paths.length
 }
 
 export async function POST(request: Request) {
@@ -39,7 +56,8 @@ export async function POST(request: Request) {
   const origin = publicOrigin(request)
   const now = new Date()
   const retention = await client.rpc("purge_vollmacht_request_evidence")
-  const totals = { users: 0, due: 0, emailed: 0, emailUnavailable: false, failures: 0, privacyEvidencePurged: retention.error ? null : Number(retention.data ?? 0) }
+  const scanPagesPurged = await purgeScanPages(client)
+  const totals = { users: 0, due: 0, emailed: 0, emailUnavailable: false, failures: 0, privacyEvidencePurged: retention.error ? null : Number(retention.data ?? 0), scanPagesPurged }
 
   for (let page = 1; totals.users < MAX_USERS_PER_RUN; page += 1) {
     const { data, error } = await client.auth.admin.listUsers({ page, perPage: PAGE_SIZE })
