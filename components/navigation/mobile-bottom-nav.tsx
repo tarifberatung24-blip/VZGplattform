@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   ArrowLeft,
-  BookOpen,
+  Mail,
   ChevronRight,
   Cookie,
   Globe2,
@@ -59,8 +59,8 @@ function menuCopy(de: boolean) {
         preferences: "Einstellungen",
         language: "Sprache",
         resources: "Hilfe und Ressourcen",
-        education: "Finanzbildung",
-        educationHint: "Grundlagen in deinem Tempo lernen",
+        email: "E-Mail",
+        emailHint: "Persönliches Gmail verbinden und verwalten",
         search: "Einstellungen durchsuchen",
         noResults: "Keine passende Einstellung gefunden.",
         close: "Schließen",
@@ -82,8 +82,8 @@ function menuCopy(de: boolean) {
         preferences: "Предпочитания",
         language: "Език",
         resources: "Помощ и ресурси",
-        education: "Финансово обучение",
-        educationHint: "Научи основите със собствено темпо",
+        email: "Имейл",
+        emailHint: "Свържи и управлявай личния си Gmail",
         search: "Търси в настройките",
         noResults: "Няма намерена подходяща настройка.",
         close: "Затвори",
@@ -116,7 +116,7 @@ export function MobileBottomNav({ panel, onPanelChange }: MobileBottomNavProps) 
     { id: "profile", title: copy.account, detail: copy.accountHint, href: localizedPath("/profil", locale), Icon: UserRound },
     { id: "security", title: copy.security, detail: copy.securityHint, href: localizedPath("/konto/sicherheit", locale), Icon: ShieldCheck },
     { id: "cookies", title: copy.privacy, detail: copy.privacyHint, Icon: Cookie },
-    { id: "education", title: copy.education, detail: copy.educationHint, href: localizedPath("/finanzbildung", locale), Icon: BookOpen },
+    { id: "email", title: copy.email, detail: copy.emailHint, href: localizedPath("/konto/integrationen/email", locale), Icon: Mail },
   ]
   const matchingSettings = settingsQuery.trim()
     ? settingsItems.filter((item) => `${item.title} ${item.detail}`.toLocaleLowerCase(locale).includes(settingsQuery.trim().toLocaleLowerCase(locale)))

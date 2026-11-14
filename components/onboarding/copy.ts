@@ -10,6 +10,7 @@ export type OnboardingCopy = {
   saving: string
   saveError: string
   profile: { title: string; intro: string; firstName: string; lastName: string; required: string; optional: string }
+  email: { title: string; benefit: string; later: string; continue: string }
   tour: { title: string; intro: string; items: { title: string; text: string }[] }
   finish: { title: string; intro: string; ready: string }
 }
@@ -49,6 +50,12 @@ const copies: Record<Locale, OnboardingCopy> = {
       required: "Задължително",
       optional: "по избор",
     },
+    email: {
+      title: "Свържи имейла си",
+      benefit: "Свържи личния си Gmail, за да можеш да изпращаш прегледани от теб документи от своя адрес. Това е по избор.",
+      later: "По-късно",
+      continue: "Продължи",
+    },
     tour: {
       title: "Какво можеш да правиш",
       intro: "Кратък преглед. Всичко остава достъпно и след това.",
@@ -76,6 +83,12 @@ const copies: Record<Locale, OnboardingCopy> = {
       lastName: "Nachname",
       required: "Pflichtfeld",
       optional: "optional",
+    },
+    email: {
+      title: "E-Mail verbinden",
+      benefit: "Verbinde dein persönliches Gmail, um von dir geprüfte Dokumente über deine eigene Adresse zu versenden. Das ist freiwillig.",
+      later: "Später",
+      continue: "Weiter",
     },
     tour: {
       title: "Was du tun kannst",

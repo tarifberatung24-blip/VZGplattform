@@ -57,16 +57,17 @@ describe("HORIZON navigation model", () => {
     for (const id of mobilePrimaryIds) {
       expect(navDestinations.some((item) => item.id === id)).toBe(true)
     }
-    // Inkasso is reachable directly; Steuern and Finanzbildung stay under More.
+    // Inkasso is reachable directly; E-Mail and Vollmacht stay under More.
     expect(mobilePrimaryIds).toContain("inkasso")
     expect(mobilePrimaryIds).not.toContain("contracts")
     expect(mobilePrimaryIds).not.toContain("taxes")
-    expect(mobilePrimaryIds).not.toContain("education")
+    expect(mobilePrimaryIds).not.toContain("email")
   })
 
-  it("keeps Finanzbildung out of the three primary desktop groups", () => {
-    const primary = navGroups.filter((group) => group.id !== "services").flatMap((group) => group.items)
-    expect(primary.some((item) => item.id === "education")).toBe(false)
+  it("replaces financial education navigation with email and Vollmacht", () => {
+    expect(navDestinations.some((item) => item.href === "/finanzbildung")).toBe(false)
+    expect(findDestination("email").href).toBe("/konto/integrationen/email")
+    expect(findDestination("vollmacht").href).toBe("/konto/vollmacht")
   })
 
   it("matches a destination and its nested routes, but not the alias parent", () => {

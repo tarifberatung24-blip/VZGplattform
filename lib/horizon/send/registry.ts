@@ -68,10 +68,15 @@ export async function smtpConfig(): Promise<SmtpConfigResult | null> {
  * half-configured relay could hand a customer's documents to the wrong server or
  * send them in the clear.
  */
+export async function resolveGoogleProvider(userId: string): Promise<EmailProvider | null> {
+  const google = await createGoogleProvider(userId)
+  return google && await google.isAvailable() ? google : null
+}
+
 export async function resolveProvider(userId?: string): Promise<EmailProvider> {
   if (userId) {
-    const google = await createGoogleProvider(userId)
-    if (google && await google.isAvailable()) return google
+    const google = await resolveGoogleProvider(userId)
+    if (google) return google
   }
   const config = await smtpConfig()
   if (!config) return unavailableProvider

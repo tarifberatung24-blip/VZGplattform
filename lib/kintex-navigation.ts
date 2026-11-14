@@ -6,7 +6,7 @@ export const kintexModules = [
   { id: "insurance", href: "/dashboard?module=insurance", bg: "Застраховки", de: "Versicherungen", planned: true },
   { id: "credits", href: "/dashboard?module=credits", bg: "Кредити", de: "Kredite", planned: true },
   { id: "documents", href: "/documents", bg: "Документи", de: "Dokumente" },
-  { id: "education", href: "/finanzbildung", bg: "Финансово обучение", de: "Finanzbildung" },
+  { id: "email", href: "/konto/integrationen/email", bg: "Имейл", de: "E-Mail" },
   { id: "deadlines", href: "/dashboard?module=deadlines", bg: "Срокове", de: "Fristen", planned: true },
   { id: "opportunities", href: "/dashboard?module=opportunities", bg: "Възможности", de: "Möglichkeiten", planned: true },
   { id: "assistant", href: "/assistant", bg: "Умен чатбот", de: "Smart Chatbot" },

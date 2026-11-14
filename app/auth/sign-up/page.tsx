@@ -13,6 +13,7 @@ import { BrandText, HorizonWordmark } from "@/components/brand/horizon-wordmark"
 import { TERMS_SIGNUP_COOKIE, TERMS_VERSION } from "@/lib/journey/keys"
 import { TermsLabel } from "@/components/journey/terms-label"
 import { classifyAuthError } from "@/lib/supabase/auth-errors"
+import { campaignMetadataFromParams } from "@/lib/horizon/vollmacht/campaign-attribution"
 
 export default function SignUpPage() {
   const { locale } = useLanguage()
@@ -103,7 +104,7 @@ export default function SignUpPage() {
       password,
       options: {
         emailRedirectTo: developmentRedirect ?? redirectTo,
-        data: { first_name: name, terms_accepted_version: TERMS_VERSION },
+        data: { first_name: name, terms_accepted_version: TERMS_VERSION, ...campaignMetadataFromParams(new URLSearchParams(window.location.search)) },
       },
     })
     if (error) {
@@ -148,7 +149,7 @@ export default function SignUpPage() {
     if (phoneStep === "start") {
       const { error } = await createClient().auth.signInWithOtp({
         phone: normalizedPhone,
-        options: { shouldCreateUser: true, data: { first_name: name, terms_accepted_version: TERMS_VERSION } },
+        options: { shouldCreateUser: true, data: { first_name: name, terms_accepted_version: TERMS_VERSION, ...campaignMetadataFromParams(new URLSearchParams(window.location.search)) } },
       })
       if (error) setEmailError(de ? phoneAuthMessage(error.message) : copy.authError)
       else setPhoneStep("verify")

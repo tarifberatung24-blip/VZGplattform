@@ -23,7 +23,8 @@ export type NavDestinationId =
   | "schufa"
   | "contracts"
   | "taxes"
-  | "education"
+  | "email"
+  | "vollmacht"
   | "forum"
   | "profile"
   | "security"
@@ -80,7 +81,8 @@ export const navGroups: readonly NavGroup[] = [
     id: "services",
     labelKey: "services",
     items: [
-      { id: "education", href: "/finanzbildung", labelKey: "education" },
+      { id: "email", href: "/konto/integrationen/email", labelKey: "email" },
+      { id: "vollmacht", href: "/konto/vollmacht", labelKey: "vollmacht" },
       { id: "forum", href: "/forum", labelKey: "forum" },
     ],
   },

@@ -38,7 +38,8 @@ export async function POST(request: Request) {
 
   const origin = publicOrigin(request)
   const now = new Date()
-  const totals = { users: 0, due: 0, emailed: 0, emailUnavailable: false, failures: 0 }
+  const retention = await client.rpc("purge_vollmacht_request_evidence")
+  const totals = { users: 0, due: 0, emailed: 0, emailUnavailable: false, failures: 0, privacyEvidencePurged: retention.error ? null : Number(retention.data ?? 0) }
 
   for (let page = 1; totals.users < MAX_USERS_PER_RUN; page += 1) {
     const { data, error } = await client.auth.admin.listUsers({ page, perPage: PAGE_SIZE })

@@ -6,6 +6,8 @@ export type EmailConnectionState = {
   connected: boolean
   email: string | null
   available: boolean
+  reconnectRequired: boolean
+  unavailableReason: "oauth_not_configured" | "connection_lookup_failed" | null
 }
 
 /**
@@ -25,17 +27,20 @@ export async function loadEmailConnection(): Promise<EmailConnectionState> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return { connected: false, email: null, available }
+  const unavailableReason = available ? null : "oauth_not_configured"
+  if (!user) return { connected: false, email: null, available, reconnectRequired: false, unavailableReason }
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("user_email_connections")
     .select("email, refresh_token_ciphertext")
     .eq("user_id", user.id)
     .eq("provider", "google")
     .maybeSingle()
 
-  if (!data?.email || !data.refresh_token_ciphertext) return { connected: false, email: null, available }
-  return { connected: true, email: data.email, available }
+  if (error) return { connected: false, email: null, available, reconnectRequired: false, unavailableReason: "connection_lookup_failed" }
+  if (!data) return { connected: false, email: null, available, reconnectRequired: false, unavailableReason }
+  if (!data.email || !data.refresh_token_ciphertext) return { connected: false, email: null, available, reconnectRequired: true, unavailableReason }
+  return { connected: true, email: data.email, available, reconnectRequired: false, unavailableReason }
 }
 
 /**

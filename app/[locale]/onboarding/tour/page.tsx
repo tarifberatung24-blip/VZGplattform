@@ -1,8 +1,7 @@
-import { guardOnboardingStep } from "@/lib/onboarding/guard"
-import { TourStep } from "@/components/onboarding/steps"
+import { redirect } from "next/navigation"
+import { onboardingStepDestination } from "@/lib/onboarding/guard"
 
-export default async function OnboardingTourPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LegacyOnboardingTourPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  const { userId, previous } = await guardOnboardingStep(locale, "tour")
-  return <TourStep userId={userId} step="tour" previous={previous} />
+  redirect(await onboardingStepDestination(locale))
 }
