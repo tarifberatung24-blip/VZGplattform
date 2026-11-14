@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   MessagesSquare,
   LayoutGrid,
-  BriefcaseBusiness,
   Receipt,
   ShieldCheck,
   TrendingUp,
@@ -22,7 +21,6 @@ import type { NavDestinationId } from "@/lib/navigation/horizon-nav"
 export const navIcons: Record<NavDestinationId, LucideIcon> = {
   controlTower: LayoutGrid,
   dashboard: LayoutDashboard,
-  business: BriefcaseBusiness,
   guide: Compass,
   documents: FileText,
   inkasso: FileWarning,
