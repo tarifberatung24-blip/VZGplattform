@@ -63,7 +63,7 @@ permissions:
   # job does not need actions: write.
 
 concurrency:
-  group: horizon-backup-dry-run
+  group: horizon-production-db
   cancel-in-progress: false
 
 jobs:

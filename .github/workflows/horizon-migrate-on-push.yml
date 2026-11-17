@@ -1,0 +1,114 @@
+name: HORIZON migrate on push
+
+# When a migration file lands on main: back up first, then apply every
+# supabase/migrations file that is not already in the production ledger,
+# then check the live health endpoint. Never prints secrets. Does not run
+# on pull requests.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horizon-production-db
+  cancel-in-progress: false
+
+jobs:
+  backup-apply-health:
+    name: Backup, apply pending migrations, check health
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Require database secrets
+        env:
+          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${VZG_DB_PASSWORD}" ]; then
+            echo "::error::VZG_DB_PASSWORD is not set. Add it as a repository Actions secret. The value is not printed."
+            missing=1
+          fi
+          if [ -z "${BACKUP_GPG_PASSPHRASE}" ]; then
+            echo "::error::BACKUP_GPG_PASSPHRASE is not set. Add it as a repository Actions secret. The value is not printed."
+            missing=1
+          fi
+          if [ -z "${DB_URL}" ]; then
+            echo "::error::SUPABASE_DB_URL is not set. Production migrations were not applied. The value is not printed."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Database secrets are present. Values are not printed."
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
+          sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
+          key_file="$(mktemp)"
+          curl -fsSL -o "$key_file" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          sudo gpg --batch --yes --no-tty --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg "$key_file"
+          rm -f "$key_file"
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          pg_dump --version
+          pg_restore --version
+          psql --version
+
+      - name: Backup, verify, and encrypt
+        env:
+          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          BACKUP_OUT_DIR: ${{ runner.temp }}/vzg-backup
+        run: scripts/ci/horizon-backup-dry-run.sh backup
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vzg-plattform-pg-dump-gpg
+          path: ${{ runner.temp }}/vzg-backup/*.dump.gpg
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Apply migrations not yet in the ledger
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: scripts/ci/apply-pending-migrations.sh
+
+      - name: Check production health
+        run: |
+          set -euo pipefail
+          url="https://vzgplattform.onrender.com/api/health"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            code="$(curl -sS -o /tmp/health.json -w "%{http_code}" "$url" || true)"
+            if [ "$code" = "200" ]; then
+              python3 - << 'PY'
+          import json
+          data = json.load(open("/tmp/health.json", encoding="utf-8"))
+          print("health_status", data.get("status"))
+          print("revision", data.get("revision", "unknown"))
+          PY
+              exit 0
+            fi
+            echo "health HTTP ${code:-none}, attempt ${attempt}"
+            sleep 30
+          done
+          echo "::error::https://vzgplattform.onrender.com/api/health did not return 200"
+          exit 1

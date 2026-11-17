@@ -38,7 +38,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: horizon-apply-migration
+  group: horizon-production-db
   cancel-in-progress: false
 
 jobs:
