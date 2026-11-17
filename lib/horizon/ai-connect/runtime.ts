@@ -4,6 +4,13 @@ import { createClient } from "@supabase/supabase-js"
 import { openAiCredential } from "@/lib/horizon/ai-connect/credentials"
 import { listCustomProviders, listRemovedProviderIds } from "@/lib/horizon/ai-connect/provider-store"
 import type { AiConnectProviderId } from "@/lib/horizon/ai-connect/providers"
+import {
+  consumeSseBuffer,
+  flushSseBuffer,
+  requestWithFallback,
+  type ChatTarget,
+  type StreamProtocol,
+} from "@/lib/horizon/ai-connect/provider-resilience"
 
 type RuntimeProvider = {
   id: AiConnectProviderId | "groq"
@@ -18,7 +25,7 @@ const defaults: Record<AiConnectProviderId | "groq", { baseUrl: string; model: s
   openai: { baseUrl: "https://api.openai.com/v1", model: "gpt-4.1-mini", protocol: "openai", envKey: "OPENAI_API_KEY", baseEnv: "HORIZON_OPENAI_BASE_URL" },
   anthropic: { baseUrl: "https://api.anthropic.com/v1", model: "claude-3-5-haiku-latest", protocol: "anthropic", envKey: "ANTHROPIC_API_KEY", baseEnv: "HORIZON_ANTHROPIC_BASE_URL" },
   openrouter: { baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "OPENROUTER_API_KEY", baseEnv: "OPENROUTER_BASE_URL" },
-  hermes: { baseUrl: "", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "HORIZON_HERMES_API_KEY", baseEnv: "HORIZON_HERMES_BASE_URL" },
+  hermes: { baseUrl: "", model: "hermes-4-14b", protocol: "openai", envKey: "HORIZON_HERMES_API_KEY", baseEnv: "HORIZON_HERMES_BASE_URL" },
   "lm-studio": { baseUrl: "", model: "local-model", protocol: "openai", envKey: "HORIZON_LM_STUDIO_API_KEY", baseEnv: "HORIZON_LM_STUDIO_BASE_URL" },
   vllm: { baseUrl: "", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "HORIZON_VLLM_API_KEY", baseEnv: "HORIZON_VLLM_BASE_URL" },
   groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "GROQ_API_KEY", baseEnv: "HORIZON_GROQ_BASE_URL" },
@@ -61,8 +68,8 @@ function normalizeBaseUrl(value: string) {
   return value.replace(/\/+$/, "")
 }
 
-async function resolveProvider(): Promise<RuntimeProvider> {
-  const requested = (process.env.HORIZON_AI_ROUTING_PROVIDER || "groq").trim() as AiConnectProviderId | "groq"
+async function resolveProvider(requestedRaw?: string): Promise<RuntimeProvider> {
+  const requested = (requestedRaw ?? process.env.HORIZON_AI_ROUTING_PROVIDER ?? "groq").trim() as AiConnectProviderId | "groq"
 
   // A provider the owner removed from the console is refused before anything else, so
   // an env var pointing at a removed provider fails loudly instead of quietly calling
@@ -98,26 +105,20 @@ async function resolveProvider(): Promise<RuntimeProvider> {
   return { id: requested, baseUrl, apiKey, model, protocol: spec.protocol }
 }
 
-type ProviderPayload = {
-  type?: string
-  delta?: { text?: string }
-  message?: { content?: string }
-  choices?: Array<{ delta?: { content?: string | Array<{ text?: string }> } }>
+const KNOWN_PROVIDER_IDS = new Set(["groq", "ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"])
+
+/** Opt-in only. Empty, the same provider, or a value that is not a provider id means no fallback. */
+function configuredFallbackId(primaryId: string): string | null {
+  const raw = process.env.HORIZON_AI_FALLBACK_PROVIDER?.trim() ?? ""
+  if (!raw || raw === primaryId) return null
+  if (KNOWN_PROVIDER_IDS.has(raw) || /^[a-z0-9][a-z0-9-]{1,31}$/.test(raw)) return raw
+  return null
 }
 
-function extractText(provider: RuntimeProvider, payload: ProviderPayload): string {
-  if (provider.protocol === "anthropic") return payload.type === "content_block_delta" ? payload.delta?.text || "" : ""
-  if (provider.protocol === "ollama") return payload.message?.content || ""
-  const content = payload.choices?.[0]?.delta?.content
-  return typeof content === "string" ? content : Array.isArray(content) ? content.map((part) => part.text || "").join("") : ""
-}
-
-export async function streamHorizonAssistant(input: {
-  system: string
-  messages: Array<{ role: "user" | "assistant"; content: string }>
-  signal: AbortSignal
-}): Promise<{ stream: ReadableStream<Uint8Array>; provider: string; model: string }> {
-  const provider = await resolveProvider()
+function chatTarget(
+  provider: RuntimeProvider,
+  input: { system: string; messages: Array<{ role: "user" | "assistant"; content: string }> },
+): ChatTarget {
   const endpoint = provider.protocol === "ollama"
     ? `${provider.baseUrl}/api/chat`
     : provider.protocol === "anthropic"
@@ -135,49 +136,32 @@ export async function streamHorizonAssistant(input: {
     : provider.protocol === "ollama"
       ? { model: provider.model, messages: [{ role: "system", content: input.system }, ...input.messages], stream: true, options: { temperature: 0.2, num_predict: 700 } }
       : { model: provider.model, messages: [{ role: "system", content: input.system }, ...input.messages], stream: true, max_tokens: 700, temperature: 0.2 }
-
-  const response = await fetch(endpoint, {
-    method: "POST",
+  return {
+    id: provider.id,
+    warmup: provider.id === "hermes",
+    endpoint,
     headers,
     body: JSON.stringify(body),
-    cache: "no-store",
-    redirect: "manual",
-    signal: AbortSignal.any([input.signal, AbortSignal.timeout(30_000)]),
-  })
-  if (!response.ok || !response.body) throw new Error(`AI_PROVIDER_HTTP_${response.status}`)
+    method: "POST",
+  }
+}
 
-  const stream = new ReadableStream<Uint8Array>({
+function decodeProviderStream(protocol: StreamProtocol, response: Response): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
     async start(controller) {
       const reader = response.body!.getReader()
       const decoder = new TextDecoder()
       const encoder = new TextEncoder()
       let pending = ""
+      const emit = (token: string) => controller.enqueue(encoder.encode(token))
       try {
         while (true) {
           const { done, value } = await reader.read()
           if (done) break
-          pending += decoder.decode(value, { stream: true })
-          const lines = pending.split(/\r?\n/)
-          pending = lines.pop() || ""
-          for (const line of lines) {
-            const trimmed = line.trim()
-            if (!trimmed || trimmed.startsWith(":")) continue
-            const data = provider.protocol === "ollama" ? trimmed : trimmed.startsWith("data:") ? trimmed.slice(5).trim() : ""
-            if (!data || data === "[DONE]") continue
-            try {
-              const token = extractText(provider, JSON.parse(data) as ProviderPayload)
-              if (token) controller.enqueue(encoder.encode(token))
-            } catch {
-              // Ignore provider keepalives and non-JSON framing lines.
-            }
-          }
+          pending = consumeSseBuffer(protocol, pending, decoder.decode(value, { stream: true }), emit)
         }
-        if (pending.startsWith("{")) {
-          try {
-            const token = extractText(provider, JSON.parse(pending) as ProviderPayload)
-            if (token) controller.enqueue(encoder.encode(token))
-          } catch { /* incomplete final frame */ }
-        }
+        pending = consumeSseBuffer(protocol, pending, decoder.decode(), emit)
+        flushSseBuffer(protocol, pending, emit)
         controller.close()
       } catch (error) {
         controller.error(error)
@@ -187,6 +171,39 @@ export async function streamHorizonAssistant(input: {
     },
     cancel() { /* stream cancellation is propagated by the request AbortSignal */ },
   })
+}
 
-  return { stream, provider: provider.id, model: provider.model }
+export async function streamHorizonAssistant(input: {
+  system: string
+  messages: Array<{ role: "user" | "assistant"; content: string }>
+  signal: AbortSignal
+}): Promise<{ stream: ReadableStream<Uint8Array>; provider: string; model: string; notice: string | null }> {
+  const primary = await resolveProvider()
+  const resolved = new Map<string, RuntimeProvider>([[primary.id, primary]])
+  const opened = await requestWithFallback({
+    primary: chatTarget(primary, input),
+    resolveFallback: async () => {
+      const fallbackId = configuredFallbackId(primary.id)
+      if (!fallbackId) return null
+      try {
+        const fallback = await resolveProvider(fallbackId)
+        resolved.set(fallback.id, fallback)
+        return chatTarget(fallback, input)
+      } catch {
+        return null
+      }
+    },
+    signal: input.signal,
+    onAdminNotice: (notice) => {
+      console.error(JSON.stringify({ source: "horizon-ai", code: notice.code, provider: notice.providerId, fallback: notice.fallbackId }))
+    },
+  })
+  const winner = resolved.get(opened.providerId)
+  if (!winner || !opened.response.body) throw new Error("AI_PROVIDER_REQUEST_FAILED")
+  return {
+    stream: decodeProviderStream(winner.protocol, opened.response),
+    provider: winner.id,
+    model: winner.model,
+    notice: opened.notice,
+  }
 }

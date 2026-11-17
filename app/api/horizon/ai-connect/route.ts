@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ provider: parsed.data.provider, ...result }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     const message = error instanceof Error ? error.message : "PROVIDER_CONNECTION_FAILED"
-    const safeCode = /^(PROVIDER_NOT_CONFIGURED|INVALID_PROVIDER_URL|PROVIDER_HTTP_\d{3})$/.test(message)
+    const safeCode = /^(PROVIDER_NOT_CONFIGURED|INVALID_PROVIDER_URL|PROVIDER_HTTP_\d{3}|PROVIDER_UNAUTHORIZED|PROVIDER_NOT_PROVISIONED|PROVIDER_WARMING)$/.test(message)
       ? message
       : "PROVIDER_CONNECTION_FAILED"
     return NextResponse.json({ code: safeCode }, { status: safeCode === "PROVIDER_NOT_CONFIGURED" ? 409 : 502 })

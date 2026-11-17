@@ -1,7 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { assistantStatusText } from "@/lib/horizon/ai/assistant-status-copy"
 import { capabilitiesForModule } from "@/lib/horizon/ai/module-rails"
+import { decideAssistantAttempt, decideTransportFailure, delay } from "@/lib/horizon/ai-connect/provider-resilience"
 
 type Turn = { role: "user" | "assistant"; content: string }
 
@@ -25,11 +27,23 @@ const capabilityCopy: Record<string, { bg: string; de: string }> = {
 export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string; module: string; locale: string }) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [input, setInput] = useState("")
-  const [pending, setPending] = useState(false)
+  const [phase, setPhase] = useState<"idle" | "pending" | "warming">("idle")
   const [error, setError] = useState<string | null>(null)
+  const [adminCode, setAdminCode] = useState<string | null>(null)
+  const alive = useRef(true)
+  const stopRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      stopRef.current?.abort()
+    }
+  }, [])
 
   const de = locale === "de"
   const capabilities = capabilitiesForModule(module)
+  const status = assistantStatusText(locale)
 
   const copy = de
     ? {
@@ -41,6 +55,11 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
         pending: "Antwortet …",
         empty: "Bitte eine Frage eingeben.",
         failed: "Keine Antwort erhalten. Bitte erneut versuchen.",
+        warming: status.warming,
+        warmingButton: status.warmingButton,
+        warmingGiveUp: status.warmingGiveUp,
+        unauthorized: status.unauthorized,
+        notProvisioned: status.notProvisioned,
       }
     : {
         title: "Асистент по този случай",
@@ -51,6 +70,11 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
         pending: "Отговаря …",
         empty: "Моля, въведи въпрос.",
         failed: "Няма отговор. Опитай отново.",
+        warming: status.warming,
+        warmingButton: status.warmingButton,
+        warmingGiveUp: status.warmingGiveUp,
+        unauthorized: status.unauthorized,
+        notProvisioned: status.notProvisioned,
       }
 
   async function submit() {
@@ -60,36 +84,93 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
       return
     }
     setError(null)
+    setAdminCode(null)
     const history: Turn[] = [...turns, { role: "user", content: question }]
     setTurns(history)
     setInput("")
-    setPending(true)
+    setPhase("pending")
+    const started = Date.now()
+    let sawWarming = false
+    stopRef.current?.abort()
+    const stop = new AbortController()
+    stopRef.current = stop
 
     try {
-      const response = await fetch(`/api/horizon/cases/${caseId}/assistant`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-24) }),
-      })
-      if (!response.ok || !response.body) {
-        setError(copy.failed)
+      for (;;) {
+        if (!alive.current) return
+        let response: Response
+        try {
+          response = await fetch(`/api/horizon/cases/${caseId}/assistant`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: history.slice(-24) }),
+            signal: stop.signal,
+          })
+        } catch {
+          const decision = decideTransportFailure(Date.now() - started, sawWarming)
+          if (decision.action === "fail") {
+            setError(decision.reason === "warming_timeout" ? copy.warmingGiveUp : copy.failed)
+            return
+          }
+          if (decision.action !== "warm") {
+            setError(copy.failed)
+            return
+          }
+          sawWarming = true
+          setPhase("warming")
+          await delay(decision.waitMs, stop.signal)
+          continue
+        }
+        if (!alive.current) return
+        if (response.ok && response.body) {
+          const reader = response.body.getReader()
+          const decoder = new TextDecoder()
+          let answer = ""
+          setPhase("pending")
+          setTurns([...history, { role: "assistant", content: "" }])
+          for (;;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            answer += decoder.decode(value, { stream: true })
+            if (!alive.current) return
+            setTurns([...history, { role: "assistant", content: answer }])
+          }
+          return
+        }
+
+        let code: string | null = null
+        try {
+          const data = await response.json() as { code?: unknown }
+          code = typeof data.code === "string" ? data.code : null
+        } catch {
+          code = null
+        }
+        const decision = decideAssistantAttempt({
+          status: response.status,
+          code,
+          retryAfterHeader: response.headers.get("Retry-After"),
+          elapsedMs: Date.now() - started,
+          sawWarming,
+        })
+        if (decision.action === "warm") {
+          sawWarming = true
+          setError(null)
+          setPhase("warming")
+          await delay(decision.waitMs, stop.signal)
+          continue
+        }
+        if (decision.action === "fail" && (decision.reason === "unauthorized" || decision.reason === "not_provisioned")) {
+          setAdminCode(decision.code)
+          setError(decision.reason === "unauthorized" ? copy.unauthorized : copy.notProvisioned)
+          return
+        }
+        setError(decision.action === "fail" && decision.reason === "warming_timeout" ? copy.warmingGiveUp : copy.failed)
         return
       }
-
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
-      let answer = ""
-      setTurns([...history, { role: "assistant", content: "" }])
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        answer += decoder.decode(value, { stream: true })
-        setTurns([...history, { role: "assistant", content: answer }])
-      }
     } catch {
-      setError(copy.failed)
+      if (alive.current) setError(copy.failed)
     } finally {
-      setPending(false)
+      if (alive.current) setPhase("idle")
     }
   }
 
@@ -135,16 +216,23 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
         <button
           type="button"
           onClick={submit}
-          disabled={pending}
+          disabled={phase !== "idle"}
           className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
         >
-          {pending ? copy.pending : copy.send}
+          {phase === "warming" ? copy.warmingButton : phase === "pending" ? copy.pending : copy.send}
         </button>
       </div>
+
+      {phase === "warming" ? (
+        <p role="status" className="text-xs text-amber-800 dark:text-amber-200">
+          {copy.warming}
+        </p>
+      ) : null}
 
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           {error}
+          {adminCode ? <span className="mt-1 block font-mono text-[11px]">{adminCode}</span> : null}
         </p>
       ) : null}
     </section>

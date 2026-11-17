@@ -2,11 +2,14 @@ import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { buildCaseAssistantSystemPrompt } from "@/lib/horizon/ai/prompt"
 import { provenance } from "@/lib/horizon/ai/registry"
+import { ProviderCallError } from "@/lib/horizon/ai-connect/provider-resilience"
 import { streamHorizonAssistant } from "@/lib/horizon/ai-connect/runtime"
 import { checkRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
-export const maxDuration = 30
+// One Hermes cold-start retry fits in ~25s. The stream itself may continue
+// after the GPU is awake, so the route budget stays above that first wait.
+export const maxDuration = 120
 
 const messageSchema = z
   .object({
@@ -79,20 +82,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       signal: request.signal,
     })
 
-    return new Response(result.stream, {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-        "x-horizon-prompt-version": provenance("caseAssistant").promptVersion,
-        "x-horizon-provider": result.provider,
-        "x-horizon-model": result.model,
-      },
-    })
+    const headers: Record<string, string> = {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "x-horizon-prompt-version": provenance("caseAssistant").promptVersion,
+      "x-horizon-provider": result.provider,
+      "x-horizon-model": result.model,
+    }
+    if (result.notice) headers["x-horizon-provider-notice"] = result.notice
+    return new Response(result.stream, { headers })
   } catch (error) {
-    const code = error instanceof Error && /^(AI_PROVIDER_[A-Z_]+|AI_CREDENTIAL_[A-Z_]+)$/.test(error.message)
-      ? error.message
-      : "AI_PROVIDER_REQUEST_FAILED"
-    const status = code === "AI_PROVIDER_NOT_CONFIGURED" ? 503 : 502
-    return Response.json({ code }, { status, headers: { "Cache-Control": "no-store" } })
+    const known = error instanceof ProviderCallError
+      || (error instanceof Error && /^(AI_PROVIDER_[A-Z0-9_]+|AI_CREDENTIAL_[A-Z0-9_]+)$/.test(error.message))
+    const code = known && error instanceof Error ? error.message : "AI_PROVIDER_REQUEST_FAILED"
+    const retryAfter = error instanceof ProviderCallError ? error.retryAfterSeconds : null
+    const status = code === "AI_PROVIDER_NOT_CONFIGURED" || code === "AI_PROVIDER_WARMING" || code === "AI_PROVIDER_NOT_PROVISIONED"
+      ? 503
+      : 502
+    const headers: Record<string, string> = { "Cache-Control": "no-store" }
+    if (code === "AI_PROVIDER_WARMING" && retryAfter != null) headers["Retry-After"] = String(retryAfter)
+    return Response.json({ code }, { status, headers })
   }
 }
