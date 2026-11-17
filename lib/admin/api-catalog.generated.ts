@@ -65,6 +65,8 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/scan/pages", methods: ["GET", "POST", "PATCH", "DELETE"], summary: "Saves, reorders and restores the scanner's kept page images, so a customer" },
   { path: "/api/horizon/sentinel", methods: ["GET"], summary: "" },
   { path: "/api/horizon/welcome-desk/checklist", methods: ["GET", "POST", "PATCH"], summary: "The Welcome Desk checklist API: one worker is one case, and this route keeps" },
+  { path: "/api/horizon/welcome-desk/invite", methods: ["POST"], summary: "Replaces the worker link for one case the caller owns." },
+  { path: "/api/horizon/welcome-desk/invite/[token]/documents", methods: ["POST"], summary: "Worker upload through the case document intake." },
   { path: "/api/inkasso/cases", methods: ["GET", "POST"], summary: "" },
   { path: "/api/inkasso/cases/[id]", methods: ["GET", "DELETE"], summary: "" },
   { path: "/api/inkasso/cases/[id]/drafts", methods: ["POST", "PUT"], summary: "Produces the letters the evaluation calls for." },

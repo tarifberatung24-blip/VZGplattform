@@ -17,7 +17,7 @@ const localizedStaticPaths = new Set([
   "/control-tower",
   "/protected", "/assistant", "/konto/sicherheit", "/konto/integrationen/email", "/konto/vollmacht", "/vollmacht", "/steuer", "/steuer/providers", "/steuer/review",
   "/finanzbildung", "/datenschutz", "/agb", "/impressum", "/contact", "/learning-center",
-  "/service-center", "/business", "/sentinel", "/pricing", "/welcome-desk",
+  "/service-center", "/business", "/sentinel", "/pricing", "/welcome-desk", "/welcome-desk/standort",
   "/affiliate-hinweis", "/widerruf", "/app", "/functions", "/anfrage", "/zayavka",
   "/email-generator", "/pruefung", "/security", "/versicherungen", "/admin", "/admin/editor", "/admin/users",
   "/admin/forum", "/admin/logs", "/admin/agents", "/admin/security", "/kosten-senken", "/forum", "/schufa",
@@ -38,6 +38,7 @@ function isKnownLocalizedPath(pathname: string) {
   if (segments[0] === "p" && segments.length === 2) return isPuckSlug(segments[1])
   if (segments[0] === "admin" && segments[1] === "users" && segments.length === 3) return true
   if (segments[0] === "guide" && (segments.length === 1 || segments.length === 2)) return true
+  if (segments[0] === "welcome-desk" && segments[1] === "join" && segments.length === 3 && /^[A-Za-z0-9_-]{43}$/.test(segments[2] ?? "")) return true
   // A guide topic is checked against the slug list rather than the corpus, so an
   // unknown slug is rejected here. The page's own `notFound()` cannot do it: the root
   // layout reads cookies, so every response is already streaming by then and the

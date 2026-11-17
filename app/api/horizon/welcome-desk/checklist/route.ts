@@ -12,6 +12,16 @@ import {
   type ChecklistStepKey,
 } from "@/lib/welcome-desk/checklist"
 import { buildEmployerCase, isCompleteIntake, type WorkerIntake } from "@/lib/welcome-desk/employer-case"
+import {
+  WELCOME_DESK_ART9_FACT,
+  WELCOME_DESK_FACT,
+  WELCOME_DESK_INVITE_FACT,
+  createInviteToken,
+  isWelcomeDeskTitle,
+  resolveOrganizationShare,
+  stepNeedsArt9,
+  type OrgMembership,
+} from "@/lib/welcome-desk/pilot"
 
 export const runtime = "nodejs"
 
@@ -50,6 +60,33 @@ function toItems(rows: readonly StoredRow[]): ChecklistItemState[] {
   }))
 }
 
+async function loadMemberships(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<readonly OrgMembership[] | null> {
+  const { data, error } = await supabase
+    .from("organization_members")
+    .select("organization_id, role")
+    .eq("user_id", userId)
+  if (error) return unavailable(error) ? null : []
+  return ((data ?? []) as { organization_id?: string; role?: string }[])
+    .filter((row) => typeof row.organization_id === "string")
+    .map((row) => ({ organizationId: row.organization_id as string, role: row.role ?? "" }))
+}
+
+async function rememberInvite(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  caseId: string,
+  hash: string,
+): Promise<boolean> {
+  const marker = await supabase.from("extracted_facts").insert([
+    { owner_id: userId, case_id: caseId, key: WELCOME_DESK_FACT, value: "1", source_type: "user", critical: false },
+    { owner_id: userId, case_id: caseId, key: WELCOME_DESK_INVITE_FACT, value: hash, source_type: "user", critical: false },
+  ])
+  return !marker.error
+}
+
 /** Creates a worker case and its checklist. */
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -63,18 +100,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfter) } })
   }
 
-  const raw = (await request.json().catch(() => null)) as Partial<WorkerIntake> | null
+  const raw = (await request.json().catch(() => null)) as (Partial<WorkerIntake> & { organizationId?: unknown }) | null
+  const requestedOrg = raw && typeof raw.organizationId === "string" && raw.organizationId.length > 0 ? raw.organizationId : null
   if (!raw || !isCompleteIntake(raw)) return NextResponse.json({ code: "WELCOME_DESK_INTAKE_INVALID" }, { status: 400 })
+  if (requestedOrg && !UUID.test(requestedOrg)) return NextResponse.json({ code: "WELCOME_DESK_ORG_INVALID" }, { status: 400 })
+
+  const memberships = await loadMemberships(supabase, user.id)
+  const share = resolveOrganizationShare({ requestedId: requestedOrg, memberships })
+  if (share.error) return NextResponse.json({ code: "WELCOME_DESK_ORG_FORBIDDEN" }, { status: 403 })
 
   const engine = await createCaseEngine()
   if (!engine.configured) return NextResponse.json({ code: "WELCOME_DESK_NOT_CONFIGURED" }, { status: 503 })
   if (!engine.repository) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
   const { caseInput, checklist } = buildEmployerCase(raw)
-  const created = await engine.repository.createCase(caseInput)
+  const created = await engine.repository.createCase({ ...caseInput, organizationId: share.organizationId })
   if (created.error || !created.data) return NextResponse.json({ code: "WELCOME_DESK_CASE_FAILED" }, { status: 503 })
 
   const caseId = created.data.id
+  const invite = createInviteToken()
+  const inviteSaved = await rememberInvite(supabase, user.id, caseId, invite.hash)
   const rows = checklist.map((item) => ({
     owner_id: user.id,
     case_id: caseId,
@@ -88,14 +133,77 @@ export async function POST(request: Request) {
     // The case exists; a missing checklist table must not fail the intake. The
     // checklist is derivable from the case, so report it as not saved.
     if (unavailable(error)) {
-      return NextResponse.json({ available: false, caseId, checklist, progress: summarizeChecklist(checklist) }, { status: 201 })
+      return NextResponse.json({
+        available: false,
+        caseId,
+        checklist,
+        progress: summarizeChecklist(checklist),
+        organizationId: created.data.organizationId ?? null,
+        invitePath: inviteSaved ? `/welcome-desk/join/${invite.token}` : null,
+      }, { status: 201 })
     }
     return NextResponse.json({ code: "WELCOME_DESK_CHECKLIST_FAILED", caseId }, { status: 503 })
   }
-  return NextResponse.json({ available: true, caseId, checklist, progress: summarizeChecklist(checklist) }, { status: 201 })
+  return NextResponse.json({
+    available: true,
+    caseId,
+    checklist,
+    progress: summarizeChecklist(checklist),
+    organizationId: created.data.organizationId ?? null,
+    invitePath: inviteSaved ? `/welcome-desk/join/${invite.token}` : null,
+  }, { status: 201 })
 }
 
-/** Reads one case's checklist, normalized to the full six steps. */
+type SiteCase = {
+  id: string
+  title: string
+  institution: string | null
+  organizationId: string | null
+  language: string
+  ownerId: string
+}
+
+type RawCase = {
+  id: string
+  title: string
+  institution: string | null
+  conversation_locale: string | null
+  owner_id: string
+  horizon_module: string | null
+  organization_id?: string | null
+}
+
+function toSiteCase(row: RawCase): SiteCase {
+  return {
+    id: row.id,
+    title: row.title,
+    institution: row.institution,
+    organizationId: row.organization_id ?? null,
+    language: row.conversation_locale ?? "bg",
+    ownerId: row.owner_id,
+  }
+}
+
+function isWelcomeDeskCaseRow(row: RawCase): boolean {
+  return row.horizon_module === "unterlagen_erklaeren" && isWelcomeDeskTitle(row.title)
+}
+
+async function listSiteCases(supabase: Awaited<ReturnType<typeof createClient>>): Promise<SiteCase[] | "error"> {
+  const withOrg = await supabase
+    .from("cases")
+    .select("id, title, institution, organization_id, conversation_locale, owner_id, horizon_module")
+  if (withOrg.error && (withOrg.error.code === "42703" || withOrg.error.code === "PGRST204")) {
+    const plain = await supabase
+      .from("cases")
+      .select("id, title, institution, conversation_locale, owner_id, horizon_module")
+    if (plain.error) return "error"
+    return ((plain.data ?? []) as RawCase[]).filter(isWelcomeDeskCaseRow).map(toSiteCase)
+  }
+  if (withOrg.error) return "error"
+  return ((withOrg.data ?? []) as RawCase[]).filter(isWelcomeDeskCaseRow).map(toSiteCase)
+}
+
+/** Reads one case's checklist, or the employer's site when no case id is given. */
 export async function GET(request: Request) {
   const supabase = await createClient()
   const {
@@ -104,7 +212,32 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
   const caseId = new URL(request.url).searchParams.get("caseId")
-  if (!caseId || !UUID.test(caseId)) return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
+  if (!caseId) {
+    const listed = await listSiteCases(supabase)
+    if (listed === "error") return NextResponse.json({ code: "WELCOME_DESK_CHECKLIST_UNAVAILABLE" }, { status: 503 })
+    const memberships = await loadMemberships(supabase, user.id)
+    const ids = listed.map((row) => row.id)
+    const stored = ids.length === 0
+      ? { data: [], error: null }
+      : await supabase
+        .from("welcome_desk_checklist_items")
+        .select("case_id,step_key,status,note,owner_id")
+        .eq("owner_id", user.id)
+        .in("case_id", ids)
+    const tableMissing = Boolean(stored.error && unavailable(stored.error))
+    const rows = tableMissing ? [] : ((stored.data ?? []) as (StoredRow & { owner_id?: string })[])
+    const cases = listed.map((row) => {
+      const items = toItems(rows.filter((item) => item.case_id === row.id))
+      const checklist = normalizeChecklistState(items)
+      return { ...row, owned: row.ownerId === user.id, checklist, progress: summarizeChecklist(checklist), checklistSaved: !tableMissing && items.length > 0 }
+    })
+    return NextResponse.json({
+      available: !tableMissing,
+      organizations: memberships,
+      cases,
+    }, { status: 200, headers: { "Cache-Control": "no-store" } })
+  }
+  if (!UUID.test(caseId)) return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
 
   const { data, error } = await supabase
     .from("welcome_desk_checklist_items")
@@ -143,6 +276,19 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ code: "WELCOME_DESK_STEP_INVALID" }, { status: 400 })
   }
   const note = typeof body.note === "string" ? body.note.slice(0, 500) : null
+
+  if (stepNeedsArt9(body.stepKey) && (body.status === "done" || body.status === "in_progress")) {
+    const consent = await supabase
+      .from("extracted_facts")
+      .select("id")
+      .eq("owner_id", user.id)
+      .eq("case_id", body.caseId)
+      .eq("key", WELCOME_DESK_ART9_FACT)
+      .limit(1)
+    if (consent.error || !consent.data || consent.data.length === 0) {
+      return NextResponse.json({ code: "ART9_CONSENT_REQUIRED" }, { status: 409 })
+    }
+  }
 
   const { error } = await supabase
     .from("welcome_desk_checklist_items")

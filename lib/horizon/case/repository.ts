@@ -59,6 +59,11 @@ function isMissingIdempotencyColumn(error: { code?: string | null } | null): boo
   return error?.code === "42703" || error?.code === "PGRST204"
 }
 
+function columnMissing(error: { code?: string | null; message?: string } | null, column: string): boolean {
+  if (!isMissingIdempotencyColumn(error)) return false
+  return (error?.message ?? "").includes(column)
+}
+
 function mapCase(row: CaseRow): Case {
   return {
     id: row.id,
@@ -72,6 +77,7 @@ function mapCase(row: CaseRow): Case {
     institution: row.institution,
     deadline: row.deadline,
     createdAt: row.created_at,
+    organizationId: row.organization_id ?? null,
   }
 }
 
@@ -179,6 +185,12 @@ export type NewCaseInput = {
   institution?: string | null
   deadline?: string | null
   /**
+   * Shared with this organization in the same insert. The column is immutable
+   * afterwards. When the organizations migration is not applied, the insert is
+   * retried without the column and the case stays private.
+   */
+  organizationId?: string | null
+  /**
    * When set, the case is bound to a service request id and the insert carries it
    * into the `service_request_id` column. The column has a partial UNIQUE index
    * per owner, so a concurrent duplicate insert fails with `23505` instead of
@@ -221,56 +233,49 @@ export class CaseEngineRepository {
   ) {}
 
   async createCase(input: NewCaseInput): Promise<RepoResult<Case>> {
-    const { data, error } = await this.client
-      .from("cases")
-      .insert({
-        owner_id: this.userId,
-        title: input.title,
-        intent: input.intent as CaseRow["intent"],
-        ui_locale: input.uiLocale as CaseRow["ui_locale"],
-        conversation_locale: input.conversationLocale as CaseRow["conversation_locale"],
-        institution: input.institution ?? null,
-        deadline: input.deadline ?? null,
-        horizon_status: "draft" satisfies HorizonCaseStatus,
-        horizon_module: input.module,
-        // Written in the same insert as the row, so the partial unique index on
-        // (owner_id, service_request_id) makes this the atomic dedup step. A
-        // concurrent duplicate surfaces as `23505`, which the caller recovers
-        // from with `findCaseByServiceRequestId`.
-        service_request_id: input.serviceRequestId ?? null,
-        // `status` is left to its column default ('NEW'), which is the legacy
-        // value `draft` maps to. Writing it would require an extra column grant
-        // for no behavioural gain on the create path.
-      })
-      .select("*")
-      .single()
-    if (error && isMissingIdempotencyColumn(error) && input.serviceRequestId) {
+    const base = {
+      owner_id: this.userId,
+      title: input.title,
+      intent: input.intent as CaseRow["intent"],
+      ui_locale: input.uiLocale as CaseRow["ui_locale"],
+      conversation_locale: input.conversationLocale as CaseRow["conversation_locale"],
+      institution: input.institution ?? null,
+      deadline: input.deadline ?? null,
+      horizon_status: "draft" satisfies HorizonCaseStatus,
+      horizon_module: input.module,
+      // `status` is left to its column default ('NEW'), which is the legacy
+      // value `draft` maps to. Writing it would require an extra column grant
+      // for no behavioural gain on the create path.
+    }
+    // Written in the same insert as the row, so the partial unique index on
+    // (owner_id, service_request_id) makes this the atomic dedup step. A
+    // concurrent duplicate surfaces as `23505`, which the caller recovers
+    // from with `findCaseByServiceRequestId`.
+    const withService = input.serviceRequestId ? { ...base, service_request_id: input.serviceRequestId } : base
+    const row = input.organizationId ? { ...withService, organization_id: input.organizationId } : withService
+    const inserted = await this.client.from("cases").insert(row).select("*").single()
+    if (inserted.error && input.organizationId && columnMissing(inserted.error, "organization_id")) {
+      // The organizations migration is not on this database. The case is still
+      // created, private, so Welcome Desk intake keeps working in production.
+      return this.createCase({ ...input, organizationId: null })
+    }
+    if (inserted.error && isMissingIdempotencyColumn(inserted.error) && input.serviceRequestId) {
       // The idempotency migration is not applied yet. Create the case without the
       // column so intake keeps working; the caller's fact-based guard still
       // prevents the ordinary duplicate. The atomic guarantee arrives with the
       // migration.
-      const fallback = await this.client
-        .from("cases")
-        .insert({
-          owner_id: this.userId,
-          title: input.title,
-          intent: input.intent as CaseRow["intent"],
-          ui_locale: input.uiLocale as CaseRow["ui_locale"],
-          conversation_locale: input.conversationLocale as CaseRow["conversation_locale"],
-          institution: input.institution ?? null,
-          deadline: input.deadline ?? null,
-          horizon_status: "draft" satisfies HorizonCaseStatus,
-          horizon_module: input.module,
-        })
-        .select("*")
-        .single()
+      const withoutService = input.organizationId ? { ...base, organization_id: input.organizationId } : base
+      const fallback = await this.client.from("cases").insert(withoutService).select("*").single()
+      if (fallback.error && input.organizationId && columnMissing(fallback.error, "organization_id")) {
+        return this.createCase({ ...input, serviceRequestId: null, organizationId: null })
+      }
       if (fallback.error) return fail(fallback.error.message, fallback.error.code)
       await this.appendAudit(fallback.data.id, "case_created", { module: input.module })
       return ok(mapCase(fallback.data))
     }
-    if (error) return fail(error.message, error.code)
-    await this.appendAudit(data.id, "case_created", { module: input.module })
-    return ok(mapCase(data))
+    if (inserted.error) return fail(inserted.error.message, inserted.error.code)
+    await this.appendAudit(inserted.data.id, "case_created", { module: input.module })
+    return ok(mapCase(inserted.data))
   }
 
   /**

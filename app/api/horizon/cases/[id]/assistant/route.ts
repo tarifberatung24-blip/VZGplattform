@@ -3,6 +3,7 @@ import { createCaseEngine } from "@/lib/horizon/case"
 import { buildCaseAssistantSystemPrompt } from "@/lib/horizon/ai/prompt"
 import { provenance } from "@/lib/horizon/ai/registry"
 import { streamHorizonAssistant } from "@/lib/horizon/ai-connect/runtime"
+import { gateWelcomeDeskQuestion } from "@/lib/welcome-desk/pilot"
 import { checkRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
@@ -71,10 +72,31 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ code: "CASE_NOT_FOUND" }, { status: 404 })
   }
 
+  const lastUser = [...parsed.data.messages].reverse().find((message) => message.role === "user")?.content ?? ""
+  const gate = gateWelcomeDeskQuestion({
+    title: context.data.title,
+    question: lastUser,
+    language: context.data.conversationLocale,
+  })
+  if (gate.apply && !gate.allow) {
+    return new Response(gate.text, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "x-horizon-disclosure-lang": gate.language,
+        "x-horizon-scope": gate.outcome,
+      },
+    })
+  }
+
+  const system = gate.apply
+    ? `${buildCaseAssistantSystemPrompt(context.data)}\n\n${gate.disclosure}\nThema: ${gate.topic}. Erklaere nur das Verwaltungsverfahren. Keine Rechtsberatung, keine Steuerberatung, keine Auswahl und keine Berechnung.`
+    : buildCaseAssistantSystemPrompt(context.data)
+
   // Provider selection happens only after authentication, validation and case ownership.
   try {
     const result = await streamHorizonAssistant({
-      system: buildCaseAssistantSystemPrompt(context.data),
+      system,
       messages: parsed.data.messages,
       signal: request.signal,
     })
@@ -86,6 +108,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         "x-horizon-prompt-version": provenance("caseAssistant").promptVersion,
         "x-horizon-provider": result.provider,
         "x-horizon-model": result.model,
+        ...(gate.apply ? { "x-horizon-disclosure-lang": gate.language } : {}),
       },
     })
   } catch (error) {

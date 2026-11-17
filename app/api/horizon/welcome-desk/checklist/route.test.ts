@@ -14,6 +14,8 @@ function builder(table: string) {
     insert: (...args: unknown[]) => record(table, "insert", args),
     update: (...args: unknown[]) => record(table, "update", args),
     eq: (...args: unknown[]) => record(table, "eq", args),
+    in: (...args: unknown[]) => record(table, "in", args),
+    limit: (...args: unknown[]) => record(table, "limit", args),
     then: (onFulfilled: (value: { data: unknown; error: unknown }) => unknown, onRejected?: (reason: unknown) => unknown) =>
       Promise.resolve(resolve(table)).then(onFulfilled, onRejected),
   }
@@ -79,6 +81,67 @@ describe("welcome desk checklist endpoint", () => {
     const rows = insert?.args[0] as { owner_id: string; worker_language: string }[]
     expect(rows.every((row) => row.owner_id === USER)).toBe(true)
     expect(rows.every((row) => row.worker_language === "ro")).toBe(true)
+  })
+
+  it("shares the case with the caller's only organization", async () => {
+    const org = "33333333-3333-4333-8333-333333333333"
+    handler = ({ table }) => table === "organization_members"
+      ? { data: [{ organization_id: org, role: "owner" }], error: null }
+      : { data: null, error: null }
+    createCase.mockResolvedValue({ data: { id: CASE, organizationId: org }, error: null })
+    const response = await POST(jsonRequest("POST", { name: "Ana", language: "bg", employerName: "Site" }))
+    expect(response.status).toBe(201)
+    expect(createCase).toHaveBeenCalledWith(expect.objectContaining({ organizationId: org }))
+    const body = await response.json()
+    expect(body.organizationId).toBe(org)
+    expect(body.invitePath).toMatch(/^\/welcome-desk\/join\/[A-Za-z0-9_-]{43}$/)
+  })
+
+  it("refuses an organization the caller does not belong to", async () => {
+    handler = () => ({ data: [{ organization_id: "33333333-3333-4333-8333-333333333333", role: "member" }], error: null })
+    const response = await POST(jsonRequest("POST", {
+      name: "Ana",
+      language: "bg",
+      employerName: "Site",
+      organizationId: "44444444-4444-4444-8444-444444444444",
+    }))
+    expect(response.status).toBe(403)
+    expect(createCase).not.toHaveBeenCalled()
+  })
+
+  it("creates a private case when the organizations table is missing", async () => {
+    handler = ({ table }) => table === "organization_members"
+      ? { data: null, error: { code: "PGRST205", message: "Could not find the table" } }
+      : { data: null, error: null }
+    const response = await POST(jsonRequest("POST", { name: "Ana", language: "bg", employerName: "Site" }))
+    expect(response.status).toBe(201)
+    expect(createCase).toHaveBeenCalledWith(expect.objectContaining({ organizationId: null }))
+  })
+
+  it("lists the site's welcome desk cases with checklist statuses", async () => {
+    handler = ({ table }) => {
+      if (table === "cases") {
+        return { data: [{ id: CASE, title: "Welcome Desk · Ana · Site", institution: "Site", organization_id: null, conversation_locale: "ro", owner_id: USER, horizon_module: "unterlagen_erklaeren" }], error: null }
+      }
+      if (table === "welcome_desk_checklist_items") {
+        return { data: [{ case_id: CASE, step_key: "anmeldung", status: "done", note: null }], error: null }
+      }
+      return { data: [], error: null }
+    }
+    const response = await GET(new Request("http://localhost/api/horizon/welcome-desk/checklist"))
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.cases).toHaveLength(1)
+    expect(body.cases[0].checklist).toHaveLength(6)
+    expect(body.cases[0].progress.done).toBe(1)
+    expect(body.cases[0].language).toBe("ro")
+  })
+
+  it("refuses to mark Krankenkasse done without Art. 9 consent", async () => {
+    handler = () => ({ data: [], error: null })
+    const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "krankenkasse", status: "done" }))
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ code: "ART9_CONSENT_REQUIRED" })
   })
 
   it("rejects an incomplete intake before creating a case", async () => {

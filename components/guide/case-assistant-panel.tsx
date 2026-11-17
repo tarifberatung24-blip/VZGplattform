@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { capabilitiesForModule } from "@/lib/horizon/ai/module-rails"
+import { workerDisclosure } from "@/lib/welcome-desk/scope-guard"
 
 type Turn = { role: "user" | "assistant"; content: string }
 
@@ -27,6 +28,7 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
   const [input, setInput] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [disclosure, setDisclosure] = useState<string | null>(null)
 
   const de = locale === "de"
   const capabilities = capabilitiesForModule(module)
@@ -71,6 +73,8 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: history.slice(-24) }),
       })
+      const disclosureLang = response.headers.get("x-horizon-disclosure-lang")
+      if (disclosureLang) setDisclosure(workerDisclosure(disclosureLang))
       if (!response.ok || !response.body) {
         setError(copy.failed)
         return
@@ -105,6 +109,10 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
             .join(", ")}
         </p>
       </div>
+
+      {disclosure ? (
+        <p className="text-xs text-muted-foreground">{disclosure}</p>
+      ) : null}
 
       {turns.length > 0 ? (
         <ul className="space-y-2">

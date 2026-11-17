@@ -26,6 +26,7 @@ export type WelcomeDeskCopy = {
   intro: string
   ctaPrimary: string
   ctaSecondary: string
+  ctaSite: string
   audience: { title: string; intro: string; items: readonly { title: string; body: string }[] }
   included: { title: string; intro: string; items: readonly { title: string; body: string }[] }
   process: { title: string; intro: string; steps: readonly string[] }
@@ -56,6 +57,7 @@ export const welcomeDeskCopy: Record<Locale, WelcomeDeskCopy> = {
       "Онбординг на нови служители от България и Румъния — един обект, до 15 души, 30 дни. Списъци за проверка и обяснения на български, румънски и немски, проверка на документите, канал за въпроси с ескалация към твоя HR и преглед на статуса.",
     ctaPrimary: "Заяви пилотен разговор",
     ctaSecondary: "Виж услугите",
+    ctaSite: "Моят обект",
     audience: {
       title: "За кого е подходящо",
       intro:
@@ -179,6 +181,7 @@ export const welcomeDeskCopy: Record<Locale, WelcomeDeskCopy> = {
       "Onboarding neuer Mitarbeitender aus Bulgarien und Rumänien – ein Standort, bis zu 15 Personen, 30 Tage. Checklisten und Erklärungen in BG/RO/DE, Unterlagen-Check, ein Fragen-Kanal mit Eskalation an Ihr HR und eine Statusübersicht.",
     ctaPrimary: "Pilotgespräch anfragen",
     ctaSecondary: "Leistungen ansehen",
+    ctaSite: "Mein Standort",
     audience: {
       title: "Für wen",
       intro:

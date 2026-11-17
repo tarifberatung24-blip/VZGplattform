@@ -27,6 +27,8 @@ const privatePaths = [
   "/pruefung",
   "/kosten-senken",
   "/anspruch",
+  "/welcome-desk/standort",
+  "/welcome-desk/join",
 ]
 
 function disallowPaths(paths: string[]) {
