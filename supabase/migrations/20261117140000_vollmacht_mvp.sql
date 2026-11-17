@@ -35,23 +35,32 @@ create index if not exists vollmacht_documents_organization_idx
   on public.vollmacht_documents(organization_id, created_at desc)
   where organization_id is not null;
 
--- Replace the status and send-status checks so expired and ready_to_send fit
--- without dropping the table. Existing rows stay valid.
+-- Replace the status and send-status checks so expired and ready_to_send fit.
+-- Named drops make a second apply a no-op. The loop removes the original
+-- inline checks, whose catalog text does not use the word "in".
+alter table public.vollmacht_documents drop constraint if exists vollmacht_documents_status_values;
+alter table public.vollmacht_documents drop constraint if exists vollmacht_documents_send_status_values;
+alter table public.vollmacht_events drop constraint if exists vollmacht_events_event_type_values;
+
 do $$
 declare
   constraint_row record;
+  definition text;
 begin
   for constraint_row in
-    select conname, pg_get_constraintdef(oid) as definition
+    select oid, conname, conrelid
     from pg_constraint
-    where conrelid = 'public.vollmacht_documents'::regclass
-      and contype = 'c'
-      and (
-        pg_get_constraintdef(oid) ilike '%status in (%draft%'
-        or pg_get_constraintdef(oid) ilike '%send_status in (%'
-      )
+    where contype = 'c'
+      and conrelid in ('public.vollmacht_documents'::regclass, 'public.vollmacht_events'::regclass)
   loop
-    execute format('alter table public.vollmacht_documents drop constraint %I', constraint_row.conname);
+    definition := pg_get_constraintdef(constraint_row.oid);
+    if definition ~* 'draft' and definition ~* 'signed' and definition ~* 'revoked' and definition !~* 'expired' then
+      execute format('alter table %s drop constraint %I', constraint_row.conrelid::regclass, constraint_row.conname);
+    elsif definition ~* 'not_sent' and definition ~* 'sending' and definition !~* 'ready_to_send' then
+      execute format('alter table %s drop constraint %I', constraint_row.conrelid::regclass, constraint_row.conname);
+    elsif definition ~* 'event_type' and definition ~* 'send_failed' and definition !~* 'ready_to_send' then
+      execute format('alter table %s drop constraint %I', constraint_row.conrelid::regclass, constraint_row.conname);
+    end if;
   end loop;
 end;
 $$;
@@ -63,22 +72,6 @@ alter table public.vollmacht_documents
 alter table public.vollmacht_documents
   add constraint vollmacht_documents_send_status_values
   check (send_status in ('not_sent', 'ready_to_send', 'sending', 'sent', 'failed', 'blocked', 'provider_unavailable'));
-
-do $$
-declare
-  constraint_row record;
-begin
-  for constraint_row in
-    select conname
-    from pg_constraint
-    where conrelid = 'public.vollmacht_events'::regclass
-      and contype = 'c'
-      and pg_get_constraintdef(oid) ilike '%event_type in (%'
-  loop
-    execute format('alter table public.vollmacht_events drop constraint %I', constraint_row.conname);
-  end loop;
-end;
-$$;
 
 alter table public.vollmacht_events
   add constraint vollmacht_events_event_type_values
