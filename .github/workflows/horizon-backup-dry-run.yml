@@ -1,11 +1,18 @@
 name: HORIZON backup and dry run
 
-# Manual production backup + transactional dry-run. This workflow never applies
-# (commits) a migration. It is not triggered by push or pull_request.
+# Production backup, plus an optional transactional dry-run. This workflow never
+# applies (commits) a migration. It is not triggered by push or pull_request.
 #
-# Run this workflow at a quiet hour. The dry-run opens a write transaction on
-# production and can hold locks until it rolls back; lock_timeout is 5s and
-# statement_timeout is 120s so a blocked or long statement fails fast.
+# Triggers:
+#   - workflow_dispatch: backup, then the dry-run (ROLLBACK). Run it at a quiet
+#     hour. The dry-run opens a write transaction on production and can hold
+#     locks until it rolls back; lock_timeout is 5s and statement_timeout is
+#     120s so a blocked or long statement fails fast.
+#   - schedule: backup only, every day at 00:00 UTC. That is 02:00 Europe/Sofia
+#     in winter (EET, UTC+2) and 03:00 during summer time (EEST, UTC+3). GitHub
+#     cron does not follow daylight saving. The dry-run is skipped, so a missing
+#     table cannot turn a good backup red.
+#
 # The dry-run safety scan uses perl (preinstalled as perl-base on ubuntu-24.04)
 # to strip dollar-quoted function bodies, -- line comments and /* */ block
 # comments, then scan each statement (split on ';') for transaction-control.
@@ -13,12 +20,13 @@ name: HORIZON backup and dry run
 # Order:
 #   1. pg_dump 17 custom-format dump of the canonical project, verified with
 #      pg_restore --list, then gpg AES256 encryption, then upload as an
-#      artifact (7-day retention). The unencrypted dump never leaves the runner.
-#   2. Snapshot fingerprints of public.organizations, public.organization_members,
-#      supabase_migrations.schema_migrations, and public-schema object counts
-#      (tables, policies, functions, triggers). Apply repo migrations whose
-#      version is not in the ledger inside one transaction, issue an explicit
-#      ROLLBACK, and fail if the fingerprints changed.
+#      artifact (14-day retention). The unencrypted dump never leaves the runner.
+#   2. Manual runs only. Snapshot fingerprints of public.organizations,
+#      public.organization_members, supabase_migrations.schema_migrations, and
+#      public-schema object counts (tables, policies, functions, triggers).
+#      Apply repo migrations whose version is not in the ledger inside one
+#      transaction, issue an explicit ROLLBACK, and fail if the fingerprints
+#      changed. Scheduled runs stop after the encrypted artifact is uploaded.
 #
 # Secrets (set on the repo; never printed):
 #   - VZG_DB_PASSWORD — database password only (not a URI). The job builds
@@ -45,6 +53,9 @@ name: HORIZON backup and dry run
 
 on:
   workflow_dispatch:
+  schedule:
+    # 00:00 UTC daily. See the header for the Sofia clock.
+    - cron: "0 0 * * *"
 
 permissions:
   contents: read
@@ -57,13 +68,33 @@ concurrency:
 
 jobs:
   backup-and-dry-run:
-    name: Backup, encrypt, then dry-run with ROLLBACK
+    name: Encrypted production backup
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Require backup secrets
+        env:
+          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${VZG_DB_PASSWORD}" ]; then
+            echo "::error::VZG_DB_PASSWORD is not set. Add it as a repository Actions secret. The value is not printed."
+            missing=1
+          fi
+          if [ -z "${BACKUP_GPG_PASSPHRASE}" ]; then
+            echo "::error::BACKUP_GPG_PASSPHRASE is not set. Add it as a repository Actions secret. The value is not printed."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Backup secrets are present. Values are not printed."
 
       - name: Install PostgreSQL 17 client
         run: |
@@ -95,11 +126,12 @@ jobs:
         with:
           name: vzg-plattform-pg-dump-gpg
           path: ${{ runner.temp }}/vzg-backup/*.dump.gpg
-          retention-days: 7
+          retention-days: 14
           if-no-files-found: error
           compression-level: 0
 
       - name: Dry run pending migrations (single transaction + ROLLBACK)
+        if: github.event_name == 'workflow_dispatch'
         env:
           VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
         run: scripts/ci/horizon-backup-dry-run.sh dry-run
