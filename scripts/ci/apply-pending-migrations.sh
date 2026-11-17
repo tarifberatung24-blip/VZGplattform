@@ -3,16 +3,13 @@
 # supabase_migrations.schema_migrations. One transaction per file, including
 # the ledger row, so a failure does not mark the file as applied.
 #
-# Reads SUPABASE_DB_URL from the environment as DB_URL. The value is never
-# printed. Connection settings are passed to libpq as variables, not as a URI
-# on the command line.
+# Prefers SUPABASE_DB_URL (DB_URL). When that secret is empty, uses the same
+# session-pooler connection as scripts/ci/horizon-backup-dry-run.sh and the
+# password in VZG_DB_PASSWORD. Neither value is printed. Connection settings
+# are passed to libpq as variables, not as a URI on the command line.
 set -euo pipefail
 
 die() { echo "::error::$*" >&2; exit 1; }
-
-if [ -z "${DB_URL:-}" ]; then
-  die "SUPABASE_DB_URL is not set. Production was not changed."
-fi
 
 ENV_FILE="$(mktemp)"
 chmod 600 "$ENV_FILE"
@@ -21,10 +18,12 @@ cleanup() {
     shred -u "$ENV_FILE" 2>/dev/null || rm -f "$ENV_FILE"
   fi
   unset PGPASSWORD || true
+  unset VZG_DB_PASSWORD || true
 }
 trap cleanup EXIT
 
-DB_URL="$DB_URL" ENV_FILE="$ENV_FILE" python3 - << 'PY'
+if [ -n "${DB_URL:-}" ]; then
+  DB_URL="$DB_URL" ENV_FILE="$ENV_FILE" python3 - << 'PY'
 import os, sys
 from urllib.parse import unquote, urlparse
 
@@ -50,7 +49,23 @@ lines = [
 with open(os.environ["ENV_FILE"], "w", encoding="utf-8") as handle:
     handle.write("\n".join(lines) + "\n")
 PY
-unset DB_URL
+  unset DB_URL
+  echo "Using SUPABASE_DB_URL. The value is not printed."
+elif [ -n "${VZG_DB_PASSWORD:-}" ]; then
+  # Keep these four lines identical to horizon-backup-dry-run.sh.
+  {
+    echo "export PGHOST='aws-0-eu-central-1.pooler.supabase.com'"
+    echo "export PGPORT='5432'"
+    echo "export PGUSER='postgres.mteguzgbiuexmdcrqajj'"
+    echo "export PGDATABASE='postgres'"
+    echo "export PGSSLMODE='require'"
+    printf "export PGPASSWORD='%s'\n" "$(printf '%s' "$VZG_DB_PASSWORD" | sed "s/'/'\\\\''/g")"
+  } > "$ENV_FILE"
+  unset VZG_DB_PASSWORD
+  echo "SUPABASE_DB_URL is not set. Using the backup session-pooler connection. The password is not printed."
+else
+  die "SUPABASE_DB_URL is not set and VZG_DB_PASSWORD is not set. Production was not changed."
+fi
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 

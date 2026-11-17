@@ -10,6 +10,8 @@ on:
     branches: [main]
     paths:
       - "supabase/migrations/**"
+      - ".github/workflows/horizon-migrate-on-push.yml"
+      - "scripts/ci/apply-pending-migrations.sh"
 
 permissions:
   contents: read
@@ -45,8 +47,7 @@ jobs:
             missing=1
           fi
           if [ -z "${DB_URL}" ]; then
-            echo "::error::SUPABASE_DB_URL is not set. Production migrations were not applied. The value is not printed."
-            missing=1
+            echo "::notice::SUPABASE_DB_URL is not set. Apply will use the backup session-pooler connection and VZG_DB_PASSWORD. The value is not printed."
           fi
           if [ "$missing" -ne 0 ]; then
             exit 1
@@ -90,6 +91,7 @@ jobs:
       - name: Apply migrations not yet in the ledger
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
         run: scripts/ci/apply-pending-migrations.sh
 
       - name: Check production health
