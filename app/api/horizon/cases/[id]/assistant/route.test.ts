@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   loadCaseContext: vi.fn(),
   streamHorizonAssistant: vi.fn(async () => {
     if (state.providerError) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
-    return { stream: new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode("ok")); controller.close() } }), provider: "groq", model: "test-model" }
+    return { stream: new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode("ok")); controller.close() } }), provider: "groq", model: "test-model", notice: null as string | null }
   }),
 }))
 
@@ -32,6 +32,7 @@ vi.mock("@/lib/horizon/case", () => ({
   }),
 }))
 
+import { ProviderCallError } from "@/lib/horizon/ai-connect/provider-resilience"
 import { POST } from "./route"
 
 const CASE = "11111111-1111-1111-1111-111111111111"
@@ -95,6 +96,34 @@ describe("P7 case assistant route rails with multi-provider runtime", () => {
     expect(res.headers.get("x-horizon-model")).toBe("test-model")
     expect(await res.text()).toBe("ok")
     expect(state.streamHorizonAssistant).toHaveBeenCalledTimes(1)
+  })
+
+  it("reports a Hermes cold start as warming and keeps Retry-After", async () => {
+    state.streamHorizonAssistant.mockRejectedValueOnce(new ProviderCallError("AI_PROVIDER_WARMING", 20))
+    const res = await post(CASE, { messages: [{ role: "user", content: "hi" }] })
+    expect(res.status).toBe(503)
+    expect(res.headers.get("Retry-After")).toBe("20")
+    expect(await res.json()).toEqual({ code: "AI_PROVIDER_WARMING" })
+  })
+
+  it("returns a not-provisioned failure as an admin code, not a user-auth 401", async () => {
+    state.streamHorizonAssistant.mockRejectedValueOnce(new ProviderCallError("AI_PROVIDER_NOT_PROVISIONED"))
+    const res = await post(CASE, { messages: [{ role: "user", content: "hi" }] })
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ code: "AI_PROVIDER_NOT_PROVISIONED" })
+  })
+
+  it("names the fallback notice when another provider answered", async () => {
+    state.streamHorizonAssistant.mockResolvedValueOnce({
+      stream: new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode("ok")); controller.close() } }),
+      provider: "groq",
+      model: "test-model",
+      notice: "AI_PROVIDER_UNAUTHORIZED",
+    })
+    const res = await post(CASE, { messages: [{ role: "user", content: "hi" }] })
+    expect(res.status).toBe(200)
+    expect(res.headers.get("x-horizon-provider")).toBe("groq")
+    expect(res.headers.get("x-horizon-provider-notice")).toBe("AI_PROVIDER_UNAUTHORIZED")
   })
 
   it("refuses tax advice on a Welcome Desk case before calling the model", async () => {

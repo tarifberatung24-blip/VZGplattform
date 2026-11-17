@@ -29,7 +29,7 @@ const copy: Record<string, { title: string; description: string }> = {
   openai: { title: "OpenAI", description: "Облачни модели чрез OpenAI API." },
   anthropic: { title: "Anthropic Claude", description: "Claude модели чрез Anthropic Messages API." },
   openrouter: { title: "OpenRouter", description: "Единен достъп до множество външни модели." },
-  hermes: { title: "Hermes Agent", description: "Специализиран агент; текущо OpenAI-compatible endpoint." },
+  hermes: { title: "Hermes Agent", description: "Self-hosted OpenAI-compatible модел. При студен старт GPU се събужда с 503." },
   "lm-studio": { title: "LM Studio", description: "Локален inference сървър за модели." },
   vllm: { title: "vLLM", description: "Високопроизводителен inference сървър." },
 }
@@ -41,6 +41,13 @@ const protocolLabels: Record<string, string> = {
 }
 
 const emptyForm = { id: "", label: "", protocol: "openai", baseUrl: "", modelHint: "" }
+
+function providerTestMessage(code: string): string {
+  if (code === "PROVIDER_WARMING") return "Моделът се събужда. Пуснете проверката пак след малко."
+  if (code === "PROVIDER_NOT_PROVISIONED") return "Моделът не е пуснат (PROVIDER_NOT_PROVISIONED)."
+  if (code === "PROVIDER_UNAUTHORIZED") return "Ключът е отказан (PROVIDER_UNAUTHORIZED)."
+  return code
+}
 
 export default function AiControlCenterPage() {
   const [providers, setProviders] = useState<Provider[]>([])
@@ -300,7 +307,7 @@ export default function AiControlCenterPage() {
                     <button disabled={saving === provider.id || (!draftKeys[provider.id]?.trim() && !credentials[provider.id]?.hasKey)} onClick={() => void saveCredential(provider.id)} className="rounded-md border px-3 py-2 text-sm disabled:opacity-40">{saving === provider.id ? "Запис…" : "Запази ключа"}</button>
                     <button disabled={loading === provider.id || !credentials[provider.id]?.hasKey} onClick={() => void testProvider(provider.id)} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-40">{loading === provider.id ? "Проверка…" : "Тествай / открий модели"}</button>
                     {success && <span className="text-xs text-emerald-700">Връзката е успешна · {result.latencyMs} ms</span>}
-                    {result && "error" in result && <span role="status" className="text-xs text-red-600">{result.error}</span>}
+                    {result && "error" in result && <span role="status" className="text-xs text-red-600">{providerTestMessage(result.error)}</span>}
                   </div>
                   {success && <div className="border-t pt-3"><p className="mb-2 text-xs font-semibold text-muted-foreground">ОТКРИТИ МОДЕЛИ ({result.models.length})</p>{result.models.length ? <div className="flex flex-wrap gap-2">{result.models.map((model) => <span key={model} className="rounded-md bg-muted px-2.5 py-1 text-xs">{model}</span>)}</div> : <p className="text-sm text-muted-foreground">API връзката работи, но не върна модели.</p>}</div>}
                 </div>
@@ -349,7 +356,7 @@ export default function AiControlCenterPage() {
                   {credentials[provider.id]?.hasKey && <button disabled={saving === provider.id} onClick={() => void deleteCredential(provider.id)} className="rounded-md border border-red-500/40 px-3 py-2 text-sm text-red-600 disabled:opacity-40">Изтрий ключа</button>}
                 <button disabled={loading === provider.id || (!provider.configured && !credentials[provider.id]?.hasKey)} onClick={() => void testProvider(provider.id)} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-40">{loading === provider.id ? "Проверка…" : "Тествай запазения ключ / открий модели"}</button>
                 {success && <span className="text-xs text-emerald-700">Връзката е успешна · {result.latencyMs} ms</span>}
-                {result && "error" in result && <span role="status" className="text-xs text-red-600">{result.error}</span>}
+                {result && "error" in result && <span role="status" className="text-xs text-red-600">{providerTestMessage(result.error)}</span>}
               </div>
               {success && <div className="mt-4 border-t pt-4"><p className="mb-2 text-xs font-semibold text-muted-foreground">ОТКРИТИ МОДЕЛИ ({result.models.length})</p>{result.models.length ? <div className="flex flex-wrap gap-2">{result.models.map((model) => <span key={model} className="rounded-md bg-muted px-2.5 py-1 text-xs">{model}</span>)}</div> : <p className="text-sm text-muted-foreground">API връзката работи, но не върна модели.</p>}</div>}
               </div>
