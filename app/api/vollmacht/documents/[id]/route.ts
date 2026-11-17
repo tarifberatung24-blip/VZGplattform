@@ -14,7 +14,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .from("vollmacht_documents")
     .select("id,user_id,template_id,provider_name,provider_category,provider_contact_email,representative_snapshot,customer_data,authority_scope,template_version,status,document_reference,draft_sha256,document_sha256,storage_path,signed_at,send_status")
     .eq("id", id)
-    .eq("user_id", user.id)
     .maybeSingle()
   if (error || !document) return NextResponse.json({ code: "VOLLMACHT_DOCUMENT_NOT_FOUND" }, { status: 404 })
   if (!document.storage_path) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 404 })

@@ -52,6 +52,7 @@ export const vollmachtDraftSchema = z.object({
     additionalIdentifiers: z.array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(160) }).strict()).max(8).default([]),
   }).strict(),
   authorityScope: z.array(z.enum(authorityScopes)).min(1).max(authorityScopes.length),
+  mandatePurpose: z.enum(["tarifwechsel", "kuendigung", "auskunft"]).optional(),
 }).strict().superRefine((value, context) => {
   if (value.providerCategory !== "energy" && (value.customer.meterNumber || value.customer.maloId || value.customer.propertyAddress)) {
     context.addIssue({ code: "custom", path: ["customer"], message: "Energy identifiers are only valid for energy providers" })
@@ -66,6 +67,7 @@ export const vollmachtSignSchema = z.object({
   signatureName: z.string().trim().min(3).max(201),
   consentConfirmed: z.literal(true),
   signatureConfirmed: z.literal(true),
+  signaturePng: z.string().trim().min(32).max(300_000),
   locationConsent: z.boolean().optional().default(false),
   location: z.object({
     latitude: z.number().min(-90).max(90),

@@ -64,6 +64,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/scan/extract", methods: ["POST"], summary: "Reads a scanned document and returns structured fields with evidence." },
   { path: "/api/horizon/scan/pages", methods: ["GET", "POST", "PATCH", "DELETE"], summary: "Saves, reorders and restores the scanner's kept page images, so a customer" },
   { path: "/api/horizon/sentinel", methods: ["GET"], summary: "" },
+  { path: "/api/horizon/vollmacht/advisor", methods: ["GET"], summary: "Documents the caller may see: their own, and those of their organization." },
   { path: "/api/horizon/welcome-desk/checklist", methods: ["GET", "POST", "PATCH"], summary: "The Welcome Desk checklist API: one worker is one case, and this route keeps" },
   { path: "/api/horizon/welcome-desk/invite", methods: ["POST"], summary: "Replaces the worker link for one case the caller owns." },
   { path: "/api/horizon/welcome-desk/invite/[token]/documents", methods: ["POST"], summary: "Worker upload through the case document intake." },
@@ -107,8 +108,10 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/vollmacht/campaign-events", methods: ["POST"], summary: "" },
   { path: "/api/vollmacht/documents", methods: ["POST"], summary: "" },
   { path: "/api/vollmacht/documents/[id]", methods: ["GET", "DELETE"], summary: "" },
+  { path: "/api/vollmacht/documents/[id]/ready", methods: ["POST"], summary: "Marks a signed Vollmacht ready for a later send." },
   { path: "/api/vollmacht/documents/[id]/revoke", methods: ["POST"], summary: "" },
   { path: "/api/vollmacht/documents/[id]/send", methods: ["POST"], summary: "" },
   { path: "/api/vollmacht/documents/[id]/sign", methods: ["POST"], summary: "" },
+  { path: "/api/vollmacht/documents/[id]/wet-ink", methods: ["POST"], summary: "Stores a printed-and-signed copy as the signed PDF." },
   { path: "/api/vollmacht/templates", methods: ["GET"], summary: "" },
 ]

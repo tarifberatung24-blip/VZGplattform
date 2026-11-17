@@ -9,6 +9,7 @@ import { createRepresentativeSnapshot } from "@/lib/horizon/vollmacht/representa
 import { createVollmachtPdf, renderLockedLegalText, sha256, type ApprovedTemplate } from "@/lib/horizon/vollmacht/template"
 import { campaignAttributionFromMetadata } from "@/lib/horizon/vollmacht/campaign-attribution"
 import { writeVollmachtCampaignEvent } from "@/lib/horizon/vollmacht/campaign-events"
+import { withMandatePurpose } from "@/lib/horizon/vollmacht/mvp"
 
 export const runtime = "nodejs"
 
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
   }
   let legalText: string
   try {
-    legalText = renderLockedLegalText(template as ApprovedTemplate, { ...input, providerName })
+    legalText = withMandatePurpose(renderLockedLegalText(template as ApprovedTemplate, { ...input, providerName }), input.mandatePurpose ?? "auskunft")
   } catch (error) {
     const code = error instanceof Error && ["template_expired", "scope_not_approved"].includes(error.message) ? error.message : "template_unavailable"
     return NextResponse.json({ code: code === "template_unavailable" ? "VOLLMACHT_TEMPLATE_UNAVAILABLE" : code.toUpperCase() }, { status: 409 })
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
   const caseId = createdCase.data.id
   const storagePath = vollmachtStoragePath({ userId: user.id, caseId, documentId: id, artifact: "draft" })
 
-  const { error: insertError } = await serviceDb.from("vollmacht_documents").insert({
+  const documentRow = {
     id,
     document_reference: documentReference,
     user_id: user.id,
@@ -111,11 +112,21 @@ export async function POST(request: Request) {
     provider_name: providerName,
     provider_contact_email: input.providerContactEmail || null,
     representative_snapshot: representative,
-    customer_data: input.customer,
+    customer_data: { ...input.customer, mandatePurpose: input.mandatePurpose ?? "auskunft" },
+    mandate_purpose: input.mandatePurpose ?? "auskunft",
+    organization_id: createdCase.data.organizationId ?? null,
     authority_scope: input.authorityScope,
     draft_sha256: draftHash,
     storage_path: storagePath,
-  })
+  }
+  let { error: insertError } = await serviceDb.from("vollmacht_documents").insert(documentRow)
+  if (insertError && (insertError.code === "42703" || insertError.code === "PGRST204")) {
+    const fallbackRow: Record<string, unknown> = { ...documentRow }
+    delete fallbackRow.mandate_purpose
+    delete fallbackRow.organization_id
+    const fallback = await serviceDb.from("vollmacht_documents").insert(fallbackRow)
+    insertError = fallback.error
+  }
   if (insertError) {
     await serviceDb.from("cases").delete().eq("id", caseId).eq("owner_id", user.id)
     return NextResponse.json({ code: "VOLLMACHT_SAVE_FAILED" }, { status: 503 })

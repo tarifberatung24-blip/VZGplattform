@@ -155,6 +155,8 @@ export async function appendSignatureEvidencePdf(bytes: Uint8Array, input: {
   consentVersion: string
   documentReference: string
   reviewedDraftSha256: string
+  signaturePng?: Uint8Array
+  method?: "simple_electronic" | "wet_ink"
 }): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(bytes)
   const font = await embedNotoSans(pdf)
@@ -167,16 +169,25 @@ export async function appendSignatureEvidencePdf(bytes: Uint8Array, input: {
     y -= size + 8
   }
   write("Elektronischer Signatur- und Nachweisvermerk", true, 16)
+  write("Einfache elektronische Signatur (keine qualifizierte elektronische Signatur).", true, 11)
+  if (input.method === "wet_ink") write("Alternativweg: hochgeladene Papierfassung.", false, 10)
   write(`Dokumentreferenz: ${input.documentReference}`, false, 9)
   write(`SHA-256 des geprüften Entwurfs: ${input.reviewedDraftSha256}`, false, 8)
   write(`Unterzeichnende Person: ${input.name}`, true, 11)
   write(`Unterzeichnungszeit (Europe/Berlin): ${input.signingDate}`, false, 10)
+  if (input.signaturePng) {
+    const image = await pdf.embedPng(input.signaturePng)
+    const width = Math.min(220, image.width)
+    const height = width * (image.height / image.width)
+    y -= 8
+    page.drawImage(image, { x: margin, y: y - height, width, height })
+    y -= height + 16
+  }
   y -= 8
   write("Erklärter Wille", true, 11)
   for (const line of wrapText(input.consentText)) write(line, false, 10)
   y -= 8
   write(`Einwilligungsversion: ${input.consentVersion}`, false, 9)
-  write("Einfache elektronische Signatur; keine qualifizierte elektronische Signatur.", false, 9)
   return pdf.save()
 }
 
