@@ -5,6 +5,7 @@ import { trustedClientIp } from "@/lib/horizon/vollmacht/ip-evidence"
 import { vollmachtSignSchema } from "@/lib/horizon/vollmacht/schema"
 import { vollmachtStoragePath } from "@/lib/horizon/vollmacht/storage-path"
 import { appendSignatureEvidencePdf, createVollmachtPdf, germanSigningDate, renderLockedLegalText, sha256, type ApprovedTemplate } from "@/lib/horizon/vollmacht/template"
+import { isMandatePurpose, parseDrawnSignature, withMandatePurpose } from "@/lib/horizon/vollmacht/mvp"
 import type { VollmachtDraftInput } from "@/lib/horizon/vollmacht/schema"
 import type { RepresentativeSnapshot } from "@/lib/horizon/vollmacht/representatives"
 import { vollmachtSignatureConsent } from "@/lib/horizon/vollmacht/copy"
@@ -53,6 +54,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ code: "SIGNATURE_NAME_MISMATCH" }, { status: 400 })
   }
   if (parsed.data.reviewedSha256 !== document.draft_sha256) return NextResponse.json({ code: "DOCUMENT_CHANGED_REVIEW_AGAIN" }, { status: 409 })
+  const drawn = parseDrawnSignature(parsed.data.signaturePng, sha256)
+  if (!drawn) return NextResponse.json({ code: "SIGNATURE_IMAGE_INVALID" }, { status: 400 })
 
   const { data: draftFile, error: downloadError } = await supabase.storage.from("generated-documents").download(document.storage_path)
   if (downloadError || !draftFile) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 503 })
@@ -79,7 +82,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   let signedBytes: Uint8Array
   try {
-    const signedLegalText = renderLockedLegalText(template as ApprovedTemplate, draftInput, signedAt)
+    const storedPurpose = (customerData as { mandatePurpose?: unknown }).mandatePurpose
+    const purpose = isMandatePurpose(storedPurpose) ? storedPurpose : "auskunft"
+    const signedLegalText = withMandatePurpose(renderLockedLegalText(template as ApprovedTemplate, draftInput, signedAt), purpose)
     const identifiers = [
       ["Kundennummer", customerData.customerNumber],
       ["Vertragsnummer", customerData.contractNumber],
@@ -111,6 +116,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       consentVersion,
       documentReference: document.document_reference,
       reviewedDraftSha256: document.draft_sha256,
+      signaturePng: drawn.bytes,
+      method: "simple_electronic",
     })
   } catch {
     return NextResponse.json({ code: "VOLLMACHT_PDF_SIGNING_FAILED" }, { status: 500 })
@@ -120,6 +127,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const signedPath = vollmachtStoragePath({ userId: user.id, caseId: document.case_id, documentId: id, artifact: "signed" })
   const { error: uploadError } = await supabase.storage.from("generated-documents").upload(signedPath, signedBytes, { contentType: "application/pdf", upsert: false })
   if (uploadError) return NextResponse.json({ code: "VOLLMACHT_PDF_STORAGE_FAILED" }, { status: 503 })
+
+  await serviceDb.from("vollmacht_documents").update({
+    signature_method: "simple_electronic",
+    signature_image_sha256: drawn.sha256,
+  }).eq("id", id).eq("user_id", user.id).eq("status", "draft")
 
   const eventId = crypto.randomUUID()
   const { error: signError } = await serviceDb.rpc("complete_vollmacht_signature", {

@@ -15,6 +15,8 @@ import { VollmachtInputMethods } from "@/components/vollmacht/vollmacht-input-me
 import type { ProfilePrefill } from "@/lib/scanner/profile-prefill"
 import { VZG_REPRESENTATIVE } from "@/lib/horizon/vollmacht/representatives"
 import { authorityScopes, type ProviderCategory } from "@/lib/horizon/vollmacht/schema"
+import { vollmachtMvpCopy } from "@/lib/horizon/vollmacht/mvp-copy"
+import { SignaturePad } from "@/components/vollmacht/signature-pad"
 import type { EmailConnectionState } from "@/lib/horizon/email/connection"
 import type { Locale } from "@/lib/i18n/dictionaries"
 
@@ -41,7 +43,7 @@ type VollmachtDocument = {
   status: "draft" | "signed" | "revoked"
   document_sha256: string | null
   signed_at: string | null
-  send_status: "not_sent" | "sending" | "sent" | "failed" | "blocked" | "provider_unavailable"
+  send_status: "not_sent" | "ready_to_send" | "sending" | "sent" | "failed" | "blocked" | "provider_unavailable"
   storage_path: string | null
 }
 
@@ -89,6 +91,8 @@ export function VollmachtCenter({
   const [intentConfirmed, setIntentConfirmed] = useState(false)
   const [signatureConfirmed, setSignatureConfirmed] = useState(false)
   const [signatureName, setSignatureName] = useState("")
+  const [signaturePng, setSignaturePng] = useState<string | null>(null)
+  const [mandatePurpose, setMandatePurpose] = useState<"tarifwechsel" | "kuendigung" | "auskunft">("auskunft")
   const [gpsConsent, setGpsConsent] = useState(false)
   const [location, setLocation] = useState<{ latitude: number; longitude: number; accuracyM: number } | null>(null)
   const [sourceAnswer, setSourceAnswer] = useState("")
@@ -105,6 +109,7 @@ export function VollmachtCenter({
   const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => setNow(Date.now()), [])
+  const mvp = locale === "de" ? vollmachtMvpCopy.de : vollmachtMvpCopy.bg
   const approvedTemplates = now === null ? [] : templates.filter((template) => template.review_status === "approved" && template.approved_at && (!template.expires_at || Date.parse(template.expires_at) > now))
   const categoryTemplates = approvedTemplates.filter((template) => template.provider_category === category)
   const categoryProviders = providers.filter((provider) => provider.category.trim().toLocaleLowerCase() === category)
@@ -194,6 +199,7 @@ export function VollmachtCenter({
         additionalIdentifiers,
       },
       authorityScope: selectedScopes,
+      mandatePurpose,
     }
     try {
       const response = await fetch("/api/vollmacht/documents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
@@ -252,16 +258,43 @@ export function VollmachtCenter({
     }
   }
 
+  async function markReady(id: string) {
+    setBusy(true)
+    const response = await fetch(`/api/vollmacht/documents/${id}/ready`, { method: "POST" })
+    const result = await response.json().catch(() => null) as { sendStatus?: string } | null
+    setBusy(false)
+    if (result?.sendStatus === "ready_to_send") {
+      setRows((items) => items.map((item) => item.id === id ? { ...item, send_status: "ready_to_send" } : item))
+      setNotice(mvp.readyDone)
+    }
+  }
+
+  async function uploadWetInk(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!activeDraft) return
+    const data = new FormData(event.currentTarget)
+    data.set("signatureName", signatureName)
+    setBusy(true)
+    const response = await fetch(`/api/vollmacht/documents/${activeDraft.id}/wet-ink`, { method: "POST", body: data })
+    const result = await response.json().catch(() => null) as { status?: string; sha256?: string } | null
+    setBusy(false)
+    if (result?.status === "signed" && result.sha256) {
+      setRows((items) => items.map((item) => item.id === activeDraft.id ? { ...item, status: "signed", document_sha256: result.sha256 ?? null } : item))
+      setActiveDraft(null)
+      setNotice(flow.signatureSaved)
+    }
+  }
+
   async function signDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!activeDraft || !reviewedPdf || !intentConfirmed || !signatureConfirmed) return
+    if (!activeDraft || !reviewedPdf || !intentConfirmed || !signatureConfirmed || !signaturePng) return
     setBusy(true)
     setNotice("")
     try {
       const response = await fetch(`/api/vollmacht/documents/${activeDraft.id}/sign`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ locale, reviewedSha256: activeDraft.draftSha256, signatureName, consentConfirmed: true, signatureConfirmed: true, locationConsent: Boolean(location && gpsConsent), location: location && gpsConsent ? location : undefined }),
+        body: JSON.stringify({ locale, reviewedSha256: activeDraft.draftSha256, signatureName, signaturePng, consentConfirmed: true, signatureConfirmed: true, locationConsent: Boolean(location && gpsConsent), location: location && gpsConsent ? location : undefined }),
       })
       const result = await response.json() as { status?: string; code?: string; signedAt?: string; sha256?: string }
       if (!response.ok || result.status !== "signed" || !result.signedAt || !result.sha256) throw new Error(result.code ?? "sign_failed")
@@ -517,6 +550,11 @@ export function VollmachtCenter({
 
           <fieldset key={selectedTemplate?.id ?? "no-template"} className="space-y-3 rounded-xl border border-border p-4">
             <legend className="px-1 text-sm font-medium">{flow.scopeTitle}</legend>
+            <label className="block text-sm font-medium" htmlFor="mandate-purpose">{mvp.purpose}
+              <select id="mandate-purpose" value={mandatePurpose} onChange={(event) => setMandatePurpose(event.target.value as "tarifwechsel" | "kuendigung" | "auskunft")} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {(Object.keys(mvp.purposes) as Array<keyof typeof mvp.purposes>).map((key) => <option key={key} value={key}>{mvp.purposes[key]}</option>)}
+              </select>
+            </label>
             {authorityScopes.map((scope) => {
               const allowed = selectedTemplate?.authority_scope.includes(scope) ?? false
               return <label key={scope} className={`flex items-start gap-3 text-sm leading-5 ${allowed ? "" : "hidden"}`}>
@@ -559,11 +597,15 @@ export function VollmachtCenter({
           <h3 className="text-center text-xl font-bold">{flow.documentTitle}</h3>
           <pre className="mt-6 whitespace-pre-wrap break-words font-sans text-sm leading-7">{activeDraft.legalText}</pre>
           <p className="mt-6 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600">{copy.disclaimer}</p>
+          <p className="mt-3 text-xs leading-5 text-slate-600">{mvp.ses}</p>
+          <p className="mt-2 text-xs leading-5 text-slate-600">{mvp.gdpr}</p>
+          <p className="mt-2 text-xs leading-5 text-slate-600">{mvp.ai}</p>
         </article>
         <form onSubmit={signDocument} className="space-y-4">
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={reviewedPdf} onChange={(event) => setReviewedPdf(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{flow.reviewedPdf}</span></label>
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={intentConfirmed} onChange={(event) => setIntentConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{signatureConsent.text}</span></label>
           <div className="space-y-2"><Label htmlFor="signature-name">{flow.signatureName}</Label><Input id="signature-name" value={signatureName} onChange={(event) => setSignatureName(event.target.value)} autoComplete="name" required minLength={3} maxLength={201} /></div>
+          <SignaturePad label={mvp.draw} clearLabel={mvp.clear} onChange={setSignaturePng} />
           <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={signatureConfirmed} onChange={(event) => setSignatureConfirmed(event.target.checked)} className="mt-1 size-4 accent-primary" required /><span>{flow.signatureConsent}</span></label>
           <details className="rounded-xl border border-border p-4">
             <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-primary"><MapPin className="size-4 shrink-0" aria-hidden="true" />{flow.gpsOptional}</summary>
@@ -571,25 +613,32 @@ export function VollmachtCenter({
             <label className="mt-3 flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={gpsConsent} onChange={(event) => { setGpsConsent(event.target.checked); if (!event.target.checked) setLocation(null) }} className="mt-1 size-4 accent-primary" /><span>{flow.gpsConsent}</span></label>
             <Button type="button" variant="outline" className="mt-3" disabled={!gpsConsent || Boolean(location)} onClick={addLocationEvidence}>{flow.gpsAction}</Button>
           </details>
-          <Button type="submit" disabled={busy || !reviewedPdf || !intentConfirmed || !signatureConfirmed || signatureName.trim().length < 3}>
+          <Button type="submit" disabled={busy || !reviewedPdf || !intentConfirmed || !signatureConfirmed || !signaturePng || signatureName.trim().length < 3}>
             {busy ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="mr-2 size-4" aria-hidden="true" />}
             {busy ? flow.signing : flow.sign}
           </Button>
         </form>
+        <form onSubmit={uploadWetInk} className="space-y-3 rounded-xl border border-border p-4">
+          <p className="text-sm font-medium">{mvp.wetInk}</p>
+          <p className="text-sm leading-6 text-muted-foreground">{mvp.wetInkHint}</p>
+          <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required className="block w-full text-sm" />
+          <Button type="submit" variant="outline" disabled={busy || signatureName.trim().length < 3}>{mvp.wetInk}</Button>
+        </form>
       </section> : null}
 
       <section className="paper space-y-4 p-5 sm:p-7" aria-labelledby="vollmacht-documents-title">
-        <div className="flex items-center justify-between gap-3"><h2 id="vollmacht-documents-title" className="text-xl font-semibold">{flow.documents}</h2><span className="text-xs text-muted-foreground">{copy.freeLabel}</span></div>
+        <div className="flex items-center justify-between gap-3"><h2 id="vollmacht-documents-title" className="text-xl font-semibold">{flow.documents}</h2><Link href={`/${locale}/vollmacht/organisation`} className="text-xs text-primary">{mvp.advisorTitle}</Link></div>
         {documentsUnavailable ? <p role="status" className="text-sm text-muted-foreground">{flow.templateUnavailable}</p> : rows.length === 0 ? <p className="text-sm text-muted-foreground">{flow.noDocuments}</p> : <div className="divide-y divide-border">
           {rows.map((item) => <article key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="font-medium">{item.provider_name} · {item.document_reference}</p>
               <p className="mt-1 text-sm text-muted-foreground">{flow.version} {item.template_version} · {item.status === "draft" ? flow.statusDraft : item.status === "revoked" ? flow.revoked : `${flow.signedAt}: ${item.signed_at ? new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { timeZone: "Europe/Berlin", dateStyle: "medium" }).format(new Date(item.signed_at)) : "—"}`}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{item.send_status === "sent" ? flow.sent : item.send_status === "sending" ? flow.sendPending : item.send_status === "not_sent" ? flow.statusUnsent : item.send_status === "provider_unavailable" ? flow.sendUnavailable : flow.sendFailed}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.send_status === "ready_to_send" ? mvp.readyDone : item.send_status === "sent" ? flow.sent : item.send_status === "sending" ? flow.sendPending : item.send_status === "not_sent" ? flow.statusUnsent : item.send_status === "provider_unavailable" ? flow.sendUnavailable : flow.sendFailed}</p>
               {item.document_sha256 ? <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">{flow.verificationHash}: {item.document_sha256}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => void openDocument(item.id)}>{flow.download}</Button>
+              {item.status === "signed" && item.send_status === "not_sent" ? <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void markReady(item.id)}>{mvp.ready}</Button> : null}
               {item.status === "signed" ? <Button type="button" variant="outline" size="sm" onClick={() => startSend(item)}>{flow.send}</Button> : null}
               {item.status === "signed" ? <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void revokeDocument(item.id)}>{flow.revoke}</Button> : null}
               <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void deleteDocument(item.id)}><Trash2 className="mr-1 size-4" aria-hidden="true" />{flow.remove}</Button>
