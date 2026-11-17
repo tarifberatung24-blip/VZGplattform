@@ -1,5 +1,6 @@
 import "server-only"
 
+import { adminTestCode, ProviderCallError, requestProvider } from "./provider-resilience"
 import { listRemovedProviderIds } from "./provider-store"
 import type { CustomAiProvider } from "./provider-types"
 
@@ -109,13 +110,25 @@ function endpoint(provider: ProviderConfig): string {
 
 async function testProviderConfig(provider: ProviderConfig): Promise<{ ok: boolean; models: string[]; latencyMs: number }> {
   const started = Date.now()
-  const response = await fetch(endpoint(provider), {
-    method: "GET",
-    headers: headersFor(provider),
-    cache: "no-store",
-    redirect: "manual",
-    signal: AbortSignal.timeout(8000),
-  })
+  const warming = provider.id === "hermes"
+  let response: Response
+  try {
+    response = await requestProvider({
+      target: {
+        id: provider.id,
+        warmup: warming,
+        endpoint: endpoint(provider),
+        headers: headersFor(provider),
+        body: "",
+        method: "GET",
+      },
+      signal: AbortSignal.timeout(warming ? 90_000 : 8_000),
+      timeoutMs: 8_000,
+    })
+  } catch (error) {
+    if (error instanceof ProviderCallError) throw new Error(adminTestCode(error.message))
+    throw error
+  }
   if (!response.ok) throw new Error(`PROVIDER_HTTP_${response.status}`)
   const payload = await response.json() as {
     models?: Array<{ name?: string; id?: string }>

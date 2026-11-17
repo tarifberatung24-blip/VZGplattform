@@ -105,6 +105,9 @@ Copy `.env.example` to `.env.local`. Never commit `.env.local`, service-role cre
 | `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL` | Local OAuth | Local callback URL, normally `http://localhost:3000/auth/callback` |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URLs | Overrides the default site origin used for SEO metadata |
 | `GROQ_API_KEY` | AI features | Server-side AI provider key (primary) |
+| `HORIZON_AI_ROUTING_PROVIDER` | Case Assistant | `groq` (default), `hermes`, `ollama`, `openai`, `anthropic`, `openrouter`, `lm-studio`, or `vllm` |
+| `HORIZON_HERMES_BASE_URL` / `HORIZON_HERMES_API_KEY` / `HORIZON_HERMES_MODEL` | Hermes | OpenAI-compatible base URL (include `/v1`), bearer key, model (`hermes-4-14b` when unset) |
+| `HORIZON_AI_FALLBACK_PROVIDER` | Hermes outage | Used only after HTTP 401 or HTTP 503 `not provisioned`. Not used during GPU warmup |
 | `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | Optional AI | Cloud fallback for model routing |
 | `CEREBRAS_API_KEY` / `CEREBRAS_MODEL` | Optional AI | Alternative document-analysis backend |
 | `AI_ALLOW_CLOUD_FALLBACK` | AI routing | Keep `false` when customer documents must stay local; cloud is used only after a local failure or timeout |
