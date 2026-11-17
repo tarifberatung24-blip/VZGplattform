@@ -158,4 +158,23 @@ describe("CaseEngineRepository.createCase idempotency column", () => {
     expect(fake.caseInserts).toHaveLength(2)
     expect("service_request_id" in fake.caseInserts[1]).toBe(false)
   })
+
+  it("retries without organization_id when that column is not applied yet", async () => {
+    const fake = fakeCaseClient({
+      insertError: { message: "column cases.organization_id does not exist", code: "42703" },
+    })
+    const repo = new CaseEngineRepository(fake as never, "user-1")
+    const result = await repo.createCase({
+      title: "Welcome Desk · Ana · Site",
+      module: "unterlagen_erklaeren",
+      intent: "document_request",
+      uiLocale: "bg",
+      conversationLocale: "bg",
+      organizationId: "33333333-3333-4333-8333-333333333333",
+    })
+    expect(result.error).toBeNull()
+    expect(fake.caseInserts[0].organization_id).toBe("33333333-3333-4333-8333-333333333333")
+    expect("organization_id" in fake.caseInserts[1]).toBe(false)
+    expect(result.data?.organizationId).toBeNull()
+  })
 })

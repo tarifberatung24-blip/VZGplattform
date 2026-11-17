@@ -54,6 +54,11 @@ export type Case = {
   institution: string | null
   deadline: string | null
   createdAt: string
+  /**
+   * Set only when the case was shared with an organization at creation.
+   * Null on every private case, and on deployments where the column is not applied yet.
+   */
+  organizationId?: string | null
 }
 
 export type CaseSourceDocument = {

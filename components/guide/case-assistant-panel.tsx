@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { assistantStatusText } from "@/lib/horizon/ai/assistant-status-copy"
 import { capabilitiesForModule } from "@/lib/horizon/ai/module-rails"
 import { decideAssistantAttempt, decideTransportFailure, delay } from "@/lib/horizon/ai-connect/provider-resilience"
+import { workerDisclosure } from "@/lib/welcome-desk/scope-guard"
 
 type Turn = { role: "user" | "assistant"; content: string }
 
@@ -30,6 +31,7 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
   const [phase, setPhase] = useState<"idle" | "pending" | "warming">("idle")
   const [error, setError] = useState<string | null>(null)
   const [adminCode, setAdminCode] = useState<string | null>(null)
+  const [disclosure, setDisclosure] = useState<string | null>(null)
   const alive = useRef(true)
   const stopRef = useRef<AbortController | null>(null)
 
@@ -85,6 +87,7 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
     }
     setError(null)
     setAdminCode(null)
+    setDisclosure(null)
     const history: Turn[] = [...turns, { role: "user", content: question }]
     setTurns(history)
     setInput("")
@@ -122,6 +125,8 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
           continue
         }
         if (!alive.current) return
+        const disclosureLang = response.headers.get("x-horizon-disclosure-lang")
+        if (disclosureLang) setDisclosure(workerDisclosure(disclosureLang))
         if (response.ok && response.body) {
           const reader = response.body.getReader()
           const decoder = new TextDecoder()
@@ -186,6 +191,10 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
             .join(", ")}
         </p>
       </div>
+
+      {disclosure ? (
+        <p className="text-xs text-muted-foreground">{disclosure}</p>
+      ) : null}
 
       {turns.length > 0 ? (
         <ul className="space-y-2">

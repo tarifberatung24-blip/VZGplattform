@@ -86,6 +86,9 @@ export default async function WelcomeDeskPage() {
             <Button asChild size="lg" variant="outline">
               <Link href={localizedPath("/service-center", locale)}>{copy.ctaSecondary}</Link>
             </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href={localizedPath("/welcome-desk/standort", locale)}>{copy.ctaSite}</Link>
+            </Button>
           </div>
         </header>
 

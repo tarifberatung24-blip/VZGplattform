@@ -5,6 +5,8 @@ const state = vi.hoisted(() => ({
   owned: true,
   contextError: false,
   providerError: false,
+  title: "",
+  language: "bg",
   loadCaseContext: vi.fn(),
   streamHorizonAssistant: vi.fn(async () => {
     if (state.providerError) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
@@ -24,7 +26,7 @@ vi.mock("@/lib/horizon/case", () => ({
       loadCaseContext: async (caseId: string) => {
         state.loadCaseContext(caseId)
         if (state.contextError) return { error: "db down", data: null }
-        return state.owned ? { error: null, data: { id: caseId } } : { error: null, data: null }
+        return state.owned ? { error: null, data: { id: caseId, title: state.title, conversationLocale: state.language } } : { error: null, data: null }
       },
     } : null,
   }),
@@ -44,6 +46,8 @@ beforeEach(() => {
   state.owned = true
   state.contextError = false
   state.providerError = false
+  state.title = ""
+  state.language = "bg"
   state.loadCaseContext.mockClear()
   state.streamHorizonAssistant.mockClear()
 })
@@ -120,6 +124,29 @@ describe("P7 case assistant route rails with multi-provider runtime", () => {
     expect(res.status).toBe(200)
     expect(res.headers.get("x-horizon-provider")).toBe("groq")
     expect(res.headers.get("x-horizon-provider-notice")).toBe("AI_PROVIDER_UNAUTHORIZED")
+  })
+
+  it("refuses tax advice on a Welcome Desk case before calling the model", async () => {
+    state.title = "Welcome Desk · Ana · Site"
+    state.language = "de"
+    const res = await post(CASE, { messages: [{ role: "user", content: "Welche Steuerklasse soll ich wählen?" }] })
+    expect(res.status).toBe(200)
+    expect(res.headers.get("x-horizon-scope")).toBe("refer")
+    expect(res.headers.get("x-horizon-disclosure-lang")).toBe("de")
+    expect(await res.text()).toMatch(/künstlicher Intelligenz/)
+    expect(state.streamHorizonAssistant).not.toHaveBeenCalled()
+  })
+
+  it("keeps an administrative Welcome Desk question on the model and names the disclosure", async () => {
+    state.title = "Welcome Desk · Ana · Site"
+    state.language = "bg"
+    const res = await post(CASE, { messages: [{ role: "user", content: "Wie melde ich meinen Wohnsitz an?" }] })
+    expect(res.status).toBe(200)
+    expect(res.headers.get("x-horizon-disclosure-lang")).toBe("bg")
+    expect(state.streamHorizonAssistant).toHaveBeenCalledTimes(1)
+    const recorded = JSON.stringify(state.streamHorizonAssistant.mock.calls)
+    expect(recorded).toContain("anmeldung")
+    expect(recorded).toContain("изкуствен интелект")
   })
 
   it("does not surface a database error as a provider problem", async () => {

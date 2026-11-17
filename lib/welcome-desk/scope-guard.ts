@@ -149,6 +149,15 @@ export const aiDisclosure: Record<Locale, string> = {
   de: "Es antwortet ein Assistent mit künstlicher Intelligenz. Er erklärt Verwaltungsschritte und gibt keine rechtliche oder steuerliche Beratung.",
 }
 
+const romanianDisclosure = "Răspunde un asistent cu inteligență artificială. Explică pași administrativi și nu dă consultanță juridică sau fiscală."
+
+/** Disclosure in the worker's language. Romanian is a checklist language, not an app locale. */
+export function workerDisclosure(language: string): string {
+  if (language === "de") return aiDisclosure.de
+  if (language === "ro") return romanianDisclosure
+  return aiDisclosure.bg
+}
+
 function normalize(text: string): string {
   return text.toLocaleLowerCase("de-DE")
 }

@@ -26,6 +26,7 @@ const protectedPrefixes = [
   "/schufa",
   "/auth/update-password",
   "/onboarding",
+  "/welcome-desk/standort",
 ]
 
 export function sanitizeNextPath(value: string | null | undefined, fallback = "/dashboard") {
