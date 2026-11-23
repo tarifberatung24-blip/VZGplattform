@@ -14,9 +14,9 @@ Canonical identity — keep these four names distinct and never use them interch
 | PRODUCT | `HORIZON by VZG` |
 | CODEBASE | `VZGplattform` |
 
-This document is the single canonical TARGET build map. Implementation status lives in
-[`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md). Governance rules live in
-`PROJECT_RULES.md`, `AGENTS.md`, and `AI_WORKFLOW.md`.
+This document is a reference for the target architecture. Implementation evidence lives in
+[`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md). Binding repository rules live in
+`AGENTS.md`.
 
 This document does not authorize implementation. It records facts and target design only.
 
@@ -917,7 +917,7 @@ Canonical project identity:
 | region | `eu-central-1` |
 | runtime URL | `https://mteguzgbiuexmdcrqajj.supabase.co` |
 
-Source: `supabase/project.json`, `SUPABASE_CONSOLIDATION_PLAN.md`, `docs/TERRA_START.md`.
+Source: `supabase/project.json`, `SUPABASE_CONSOLIDATION_PLAN.md`.
 Legacy / superseded refs (do not use for new configuration): `ambhlmdrfsgdbbljjsic`, `numyqalfphyrnedlfzfs`.
 
 No remote SQL was executed, no migration was applied, no RLS was changed, no customer content
@@ -986,16 +986,11 @@ Prepared (not part of the normal migration flow): `supabase/prepared/*`, `supaba
 
 ## 10. Governance summary
 
-- `docs/HORIZON_MASTER_MAP.md` (this file) is the canonical target build map.
-- [`docs/HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md) tracks implementation status.
-- Work proceeds sequentially by approved phase; only one active implementation phase unless the
-  owner explicitly authorizes otherwise.
-- A later phase must not be started merely because its files already exist.
-- DONE requires the complete definition in §0. Accepted DONE modules become FROZEN.
-- FROZEN modules cannot be changed without explicit owner reopening.
-- Unrelated refactoring of previous phases is prohibited.
-- Before every task the agent must identify: `ACTIVE_PHASE`, `ALLOWED_FILES`,
-  `FROZEN_FILES / SYSTEMS`, `OUT_OF_SCOPE`.
-- Capital is preserved but outside the current active build sequence.
-- GitHub `main` remains source of truth. Render remains current production deployment authority.
-- No DB / schema / RLS / env / deployment change without explicit owner authorization.
+- `docs/HORIZON_MASTER_MAP.md` (this file) records the target architecture. It is not a phase gate.
+- [`docs/HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md) records implementation evidence. It is not a phase gate.
+- Binding rules live in `AGENTS.md`.
+- P0–P17 sequencing is not a prerequisite. The owner may authorize a change directly.
+- A phase declaration or a context-loader run is optional and must not block that work.
+- A module explicitly accepted as DONE/FROZEN stays protected unless the owner reopens it.
+- GitHub `main` remains the source of truth. Render deploys it.
+- No database schema, RLS policy, environment variable, or production infrastructure change without an owner approval that names that change.

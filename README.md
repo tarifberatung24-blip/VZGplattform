@@ -7,7 +7,7 @@
 - **Product:** HORIZON by VZG
 - **Codebase:** VZGplattform
 
-See [`PROJECT_RULES.md`](PROJECT_RULES.md) for the binding identity and development rules.
+See [`AGENTS.md`](AGENTS.md) for the binding identity and development rules.
 
 HORIZON is a bilingual Bulgarian/German digital control center for people living in Germany. It brings together contract visibility, document understanding, administrative service requests, case management, deadlines, and user-controlled next steps. Its strategic direction is to help customers **understand, control, and optimize recurring obligations and costs** — with administrative assistance as a connected part of that experience.
 
@@ -214,12 +214,9 @@ curl -I https://vzgplattform.onrender.com/de/auth/login
 - [`docs/FINAL_SITE_MAP.md`](docs/FINAL_SITE_MAP.md) — reachable routes and access gates
 - [`docs/AI_ORCHESTRATION.md`](docs/AI_ORCHESTRATION.md) — multi-model and connector orchestration
 - [`docs/HORIZON_AI_CONNECT.md`](docs/HORIZON_AI_CONNECT.md) — AI provider registry and connection API
-- [`docs/TERRA_START.md`](docs/TERRA_START.md) — Terra readiness and first-work-package guidance
 - [`docs/AUTOMATION_OFFER_REQUEST_PLAN.md`](docs/AUTOMATION_OFFER_REQUEST_PLAN.md) — offer-request webhook contract and operating plan
 - [`docs/AFFILIATE_LAUNCH_PLAN.md`](docs/AFFILIATE_LAUNCH_PLAN.md) — affiliate launch scope
 - [`docs/PDF_EXPORT_SCOPE.md`](docs/PDF_EXPORT_SCOPE.md) — PDF export scope
-- [`PROJECT_RULES.md`](PROJECT_RULES.md) — repository safety and implementation rules
-- [`AI_WORKFLOW.md`](AI_WORKFLOW.md) — AI-assisted development workflow
 - [`AGENTS.md`](AGENTS.md) — agent entry point and shipping rules
 
 ## Security and data handling

@@ -4,7 +4,7 @@ This directory is a **reference/source pack only**. Do not modify production cod
 
 ## Reading order
 
-1. Read the repository root `PROJECT_RULES.md` first.
+1. Read the repository root `AGENTS.md` first.
 2. Read the pinned BlackRock blueprints under `blackrock/`.
 3. Read the Claude Capital references under `claude/`, including `CAPITAL_LAYER_PLAN.md`, `types.ts`, `strategy-engine.ts`, `roadmap.ts`, and `capital-foundation.sql`.
 4. Read `claude/HAMMEL_VZG_CAPITAL_PRODUCT_VISION.txt` for the product concept.
@@ -23,4 +23,4 @@ This directory is a **reference/source pack only**. Do not modify production cod
 - Provider adapters are disabled by default and require entitlement and capability approval before activation.
 - No trading, purchases, official submissions, or other consequential actions are implied by this reference pack.
 
-When implementing anything later, first prove that the requested change is allowed by `PROJECT_RULES.md`, identify the smallest production-safe diff, and keep this directory separate from runtime code.
+When implementing anything later, first prove that the requested change is allowed by `AGENTS.md`, identify the smallest production-safe diff, and keep this directory separate from runtime code.

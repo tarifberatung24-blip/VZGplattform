@@ -28,7 +28,7 @@ for (const name of ['next', 'typescript', 'eslint', 'vitest']) {
   try { require.resolve(`${name}/package.json`); report('PASS', `${name} installed`) }
   catch { blocked = true; report('BLOCKED', `${name} missing; inspect package-manager policy before install`) }
 }
-for (const path of ['PROJECT_RULES.md', 'AI_WORKFLOW.md', 'pnpm-lock.yaml', 'supabase/project.json']) {
+for (const path of ['AGENTS.md', 'pnpm-lock.yaml', 'supabase/project.json']) {
   if (existsSync(resolve(root, path))) report('PASS', path)
   else { blocked = true; report('BLOCKED', `${path} missing`) }
 }
