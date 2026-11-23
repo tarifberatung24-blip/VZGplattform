@@ -22,9 +22,10 @@ export function KpiCard({
   tone?: KpiTone
 }) {
   return (
-    <div className="paper p-4">
+    <div className="paper relative overflow-hidden p-5">
+      <span className="bar-brand absolute inset-x-5 top-0 h-px opacity-70" aria-hidden="true" />
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-3xl font-semibold tabular-nums tracking-tight ${TONE[tone]}`}>{value}</p>
+      <p className={`mt-3 text-4xl font-light tabular-nums tracking-tight ${TONE[tone]}`}>{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   )
@@ -48,7 +49,7 @@ export function StatusBreakdown({ title, data, empty }: { title: string; data: R
                 <span className="tabular-nums text-muted-foreground">{count}</span>
               </div>
               <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${total ? Math.round((count / total) * 100) : 0}%` }} />
+                <div className="bar-brand h-full rounded-full" style={{ width: `${total ? Math.round((count / total) * 100) : 0}%` }} />
               </div>
             </li>
           ))}

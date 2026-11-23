@@ -56,7 +56,7 @@ export function WorkspaceShell({ children, showAdminLink = false }: { children: 
           tabIndex={-1}
           className="min-h-svh min-w-0 focus-visible:outline-none"
         >
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-3 sm:px-4 max-md:h-[4.5rem] max-md:border-white/5 max-md:bg-[#202124] max-md:px-5">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-3 sm:px-4 max-md:h-[4.5rem] max-md:border-[#a5b4ff]/10 max-md:bg-[#05060f]/85 max-md:backdrop-blur-xl max-md:px-5">
             <SidebarTrigger aria-label={toggleText} className="hidden md:inline-flex" />
             {/* Brand lives in the sidebar. Shown here only while the sidebar is a
                 drawer (below md), so exactly one instance is visible per viewport. */}
