@@ -5,8 +5,6 @@ import {
   ArrowRight,
   BadgeEuro,
   BookOpen,
-  Check,
-  ChevronDown,
   FileSignature,
   GraduationCap,
   LayoutDashboard,
@@ -25,7 +23,7 @@ import { breadcrumbJsonLd, itemListJsonLd, organizationJsonLd, webPageJsonLd } f
 import { pageMetadata } from "@/lib/seo/metadata"
 import { guideCategories, guidePath, guideTopics, guideTopicsByCategory } from "@/lib/ratgeber"
 import { vorlageCategories, vorlagePath, vorlagen, vorlagenByCategory } from "@/lib/horizon/vorlagen"
-import { LEARNING_CENTER_PATH, learningCenterCopy, type LearningPath, type LearningCenterCopy } from "@/lib/learning-center/copy"
+import { LEARNING_CENTER_PATH, learningCenterCopy, type LearningPath } from "@/lib/learning-center/copy"
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -67,15 +65,7 @@ function PathHeader({ path }: { path: LearningPath }) {
   )
 }
 
-function ServiceCard({
-  service,
-  locale,
-  copy,
-}: {
-  service: HowItWorksService
-  locale: Locale
-  copy: LearningCenterCopy
-}) {
+function ServiceCard({ service, locale }: { service: HowItWorksService; locale: Locale }) {
   const Icon = serviceIcons[service.id]
 
   return (
@@ -89,39 +79,10 @@ function ServiceCard({
             <BrandText text={service.title} />
           </h3>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            <BrandText text={service.problem} />
+            <BrandText text={service.line} />
           </p>
         </div>
       </div>
-
-      <details className="group mt-4 border-t border-border pt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          {copy.detailsLabel}
-          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden={true} />
-        </summary>
-        <ol className="mt-2 space-y-3">
-          {service.steps.map((step, index) => (
-            <li key={step} className="flex gap-3 text-sm leading-6">
-              <span
-                className="grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-foreground"
-                aria-label={`${copy.stepsLabel} ${index + 1}`}
-              >
-                {index + 1}
-              </span>
-              <span>
-                <BrandText text={step} />
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 flex items-start gap-2 border-t border-border pt-4 text-sm leading-6">
-          <Check className="mt-1 size-4 shrink-0 text-success" aria-hidden={true} />
-          <span>
-            <strong>{service.resultLabel}:</strong> <BrandText text={service.result} />
-          </span>
-        </p>
-      </details>
-
       <Link
         href={`/${locale}${service.href}`}
         className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
@@ -269,17 +230,9 @@ export default async function LearningCenterPage({ params }: Props) {
           >
             <PathHeader path={pathsById.functions} />
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{copy.functionsIntro}</p>
-            <div className="mt-8 space-y-12">
-              {functions.groups.map((group) => (
-                <div key={group.id}>
-                  <h3 className="text-xl font-semibold tracking-tight">{group.title}</h3>
-                  <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{group.intro}</p>
-                  <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    {group.services.map((service) => (
-                      <ServiceCard key={service.id} service={service} locale={locale} copy={copy} />
-                    ))}
-                  </div>
-                </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-2">
+              {functions.services.map((service) => (
+                <ServiceCard key={service.id} service={service} locale={locale} />
               ))}
             </div>
           </section>

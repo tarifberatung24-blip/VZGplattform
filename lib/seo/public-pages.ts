@@ -158,8 +158,8 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
   "service-center": {
     title: { bg: "Услуги на HORIZON", de: "Leistungen von HORIZON" },
     description: {
-      bg: "Всички услуги на HORIZON на едно място: какво работи веднага, какво иска вход, какво зависи от партньор и какво тепърва предстои. Филтрирай по категория или търси по име.",
-      de: "Alle Leistungen von HORIZON an einem Ort: was sofort funktioniert, was eine Anmeldung braucht, was von einem Partner abhängt und was erst geplant ist. Filtere nach Kategorie oder suche nach Namen.",
+      bg: "Шест входа: писмо, институция, данъци и помощи, договор, фирма и указател.",
+      de: "Sechs Eingänge: Brief, Behörde, Steuern und Leistungen, Vertrag, Betrieb und Wegweiser.",
     },
     keywords: {
       bg: ["услуги HORIZON", "какво може HORIZON", "функции", "документи", "данъци", "договори"],

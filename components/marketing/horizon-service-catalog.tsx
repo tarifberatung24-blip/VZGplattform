@@ -275,19 +275,34 @@ export function HorizonServiceCatalog({ locale }: { locale: Locale }) {
                 <span className="text-xs text-muted-foreground">{copy.category[openEntry.category]}</span>
               </div>
 
-              <div>
-                <p className="text-sm font-semibold">{copy.includesLabel}</p>
-                <ul className="mt-3 space-y-2">
-                  {openEntry.includes[locale].map((item) => (
-                    <li key={item} className="flex gap-3 text-sm leading-6">
-                      <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-                      <span>
-                        <BrandText text={item} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {openEntry.links && openEntry.links.length > 0 ? (
+                <div>
+                  <p className="text-sm leading-6 text-muted-foreground">{copy.requestNote}</p>
+                  <ul className="mt-3 space-y-2">
+                    {openEntry.links.map((item) => (
+                      <li key={item.id}>
+                        <Link href={localizedPath(item.href, locale)} className="text-sm font-semibold text-primary">
+                          {item.name[locale]}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-sm font-semibold">{copy.includesLabel}</p>
+                  <ul className="mt-3 space-y-2">
+                    {openEntry.includes[locale].map((item) => (
+                      <li key={item} className="flex gap-3 text-sm leading-6">
+                        <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                        <span>
+                          <BrandText text={item} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <p className="text-xs leading-6 text-muted-foreground">{copy.statusHint[openEntry.status]}</p>
 

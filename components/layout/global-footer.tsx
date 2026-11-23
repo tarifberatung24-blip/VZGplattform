@@ -19,6 +19,9 @@ export function GlobalFooter() {
 
   const links = [
     { href: "/learning-center", label: isDe ? "Lernzentrum" : "Учебен център" },
+    { href: "/welcome-desk", label: "Welcome Desk" },
+    { href: "/forum", label: "Forum" },
+    { href: "/security", label: isDe ? "Sicherheit" : "Сигурност" },
     { href: "/impressum", label: isDe ? "Impressum" : "Импресум" },
     {
       href: "/datenschutz",

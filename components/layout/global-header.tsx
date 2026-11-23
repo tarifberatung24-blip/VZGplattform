@@ -26,10 +26,10 @@ import { authenticatedHomePath } from "@/lib/supabase/auth-routing"
 /**
  * The public Layer 0 header.
  *
- * One trigger ("Меню" / "Menü") holds every public destination, so the bar stays
- * a brand, a search field and one menu instead of a row of links that is hard to
- * scan and worse on a phone. The dropdown lists the same destinations the mobile
- * sheet does, so the two widths cannot drift.
+ * One trigger ("Меню" / "Menü") holds the public destinations that belong in the
+ * bar: home, services, prices and contact. Learning, the forum, Welcome Desk and
+ * security live in the footer. The dropdown lists the same destinations the
+ * mobile sheet does, so the two widths cannot drift.
  */
 export function GlobalHeader() {
   const pathname = usePathname() ?? "/"
@@ -71,11 +71,7 @@ export function GlobalHeader() {
       ? {
           home: "Startseite",
           serviceCenter: "Leistungen",
-          welcomeDesk: "Welcome Desk",
           pricing: "Preise",
-          learningCenter: "Lernzentrum",
-          forum: "HORIZON Forum",
-          security: "Sicherheit",
           contact: "Kontakt",
           login: "Anmelden",
           register: "Registrieren",
@@ -86,11 +82,7 @@ export function GlobalHeader() {
       : {
           home: "Начало",
           serviceCenter: "Услуги",
-          welcomeDesk: "Welcome Desk",
           pricing: "Цени",
-          learningCenter: "Учебен център",
-          forum: "HORIZON Forum",
-          security: "Сигурност",
           contact: "Контакт",
           login: "Вход",
           register: "Регистрация",
@@ -112,11 +104,7 @@ export function GlobalHeader() {
 
   const navLinks: { href: string; labelKey: keyof typeof labels }[] = [
     { href: "/service-center", labelKey: "serviceCenter" },
-    { href: "/welcome-desk", labelKey: "welcomeDesk" },
     { href: "/pricing", labelKey: "pricing" },
-    { href: "/learning-center", labelKey: "learningCenter" },
-    { href: "/forum", labelKey: "forum" },
-    { href: "/security", labelKey: "security" },
     { href: "/contact", labelKey: "contact" },
   ]
 

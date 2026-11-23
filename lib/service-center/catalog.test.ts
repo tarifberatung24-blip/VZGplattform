@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { allRequestLinks, requestSentence } from "@/lib/service-center/horizon-services"
 import { locales } from "@/lib/i18n/routing"
 import { publicPageMeta } from "@/lib/seo/public-pages"
 import {
+  CANONICAL_SERVICE_IDS,
   SERVICE_CENTER_PATH,
   filterServiceCenter,
   serviceAudiences,
@@ -20,9 +22,8 @@ import {
  * matters is advertising a capability that does not exist yet.
  */
 describe("service center catalogue", () => {
-  it("has a unique id per entry", () => {
-    const ids = serviceCenterEntries.map((entry) => entry.id)
-    expect(new Set(ids).size).toBe(ids.length)
+  it("publishes exactly the six canonical doors", () => {
+    expect(serviceCenterEntries.map((entry) => entry.id)).toEqual([...CANONICAL_SERVICE_IDS])
   })
 
   it("labels every entry and its capabilities in both locales", () => {
@@ -62,6 +63,8 @@ describe("service center catalogue", () => {
       "/documents",
       "/dashboard",
       "/steuer",
+      "/kindergeld",
+      "/anspruch",
       "/vertraege",
       "/business",
     ])
@@ -71,25 +74,36 @@ describe("service center catalogue", () => {
       if (baseRoute === "/zayavka") {
         expect(entry.href, `${entry.id} must select a service`).toMatch(/^\/zayavka\?service=[a-z_]+$/)
       } else {
-        expect(knownRoutes.has(entry.href), `${entry.id} -> ${entry.href}`).toBe(true)
+        expect(knownRoutes.has(baseRoute), `${entry.id} -> ${entry.href}`).toBe(true)
+      }
+      for (const link of entry.links ?? []) {
+        const linkBase = link.href.split("?")[0]
+        if (linkBase === "/zayavka") {
+          expect(link.href).toMatch(/^\/zayavka\?service=[a-z_]+$/)
+        } else {
+          expect(knownRoutes.has(link.href), `${entry.id} link ${link.href}`).toBe(true)
+        }
       }
     }
   })
 
-  it("marks the AI assistant as planned, never as active", () => {
-    const assistant = serviceCenterEntries.find((entry) => entry.id === "ai-assistant")
-    expect(assistant?.status).toBe("roadmap")
-    expect(assistant?.href).toBeUndefined()
+  it("does not publish the AI assistant as its own active service", () => {
+    expect(serviceCenterEntries.some((entry) => entry.id === "ai-assistant")).toBe(false)
+    expect(serviceCenterCopy.bg.limits.join(" ")).toMatch(/не е активен/)
+    expect(serviceCenterCopy.de.limits.join(" ")).toMatch(/nicht aktiv/)
   })
 
-  it("publishes all eight free Tarifberater24 services as request-gated services", () => {
-    const entries = serviceCenterEntries.filter((entry) => entry.id.startsWith("tarifberater24-"))
-    expect(entries).toHaveLength(8)
-    // These are public lead requests handled by the team, not logged-in
-    // self-service workflows, so they must not claim the `login` status.
-    expect(entries.every((entry) => entry.status === "request")).toBe(true)
-    expect(entries.every((entry) => entry.href?.startsWith("/zayavka?service=") === true)).toBe(true)
-    expect(entries.every((entry) => /Безплат(на|ен)/.test(entry.summary.bg))).toBe(true)
+  it("keeps the eight free requests behind one shared sentence and their old addresses", () => {
+    expect(allRequestLinks).toHaveLength(8)
+    expect(new Set(allRequestLinks.map((link) => link.href)).size).toBe(8)
+    const linked = serviceCenterEntries.flatMap((entry) => entry.links ?? [])
+    for (const request of allRequestLinks) {
+      expect(linked.some((link) => link.href === request.href), request.href).toBe(true)
+    }
+    expect(requestSentence.bg).toMatch(/Безплат/)
+    expect(serviceCenterCopy.bg.requestNote).toBe(requestSentence.bg)
+    expect(serviceCenterCopy.de.requestNote).toBe(requestSentence.de)
+    expect(serviceCenterCopy.bg.requestNote).not.toBe(serviceCenterCopy.de.requestNote)
   })
 
   it("never marks a lead request as a logged-in workspace service", () => {
@@ -138,7 +152,8 @@ describe("service center filtering", () => {
     for (const entry of business) expect(entry.audience).toContain("business")
     // The assistant is a personal-only roadmap item, so a business reader must not
     // see it; the filter has to narrow, not just reorder.
-    expect(business.some((entry) => entry.id === "ai-assistant")).toBe(false)
+    expect(business.some((entry) => entry.id === "letter")).toBe(false)
+    expect(business.some((entry) => entry.id === "company")).toBe(true)
   })
 
   it("matches the query against the selected locale only", () => {
@@ -152,7 +167,9 @@ describe("service center filtering", () => {
 
   it("finds a service by a synonym the catalogue does not use as a title", () => {
     const found = filterServiceCenter({ locale: "de", query: "Kündigung" })
-    expect(found.some((entry) => entry.id === "cancellation")).toBe(true)
+    expect(found.some((entry) => entry.id === "contract")).toBe(true)
+    expect(filterServiceCenter({ locale: "bg", query: "Wohnsitz" }).some((entry) => entry.id === "institution")).toBe(true)
+    expect(filterServiceCenter({ locale: "de", query: "Kindergeld" }).some((entry) => entry.id === "tax")).toBe(true)
   })
 
   it("returns nothing for a query that matches no service", () => {
@@ -179,9 +196,9 @@ describe("servesAudience", () => {
   })
 
   it("narrows to the entry's own audiences otherwise", () => {
-    const assistant = serviceCenterEntries.find((entry) => entry.id === "ai-assistant")!
-    expect(servesAudience(assistant, "personal")).toBe(true)
-    expect(servesAudience(assistant, "business")).toBe(false)
+    const company = serviceCenterEntries.find((entry) => entry.id === "company")!
+    expect(servesAudience(company, "business")).toBe(true)
+    expect(servesAudience(company, "personal")).toBe(false)
   })
 })
 
@@ -210,11 +227,11 @@ describe("service center copy and metadata", () => {
   })
 
   it("does not advertise the assistant as active", () => {
-    const assistant = serviceCenterEntries.find((entry) => entry.id === "ai-assistant")!
-    // The summary must say plainly that it is not yet active, in the reader's own
-    // language. A vague roadmap label would let the page imply the assistant works.
-    expect(assistant.summary.bg).toMatch(/не е активен/)
-    expect(assistant.summary.de).toMatch(/nicht aktiv/)
+    const letter = serviceCenterEntries.find((entry) => entry.id === "letter")!
+    expect(letter.summary.bg).not.toMatch(/активен/)
+    expect(letter.summary.de).not.toMatch(/aktiv/)
+    expect(serviceCenterCopy.bg.limits.join(" ")).toMatch(/не е активен/)
+    expect(serviceCenterCopy.de.limits.join(" ")).toMatch(/nicht aktiv/)
   })
 
   it("publishes localized SEO metadata for the service center path", () => {
