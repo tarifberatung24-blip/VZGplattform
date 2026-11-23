@@ -56,7 +56,7 @@ function ModuleButton({
       disabled={pending}
       className="h-full min-h-[124px] w-full flex-col items-start justify-between gap-3 whitespace-normal rounded-none bg-transparent p-4 pb-11 text-left hover:bg-transparent"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+      <span className="quick-action-orb size-11 shrink-0">
         <Icon className="size-[18px]" aria-hidden="true" />
       </span>
       <span className="block">
@@ -92,7 +92,7 @@ function InkassoCard({ locale }: { locale: "bg" | "de" }) {
         href={localizedPath("/pruefung", locale)}
         className="flex min-h-[124px] w-full flex-col items-start justify-between gap-3 p-4 pb-11"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+        <span className="quick-action-orb size-11 shrink-0">
           <FileWarning className="size-[18px]" aria-hidden="true" />
         </span>
         <span className="block">

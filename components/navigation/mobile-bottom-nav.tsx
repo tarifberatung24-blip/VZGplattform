@@ -133,7 +133,7 @@ export function MobileBottomNav({ panel, onPanelChange }: MobileBottomNavProps) 
     <>
       <nav
         aria-label={copy.menu}
-        className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-[4.25rem] max-w-md items-stretch rounded-[1.4rem] border border-white/10 bg-[#2b2d31]/95 px-1 shadow-[0_16px_36px_rgb(0_0_0_/_0.34)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-[4.25rem] max-w-md items-stretch rounded-[1.4rem] border border-[#a5b4ff]/20 bg-[#0b1030]/80 px-1 shadow-[0_18px_44px_-10px_rgb(59_91_255_/_0.45),inset_0_1px_0_rgb(255_255_255_/_0.08)] backdrop-blur-xl md:hidden"
       >
         {primary.map((item) => {
           const Icon = navIcons[item.id]
@@ -145,7 +145,7 @@ export function MobileBottomNav({ panel, onPanelChange }: MobileBottomNavProps) 
               href={localizedPath(item.href, locale)}
               aria-current={current ? "page" : undefined}
               className={`m-1 flex min-w-0 flex-1 items-center justify-center rounded-[1rem] px-1 transition-colors ${
-                current ? "bg-white/16 text-white" : "text-white/68 hover:bg-white/10 hover:text-white"
+                current ? "bg-gradient-to-br from-[#3b5bff]/45 to-[#8b5cf6]/35 text-white shadow-[inset_0_0_0_1px_rgb(165_180_255_/_0.35),0_0_24px_-6px_rgb(99_102_241_/_0.8)]" : "text-[#c3ceff]/75 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon className="size-[1.35rem]" aria-hidden="true" />
@@ -160,7 +160,7 @@ export function MobileBottomNav({ panel, onPanelChange }: MobileBottomNavProps) 
           aria-expanded={panel === "menu"}
           aria-label={copy.menu}
           className={`m-1 flex min-w-0 flex-1 items-center justify-center rounded-[1rem] px-1 transition-colors ${
-            panel === "menu" ? "bg-white/16 text-white" : "text-white/72 hover:bg-white/10 hover:text-white"
+            panel === "menu" ? "bg-gradient-to-br from-[#3b5bff]/45 to-[#8b5cf6]/35 text-white" : "text-[#c3ceff]/80 hover:bg-white/10 hover:text-white"
           }`}
         >
           <span className="grid size-8 place-items-center rounded-full border border-white/20 bg-white/10">

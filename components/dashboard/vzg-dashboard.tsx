@@ -5,6 +5,7 @@ import { AttentionList } from "@/components/one/attention-list"
 import { PersonalDocumentCenter } from "@/components/one/personal-document-center"
 import { PersonalCaseCenter } from "@/components/one/personal-case-center"
 import { YourValueCard } from "@/components/dashboard/your-value-card"
+import { StatusHero } from "@/components/dashboard/status-hero"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import type { DashboardDocument } from "@/components/dashboard/document-analyzer"
@@ -35,11 +36,12 @@ export type VzgDashboardProps = {
  * everything below it answers "what is already running for me". Every figure
  * comes from data the page already loaded and confirmed — nothing is estimated.
  */
-export function VzgDashboard({ caseCounts, allCases, moduleError, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
+export function VzgDashboard({ firstName, caseCounts, allCases, moduleError, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
   const { locale } = useLanguage()
   return (
     <div className="mobile-client-dashboard horizon-dashboard relative min-h-[calc(100svh-4.5rem)] min-w-0 overflow-x-hidden bg-background px-4 pb-28 pt-5 text-foreground sm:px-6 sm:pt-6 md:min-h-[calc(100svh-3.5rem)] md:pb-8 lg:px-8">
       <div className="relative z-10 mx-auto min-w-0 max-w-[1100px]">
+        <StatusHero firstName={firstName} cases={allCases ?? []} deadlines={(reminders ?? []).length} documents={(documents ?? []).length} />
         <HorizonHome errorCode={moduleError ?? null} caseCounts={caseCounts ?? {}} claimRequestId={claimRequestId ?? null} />
         <AttentionList
           reminders={reminders ?? []}

@@ -7,7 +7,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="light"
+      defaultTheme="dark"
+      storageKey="horizon-theme"
       enableSystem={false}
       disableTransitionOnChange
     >

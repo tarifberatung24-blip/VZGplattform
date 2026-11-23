@@ -57,19 +57,19 @@ export function QuickServices() {
       <h2 id="horizon-quick-services" className="text-lg font-semibold tracking-tight">
         {de ? "Schnellzugriff" : "Бърз достъп"}
       </h2>
-      <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible">
+      <div className="paper mt-3 grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-4">
         {quickEntries.map(({ id, href, Icon, title, detail }) => (
           <Link
             key={id}
             href={localizedPath(href, locale)}
-            className="paper paper-link flex min-w-[15rem] shrink-0 snap-start flex-col items-start gap-3 p-4 sm:min-w-0"
+            className="flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center transition-colors hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:gap-3 sm:px-3 sm:text-left"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-              <Icon className="size-[18px]" aria-hidden="true" />
+            <span className="quick-action-orb shrink-0">
+              <Icon className="size-5" aria-hidden="true" />
             </span>
-            <span className="block">
-              <span className="block text-sm font-semibold leading-snug">{title[locale]}</span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">{detail[locale]}</span>
+            <span className="block min-w-0">
+              <span className="block text-xs font-semibold leading-snug sm:text-sm">{title[locale]}</span>
+              <span className="mt-0.5 hidden text-[11px] text-muted-foreground sm:block">{detail[locale]}</span>
             </span>
           </Link>
         ))}
