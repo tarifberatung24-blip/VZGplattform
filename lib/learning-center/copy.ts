@@ -89,8 +89,7 @@ export const learningCenterCopy: Record<Locale, LearningCenterCopy> = {
     comingSoonLabel: "Очаквайте скоро",
     comingSoonNote:
       "Тази пътека е в подготовка. Ще я допълним, след като таблото е готово. Дотогава не обещаваме функции, които още ги няма.",
-    functionsIntro:
-      "Шестнайсет услуги, групирани по това какво ти е нужно в момента. Всяка показва проблема, трите стъпки и какво получаваш.",
+    functionsIntro: "Пет входа. Същите като в каталога с услуги.",
     guidesIntro:
       "Дванайсет теми за немските институции и процедури. Всяка обяснява какво прави службата, какво да носиш и къде се сбърква най-често.",
     lettersIntro:
@@ -168,8 +167,7 @@ export const learningCenterCopy: Record<Locale, LearningCenterCopy> = {
     comingSoonLabel: "Demnächst",
     comingSoonNote:
       "Dieser Pfad ist in Vorbereitung. Wir ergänzen ihn, sobald das Dashboard fertig ist. Bis dahin versprechen wir keine Funktionen, die es noch nicht gibt.",
-    functionsIntro:
-      "Sechzehn Dienste, gruppiert danach, was du gerade brauchst. Jeder zeigt das Problem, die drei Schritte und dein Ergebnis.",
+    functionsIntro: "Fünf Eingänge. Dieselben wie im Leistungskatalog.",
     guidesIntro:
       "Zwölf Themen zu deutschen Behörden und Verfahren. Jedes erklärt, was die Stelle tut, was mitzubringen ist und was am häufigsten schiefgeht.",
     lettersIntro:

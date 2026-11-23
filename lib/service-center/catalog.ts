@@ -1,6 +1,14 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { horizonNotice } from "@/lib/legal/notices"
-import { horizonServiceCenterEntries } from "./horizon-services"
+import {
+  companyRequests,
+  contractRequests,
+  institutionRequests,
+  partnerRequests,
+  requestSentence,
+  taxRequests,
+  type RequestLink,
+} from "./horizon-services"
 
 /**
  * The HORIZON Service Center catalogue.
@@ -52,6 +60,11 @@ export type ServiceEntry = {
   includes: Record<Locale, readonly string[]>
   /** Extra words a person would type, per locale, for search. */
   terms: Record<Locale, string>
+  /**
+   * Named destinations that used to be their own cards. The shared request
+   * sentence lives once on the page, not on each name.
+   */
+  links?: readonly RequestLink[]
 }
 
 export const SERVICE_CENTER_PATH = "/service-center"
@@ -71,218 +84,56 @@ export const serviceCategories: readonly ServiceCategory[] = [
 
 export const serviceStatuses: readonly ServiceStatus[] = ["available", "login", "request", "partner", "roadmap"]
 
+export const CANONICAL_SERVICE_IDS = [
+  "letter",
+  "institution",
+  "tax",
+  "contract",
+  "company",
+  "learn",
+] as const
+
 export const serviceCenterEntries: readonly ServiceEntry[] = [
   {
-    id: "guide",
+    id: "letter",
     audience: ["personal"],
     category: "guide",
     status: "available",
     href: "/guide",
-    name: { bg: "HORIZON Guide", de: "HORIZON Guide" },
+    name: { bg: "Писмо или документ", de: "Brief oder Dokument" },
     summary: {
-      bg: "Пет входа за твоя случай: обясни документ, отговори на институция, подготви формуляр, прекрати договор или „не съм сигурен“.",
-      de: "Fünf Einstiege für deinen Vorgang: ein Dokument erklären, einer Behörde antworten, ein Formular vorbereiten, einen Vertrag kündigen oder „ich bin unsicher“.",
+      bg: "Качи писмото и виж какво иска и докога.",
+      de: "Lade den Brief hoch und sieh Frist und Forderung.",
     },
     includes: {
-      bg: [
-        "Обяснение на документ с цитати",
-        "Отговор до институция",
-        "Подготовка на официален формуляр",
-        "Прекратяване на договор",
-        "Вход „не съм сигурен“",
-      ],
-      de: [
-        "Ein Dokument mit Belegzitaten erklären",
-        "Antwort an eine Behörde",
-        "Amtliches Formular vorbereiten",
-        "Einen Vertrag kündigen",
-        "Einstieg „ich bin unsicher“",
-      ],
+      bg: ["Guide, документи и готови писма"],
+      de: ["Guide, Dokumente und fertige Briefe"],
     },
     terms: {
-      bg: "помощ случай писмо отговор срок формуляр документ",
-      de: "hilfe fall brief antwort frist formular dokument",
+      bg: "guide писмо документ ocr inkasso шаблон асистент vorlage обяснение срок",
+      de: "guide brief dokument ocr inkasso vorlage assistent erklärung frist",
     },
   },
   {
-    id: "learning-center",
-    audience: ["personal", "business"],
-    category: "learning",
-    status: "available",
-    href: "/learning-center",
-    name: { bg: "Учебен център", de: "Lernzentrum" },
-    summary: {
-      bg: "Функции, наръчник, готови писма и обучение за таблото, подредени по пътеки.",
-      de: "Funktionen, Ratgeber, fertige Briefe und Dashboard-Schulung, in Lernpfaden geordnet.",
-    },
-    includes: {
-      bg: [
-        "Какво може HORIZON днес",
-        "Наръчник за институциите в Германия",
-        "Готови писма и шаблони",
-        "Обучение за таблото (предстои)",
-      ],
-      de: [
-        "Was HORIZON heute kann",
-        "Ratgeber zu Behörden in Deutschland",
-        "Fertige Briefe und Vorlagen",
-        "Dashboard-Schulung (folgt)",
-      ],
-    },
-    terms: {
-      bg: "учене обучение наръчник готови писма институции",
-      de: "lernen ratgeber briefe behörden vorlagen",
-    },
-  },
-  {
-    id: "insurance",
-    audience: ["personal", "business"],
-    category: "insurance",
-    status: "partner",
-    href: "/versicherungen",
-    name: { bg: "Застраховки", de: "Versicherungen" },
-    summary: {
-      bg: "Публичен преглед на застраховките за живота в Германия. Конкретните оферти зависят от одобрените партньорски предложения.",
-      de: "Öffentlicher Überblick zu Versicherungen für das Leben in Deutschland. Konkrete Angebote hängen von freigegebenen Partnerangeboten ab.",
-    },
-    includes: {
-      bg: [
-        "Фирмена и автомобилна застраховка",
-        "Преглед с ясно посочен партньор",
-        "Заявка само при налично предложение",
-        "Партньорските връзки са означени",
-      ],
-      de: [
-        "Firmen- und Kfz-Versicherung",
-        "Überblick mit klar benanntem Partner",
-        "Anfrage nur bei vorliegendem Angebot",
-        "Partnerlinks sind gekennzeichnet",
-      ],
-    },
-    terms: {
-      bg: "застраховка фирмена автомобил kfz оферта партньор",
-      de: "versicherung firmen kfz angebot partner",
-    },
-  },
-  {
-    id: "documents",
-    audience: ["personal"],
-    category: "documents",
-    status: "login",
-    href: "/documents",
-    name: { bg: "Документи и OCR", de: "Dokumente und OCR" },
-    summary: {
-      bg: "Качи PDF, снимка или скрийншот, извлечи текста и го прегледай, преди да го използваш.",
-      de: "PDF, Foto oder Screenshot hochladen, Text extrahieren und prüfen, bevor du ihn verwendest.",
-    },
-    includes: {
-      bg: [
-        "Качване на PDF, снимка или скрийншот",
-        "Извличане на текста",
-        "Преглед на извлечения текст",
-        "Документът остава в твоя профил",
-      ],
-      de: [
-        "PDF, Foto oder Screenshot hochladen",
-        "Text extrahieren",
-        "Extrahierten Text prüfen",
-        "Das Dokument bleibt in deinem Konto",
-      ],
-    },
-    terms: {
-      bg: "документ качи pdf снимка скрийншот ocr текст",
-      de: "dokument hochladen pdf foto screenshot ocr text",
-    },
-  },
-  {
-    id: "letter-explanation",
-    audience: ["personal"],
-    category: "authorities",
-    status: "login",
-    href: "/guide",
-    name: { bg: "Обяснение на официални писма", de: "Amtliche Briefe erklären" },
-    summary: {
-      bg: "Обяснение, подкрепено с източници и цитати, със срок и следваща стъпка. Това не е правен съвет.",
-      de: "Quellengestützte Erklärung mit Belegzitaten, Frist und nächstem Schritt. Das ist keine Rechtsberatung.",
-    },
-    includes: {
-      bg: [
-        "Обяснение, основано на самия документ",
-        "Цитати от писмото",
-        "Разпознат срок",
-        "Предложена следваща стъпка",
-      ],
-      de: [
-        "Erklärung auf Grundlage des Dokuments",
-        "Belegzitate aus dem Brief",
-        "Erkannte Frist",
-        "Vorgeschlagener nächster Schritt",
-      ],
-    },
-    terms: {
-      bg: "писмо институция обяснение срок цитат източник",
-      de: "brief behörde erklärung frist zitat quelle",
-    },
-  },
-  {
-    id: "jobcenter",
+    id: "institution",
     audience: ["personal"],
     category: "authorities",
     status: "login",
     href: "/dashboard",
-    name: { bg: "Jobcenter — работни процеси", de: "Jobcenter — Arbeitsabläufe" },
+    name: { bg: "Институция", de: "Behörde" },
     summary: {
-      bg: "Три поддържани задачи. Ти преглеждаш и одобряваш всяка чернова, преди да продължиш.",
-      de: "Drei unterstützte Aufgaben. Du prüfst und bestätigst jeden Entwurf, bevor es weitergeht.",
+      bg: "Подготви отговор до служба. Подаването остава твое.",
+      de: "Bereite die Antwort an die Stelle vor. Du sendest sie.",
     },
     includes: {
-      bg: [
-        "Три поддържани задачи",
-        "Чернова за преглед",
-        "Твоето одобрение преди всеки следващ ход",
-        "Вход през таблото",
-      ],
-      de: [
-        "Drei unterstützte Aufgaben",
-        "Entwurf zur Prüfung",
-        "Deine Bestätigung vor jedem Schritt",
-        "Einstieg über das Dashboard",
-      ],
+      bg: institutionRequests.map((item) => item.name.bg),
+      de: institutionRequests.map((item) => item.name.de),
     },
     terms: {
-      bg: "jobcenter граждански помощи табло",
-      de: "jobcenter bürgergeld leistungen dashboard",
+      bg: "jobcenter agentur wohnsitz anmeldung abmeldung ummeldung führerschein книжка aufenthalt заверка превод bürgeramt",
+      de: "jobcenter agentur wohnsitz anmeldung abmeldung ummeldung führerschein aufenthalt beglaubigung übersetzung bürgeramt",
     },
-  },
-  {
-    id: "agentur",
-    audience: ["personal"],
-    category: "authorities",
-    status: "login",
-    href: "/dashboard",
-    name: { bg: "Agentur für Arbeit — работни процеси", de: "Agentur für Arbeit — Arbeitsabläufe" },
-    summary: {
-      bg: "Четири поддържани задачи. Ти преглеждаш и одобряваш всяка чернова, преди да продължиш.",
-      de: "Vier unterstützte Aufgaben. Du prüfst und bestätigst jeden Entwurf, bevor es weitergeht.",
-    },
-    includes: {
-      bg: [
-        "Четири поддържани задачи",
-        "Чернова за преглед",
-        "Твоето одобрение преди всеки следващ ход",
-        "Вход през таблото",
-      ],
-      de: [
-        "Vier unterstützte Aufgaben",
-        "Entwurf zur Prüfung",
-        "Deine Bestätigung vor jedem Schritt",
-        "Einstieg über das Dashboard",
-      ],
-    },
-    terms: {
-      bg: "agentur arbeit arbeitslosengeld безработица",
-      de: "agentur arbeit arbeitslosengeld arbeitslos",
-    },
+    links: institutionRequests,
   },
   {
     id: "tax",
@@ -290,169 +141,93 @@ export const serviceCenterEntries: readonly ServiceEntry[] = [
     category: "tax",
     status: "login",
     href: "/steuer",
-    name: { bg: "Данъчни документи 2025", de: "Steuerunterlagen 2025" },
+    name: { bg: "Данъци и помощи", de: "Steuern und Leistungen" },
     summary: {
-      bg: "Подготовка и официален PDF, който ти преглеждаш и одобряваш. Без подаване през ELSTER и без данъчен съвет.",
-      de: "Vorbereitung und amtliches PDF, das du prüfst und bestätigst. Ohne ELSTER-Übermittlung und ohne Steuerberatung.",
+      bg: "Събери документите за данък, Kindergeld и помощи.",
+      de: "Sammle Unterlagen für Steuer, Kindergeld und Leistungen.",
     },
     includes: {
-      bg: [
-        "Подготовка на документите",
-        "Официален PDF",
-        "Твоето одобрение преди изтегляне",
-        "Без подаване през ELSTER",
-      ],
-      de: [
-        "Unterlagen vorbereiten",
-        "Amtliches PDF",
-        "Deine Bestätigung vor dem Download",
-        "Ohne ELSTER-Übermittlung",
-      ],
+      bg: ["Данъчни документи", "Kindergeld", "Проверка на правото", ...taxRequests.map((item) => item.name.bg)],
+      de: ["Steuerunterlagen", "Kindergeld", "Anspruch prüfen", ...taxRequests.map((item) => item.name.de)],
     },
     terms: {
-      bg: "данък данъци декларация finanzamt elster pdf",
-      de: "steuer steuern steuererklärung finanzamt elster pdf",
+      bg: "данък steuererklärung elster finanzamt kindergeld anspruch wohngeld bürgergeld помощи",
+      de: "steuer steuererklärung elster finanzamt kindergeld anspruch wohngeld bürgergeld leistungen",
     },
+    links: [
+      { id: "kindergeld", href: "/kindergeld", name: { bg: "Kindergeld", de: "Kindergeld" } },
+      { id: "anspruch", href: "/anspruch", name: { bg: "Проверка на правото", de: "Anspruch prüfen" } },
+      ...taxRequests,
+    ],
   },
   {
-    id: "contracts",
+    id: "contract",
     audience: ["personal", "business"],
     category: "contracts",
     status: "login",
     href: "/vertraege",
-    name: { bg: "Управление на договори", de: "Vertragsverwaltung" },
+    name: { bg: "Договор", de: "Vertrag" },
     summary: {
-      bg: "Архив на договорите с документирани данни и срокове, за да не изпуснеш прекратяване.",
-      de: "Archiv deiner Verträge mit belegten Angaben und Fristen, damit du keine Kündigung verpasst.",
+      bg: "Следи срока и подготви прекратяване или сравнение.",
+      de: "Behalte die Frist und bereite Kündigung oder Vergleich vor.",
     },
     includes: {
-      bg: [
-        "Архив на договори",
-        "Документирани данни за всеки договор",
-        "Срокове за прекратяване",
-        "Преглед на месечните разходи",
-      ],
-      de: [
-        "Vertragsarchiv",
-        "Belegte Angaben je Vertrag",
-        "Kündigungsfristen",
-        "Überblick über monatliche Kosten",
-      ],
+      bg: ["Партньорските оферти са означени.", ...contractRequests.map((item) => item.name.bg)],
+      de: ["Partnerangebote sind gekennzeichnet.", ...contractRequests.map((item) => item.name.de)],
     },
     terms: {
-      bg: "договор прекратяване срок разход архив",
-      de: "vertrag kündigung frist kosten archiv",
+      bg: "договор прекратяване kündigung срок krankenkasse kfz застраховка ток газ strom schufa кредит",
+      de: "vertrag kündigung frist krankenkasse kfz versicherung strom gas schufa kredit",
     },
+    links: [
+      { id: "insurance", href: "/versicherungen", name: { bg: "Застраховки", de: "Versicherungen" } },
+      ...contractRequests,
+      ...partnerRequests,
+    ],
   },
   {
-    id: "cancellation",
-    audience: ["personal"],
-    category: "contracts",
-    status: "login",
-    href: "/vertraege",
-    name: { bg: "Подготовка на прекратяване", de: "Kündigung vorbereiten" },
-    summary: {
-      bg: "Чернова, преглед и PDF за изтегляне. Изпращането остава твое решение — HORIZON не изпраща автоматично.",
-      de: "Entwurf, Prüfung und PDF zum Download. Das Versenden bleibt deine Entscheidung — HORIZON versendet nicht automatisch.",
-    },
-    includes: {
-      bg: [
-        "Чернова за прекратяване",
-        "Твоят преглед и одобрение",
-        "PDF за изтегляне",
-        "Без автоматично изпращане",
-      ],
-      de: [
-        "Kündigungsentwurf",
-        "Deine Prüfung und Bestätigung",
-        "PDF zum Download",
-        "Ohne automatischen Versand",
-      ],
-    },
-    terms: {
-      bg: "прекратяване договор писмо pdf изтегляне",
-      de: "kündigung vertrag brief pdf download",
-    },
-  },
-  {
-    id: "ai-assistant",
-    audience: ["personal"],
-    category: "roadmap",
-    status: "roadmap",
-    name: { bg: "HORIZON AI асистент", de: "HORIZON KI-Assistent" },
-    summary: {
-      bg: "Асистент, който отговаря по твоите потвърдени данни. Още не е активен — конфигурацията на доставчика предстои.",
-      de: "Ein Assistent, der auf Grundlage deiner bestätigten Daten antwortet. Noch nicht aktiv — die Anbieterkonfiguration steht aus.",
-    },
-    includes: {
-      bg: ["Отговори по потвърдените ти данни", "Още не е активиран"],
-      de: ["Antworten zu deinen bestätigten Daten", "Noch nicht aktiviert"],
-    },
-    terms: {
-      bg: "асистент ai чатбот въпрос предстои",
-      de: "assistent ki chatbot frage geplant",
-    },
-  },
-  {
-    id: "business-consultant",
+    id: "company",
     audience: ["business"],
     category: "documents",
     status: "login",
     href: "/business",
-    name: { bg: "HORIZON бизнес профил", de: "HORIZON Unternehmensprofil" },
+    name: { bg: "Фирма", de: "Betrieb" },
     summary: {
-      bg: "Създай защитен фирмен профил. Данните ще бъдат основа за бъдеща AI диагностика и план 30/60/90 дни.",
-      de: "Erstelle ein geschütztes Unternehmensprofil. Die Daten bilden die Grundlage für eine spätere KI-Diagnose und einen 30/60/90-Tage-Plan.",
+      bg: "Фирмен профил и заявка за Gewerbe. E-Rechnung предстои.",
+      de: "Unternehmensprofil und Gewerbeanfrage. E-Rechnung folgt.",
     },
     includes: {
-      bg: ["Основни фирмени данни", "Правна форма и регистрационни номера", "Оперативни данни и E-Rechnung", "Бизнес цели и затруднения"],
-      de: ["Unternehmensstammdaten", "Rechtsform und Registrierungsnummern", "Betriebsdaten und E-Rechnung", "Unternehmensziele und Herausforderungen"],
+      bg: ["E-Rechnung още не е активно.", ...companyRequests.map((item) => item.name.bg)],
+      de: ["E-Rechnung ist noch nicht aktiv.", ...companyRequests.map((item) => item.name.de)],
     },
     terms: {
-      bg: "фирма бизнес консултант планиран",
-      de: "firma business unternehmen beratung geplant",
+      bg: "фирма gewerbe бизнес профил фактура e-rechnung администрация",
+      de: "betrieb gewerbe unternehmen profil rechnung e-rechnung verwaltung",
     },
+    links: companyRequests,
   },
   {
-    id: "business-admin",
-    audience: ["business"],
-    category: "roadmap",
-    status: "roadmap",
-    name: { bg: "Бизнес администрация и E-Rechnung", de: "Betriebsverwaltung und E-Rechnung" },
-    summary: {
-      bg: "Планирана администрация за фирми, включително електронни фактури. Още не е издадена.",
-      de: "Geplante Verwaltung für Betriebe, einschließlich elektronischer Rechnungen. Noch nicht veröffentlicht.",
-    },
-    includes: {
-      bg: ["Фирмена администрация", "Електронни фактури", "Планиран, още не е издаден"],
-      de: ["Betriebsverwaltung", "Elektronische Rechnungen", "Geplant, noch nicht veröffentlicht"],
-    },
-    terms: {
-      bg: "бизнес администрация фактура планиран",
-      de: "betrieb verwaltung rechnung e-rechnung geplant",
-    },
-  },
-  {
-    id: "institutional-integrations",
+    id: "learn",
     audience: ["personal", "business"],
-    category: "roadmap",
-    status: "roadmap",
-    name: { bg: "Интеграции с институции и доставчици", de: "Integrationen mit Stellen und Anbietern" },
+    category: "learning",
+    status: "available",
+    href: "/learning-center",
+    name: { bg: "Научи", de: "Lernen" },
     summary: {
-      bg: "По-дълбоки връзки с институции и доставчици. Планирани, още не са издадени.",
-      de: "Tiefergehende Anbindungen an Stellen und Anbieter. Geplant, noch nicht veröffentlicht.",
+      bg: "Указател към петте входа, наръчника и писмата.",
+      de: "Wegweiser zu den fünf Eingängen, dem Ratgeber und den Briefen.",
     },
     includes: {
-      bg: ["Връзки с институции", "Връзки с доставчици", "Планирани, още не са издадени"],
-      de: ["Anbindungen an Stellen", "Anbindungen an Anbieter", "Geplant, noch nicht veröffentlicht"],
+      bg: ["Пет входа", "Наръчник", "Готови писма"],
+      de: ["Fünf Eingänge", "Ratgeber", "Fertige Briefe"],
     },
     terms: {
-      bg: "интеграция институция доставчик планиран",
-      de: "integration stelle anbieter geplant",
+      bg: "учебен център обучение наръчник писма форум",
+      de: "lernzentrum lernen ratgeber briefe forum",
     },
   },
-  ...horizonServiceCenterEntries,
 ]
+
 
 export type ServiceCenterCopy = {
   back: string
@@ -480,6 +255,8 @@ export type ServiceCenterCopy = {
   process: readonly string[]
   limitsTitle: string
   limits: readonly string[]
+  /** One sentence for every free request. Names differ; this text does not. */
+  requestNote: string
   noticeTitle: string
   notice: string
 }
@@ -488,9 +265,8 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
   bg: {
     back: "Към началото",
     eyebrow: "HORIZON Service Center",
-    title: "Какво може HORIZON",
-    intro:
-      "Всички услуги на едно място: какво работи веднага, какво иска вход, какво се поема по заявка с човешка проверка, какво зависи от партньор и какво тепърва предстои. Филтрирай по категория или търси по име.",
+    title: "Шест входа",
+    intro: "Избери какво ти се е случило. Подробностите са в самата услуга, не тук.",
     searchLabel: "Търси услуга",
     searchPlaceholder: "Например: договор, данъци, писмо",
     audienceLabel: "За кого",
@@ -532,12 +308,10 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
     processTitle: "Как минава всеки случай",
     processIntro: "Един и същ ред за всяка услуга, за да остане решението твое.",
     process: [
-      "Разбираме какво пише в документа.",
-      "Анализираме го спрямо твоята ситуация.",
-      "Обясняваме го разбираемо, с източници.",
-      "Ти преглеждаш резултата.",
-      "Ти одобряваш всеки следващ ход.",
-      "Изпълнението минава само по одобрен канал и статусът се връща към теб.",
+      "Четем документа.",
+      "Сравняваме го с твоята ситуация.",
+      "Ти преглеждаш и одобряваш.",
+      "Нищо не се изпраща без теб.",
     ],
     limitsTitle: "Какво HORIZON не прави",
     limits: [
@@ -546,16 +320,17 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
       "Не подава през ELSTER.",
       "Не обещава спестяване или одобрение.",
       "Не дава правен, данъчен или застрахователен съвет.",
+      "AI асистентът не е активен.",
     ],
+    requestNote: requestSentence.bg,
     noticeTitle: "Важно",
     notice: horizonNotice.bg,
   },
   de: {
     back: "Zur Startseite",
     eyebrow: "HORIZON Service Center",
-    title: "Was HORIZON kann",
-    intro:
-      "Alle Leistungen an einem Ort: was sofort funktioniert, was eine Anmeldung braucht, was per Anfrage mit menschlicher Prüfung übernommen wird, was von einem Partner abhängt und was erst geplant ist. Filtere nach Kategorie oder suche nach Namen.",
+    title: "Sechs Eingänge",
+    intro: "Wähle, was passiert ist. Die Einzelheiten stehen im Dienst selbst, nicht hier.",
     searchLabel: "Leistung suchen",
     searchPlaceholder: "Zum Beispiel: Vertrag, Steuern, Brief",
     audienceLabel: "Für wen",
@@ -597,12 +372,10 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
     processTitle: "So läuft jeder Vorgang",
     processIntro: "Derselbe Ablauf für jede Leistung, damit die Entscheidung bei dir bleibt.",
     process: [
-      "Wir erfassen, was im Dokument steht.",
-      "Wir prüfen es gegen deine Situation.",
-      "Wir erklären es verständlich, mit Quellen.",
-      "Du siehst dir das Ergebnis an.",
-      "Du bestätigst jeden nächsten Schritt.",
-      "Ausgeführt wird nur über einen freigegebenen Kanal, und der Status kommt zu dir zurück.",
+      "Wir lesen das Dokument.",
+      "Wir gleichen es mit deiner Situation ab.",
+      "Du prüfst und bestätigst.",
+      "Ohne dich wird nichts versendet.",
     ],
     limitsTitle: "Was HORIZON nicht tut",
     limits: [
@@ -611,7 +384,9 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
       "Keine Übermittlung über ELSTER.",
       "Kein Versprechen von Ersparnis oder Genehmigung.",
       "Keine Rechts-, Steuer- oder Versicherungsberatung.",
+      "Der KI-Assistent ist nicht aktiv.",
     ],
+    requestNote: requestSentence.de,
     noticeTitle: "Wichtig",
     notice: horizonNotice.de,
   },

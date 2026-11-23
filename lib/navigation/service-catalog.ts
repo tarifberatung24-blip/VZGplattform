@@ -91,7 +91,7 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     href: "/vertraege",
     title: { bg: "Договори", de: "Verträge" },
     detail: { bg: "Договори и срокове", de: "Verträge und Fristen" },
-    terms: { bg: "договор прекратяване разходи", de: "vertrag kündigung kosten" },
+    terms: { bg: "договор прекратяване разходи krankenkasse kfz ток газ", de: "vertrag kündigung kosten krankenkasse kfz strom gas" },
   },
   {
     id: "kosten-senken",
@@ -105,7 +105,7 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     href: "/steuer",
     title: { bg: "Данъци", de: "Steuern" },
     detail: { bg: "Подготви данъчни документи", de: "Steuerunterlagen vorbereiten" },
-    terms: { bg: "данък декларация finanzamt", de: "steuer steuererklärung finanzamt" },
+    terms: { bg: "данък декларация finanzamt kindergeld anspruch wohngeld", de: "steuer steuererklärung finanzamt kindergeld anspruch wohngeld" },
   },
   {
     id: "assistant",

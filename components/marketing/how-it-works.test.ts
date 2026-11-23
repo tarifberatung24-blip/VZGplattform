@@ -2,48 +2,22 @@ import { describe, expect, it } from "vitest"
 import { howItWorksCopy } from "./how-it-works-copy"
 import { buildPathGeometry } from "./feature-path"
 
-
 describe("how-it-works copy", () => {
-  it("documents the same sixteen services in both locales", () => {
-    const expected = [
-      "guide",
-      "document_explanation",
-      "inkasso",
-      "documents",
-      "vorlagen",
-      "agentur",
-      "jobcenter",
-      "termination",
-      "tax",
-      "entitlements",
-      "kindergeld",
-      "contracts",
-      "cost_reduction",
-      "insurance",
-      "education",
-      "forum",
-    ]
+  it("points at the same five doors in both locales", () => {
+    const expected = ["letter", "institution", "tax", "contract", "company"]
     for (const locale of ["bg", "de"] as const) {
-      expect(howItWorksCopy[locale].groups.flatMap((group) => group.services.map((service) => service.id))).toEqual(expected)
+      expect(howItWorksCopy[locale].services.map((service) => service.id)).toEqual(expected)
     }
   })
 
-  it("gives every service a problem, exactly three steps, a result and a route", () => {
+  it("gives every door one line, a label and a route", () => {
     for (const locale of ["bg", "de"] as const) {
-      for (const service of howItWorksCopy[locale].groups.flatMap((group) => group.services)) {
-        expect(service.problem.trim().length).toBeGreaterThan(0)
-        expect(service.steps).toHaveLength(3)
-        expect(service.steps.every((step) => step.trim().length > 0)).toBe(true)
-        expect(service.result.trim().length).toBeGreaterThan(0)
+      for (const service of howItWorksCopy[locale].services) {
+        expect(service.line.trim().split(/\s+/).length).toBeLessThanOrEqual(12)
         expect(service.cta.trim().length).toBeGreaterThan(0)
         expect(service.href).toMatch(/^\/[a-z0-9-]+$/)
       }
     }
-  })
-
-  it("provides a short label for progressive disclosure in both locales", () => {
-    expect(howItWorksCopy.bg.detailsLabel).toBe("Как работи")
-    expect(howItWorksCopy.de.detailsLabel).toBe("So funktioniert es")
   })
 
   it("keeps prose free of em and en dashes and exclamation marks (Humanizer)", () => {
