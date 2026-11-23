@@ -2338,7 +2338,7 @@ a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px
     linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 22%, transparent 70%, var(--midnight-0) 100%);
 }
 @media (max-width: 1023px) {
-  .premium-hero__media img { object-position: 58% 50%; }
+  .premium-hero__media img { object-position: 63% 50%; }
   .premium-hero::before {
     background: linear-gradient(180deg, rgb(5 6 15 / 0.35) 0%, rgb(5 6 15 / 0.2) 30%, rgb(5 6 15 / 0.72) 62%, var(--midnight-0) 100%);
   }
@@ -2349,10 +2349,13 @@ a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px
 .horizon-globe {
   position: relative;
   aspect-ratio: 1;
-  width: min(100%, 30rem);
+  width: min(100%, 37.5rem);
   margin-inline: auto;
 }
-@media (max-width: 1023px) { .horizon-globe { width: min(80%, 20rem); } }
+.horizon-globe__sphere { transition: opacity 0.8s ease; }
+.horizon-globe[data-ready] .horizon-globe__sphere { opacity: 0; }
+.horizon-globe[data-ready] .horizon-globe__glow { inset: 18%; opacity: 0.55; }
+@media (max-width: 1023px) { .horizon-globe { width: min(96%, 25rem); } }
 .horizon-globe__glow {
   position: absolute;
   inset: 8%;
@@ -2378,14 +2381,6 @@ a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px
   height: auto;
   translate: -50% -52%;
   animation: globe-spin 90s linear infinite;
-}
-.horizon-globe__ring {
-  position: absolute;
-  inset: -4%;
-  border-radius: 50%;
-  border: 1px solid rgb(142 162 255 / 0.18);
-  transform: rotateX(72deg);
-  box-shadow: 0 0 30px rgb(99 102 241 / 0.25);
 }
 @keyframes globe-spin { to { rotate: 360deg; } }
 @keyframes globe-breathe { 50% { opacity: 0.65; transform: scale(1.06); } }
