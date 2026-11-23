@@ -13,7 +13,6 @@ export type PremiumHomeCopy = {
   doorsIntro: string
   doorOpen: string
   allServices: string
-  globeLabel: string
   trustTitle: string
   trust: { id: "gdpr" | "hosting" | "encryption" | "preparation"; title: string; line: string }[]
   showcaseEyebrow: string
@@ -35,7 +34,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     doorsIntro: "Избери какво се случва. HORIZON подрежда документите, сроковете и следващата стъпка.",
     doorOpen: "Отвори",
     allServices: "Всички услуги",
-    globeLabel: "Мрежата на HORIZON свързва шестте входа",
     trustTitle: "Доверие",
     trust: [
       { id: "gdpr", title: "Защита на данните по GDPR", line: "Подробностите са в политиката за поверителност." },
@@ -60,7 +58,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     doorsIntro: "Wähle, was passiert ist. HORIZON ordnet Unterlagen, Fristen und den nächsten Schritt.",
     doorOpen: "Öffnen",
     allServices: "Alle Leistungen",
-    globeLabel: "Das HORIZON-Netz verbindet die sechs Eingänge",
     trustTitle: "Vertrauen",
     trust: [
       { id: "gdpr", title: "Datenschutz nach DSGVO", line: "Die Einzelheiten stehen in der Datenschutzerklärung." },

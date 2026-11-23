@@ -21,6 +21,7 @@ import { BrandText } from "@/components/brand/horizon-wordmark"
 import { BrandPicture, type BrandImage } from "@/components/brand/brand-picture"
 import { serviceCenterEntries, SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { premiumHomeCopy } from "@/lib/home/premium-copy"
+import { NetworkGlobe } from "@/components/marketing/network-globe"
 
 const doorIcons: Record<string, LucideIcon> = {
   letter: FileText,
@@ -47,7 +48,7 @@ const trustIcons = { gdpr: ShieldCheck, hosting: Globe2, encryption: LockKeyhole
  *
  * The doors are the service catalog's canonical entries (names, summaries and
  * routes unchanged), so this section can only show what the service center shows.
- * The globe spins slowly and breathes; both stop under prefers-reduced-motion.
+ * The globe is an interactive canvas (`network-globe.tsx`) over a static photo fallback.
  */
 export function HomeDoors() {
   const { locale } = useLanguage()
@@ -66,16 +67,10 @@ export function HomeDoors() {
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground"><BrandText text={copy.doorsIntro} /></p>
         </header>
 
-        <div className="relative mt-16 grid items-center gap-5 lg:grid-cols-[1fr_minmax(20rem,1.1fr)_1fr] lg:gap-8">
+        <div className="relative mt-16 grid items-center gap-5 lg:grid-cols-[1fr_minmax(22rem,1.45fr)_1fr] lg:gap-6">
           {/* The globe is the centre of the six doors; the glass tiles sit around it. */}
-          <div className="relative order-first lg:order-none lg:col-start-2 lg:row-start-1" role="img" aria-label={copy.globeLabel}>
-            <div className="horizon-globe">
-              <span className="horizon-globe__glow" aria-hidden="true" />
-              <span className="horizon-globe__sphere" aria-hidden="true">
-                <BrandPicture name="globe-network" alt="" sizes="(min-width: 1024px) 760px, 150vw" />
-              </span>
-              <span className="horizon-globe__ring" aria-hidden="true" />
-            </div>
+          <div className="relative order-first lg:order-none lg:col-start-2 lg:row-start-1">
+            <NetworkGlobe />
           </div>
 
           {[leftDoors, rightDoors].map((doors, column) => (
