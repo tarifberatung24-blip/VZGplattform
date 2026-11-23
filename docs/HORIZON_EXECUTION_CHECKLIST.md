@@ -106,9 +106,9 @@ This checklist does not supersede the Master Map, the Build Ledger, or the gover
 ## P0 — Master Map + Governance
 
 - ✅ Canonical identity
-- ✅ `PROJECT_RULES.md`
+- retired: `PROJECT_RULES.md` (removed; the rules are in `AGENTS.md`)
 - ✅ `AGENTS.md`
-- ✅ `AI_WORKFLOW.md`
+- retired: `AI_WORKFLOW.md` (removed; the rules are in `AGENTS.md`)
 - ✅ `docs/HORIZON_MASTER_MAP.md`
 - ✅ `docs/HORIZON_BUILD_LEDGER.md`
 - ✅ Phase-scoped context loader

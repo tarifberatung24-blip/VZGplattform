@@ -13,14 +13,11 @@ Canonical identity: LEGAL ENTITY `Tarifberater24`, EXPERT BRAND `VZG CONSULT`, P
 Before proposing or making changes:
 
 1. Read `/AGENTS.md`.
-2. Read `/PROJECT_RULES.md`.
-3. Read `/AI_WORKFLOW.md`.
-4. Read `.github/copilot-instructions.md`.
-5. Read `/docs/TERRA_START.md` when the task is Terra-related or touches the currently assigned work package.
-6. Inspect the latest `main` branch and the existing implementation relevant to the task.
-7. Define the smallest safe scope before editing.
+2. Read `.github/copilot-instructions.md`.
+3. Inspect the latest `main` branch and the existing implementation relevant to the task.
+4. Define the smallest safe scope before editing.
 
-For every deployment-infrastructure decision, read `PROJECT_RULES.md` section "Source, Framework, and Infrastructure" to avoid repeating contradictory guidance.
+Deployment, schema, and environment rules live in `AGENTS.md`.
 
 GitHub `main` in `tarifberatung24-blip/VZGplattform` is the source of truth.
 
@@ -113,22 +110,4 @@ If a task reaches a protected boundary without explicit authorization, stop befo
 
 ## Required final report
 
-Return:
-
-```text
-TASK:
-STATUS: PASS / PARTIAL / BLOCKED / FAIL
-FILES CHANGED:
-COMMIT:
-TYPECHECK:
-LINT:
-TESTS:
-BUILD:
-DEPLOYMENT:
-HTTP CHECK:
-BLOCKERS:
-NOT IMPLEMENTED:
-NEXT RECOMMENDED STEP:
-```
-
-Keep the report factual. Never mark an unchecked item as PASS.
+End with a few lines in Bulgarian: what changed, which checks ran and their exact numbers, what was not run or is blocked, and the next step. That is the only required report. Never mark an unchecked item as passed.

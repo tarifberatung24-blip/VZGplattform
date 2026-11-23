@@ -1,22 +1,17 @@
 ---
 name: horizon-phase-context
-description: Load the approved HORIZON phase context before implementing a phase-scoped change. Use this skill for any implementation task that names a HORIZON phase or touches phase-owned files.
+description: Optional HORIZON phase notes from the map and the ledger. Use only when the owner names a phase. A missing phase declaration does not block the work.
 license: Proprietary
 metadata:
   author: tarifberatung24-blip
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
-Use this skill for any implementation task that names a HORIZON phase or touches phase-owned files.
+The context loader is optional. It does not sequence work and it does not block an owner-authorized change.
 
 ## When not to use
 
-- Owner-authorized work that names no phase and touches no phase-owned file.
+- Any task the owner authorized without naming a phase.
+- Editing product code, schema, or copy because a phase number exists in the ledger.
 
-1. Declare ACTIVE_PHASE, ALLOWED_FILES, FROZEN_FILES / SYSTEMS, and OUT_OF_SCOPE.
-2. Run `node scripts/horizon-context.mjs <ACTIVE_PHASE>` from the repository root.
-3. Inspect only the returned phase context and the relevant source files.
-4. Stop if the requested phase is not approved, is frozen, or has an unresolved dependency.
-5. Report phase status separately from code status; code existing is not proof that the phase is DONE.
-
-Do not start multiple implementation phases in one task and do not edit the Master Map or Build Ledger to make work appear complete.
+When the owner names a phase, `node scripts/horizon-context.mjs <PHASE>` prints that phase's map and ledger excerpt. The excerpt is context, not a gate. A module accepted as DONE/FROZEN stays protected unless the owner reopens it. Do not edit the Master Map or the Build Ledger to make work look complete.

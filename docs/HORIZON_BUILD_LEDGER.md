@@ -78,9 +78,10 @@ after a module meets the full DONE definition.
   map and the ledger; `git diff --check` passes. The remaining gate is the owner's acceptance of
   Phase 0, which is the same owner-only step that freezes every phase — it is not a build blocker.
   (No application code, Supabase, package, lockfile, env or deployment file is touched by P0.)
-- **CURRENT IMPLEMENTATION:** `PROJECT_RULES.md`, `AGENTS.md`, `AI_WORKFLOW.md`,
-  `DOCUMENT_FEASIBILITY_AUDIT.md`, `docs/TERRA_START.md`, `README.md`,
+- **CURRENT IMPLEMENTATION:** `AGENTS.md`, `DOCUMENT_FEASIBILITY_AUDIT.md`, `README.md`,
   `SUPABASE_CONSOLIDATION_PLAN.md`, `REPOSITORY_AUDIT_BG.md`.
+  `PROJECT_RULES.md`, `AI_WORKFLOW.md`, and `docs/TERRA_START.md` were removed later.
+  `AGENTS.md` is the binding entry point, and phase sequencing is not a gate.
   This task adds `docs/HORIZON_MASTER_MAP.md` and `docs/HORIZON_BUILD_LEDGER.md` and the
   DONE → FROZEN governance rules.
 - **REUSE:** existing governance documents; canonical identity rules.
