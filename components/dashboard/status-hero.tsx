@@ -58,7 +58,7 @@ export function StatusHero({
         <dl className="relative z-10 mt-6 grid grid-cols-3 gap-3">
           {figures.map((figure) => (
             <div key={figure.label} className="rounded-2xl bg-white/[0.07] px-4 py-3 shadow-[inset_0_0_0_1px_rgb(255_255_255_/_0.1)]">
-              <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#c3ceff]">{figure.label}</dt>
+              <dt className="truncate text-[10px] font-medium uppercase tracking-[0.08em] text-[#c3ceff] sm:text-[11px] sm:tracking-[0.12em]">{figure.label}</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums text-white">{figure.value}</dd>
             </div>
           ))}
