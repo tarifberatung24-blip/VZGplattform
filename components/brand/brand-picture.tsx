@@ -1,9 +1,9 @@
 /**
  * A brand photo from `public/brand/`, served as AVIF with a WebP fallback.
  *
- * The files are pre-encoded at two widths (see `public/brand/README.md`), so the
- * page never ships the original JPEG and the browser picks the smaller file on a
- * phone. A plain <picture> rather than next/image: the assets are already
+ * The files are pre-encoded at several widths (see `public/brand/README.md`), so the
+ * page never ships the original JPEG and the browser picks the file that matches
+ * the rendered size and pixel density, never one it has to stretch. A plain <picture> rather than next/image: the assets are already
  * optimised and the hero needs `object-fit` inside an absolutely positioned frame.
  */
 export type BrandImage =
@@ -13,17 +13,18 @@ export type BrandImage =
   | "finance-dashboard"
   | "mobile-app"
 
-const widths: Record<BrandImage, [number, number]> = {
-  "hero-berlin-night": [960, 1920],
+const widths: Record<BrandImage, readonly number[]> = {
+  "hero-berlin-night": [960, 1440, 1920, 2560],
   "globe-network": [800, 1400],
-  "documents-desk": [640, 1200],
-  "finance-dashboard": [640, 1200],
-  "mobile-app": [640, 1200],
+  "documents-desk": [640, 1024, 1600],
+  "finance-dashboard": [640, 1024, 1600],
+  "mobile-app": [640, 1024, 1600],
 }
 
+/** Intrinsic size of the largest file, so the <img> reserves the right box. */
 const ratio: Record<BrandImage, [number, number]> = {
-  "hero-berlin-night": [1920, 1200],
-  "globe-network": [1600, 1008],
+  "hero-berlin-night": [2560, 1440],
+  "globe-network": [1400, 882],
   "documents-desk": [1600, 1008],
   "finance-dashboard": [1600, 1008],
   "mobile-app": [1600, 1008],
@@ -44,15 +45,16 @@ export function BrandPicture({
   className?: string
   imgClassName?: string
 }) {
-  const [small, large] = widths[name]
+  const list = widths[name]
   const [w, h] = ratio[name]
-  const set = (ext: "avif" | "webp") => `/brand/${name}-${small}.${ext} ${small}w, /brand/${name}-${large}.${ext} ${large}w`
+  const set = (ext: "avif" | "webp") => list.map((width) => `/brand/${name}-${width}.${ext} ${width}w`).join(", ")
+  const fallback = list[Math.min(1, list.length - 1)]
   return (
     <picture className={className}>
       <source type="image/avif" srcSet={set("avif")} sizes={sizes} />
       <source type="image/webp" srcSet={set("webp")} sizes={sizes} />
       <img
-        src={`/brand/${name}-${small}.webp`}
+        src={`/brand/${name}-${fallback}.webp`}
         alt={alt}
         width={w}
         height={h}

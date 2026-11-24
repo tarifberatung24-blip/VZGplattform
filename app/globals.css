@@ -2312,7 +2312,9 @@ a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px
 .premium-hero {
   position: relative;
   isolation: isolate;
-  min-height: 100svh;
+  /* The menu bar (5rem) sits above the hero, so hero plus bar fill one screen
+     and the buttons stay above the fold on phones. */
+  min-height: calc(100svh - 5rem);
   overflow: hidden;
   background: var(--midnight-0);
   color: #eef1ff;
@@ -2324,26 +2326,48 @@ a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 62% 50%;
+  /* Mirrored master: the man at the window stands at x 70-77% of the photo. */
+  object-position: 68% 50%;
   z-index: -2;
 }
-.premium-hero__media img { animation: hero-drift 28s ease-in-out infinite alternate; }
+/* Desktop: the text sits on the left over the sky, so only that side is
+   darkened; the man on the right stays clear. Top and bottom fade into the
+   header and the next section. */
 .premium-hero::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgb(5 6 15 / 0.88) 0%, rgb(5 6 15 / 0.62) 36%, rgb(5 6 15 / 0.08) 70%, rgb(5 6 15 / 0.2) 100%),
-    linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 22%, transparent 70%, var(--midnight-0) 100%);
+    linear-gradient(90deg, rgb(5 6 15 / 0.8) 0%, rgb(5 6 15 / 0.52) 30%, rgb(5 6 15 / 0) 52%),
+    linear-gradient(180deg, rgb(5 6 15 / 0.55) 0%, transparent 18%, transparent 78%, var(--midnight-0) 100%);
 }
+/* The large hero wordmark: live text, wide-spaced, light, with a soft
+   blue-to-violet gradient and glow. */
+.hero-brandword {
+  font-size: clamp(3.4rem, 7.6vw, 8.75rem);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: 0.16em;
+  margin-right: -0.16em;
+  background: linear-gradient(100deg, #f4f6ff 0%, #c7d0ff 38%, #8ea2ff 68%, #b490ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 28px rgb(99 102 241 / 0.45)) drop-shadow(0 0 2px rgb(180 160 255 / 0.35));
+}
+@media (forced-colors: active) {
+  .hero-brandword { color: CanvasText; background: none; filter: none; }
+}
+/* Phones and tablets: the photo fills the screen with the man in frame (focus
+   ~74%) and the text stacks over its lower part on a bottom gradient. */
 @media (max-width: 1023px) {
-  .premium-hero__media img { object-position: 63% 50%; }
+  .premium-hero__media img { object-position: 74% 50%; }
   .premium-hero::before {
-    background: linear-gradient(180deg, rgb(5 6 15 / 0.35) 0%, rgb(5 6 15 / 0.2) 30%, rgb(5 6 15 / 0.72) 62%, var(--midnight-0) 100%);
+    background: linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 16%, transparent 40%, rgb(5 6 15 / 0.72) 66%, var(--midnight-0) 100%);
   }
+  .hero-brandword { letter-spacing: 0.12em; margin-right: -0.12em; }
 }
-@keyframes hero-drift { from { transform: scale(1.02); } to { transform: scale(1.08) translate3d(-1%, 0, 0); } }
 
 /* The globe, "the brain of HORIZON": slow spin plus a breathing glow. */
 .horizon-globe {
@@ -2435,7 +2459,6 @@ html:not(.dark) .quick-action-orb { color: var(--primary); background: rgb(59 91
 .bar-brand { background-image: var(--brand-gradient); box-shadow: 0 0 12px -2px rgb(99 102 241 / 0.7); }
 
 @media (prefers-reduced-motion: reduce) {
-  .premium-hero__media img,
   .horizon-globe__sphere img,
   .horizon-globe__glow { animation: none; }
   .glass-card, .btn-brand, .btn-glass, .quick-action-orb { transition: none; }

@@ -10,8 +10,11 @@ import { BrandPicture } from "@/components/brand/brand-picture"
 /**
  * Layer 0 home hero: headline and two buttons, nothing else.
  *
- * Premium redesign: the hero is a full-screen night view of Berlin with a dark
- * gradient toward the text, so the headline reads at AA contrast on any crop.
+ * Premium redesign: the hero is a night view of Berlin from an office (mirrored
+ * master), with the man at the window on the right kept in frame at every
+ * breakpoint. The large display wordmark, the headline and the buttons sit on
+ * the left over the sky, darkened only on that side. On phones the text stacks
+ * over the lower part of the photo on a bottom gradient.
  * The photo is the LCP element, so it loads eagerly at high priority as AVIF or
  * WebP. The section is always midnight (`dark`), whatever theme the visitor
  * picked, because the photo is.
@@ -28,15 +31,15 @@ export function AnimatedHero() {
       <BrandPicture
         name="hero-berlin-night"
         alt=""
-        sizes="100vw"
+        sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
         priority
         className="premium-hero__media"
       />
-      <main className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col justify-end px-6 pt-32 pb-20 lg:justify-center lg:pb-24 sm:px-10 lg:px-16">
-        <div className="flex max-w-2xl flex-col items-start gap-9">
+      <main className="relative z-10 flex w-full flex-1 flex-col justify-end px-6 pt-28 pb-8 sm:px-10 sm:pb-16 lg:justify-center lg:px-16 lg:pb-20">
+        <div className="flex w-full max-w-[34rem] flex-col items-start gap-5 sm:gap-7 lg:w-[min(36rem,42vw)] lg:max-w-none lg:gap-9">
           <h1 className="font-display text-balance text-white">
-            <HorizonWordmark className="block text-[clamp(4rem,9vw,7.25rem)] text-white drop-shadow-[0_0_34px_rgb(99_102_241_/_0.55)]" />
-            <span className="text-brand-gradient mt-5 block text-[clamp(1.9rem,4.4vw,3.6rem)] font-light leading-[1.08] tracking-[-0.03em]">
+            <HorizonWordmark variant="display" className="hero-brandword block" />
+            <span className="text-brand-gradient mt-4 block text-[clamp(1.75rem,3.6vw,3.2rem)] font-light leading-[1.1] tracking-[-0.03em] lg:mt-6">
               {t.home.hero.headline2}
             </span>
           </h1>

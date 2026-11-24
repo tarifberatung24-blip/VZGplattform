@@ -15,7 +15,27 @@ import { cn } from "@/lib/utils"
  * whatever colour the surrounding text has. Screen readers and copy/paste get
  * the word "Horizon".
  */
-export function HorizonWordmark({ className }: { className?: string }) {
+const DISPLAY_WORD = "HORIZON"
+
+export function HorizonWordmark({
+  className,
+  variant = "logo",
+}: {
+  className?: string
+  /**
+   * "display" sets the name as large, wide-spaced live text (the home hero, by
+   * owner decision), so it stays sharp at any size and can carry a gradient.
+   */
+  variant?: "logo" | "display"
+}) {
+  if (variant === "display") {
+    return (
+      <span className={cn("horizon-wordmark-display", className)}>
+        <span aria-hidden="true">{DISPLAY_WORD}</span>
+        <span className="sr-only">Horizon</span>
+      </span>
+    )
+  }
   return (
     <span className={cn("horizon-wordmark", className)}>
       <span className="sr-only">Horizon</span>

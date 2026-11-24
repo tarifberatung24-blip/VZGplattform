@@ -1,15 +1,23 @@
 # Brand images
 
-Masters (`*.jpg`) came from the owner's upload in `lib/admin/` and were moved here.
-The site only loads the derived files:
+Masters (`*.jpg`) are the owner's originals. The site loads only the derived files.
+`hero-berlin-night.jpg` is the wider v2 scene (1280x720, mirrored: the man stands
+on the right) that replaced the first WhatsApp upload, so he fits every crop.
 
 | name | widths | used on |
 | --- | --- | --- |
-| hero-berlin-night | 960, 1920 | home hero (LCP, eager) |
-| globe-network | 800, 1400 | home, "the brain of HORIZON" |
-| documents-desk | 640, 1200 | home, door "Behörde / Институция" |
-| finance-dashboard | 640, 1200 | home, door "Steuern und Leistungen / Данъци и помощи" |
-| mobile-app | 640, 1200 | home, app teaser |
+| hero-berlin-night | 960, 1440, 1920, 2560 (16:9) | home hero (LCP, eager) |
+| globe-network | 800, 1400 | home globe, static fallback under the canvas |
+| documents-desk | 640, 1024, 1600 | home, door "Behörde / Институция" |
+| finance-dashboard | 640, 1024, 1600 | home, door "Steuern und Leistungen / Данъци и помощи" |
+| mobile-app | 640, 1024, 1600 | home, app teaser |
 
-Each width exists as `.avif` (quality 55) and `.webp` (quality 72), made with Pillow
-(LANCZOS resize). Re-encode with the same names when a master changes.
+How the derived files are made:
+
+1. Super-resolution x4 with Real-ESRGAN General x4v3 (ONNX, onnxruntime on CPU,
+   128 px tiles with 16 px feathered overlap).
+2. Lanczos down to each width, blended 85% super-resolved and 15% plain Lanczos
+   from the master, so fine texture is kept and the model's smoothing does not look painted.
+3. Encoded with Pillow: AVIF quality 70, WebP quality 85.
+
+Re-run the same steps with the same names when a master changes.
