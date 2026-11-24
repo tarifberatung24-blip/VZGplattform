@@ -13,6 +13,13 @@ describe("HorizonWordmark", () => {
     expect(markup).toContain('class="horizon-wordmark"')
     expect(markup).toContain('<span class="sr-only">Horizon</span>')
   })
+
+  it("display variant sets live text, hidden from screen readers, with the word kept once", () => {
+    const markup = html(<HorizonWordmark variant="display" />)
+    expect(markup).toContain('class="horizon-wordmark-display"')
+    expect(markup).toContain('<span aria-hidden="true">HORIZON</span>')
+    expect(markup).toContain('<span class="sr-only">Horizon</span>')
+  })
 })
 
 describe("BrandText", () => {
