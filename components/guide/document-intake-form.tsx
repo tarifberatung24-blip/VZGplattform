@@ -4,19 +4,15 @@ import { useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import type { DocumentIntakeState } from "@/lib/horizon/intake/document-actions"
 import { CASE_DOCUMENT_MAX_BYTES } from "@/lib/horizon/intake/document"
-import { isDirectUploadEnabled } from "@/lib/horizon/intake/direct-upload"
-import { uploadCaseDocumentDirect } from "@/lib/horizon/intake/direct-upload-client"
-import { createClient } from "@/lib/supabase/client"
 import { storageUnavailable } from "@/lib/guide/shared-errors"
 
 const initialState: DocumentIntakeState = { error: null, ok: false }
 
 /**
- * P6 file intake: PDF, photo, screenshot.
+ * P6 file intake: the single interactive upload field for a document or image.
  *
- * Explains before the user commits that the file is stored as given and that
- * nothing is read out of it automatically, so the surface never implies the
- * document has already been interpreted, translated or acted on. Every failure
+ * The only upload affordance on this surface is the file picker — no kind
+ * selection, no drag-and-drop, no paste, no alternative transport. Every failure
  * code the action can return has its own localized message — a raw storage or
  * database error is never shown.
  */
@@ -29,12 +25,7 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
 
   const copy = de
     ? {
-        label: "Datei anhängen (PDF, Foto, Screenshot)",
-        hint: "Die Datei wird unverändert gespeichert. Es werden keine Fristen, Beträge oder Empfänger automatisch daraus abgeleitet.",
-        kindLabel: "Was ist das?",
-        pdf: "PDF-Dokument",
-        photo: "Foto",
-        screenshot: "Screenshot",
+        label: "Datei anhängen",
         submit: "Anhängen",
         pending: "Wird angehängt …",
         ok: "Angehängt.",
@@ -51,12 +42,7 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
         uploadFailed: "Anhängen fehlgeschlagen. Bitte erneut versuchen.",
       }
     : {
-        label: "Прикачи файл (PDF, снимка, скрийншот)",
-        hint: "Файлът се запазва непроменен. Никакви срокове, суми или получатели не се извличат автоматично от него.",
-        kindLabel: "Какво е това?",
-        pdf: "PDF документ",
-        photo: "Снимка",
-        screenshot: "Скрийншот",
+        label: "Прикачи файл",
         submit: "Прикачи",
         pending: "Прикачва се …",
         ok: "Прикачено.",
@@ -111,31 +97,14 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
     setState(initialState)
     try {
       const data = new FormData(form)
-      let nextState: DocumentIntakeState | "fallback" = "fallback"
-      const file = data.get("file")
-      // Direct transport (flagged): bytes go browser -> Supabase Storage, the
-      // app server only authorizes and verifies. Falls back to the legacy
-      // multipart route whenever the server reports it disabled.
-      if (isDirectUploadEnabled() && file instanceof File && file.size > 0) {
-        const storage = createClient().storage.from("source-documents")
-        nextState = await uploadCaseDocumentDirect({
-          caseId,
-          kind: String(data.get("kind") ?? ""),
-          file,
-          upload: ({ path, token, file: body, contentType }) =>
-            storage.uploadToSignedUrl(path, token, body, { contentType }),
-        })
-      }
-      if (nextState === "fallback") {
-        const response = await fetch(`/api/horizon/cases/${caseId}/documents`, {
-          method: "POST",
-          body: data,
-        })
-        const payload = await response.json().catch(() => null) as DocumentIntakeState | null
-        nextState = payload && typeof payload.ok === "boolean"
-          ? payload
-          : { error: "UPLOAD_FAILED" as const, ok: false }
-      }
+      const response = await fetch(`/api/horizon/cases/${caseId}/documents`, {
+        method: "POST",
+        body: data,
+      })
+      const payload = await response.json().catch(() => null) as DocumentIntakeState | null
+      const nextState: DocumentIntakeState = payload && typeof payload.ok === "boolean"
+        ? payload
+        : { error: "UPLOAD_FAILED" as const, ok: false }
       setState(nextState)
       if (nextState.ok) {
         form.reset()
@@ -150,24 +119,6 @@ export function DocumentIntakeForm({ caseId, locale }: { caseId: string; locale:
 
   return (
     <form onSubmit={upload} className="space-y-3">
-
-      <p className="text-xs text-muted-foreground">{copy.hint}</p>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="document-intake-kind" className="text-xs font-medium">
-          {copy.kindLabel}
-        </label>
-        <select
-          id="document-intake-kind"
-          name="kind"
-          defaultValue="pdf"
-          className="rounded-md border border-border bg-background px-2 py-1 text-xs"
-        >
-          <option value="pdf">{copy.pdf}</option>
-          <option value="photo">{copy.photo}</option>
-          <option value="screenshot">{copy.screenshot}</option>
-        </select>
-      </div>
 
       <div>
         <label htmlFor="document-intake-file" className="text-xs font-medium">
