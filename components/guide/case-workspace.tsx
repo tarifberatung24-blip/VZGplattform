@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { TextIntakeForm } from "@/components/guide/text-intake-form"
 import { DocumentIntakeForm } from "@/components/guide/document-intake-form"
 import { DocumentExtractButton } from "@/components/guide/document-extract-button"
 import { CaseAssistantPanel } from "@/components/guide/case-assistant-panel"
@@ -96,7 +95,7 @@ function Panel({
 }
 
 /**
- * Read-only view of the canonical case spine, plus the P6 text intake control.
+ * Read-only view of the canonical case spine, plus the P6 document upload control.
  *
  * Mutating controls for later phases (upload, confirm, ask, draft, approve) are
  * added by the phases that implement them. Nothing here simulates an action it
@@ -128,7 +127,6 @@ export function CaseWorkspace({
 
   const copy = de
     ? {
-        intake: "Text aufnehmen",
         fileIntake: "Datei anhängen",
         documents: "Dokumente",
         facts: "Fakten",
@@ -153,7 +151,6 @@ export function CaseWorkspace({
         noEvidence: "Kein Belegtext",
       }
     : {
-        intake: "Въвеждане на текст",
         fileIntake: "Прикачване на файл",
         documents: "Документи",
         facts: "Факти",
@@ -200,7 +197,7 @@ export function CaseWorkspace({
   const nextStep = (() => {
     if (documents.length === 0 && facts.length === 0) {
       return {
-        text: de ? "Füge zuerst ein Dokument oder einen Text hinzu." : "Добави първо документ или текст.",
+        text: de ? "Füge zuerst ein Dokument hinzu." : "Добави първо документ.",
         anchor: "case-intake",
       }
     }
@@ -361,11 +358,7 @@ export function CaseWorkspace({
       <CaseAssistantPanel caseId={caseId} module={module} locale={locale} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-      <Panel id="case-intake" title={copy.intake} empty={copy.none}>
-        <TextIntakeForm caseId={caseId} locale={locale} />
-      </Panel>
-
-      <Panel title={copy.fileIntake} empty={copy.none}>
+      <Panel id="case-intake" title={copy.fileIntake} empty={copy.none}>
         <DocumentIntakeForm caseId={caseId} locale={locale} />
       </Panel>
 
