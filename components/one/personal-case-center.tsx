@@ -1,76 +1,117 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Clock, Hourglass } from "lucide-react"
+import { ArrowRight, Hourglass } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { caseStatusLabel } from "@/lib/horizon/guide/copy"
-import { getOneCenterCopy } from "@/lib/one/copy"
+import { caseStatusLabel, caseTitleLabel } from "@/lib/horizon/guide/copy"
 import { partitionCases, type CaseLike } from "@/lib/one/personal-center"
 
+type CaseTab = "processing" | "drafts" | "done"
+
+const tabs: readonly { key: CaseTab; labelKey: "processing" | "drafts" | "done" }[] = [
+  { key: "processing", labelKey: "processing" },
+  { key: "drafts", labelKey: "drafts" },
+  { key: "done", labelKey: "done" },
+]
+
 /**
- * HORIZON ONE — the personal case center.
+ * HORIZON ONE — the personal case center ("Моите заявки").
  *
- * One place for "what is running for me". Cases are split by who acts next: the
- * ones that wait for the owner first, then the ones the team is handling. The
- * status word comes from the shared case vocabulary, so it matches the case
- * workspace. Each row links to the existing guide workspace; nothing here opens
- * or advances a case by itself.
+ * One clean section: a single header, three tabs (in work / drafts / done) and
+ * rows that show the real case identifier — the company or document name, or
+ * the short case id plus creation date when neither is available. Rows link to
+ * the existing guide workspace; nothing here opens or advances a case by
+ * itself.
  */
 export function PersonalCaseCenter({ cases }: { cases: CaseLike[] }) {
-  const { locale } = useLanguage()
-  const copy = getOneCenterCopy(locale)
-  const { waitingForUser, inProgress } = partitionCases(cases)
+  const { locale, t } = useLanguage()
+  const [tab, setTab] = useState<CaseTab>("processing")
 
-  const renderRow = (item: CaseLike, waiting: boolean) => (
-    <Link
-      key={item.id}
-      href={localizedPath(`/guide/${item.id}`, locale)}
-      className="paper paper-link flex items-center justify-between gap-4 p-3"
-    >
-      <span className="flex min-w-0 items-center gap-3">
+  const byTab: Record<CaseTab, CaseLike[]> = { processing: [], drafts: [], done: [] }
+  for (const item of cases) {
+    if (item.status === "draft") byTab.drafts.push(item)
+    else if (item.status === "completed") byTab.done.push(item)
+    else byTab.processing.push(item)
+  }
+
+  const activeKey = tab
+  const items = byTab[activeKey]
+  const { waitingForUser, inProgress } = partitionCases(items)
+  const ordered =
+    activeKey === "processing" ? [...waitingForUser, ...inProgress] : items
+
+  const renderRow = (item: CaseLike) => {
+    const shortId = item.id.slice(0, 7)
+    const title = caseTitleLabel(locale, item.title)
+    const byline = item.institution ?? `#${shortId}`
+    const date = new Date(item.createdAt).toLocaleDateString(locale, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+    return (
+      <Link
+        key={item.id}
+        href={localizedPath(`/guide/${item.id}`, locale)}
+        className="paper paper-link flex items-center justify-between gap-4 p-3"
+      >
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-          {waiting ? <Clock className="size-4" aria-hidden="true" /> : <Hourglass className="size-4" aria-hidden="true" />}
+          <Hourglass className="size-4" aria-hidden="true" />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold">{item.title}</span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">{caseStatusLabel(locale, item.status)}</span>
+          <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
+          <span className="mt-0.5 block text-xs text-slate-300">
+            {byline} · {date}
+          </span>
         </span>
-      </span>
-      <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
-    </Link>
-  )
+        <span className="text-xs font-semibold text-slate-300">
+          {caseStatusLabel(locale, item.status)}
+        </span>
+        <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+      </Link>
+    )
+  }
 
   return (
-    <section className="paper mt-6 p-5" aria-labelledby="one-cases-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
+    <section className="paper mt-6 p-5" aria-labelledby="my-cases-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{copy.cases.heading}</p>
-          <h2 id="one-cases-title" className="mt-1 text-xl font-semibold tracking-tight">{copy.cases.heading}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.cases.intro}</p>
+          <h2 id="my-cases-title" className="text-xl font-semibold tracking-tight text-foreground">
+            {t.cases.heading}
+          </h2>
+          <p className="mt-1 text-xs text-slate-300">
+            {t.cases.tabs[activeKey]} ({items.length})
+          </p>
         </div>
-        {cases.length > 0 ? <span className="shrink-0 text-xs text-muted-foreground">{copy.cases.count(cases.length)}</span> : null}
+        <div className="flex flex-wrap gap-1">
+          {tabs.map((tabItem) => {
+            const active = activeKey === tabItem.key
+            return (
+              <button
+                key={tabItem.key}
+                type="button"
+                onClick={() => setTab(tabItem.key)}
+                className={cn(
+                  "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary",
+                  active
+                    ? "bg-primary text-primary-foreground border-transparent"
+                    : "border-border text-slate-300 hover:text-foreground",
+                )}
+              >
+                {t.cases.tabs[tabItem.labelKey]}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
-      {cases.length === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">{copy.cases.empty}</p>
+      {items.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-300">{t.cases.empty}</p>
       ) : (
-        <div className="mt-4 space-y-4">
-          {waitingForUser.length > 0 ? (
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">{copy.cases.waitingHeading}</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">{copy.cases.waitingNote}</p>
-              <div className="mt-2 space-y-2">{waitingForUser.map((item) => renderRow(item, true))}</div>
-            </div>
-          ) : null}
-          {inProgress.length > 0 ? (
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">{copy.cases.progressHeading}</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">{copy.cases.progressNote}</p>
-              <div className="mt-2 space-y-2">{inProgress.map((item) => renderRow(item, false))}</div>
-            </div>
-          ) : null}
-        </div>
+        <div className="mt-4 space-y-3">{ordered.map((item) => renderRow(item))}</div>
       )}
     </section>
   )

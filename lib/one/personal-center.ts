@@ -21,6 +21,7 @@ export type CaseLike = {
   id: string
   title: string
   status: string
+  institution?: string | null
   createdAt: string
 }
 

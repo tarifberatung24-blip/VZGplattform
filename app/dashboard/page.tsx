@@ -8,7 +8,6 @@ import { onboardingPath } from "@/lib/onboarding/state"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { createCaseEngine } from "@/lib/horizon/case"
-import { resolveCaseModule } from "@/lib/horizon/case/module"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
 
@@ -50,14 +49,6 @@ export default async function DashboardPage({
     supabase.from("household_savings").select("status,annual_saving_cents").eq("user_id", user.id),
   ])
 
-  // Counted by resolved module, so a pre-P5 row without `horizon_module` is
-  // attributed through its legacy intent instead of being silently dropped.
-  const caseCounts: Record<string, number> = {}
-  for (const item of casesResult.data ?? []) {
-    const key = resolveCaseModule(item)
-    caseCounts[key] = (caseCounts[key] ?? 0) + 1
-  }
-
   const yourValue = computeYourValue(contractsResult.data ?? [], savingsResult.error ? [] : ((savingsResult.data ?? []) as ValueSaving[]))
   const grundversorgung = findGrundversorgung((energyResult.data ?? []) as GrundversorgungInput[])
 
@@ -68,14 +59,13 @@ export default async function DashboardPage({
     documents={documentsResult.data ?? []}
     reviewCount={reviewDocumentsResult.count ?? 0}
     reminders={deadlinesResult.data ?? []}
-    caseCounts={caseCounts}
     allCases={(casesResult.data ?? []).map((item) => ({
       id: item.id,
       title: item.title,
       status: item.status,
       createdAt: item.createdAt,
+      institution: item.institution ?? null,
     }))}
-    moduleError={errorParam.error ?? null}
     claimRequestId={errorParam.claim ?? null}
     yourValue={yourValue}
     grundversorgung={grundversorgung}

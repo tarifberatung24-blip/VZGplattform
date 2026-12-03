@@ -48,7 +48,7 @@ const copies: Record<"bg" | "de", Copy> = {
     trigger: "Търси",
     title: "Какво търсиш?",
     hint: "Намери услуга или задай въпрос. AI търси и в интернет и посочва източниците.",
-    placeholder: "Например: каква е Frist за Widerspruch?",
+    placeholder: "Търси документ или договор...",
     services: "Услуги в HORIZON",
     askAi: "Питай AI",
     asking: "Търся отговор…",

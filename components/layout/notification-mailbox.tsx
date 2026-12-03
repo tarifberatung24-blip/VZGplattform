@@ -23,6 +23,11 @@ export type InboxNotification = {
   read_at: string | null
 }
 
+export type NotificationMailboxProps = {
+  /** Override for the button text/tooltip (the sidebar renders it as a labeled item). */
+  label?: string
+}
+
 const icons: Record<NotificationKind, typeof Bell> = {
   first_win: Trophy,
   report_monthly: BarChart3,
@@ -37,10 +42,11 @@ type InboxResponse = {
 }
 
 /** Compact workspace mailbox. Messages stay collapsed until the user asks to read one. */
-export function NotificationMailbox() {
+export function NotificationMailbox({ label }: NotificationMailboxProps = {}) {
   const { locale } = useLanguage()
   const copy = inboxCopy[locale]
   const de = locale === "de"
+  const buttonLabel = label ?? copy.title
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<InboxNotification[]>([])
   const [emailEnabled, setEmailEnabled] = useState(true)
@@ -102,13 +108,13 @@ export function NotificationMailbox() {
       <SidebarMenuItem>
         <SidebarMenuButton
           type="button"
-          tooltip={copy.title}
+          tooltip={buttonLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
         >
           <Bell aria-hidden="true" />
-          <span>{copy.title}</span>
+          <span>{buttonLabel}</span>
         </SidebarMenuButton>
         {unread > 0 ? (
           <SidebarMenuBadge className="rounded-full bg-destructive text-destructive-foreground group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:flex! group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-[9px]">

@@ -13,6 +13,12 @@
     "register": "Registrieren",
     "logout": "Abmelden"
   },
+  "help": {
+    "title": "Hilfe",
+    "assistant": "HORIZON Guide",
+    "forum": "Forum",
+    "learningCenter": "Lernzentrum"
+  },
   "appNav": {
     "overview": "Übersicht",
     "opportunities": "Meine Möglichkeiten",
@@ -159,7 +165,25 @@
     "viewAll": "Alle ansehen",
     "noContracts": "Du hast noch keine Verträge hinzugefügt.",
     "noDeadlines": "Keine anstehenden Fristen.",
-    "addContract": "Vertrag hinzufügen"
+    "addContract": "Vertrag hinzufügen",
+    "hello": "Hallo",
+    "heroQuestion": "Was lösen wir heute?",
+    "actions": {
+      "explainLetter": "Diesen Brief erklären",
+      "cancelContract": "Vertrag kündigen",
+      "checkSchufa": "SCHUFA / Schulden prüfen"
+    },
+    "cases": {
+      "heading": "Meine Anträge",
+      "tabs": {
+        "processing": "In Bearbeitung",
+        "drafts": "Entwürfe",
+        "done": "Erledigt"
+      },
+      "empty": "Noch keine Anträge."
+    },
+    "footerNote": "HORIZON stellt Informationen bereit und bereitet Dokumente vor – keine Rechts- oder Steuerberatung und keine Zusage auf einen bestimmten Ausgang.",
+    "floatingHelper": "Nicht sicher, wo du anfangen sollst? Schreib uns"
   },
   "status": {
     "USER_ENTERED": "Von dir eingegeben",
@@ -534,7 +558,11 @@
     "email": "E-Mail",
     "vollmacht": "Vollmacht",
     "schufa": "SCHUFA",
-    "forum": "Forum"
+    "forum": "Forum",
+    "documentsLetters": "Dokumente und Briefe",
+    "contractsSchufa": "Verträge und SCHUFA",
+    "taxesVollmacht": "Steuern und Vollmacht",
+    "messages": "Nachrichten"
   },
   "mobileNav": {
     "more": "Mehr",
