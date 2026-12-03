@@ -369,3 +369,19 @@ const factKeyLabels: Record<Locale, Record<string, string>> = {
 
 export const factKeyLabel = (locale: Locale, key: string) =>
   label(factKeyLabels, locale, key)
+
+/** Case titles are stored in German (official proceeding names). Translate the
+ * known ones for Bulgarian viewers; German keeps the original and unknown
+ * titles pass through unchanged. */
+const rawCaseTitleLabels: Record<Locale, Record<string, string>> = {
+  de: {},
+  bg: {
+    "Dokument verstehen": "Обяснение на писмо",
+    "Vertrag kündigen": "Прекратяване на договор",
+    "Inkasso Check": "Проверка на глоба / дълг",
+  },
+}
+
+/** User-facing case title in the viewer's language. */
+export const caseTitleLabel = (locale: Locale, title: string) =>
+  label(rawCaseTitleLabels, locale, title)

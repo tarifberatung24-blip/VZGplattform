@@ -1,11 +1,11 @@
 "use client"
 
-import { HorizonHome } from "@/components/horizon/horizon-home"
+import { DashboardHero } from "@/components/dashboard/dashboard-hero"
+import { FloatingHelperCta } from "@/components/dashboard/floating-helper"
 import { AttentionList } from "@/components/one/attention-list"
 import { PersonalDocumentCenter } from "@/components/one/personal-document-center"
 import { PersonalCaseCenter } from "@/components/one/personal-case-center"
 import { YourValueCard } from "@/components/dashboard/your-value-card"
-import { StatusHero } from "@/components/dashboard/status-hero"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import type { DashboardDocument } from "@/components/dashboard/document-analyzer"
@@ -19,9 +19,7 @@ export type VzgDashboardProps = {
   documents: DashboardDocument[]
   reviewCount: number
   reminders: Array<{ id: string; title: string; due_at: string | null; status: string | null }>
-  caseCounts?: Record<string, number>
-  allCases?: Array<{ id: string; title: string; status: string; createdAt: string }>
-  moduleError?: string | null
+  allCases?: Array<{ id: string; title: string; status: string; createdAt: string; institution?: string | null }>
   claimRequestId?: string | null
   yourValue?: YourValue | null
   grundversorgung?: GrundversorgungMatch[]
@@ -30,19 +28,18 @@ export type VzgDashboardProps = {
 /**
  * HORIZON ONE — the personal service center.
  *
- * One home for the person: what is running (their cases), what they hold (their
- * documents, each with its next step), and what HORIZON watches for them (their
- * evidenced value). The module grid stays as the only "start something" surface;
- * everything below it answers "what is already running for me". Every figure
- * comes from data the page already loaded and confirmed — nothing is estimated.
+ * One home for the person: the one-click action bar on top, then what is
+ * running (their cases), what they hold (their documents, each with its next
+ * step), and what HORIZON watches for them (their evidenced value). Every
+ * figure comes from data the page already loaded and confirmed — nothing is
+ * estimated.
  */
-export function VzgDashboard({ firstName, caseCounts, allCases, moduleError, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
-  const { locale } = useLanguage()
+export function VzgDashboard({ firstName, allCases, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
+  const { locale, t } = useLanguage()
   return (
     <div className="mobile-client-dashboard horizon-dashboard relative min-h-[calc(100svh-4.5rem)] min-w-0 overflow-x-hidden bg-background px-4 pb-28 pt-5 text-foreground sm:px-6 sm:pt-6 md:min-h-[calc(100svh-3.5rem)] md:pb-8 lg:px-8">
       <div className="relative z-10 mx-auto min-w-0 max-w-[1100px]">
-        <StatusHero firstName={firstName} cases={allCases ?? []} deadlines={(reminders ?? []).length} documents={(documents ?? []).length} />
-        <HorizonHome errorCode={moduleError ?? null} caseCounts={caseCounts ?? {}} claimRequestId={claimRequestId ?? null} />
+        <DashboardHero firstName={firstName} claimRequestId={claimRequestId ?? null} />
         <AttentionList
           reminders={reminders ?? []}
           contracts={contracts ?? []}
@@ -57,6 +54,8 @@ export function VzgDashboard({ firstName, caseCounts, allCases, moduleError, cla
         <PersonalCaseCenter cases={allCases ?? []} />
         <PersonalDocumentCenter documents={documents ?? []} />
         {yourValue ? <YourValueCard value={yourValue} grundversorgung={grundversorgung ?? []} /> : null}
+        <p className="mt-8 mb-4 text-xs text-slate-300">{t.dashboard.footerNote}</p>
+        <FloatingHelperCta />
       </div>
     </div>
   )

@@ -17,17 +17,34 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { navIcons } from "@/components/navigation/nav-icons"
+import { LayoutDashboard, FileText, WalletCards, Receipt, UserRound } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
+
 import { NotificationMailbox } from "@/components/layout/notification-mailbox"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath, stripLocale } from "@/lib/i18n/routing"
-import { isDestinationActive, navGroups } from "@/lib/navigation/horizon-nav"
+import { isDestinationActive } from "@/lib/navigation/horizon-nav"
 
 /**
- * The authenticated desktop navigation. Both the grouped items and their labels come from
- * lib/navigation/horizon-nav.ts, the single navigation source of truth, which is guarded against
- * public destinations by lib/navigation/horizon-nav.test.ts.
+ * The authenticated desktop navigation, simplified to six items plus exit:
+ * Start, Documents & Mail, Contracts & SCHUFA, Taxes & Power of Attorney,
+ * Messages (with unread badge) and Profile. Help destinations (assistant,
+ * forum, learning center) live in the top-right help menu instead of the
+ * sidebar. The admin entry stays in its own group and is only shown to admins.
  */
+const workspaceItems: readonly {
+  id: string
+  href: string
+  labelKey: string
+  Icon: LucideIcon
+}[] = [
+  { id: "dashboard", href: "/dashboard", labelKey: "dashboard", Icon: LayoutDashboard },
+  { id: "documents", href: "/documents", labelKey: "documentsLetters", Icon: FileText },
+  { id: "contracts", href: "/vertraege", labelKey: "contractsSchufa", Icon: WalletCards },
+  { id: "taxes", href: "/steuer", labelKey: "taxesVollmacht", Icon: Receipt },
+  { id: "profile", href: "/profil", labelKey: "profile", Icon: UserRound },
+]
+
 export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: boolean } = {}) {
   const pathname = usePathname() ?? "/"
   const { locale, t } = useLanguage()
@@ -47,7 +64,51 @@ export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: bool
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <NotificationMailbox />
+              {workspaceItems.slice(0, 4).map((item) => {
+                const Icon = item.Icon
+                const itemLabel = label(item.labelKey)
+                const current = isDestinationActive(active, item.href)
+                return (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      isActive={current}
+                      tooltip={itemLabel}
+                      render={
+                        <Link
+                          href={localizedPath(item.href, locale)}
+                          aria-current={current ? "page" : undefined}
+                        />
+                      }
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{itemLabel}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
+              <NotificationMailbox label={label("messages")} />
+              {workspaceItems.slice(4).map((item) => {
+                const Icon = item.Icon
+                const itemLabel = label(item.labelKey)
+                const current = isDestinationActive(active, item.href)
+                return (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      isActive={current}
+                      tooltip={itemLabel}
+                      render={
+                        <Link
+                          href={localizedPath(item.href, locale)}
+                          aria-current={current ? "page" : undefined}
+                        />
+                      }
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{itemLabel}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -68,48 +129,15 @@ export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: bool
             </SidebarGroupContent>
           </SidebarGroup>
         ) : null}
-        {navGroups.map((group) => (
-          <SidebarGroup key={group.id}>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
-              {t.navGroups[group.labelKey]}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => {
-                  const Icon = navIcons[item.id]
-                  const label = t.navItems[item.labelKey]
-                  const current = isDestinationActive(active, item.href)
-                  return (
-                    <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton
-                        isActive={current}
-                        tooltip={label}
-                        render={
-                          <Link
-                            href={localizedPath(item.href, locale)}
-                            aria-current={current ? "page" : undefined}
-                          />
-                        }
-                      >
-                        <Icon aria-hidden="true" />
-                        <span>{label}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
       </SidebarContent>
 
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
             <form action="/auth/logout" method="post">
-              <SidebarMenuButton type="submit" tooltip={de ? "Abmelden" : "Изход"}>
+              <SidebarMenuButton type="submit" tooltip={t.nav.logout}>
                 <LogOut aria-hidden="true" />
-                <span>{de ? "Abmelden" : "Изход"}</span>
+                <span>{t.nav.logout}</span>
               </SidebarMenuButton>
             </form>
           </SidebarMenuItem>

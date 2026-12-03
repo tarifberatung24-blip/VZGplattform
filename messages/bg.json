@@ -13,6 +13,12 @@
     "register": "Регистрация",
     "logout": "Изход"
   },
+  "help": {
+    "title": "Помощ",
+    "assistant": "Помощник",
+    "forum": "Форум",
+    "learningCenter": "Учебен център"
+  },
   "appNav": {
     "overview": "Обзор",
     "opportunities": "Моите възможности",
@@ -159,7 +165,25 @@
     "viewAll": "Виж всички",
     "noContracts": "Още нямаш добавени договори.",
     "noDeadlines": "Няма предстоящи срокове.",
-    "addContract": "Добави договор"
+    "addContract": "Добави договор",
+    "hello": "Здравей",
+    "heroQuestion": "Какво да решим днес?",
+    "actions": {
+      "explainLetter": "Обясни ми писмо",
+      "cancelContract": "Прекрати договор",
+      "checkSchufa": "Провери SCHUFA / Дълг"
+    },
+    "cases": {
+      "heading": "Моите заявки",
+      "tabs": {
+        "processing": "В обработка",
+        "drafts": "Незавършени",
+        "done": "Готови"
+      },
+      "empty": "Няма начати заявки."
+    },
+    "footerNote": "HORIZON предоставя информация и подготвя документи — не е адвокатски или данъчен съвет и не гарантира одобрение.",
+    "floatingHelper": "Не знаеш откъде да започваш? Пиши ни"
   },
   "status": {
     "USER_ENTERED": "Въведено от теб",
@@ -534,7 +558,11 @@
     "email": "Имейл",
     "vollmacht": "Пълномощно",
     "schufa": "Шуфа",
-    "forum": "Forum"
+    "forum": "Forum",
+    "documentsLetters": "Документи и писма",
+    "contractsSchufa": "Договори и SCHUFA",
+    "taxesVollmacht": "Данъци и пълномощно",
+    "messages": "Съобщения"
   },
   "mobileNav": {
     "more": "Още",
