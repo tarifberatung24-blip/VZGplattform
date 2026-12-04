@@ -10,7 +10,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -35,7 +34,12 @@ import { isDestinationActive } from "@/lib/navigation/horizon-nav"
 const workspaceItems: readonly {
   id: string
   href: string
-  labelKey: string
+  labelKey:
+    | "dashboard"
+    | "documentsLetters"
+    | "contractsSchufa"
+    | "taxesVollmacht"
+    | "profile"
   Icon: LucideIcon
 }[] = [
   { id: "dashboard", href: "/dashboard", labelKey: "dashboard", Icon: LayoutDashboard },
@@ -86,7 +90,7 @@ export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: bool
                   </SidebarMenuItem>
                 )
               })}
-              <NotificationMailbox label={t.nav.messages} />
+              <NotificationMailbox label={t.navItems.messages} />
               {workspaceItems.slice(4).map((item) => {
                 const Icon = item.Icon
                 const itemLabel = t.navItems[item.labelKey]

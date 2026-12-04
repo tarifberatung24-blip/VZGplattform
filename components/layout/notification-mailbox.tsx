@@ -124,7 +124,7 @@ export function NotificationMailbox({ label }: NotificationMailboxProps = {}) {
       </SidebarMenuItem>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-full gap-0 p-0 sm:!max-w-md" aria-describedby={undefined}>
+        <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-md" aria-describedby={undefined}>
           <SheetHeader className="border-b border-border pr-14">
             <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
               <Bell className="size-5 text-primary" aria-hidden="true" />
