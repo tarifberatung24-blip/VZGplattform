@@ -16,7 +16,7 @@ import { classifyAuthError } from "@/lib/supabase/auth-errors"
 import { campaignMetadataFromParams } from "@/lib/horizon/vollmacht/campaign-attribution"
 
 export default function SignUpPage() {
-  const { locale } = useLanguage()
+  const { locale, t } = useLanguage()
   const de = locale === "de"
   const copy = de
     ? {
@@ -95,16 +95,21 @@ export default function SignUpPage() {
     event.preventDefault()
     setLoading(true)
     setEmailError(null)
-    const redirectTo = `${window.location.origin}/auth/callback`
     const developmentRedirect = process.env.NODE_ENV === "development"
       ? process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL
       : undefined
+    const redirectOrigin = developmentRedirect
+      ? new URL(developmentRedirect, window.location.origin).origin
+      : window.location.origin
+    const redirectUrl = new URL(`/${locale}/auth/callback`, redirectOrigin)
+    redirectUrl.searchParams.set("next", `/${locale}/dashboard`)
+    const normalizedEmail = email.trim()
     const { data, error } = await createClient().auth.signUp({
-      email,
+      email: normalizedEmail,
       password,
       options: {
-        emailRedirectTo: developmentRedirect ?? redirectTo,
-        data: { first_name: name, terms_accepted_version: TERMS_VERSION, ...campaignMetadataFromParams(new URLSearchParams(window.location.search)) },
+        emailRedirectTo: redirectUrl.toString(),
+        data: { first_name: name, locale, terms_accepted_version: TERMS_VERSION, ...campaignMetadataFromParams(new URLSearchParams(window.location.search)) },
       },
     })
     if (error) {
@@ -113,9 +118,16 @@ export default function SignUpPage() {
         ? copy.rateLimited
         : code === "invalid_email"
           ? copy.invalidEmail
-          : code === "weak_password" ? copy.passwordError : copy.genericError)
+          : code === "weak_password"
+            ? copy.passwordError
+            : code === "email_registered" ? t.auth.emailAlreadyRegistered : copy.genericError)
+    } else if (data.user?.identities?.length === 0) {
+      setEmailError(t.auth.emailAlreadyRegistered)
+    } else if (data.session) router.push(`/${locale}/dashboard`)
+    else {
+      window.sessionStorage.setItem("horizon_registration_email", normalizedEmail)
+      router.push(`/${locale}/auth/sign-up-success`)
     }
-    else router.push(data.session ? `/${locale}/dashboard` : `/${locale}/auth/sign-up-success`)
     setLoading(false)
   }
 
@@ -127,7 +139,7 @@ export default function SignUpPage() {
     }
     setLoading(true)
     document.cookie = `${TERMS_SIGNUP_COOKIE}=${TERMS_VERSION}; Max-Age=3600; Path=/; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/${locale}/dashboard`)}`
+    const redirectTo = `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(`/${locale}/dashboard`)}`
     const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo } })
     if (error) {
       setEmailError(copy.authError)

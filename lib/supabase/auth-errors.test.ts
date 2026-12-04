@@ -12,6 +12,7 @@ describe("classifyAuthError", () => {
     expect(classifyAuthError({ message: "email_address_invalid" })).toBe("invalid_email")
     expect(classifyAuthError({ message: "Password should be at least 8 characters" })).toBe("weak_password")
     expect(classifyAuthError({ message: "Email not confirmed" })).toBe("email_unconfirmed")
+    expect(classifyAuthError({ message: "User already registered" })).toBe("email_registered")
   })
 
   it("fails to a stable generic code", () => {
