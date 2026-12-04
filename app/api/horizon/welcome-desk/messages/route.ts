@@ -1,0 +1,223 @@
+import { NextResponse } from "next/server"
+import { checkRateLimit } from "@/lib/rate-limit"
+import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/office/supabase/admin"
+import type { Database } from "@/lib/office/supabase/database"
+import { type WorkerLanguage } from "@/lib/welcome-desk/checklist"
+import { isWelcomeDeskTitle, workerLanguageOf } from "@/lib/welcome-desk/pilot"
+import { openInvite } from "@/lib/welcome-desk/invite-upload"
+import { translateSiteMessage } from "@/lib/welcome-desk/translation"
+import { workerCopy } from "@/lib/welcome-desk/pilot-copy"
+
+export const runtime = "nodejs"
+
+type SiteMessage = Database["public"]["Tables"]["welcome_desk_site_messages"]["Row"]
+type Pulse = NonNullable<SiteMessage["status_tag"]>
+const PULSES: readonly Pulse[] = ["on_site", "issue", "done"]
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const MESSAGES_SELECT = "id, owner_id, case_id, sender_role, status_tag, original_text, original_lang, translated_text_de, translated_text_worker, created_at"
+const isPulse = (value: unknown): value is Pulse =>
+  typeof value === "string" && (PULSES as readonly string[]).includes(value)
+const isMissingTable = (error: { code?: string; message?: string } | null) =>
+  Boolean(error && (error.code === "42P01" || error.code === "PGRST205" || /does not exist|not found/i.test(error.message ?? "")))
+
+function workerPulseText(language: WorkerLanguage, status: Pulse): string {
+  const copy = workerCopy[language]
+  if (status === "on_site") return copy.pulseOnSite
+  if (status === "issue") return copy.pulseIssue
+  return copy.pulseDone
+}
+
+function unavailableResponse(error: { code?: string; message?: string } | null) {
+  return NextResponse.json(
+    { code: isMissingTable(error) ? "SITE_MESSAGES_NOT_CONFIGURED" : "SITE_MESSAGES_UNAVAILABLE" },
+    { status: 503 },
+  )
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url)
+  const token = url.searchParams.get("token")
+  if (token) {
+    const invite = await openInvite(token)
+    if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
+    const rate = checkRateLimit(`welcome-desk-messages:worker:${invite.caseId}`, { limit: 180, windowMs: 10 * 60_000 })
+    if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
+    const admin = createAdminClient()
+    if (!admin) return NextResponse.json({ code: "SITE_MESSAGES_UNAVAILABLE" }, { status: 503 })
+    const { data, error } = await admin
+      .from("welcome_desk_site_messages")
+      .select(MESSAGES_SELECT)
+      .eq("owner_id", invite.ownerId)
+      .eq("case_id", invite.caseId)
+      .order("created_at", { ascending: true })
+      .limit(100)
+    if (error) return unavailableResponse(error)
+    return NextResponse.json({ messages: data ?? [], language: invite.language }, { status: 200, headers: { "Cache-Control": "no-store" } })
+  }
+
+  const caseId = url.searchParams.get("caseId")
+  if (caseId && !UUID.test(caseId)) return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
+
+  if (caseId) {
+    const owned = await supabase.from("cases").select("id, title")
+      .eq("id", caseId).eq("owner_id", user.id).maybeSingle()
+    if (owned.error || !owned.data || !isWelcomeDeskTitle(owned.data.title)) {
+      return NextResponse.json({ code: "WELCOME_DESK_CASE_NOT_FOUND" }, { status: 404 })
+    }
+    const { data, error } = await supabase
+      .from("welcome_desk_site_messages")
+      .select(MESSAGES_SELECT)
+      .eq("owner_id", user.id)
+      .eq("case_id", caseId)
+      .order("created_at", { ascending: true })
+      .limit(100)
+    if (error) return unavailableResponse(error)
+    return NextResponse.json({ messages: data ?? [] }, { status: 200, headers: { "Cache-Control": "no-store" } })
+  }
+
+  const { data: cases, error: casesError } = await supabase
+    .from("cases")
+    .select("id, title, institution, conversation_locale")
+    .eq("owner_id", user.id)
+    .eq("horizon_module", "unterlagen_erklaeren")
+    .order("created_at", { ascending: false })
+    .limit(200)
+  if (casesError) return NextResponse.json({ code: "WELCOME_DESK_CASES_UNAVAILABLE" }, { status: 503 })
+  const workers = (cases ?? []).filter((item) => isWelcomeDeskTitle(item.title))
+  if (workers.length === 0) return NextResponse.json({ workers: [] }, { status: 200, headers: { "Cache-Control": "no-store" } })
+
+  const caseIds = workers.map((item) => item.id)
+  const { data: messages, error } = await supabase
+    .from("welcome_desk_site_messages")
+    .select(MESSAGES_SELECT)
+    .eq("owner_id", user.id)
+    .in("case_id", caseIds)
+    .order("created_at", { ascending: false })
+    .limit(500)
+  if (error) return unavailableResponse(error)
+
+  const latest = new Map<string, SiteMessage>()
+  const latestPulse = new Map<string, SiteMessage>()
+  for (const message of messages ?? []) {
+    const row = message as SiteMessage
+    if (!latest.has(row.case_id)) latest.set(row.case_id, row)
+    if (row.status_tag && !latestPulse.has(row.case_id)) latestPulse.set(row.case_id, row)
+  }
+  const result = workers.map((item) => {
+    const message = latest.get(item.id)
+    const pulse = latestPulse.get(item.id)
+    const parts = item.title.split(" · ")
+    return {
+      caseId: item.id,
+      name: parts.length >= 2 ? parts[1] : item.title,
+      site: item.institution ?? "",
+      language: workerLanguageOf(item.conversation_locale),
+      statusTag: pulse?.status_tag ?? null,
+      latestMessageAt: message?.created_at ?? null,
+      latestSenderRole: message?.sender_role ?? null,
+      latestOriginalText: message?.original_text ?? null,
+      latestTranslatedTextDe: message?.translated_text_de ?? null,
+    }
+  })
+  return NextResponse.json({ workers: result }, { status: 200, headers: { "Cache-Control": "no-store" } })
+}
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null) as {
+    token?: unknown
+    caseId?: unknown
+    text?: unknown
+    statusTag?: unknown
+  } | null
+  if (!body) return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+
+  const token = typeof body.token === "string" ? body.token : null
+  const statusTag = body.statusTag == null ? null : body.statusTag
+  if (statusTag !== null && !isPulse(statusTag)) {
+    return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+  }
+  const rawText = typeof body.text === "string" ? body.text.trim() : ""
+  if (rawText.length > 2000 || (statusTag === null && rawText.length === 0)) {
+    return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+  }
+
+  let ownerId: string
+  let caseId: string
+  let sourceLanguage: WorkerLanguage
+  let senderRole: SiteMessage["sender_role"]
+  let workerLanguage: WorkerLanguage
+
+  if (token) {
+    const invite = await openInvite(token)
+    if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
+    const rate = checkRateLimit(`welcome-desk-messages:worker:${invite.caseId}`, { limit: 60, windowMs: 10 * 60_000 })
+    if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
+    ownerId = invite.ownerId
+    caseId = invite.caseId
+    sourceLanguage = invite.language
+    workerLanguage = invite.language
+    senderRole = "worker"
+  } else {
+    if (typeof body.caseId !== "string" || !UUID.test(body.caseId) || statusTag !== null || !rawText) {
+      return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+    }
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
+    const rate = checkRateLimit(`welcome-desk-messages:manager:${user.id}`, { limit: 120, windowMs: 10 * 60_000 })
+    if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
+    const owned = await supabase.from("cases")
+      .select("id, title, conversation_locale")
+      .eq("id", body.caseId)
+      .eq("owner_id", user.id)
+      .maybeSingle()
+    if (owned.error || !owned.data || !isWelcomeDeskTitle(owned.data.title)) {
+      return NextResponse.json({ code: "WELCOME_DESK_CASE_NOT_FOUND" }, { status: 404 })
+    }
+    const checklist = await supabase.from("welcome_desk_checklist_items")
+      .select("worker_language")
+      .eq("owner_id", user.id)
+      .eq("case_id", body.caseId)
+      .limit(1)
+      .maybeSingle()
+    ownerId = user.id
+    caseId = body.caseId
+    sourceLanguage = "de"
+    workerLanguage = workerLanguageOf(
+      (checklist.data as { worker_language?: string } | null)?.worker_language ?? owned.data.conversation_locale,
+    )
+    senderRole = "manager"
+  }
+
+  const originalText = statusTag && senderRole === "worker" ? workerPulseText(workerLanguage, statusTag) : rawText
+  const translatedTextDe = senderRole === "manager"
+    ? originalText
+    : await translateSiteMessage(originalText, sourceLanguage, "de")
+  const translatedTextWorker = senderRole === "worker"
+    ? originalText
+    : await translateSiteMessage(originalText, sourceLanguage, workerLanguage)
+  const row = {
+    owner_id: ownerId,
+    case_id: caseId,
+    sender_role: senderRole,
+    status_tag: statusTag as Pulse | null,
+    original_text: originalText,
+    original_lang: senderRole === "manager" ? "de" : sourceLanguage,
+    translated_text_de: translatedTextDe,
+    translated_text_worker: translatedTextWorker,
+  }
+
+  const admin = createAdminClient()
+  if (!admin) return NextResponse.json({ code: "SITE_MESSAGES_UNAVAILABLE" }, { status: 503 })
+  const { data, error } = await admin
+    .from("welcome_desk_site_messages")
+    .insert(row)
+    .select(MESSAGES_SELECT)
+    .single()
+  if (error) return unavailableResponse(error)
+  return NextResponse.json({ message: data }, { status: 201 })
+}
