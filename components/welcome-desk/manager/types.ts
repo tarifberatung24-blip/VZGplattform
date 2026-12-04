@@ -3,7 +3,7 @@ import { siteCopy } from "@/lib/welcome-desk/pilot-copy"
 
 export type { ChecklistStatus }
 
-export type ManagerCopy = typeof siteCopy.de
+export type ManagerCopy = (typeof siteCopy)[keyof typeof siteCopy]
 
 export type ManagerView = "overview" | "people" | "hiring" | "live"
 export type ChecklistItem = { key: string; status: ChecklistStatus }
