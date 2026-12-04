@@ -80,10 +80,10 @@ export function PersonalCaseCenter({ cases }: { cases: CaseLike[] }) {
       <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
         <div className="min-w-0">
           <h2 id="my-cases-title" className="text-xl font-semibold tracking-tight text-foreground">
-            {t.cases.heading}
+            {t.dashboard.cases.heading}
           </h2>
           <p className="mt-1 text-xs text-slate-300">
-            {t.cases.tabs[activeKey]} ({items.length})
+            {t.dashboard.cases.tabs[activeKey]} ({items.length})
           </p>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -101,7 +101,7 @@ export function PersonalCaseCenter({ cases }: { cases: CaseLike[] }) {
                     : "border-border text-slate-300 hover:text-foreground",
                 )}
               >
-                {t.cases.tabs[tabItem.labelKey]}
+                {t.dashboard.cases.tabs[tabItem.labelKey]}
               </button>
             )
           })}
@@ -109,7 +109,7 @@ export function PersonalCaseCenter({ cases }: { cases: CaseLike[] }) {
       </div>
 
       {items.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-300">{t.cases.empty}</p>
+        <p className="mt-4 text-sm text-slate-300">{t.dashboard.cases.empty}</p>
       ) : (
         <div className="mt-4 space-y-3">{ordered.map((item) => renderRow(item))}</div>
       )}

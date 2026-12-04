@@ -66,7 +66,7 @@ export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: bool
             <SidebarMenu>
               {workspaceItems.slice(0, 4).map((item) => {
                 const Icon = item.Icon
-                const itemLabel = label(item.labelKey)
+                const itemLabel = t.navItems[item.labelKey]
                 const current = isDestinationActive(active, item.href)
                 return (
                   <SidebarMenuItem key={item.id}>
@@ -86,10 +86,10 @@ export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: bool
                   </SidebarMenuItem>
                 )
               })}
-              <NotificationMailbox label={label("messages")} />
+              <NotificationMailbox label={t.nav.messages} />
               {workspaceItems.slice(4).map((item) => {
                 const Icon = item.Icon
-                const itemLabel = label(item.labelKey)
+                const itemLabel = t.navItems[item.labelKey]
                 const current = isDestinationActive(active, item.href)
                 return (
                   <SidebarMenuItem key={item.id}>
