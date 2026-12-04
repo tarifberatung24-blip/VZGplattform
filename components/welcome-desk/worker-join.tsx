@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
-import { Check, FileUp } from "lucide-react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { Check, FileUp, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { renderChecklist, type ChecklistItemState } from "@/lib/welcome-desk/checklist"
@@ -18,6 +18,17 @@ const PILL_STYLES = {
 } as const
 
 type CardState = { pending: boolean; failed: boolean; message: string | null }
+type LivePulse = "on_site" | "issue" | "done"
+type SiteMessage = {
+  id: string
+  sender_role: "manager" | "worker"
+  status_tag: LivePulse | null
+  original_text: string
+  original_lang: WorkerLanguage
+  translated_text_de: string
+  translated_text_worker: string
+  created_at: string
+}
 
 const IDLE_CARD: CardState = { pending: false, failed: false, message: null }
 
@@ -40,6 +51,66 @@ export function WorkerJoin({
   const steps = renderChecklist(items, language)
   const [art9, setArt9] = useState(art9OnFile)
   const [cards, setCards] = useState<Record<string, CardState>>({})
+  const [tab, setTab] = useState<"documents" | "chat">("documents")
+  const [messages, setMessages] = useState<SiteMessage[]>([])
+  const [chatText, setChatText] = useState("")
+  const [chatPending, setChatPending] = useState(false)
+  const [pulsePending, setPulsePending] = useState<LivePulse | null>(null)
+  const [chatError, setChatError] = useState<string | null>(null)
+
+  const loadMessages = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/horizon/welcome-desk/messages?token=${encodeURIComponent(token)}`, { cache: "no-store" })
+      if (!response.ok) {
+        setChatError(copy.connectionFailed)
+        return
+      }
+      const body = await response.json() as { messages?: SiteMessage[] }
+      setMessages(body.messages ?? [])
+      setChatError(null)
+    } catch {
+      setChatError(copy.connectionFailed)
+    }
+  }, [copy.connectionFailed, token])
+
+  useEffect(() => {
+    if (tab !== "chat") return
+    void loadMessages()
+    const timer = window.setInterval(() => void loadMessages(), 3000)
+    return () => window.clearInterval(timer)
+  }, [loadMessages, tab])
+
+  async function sendMessage(text: string, statusTag: LivePulse | null) {
+    setChatError(null)
+    const response = await fetch("/api/horizon/welcome-desk/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, text, statusTag }),
+    }).catch(() => null)
+    if (!response?.ok) {
+      setChatError(copy.messageFailed)
+      return false
+    }
+    await loadMessages()
+    return true
+  }
+
+  async function sendPulse(status: LivePulse) {
+    setPulsePending(status)
+    const sent = await sendMessage("", status)
+    setPulsePending(null)
+    if (sent) setChatError(null)
+  }
+
+  async function submitMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const text = chatText.trim()
+    if (!text || chatPending) return
+    setChatPending(true)
+    const sent = await sendMessage(text, null)
+    if (sent) setChatText("")
+    setChatPending(false)
+  }
 
   async function submit(key: string, event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -66,7 +137,30 @@ export function WorkerJoin({
 
   return (
     <div className="space-y-3">
-      {steps.map((entry) => {
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+        <button
+          type="button"
+          onClick={() => setTab("documents")}
+          className={cn(
+            "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+            tab === "documents" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+          )}
+        >
+          {copy.documentsTab}
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("chat")}
+          className={cn(
+            "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+            tab === "chat" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+          )}
+        >
+          {copy.siteChatTab}
+        </button>
+      </div>
+
+      {tab === "documents" ? steps.map((entry) => {
         const state = cards[entry.key] ?? IDLE_CARD
         return (
           <section key={entry.key} className="paper p-4">
@@ -128,9 +222,76 @@ export function WorkerJoin({
             )}
           </section>
         )
-      })}
+      }) : (
+        <section className="space-y-4">
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              ["on_site", copy.pulseOnSite, "bg-emerald-600 text-white hover:bg-emerald-700"],
+              ["issue", copy.pulseIssue, "bg-amber-500 text-black hover:bg-amber-600"],
+              ["done", copy.pulseDone, "bg-primary text-primary-foreground hover:bg-primary/90"],
+            ] as const).map(([status, label, style]) => (
+              <Button
+                key={status}
+                type="button"
+                size="sm"
+                className={cn("min-h-12 whitespace-normal px-2 text-xs", style)}
+                disabled={pulsePending !== null || chatPending}
+                onClick={() => void sendPulse(status)}
+              >
+                {pulsePending === status ? "…" : label}
+              </Button>
+            ))}
+          </div>
 
-      <p className="px-1 pt-2 text-[11px] leading-4 text-muted-foreground">{workerDisclosure(language)}</p>
+          <div className="min-h-64 space-y-3 rounded-lg border border-border p-3">
+            {messages.length === 0 ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">{copy.chatEmpty}</p>
+            ) : messages.map((message) => (
+              <article
+                key={message.id}
+                className={cn(
+                  "max-w-[90%] rounded-lg p-3 text-sm",
+                  message.sender_role === "worker" ? "ml-auto bg-primary text-primary-foreground" : "bg-muted",
+                )}
+              >
+                {message.status_tag ? (
+                  <p className="font-semibold">
+                    {message.status_tag === "on_site" ? copy.pulseOnSite : message.status_tag === "issue" ? copy.pulseIssue : copy.pulseDone}
+                  </p>
+                ) : (
+                  <p className="whitespace-pre-wrap">{message.translated_text_worker || message.original_text}</p>
+                )}
+                <p className="mt-1 text-[10px] opacity-70">
+                  {message.sender_role === "worker" ? copy.youLabel : copy.managerLabel}
+                  {" · "}
+                  {new Date(message.created_at).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" })}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          {chatError ? <p role="alert" className="text-sm text-destructive">{chatError}</p> : null}
+          <form onSubmit={(event) => void submitMessage(event)} className="flex items-end gap-2">
+            <label className="sr-only" htmlFor="welcome-desk-chat-message">{copy.messagePlaceholder}</label>
+            <textarea
+              id="welcome-desk-chat-message"
+              value={chatText}
+              onChange={(event) => setChatText(event.target.value)}
+              maxLength={2000}
+              rows={2}
+              placeholder={copy.messagePlaceholder}
+              className="min-h-11 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+            <Button type="submit" size="icon" aria-label={copy.sendMessage} disabled={chatPending || !chatText.trim()}>
+              <Send className="size-4" aria-hidden="true" />
+            </Button>
+          </form>
+        </section>
+      )}
+
+      {tab === "documents" ? (
+        <p className="px-1 pt-2 text-[11px] leading-4 text-muted-foreground">{workerDisclosure(language)}</p>
+      ) : null}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
-import { BriefcaseBusiness, Check, Download, ExternalLink, Link2, Plus, RefreshCw, Users, X } from "lucide-react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { BriefcaseBusiness, Check, Download, ExternalLink, Link2, MessageCircle, Plus, RefreshCw, Send, Users, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -23,6 +23,28 @@ type Candidate = {
   language: "bg" | "ro" | "de"
   contact: string
   stage: CandidateStage
+}
+type LiveWorker = {
+  caseId: string
+  name: string
+  site: string
+  language: "bg" | "ro" | "de"
+  statusTag: "on_site" | "issue" | "done" | null
+  latestMessageAt: string | null
+  latestSenderRole: "manager" | "worker" | null
+  latestOriginalText: string | null
+  latestTranslatedTextDe: string | null
+}
+type LiveMessage = {
+  id: string
+  case_id: string
+  sender_role: "manager" | "worker"
+  status_tag: "on_site" | "issue" | "done" | null
+  original_text: string
+  original_lang: "bg" | "ro" | "de"
+  translated_text_de: string
+  translated_text_worker: string
+  created_at: string
 }
 type CandidateIntake = Pick<Candidate, "name" | "role" | "site" | "language" | "contact">
 type CaseDocument = {
@@ -75,7 +97,7 @@ export function StandortPanel({ locale }: { locale: string }) {
   const labels = locale === "de" ? statusLabel.de : statusLabel.bg
   const [cases, setCases] = useState<SiteCase[]>([])
   const [orgs, setOrgs] = useState<Org[]>([])
-  const [view, setView] = useState<"team" | "hiring">("team")
+  const [view, setView] = useState<"team" | "hiring" | "live">("team")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState("")
   const [employer, setEmployer] = useState("")
@@ -102,6 +124,13 @@ export function StandortPanel({ locale }: { locale: string }) {
   const [candidatePending, setCandidatePending] = useState(false)
   const [pendingCandidateId, setPendingCandidateId] = useState<string | null>(null)
   const [onboardingCases, setOnboardingCases] = useState<Record<string, { caseId: string; invitePath: string }>>({})
+  const [liveWorkers, setLiveWorkers] = useState<LiveWorker[]>([])
+  const [liveCaseId, setLiveCaseId] = useState<string | null>(null)
+  const [liveMessages, setLiveMessages] = useState<LiveMessage[]>([])
+  const [liveSiteFilter, setLiveSiteFilter] = useState("")
+  const [liveReply, setLiveReply] = useState("")
+  const [liveReplyPending, setLiveReplyPending] = useState(false)
+  const [liveOriginalVisible, setLiveOriginalVisible] = useState<Record<string, boolean>>({})
 
   const load = useCallback(async () => {
     try {
@@ -182,6 +211,84 @@ export function StandortPanel({ locale }: { locale: string }) {
       })
     return () => { active = false }
   }, [copy.failed, view])
+
+  const loadLiveWorkers = useCallback(async () => {
+    try {
+      const response = await fetch("/api/horizon/welcome-desk/messages", { cache: "no-store" })
+      if (!response.ok) {
+        setError(copy.failed)
+        return
+      }
+      const body = await response.json() as { workers?: LiveWorker[] }
+      const nextWorkers = body.workers ?? []
+      setLiveWorkers(nextWorkers)
+      setLiveCaseId((current) =>
+        current && nextWorkers.some((worker) => worker.caseId === current)
+          ? current
+          : nextWorkers[0]?.caseId ?? null,
+      )
+    } catch {
+      setError(copy.failed)
+    }
+  }, [copy.failed])
+
+  const loadLiveMessages = useCallback(async (caseId: string) => {
+    try {
+      const response = await fetch(`/api/horizon/welcome-desk/messages?caseId=${encodeURIComponent(caseId)}`, { cache: "no-store" })
+      if (!response.ok) {
+        setError(copy.failed)
+        return
+      }
+      const body = await response.json() as { messages?: LiveMessage[] }
+      setLiveMessages(body.messages ?? [])
+    } catch {
+      setError(copy.failed)
+    }
+  }, [copy.failed])
+
+  useEffect(() => {
+    if (view !== "live") return
+    void loadLiveWorkers()
+    let active = true
+    let channel: ReturnType<ReturnType<typeof createSupabaseBrowserClient>["channel"]> | null = null
+    const pollTimer = window.setInterval(() => {
+      void loadLiveWorkers()
+      if (liveCaseId) void loadLiveMessages(liveCaseId)
+    }, 10_000)
+    const client = createSupabaseBrowserClient()
+
+    async function subscribe() {
+      const { data: { user }, error: authError } = await client.auth.getUser()
+      if (!active || authError || !user) return
+      channel = client
+        .channel(`welcome-desk-site-messages-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "welcome_desk_site_messages",
+            filter: `owner_id=eq.${user.id}`,
+          },
+          (payload) => {
+            void loadLiveWorkers()
+            const caseId = (payload.new as { case_id?: string }).case_id
+            if (caseId) void loadLiveMessages(caseId)
+          },
+        )
+        .subscribe()
+    }
+    void subscribe()
+    return () => {
+      active = false
+      window.clearInterval(pollTimer)
+      if (channel) void client.removeChannel(channel)
+    }
+  }, [liveCaseId, loadLiveMessages, loadLiveWorkers, view])
+
+  useEffect(() => {
+    if (view === "live" && liveCaseId) void loadLiveMessages(liveCaseId)
+  }, [liveCaseId, loadLiveMessages, view])
 
   useEffect(() => {
     if (!selectedCaseId) {
@@ -405,6 +512,31 @@ export function StandortPanel({ locale }: { locale: string }) {
     }
   }
 
+  async function sendLiveReply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const text = liveReply.trim()
+    if (!liveCaseId || !text || liveReplyPending) return
+    setLiveReplyPending(true)
+    setError(null)
+    try {
+      const response = await fetch("/api/horizon/welcome-desk/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ caseId: liveCaseId, text }),
+      })
+      if (!response.ok) {
+        setError(copy.failed)
+        return
+      }
+      setLiveReply("")
+      await Promise.all([loadLiveMessages(liveCaseId), loadLiveWorkers()])
+    } catch {
+      setError(copy.failed)
+    } finally {
+      setLiveReplyPending(false)
+    }
+  }
+
   const selectedCase = cases.find((item) => item.id === selectedCaseId) ?? null
   const stageLabels = {
     new: copy.candidateNew,
@@ -412,6 +544,20 @@ export function StandortPanel({ locale }: { locale: string }) {
     offer: copy.candidateOffer,
     hired: copy.candidateHired,
   } satisfies Record<Exclude<CandidateStage, "onboarding">, string>
+  const liveSites = [...new Set(liveWorkers.map((worker) => worker.site).filter(Boolean))]
+  const visibleLiveWorkers = liveWorkers.filter((worker) =>
+    !liveSiteFilter || worker.site === liveSiteFilter,
+  )
+  const liveAlerts = liveWorkers.filter((worker) =>
+    worker.statusTag === "issue" || worker.latestSenderRole === "worker",
+  ).length
+  const selectedLiveWorker = liveWorkers.find((worker) => worker.caseId === liveCaseId) ?? null
+  const liveStatusLabel = (status: LiveWorker["statusTag"]) => {
+    if (status === "on_site") return copy.liveStatusOnSite
+    if (status === "issue") return copy.liveStatusIssue
+    if (status === "done") return copy.liveStatusDone
+    return "—"
+  }
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -443,6 +589,20 @@ export function StandortPanel({ locale }: { locale: string }) {
               <BriefcaseBusiness className="size-4" aria-hidden="true" />
               {copy.navHiring}
             </button>
+            <button
+              type="button"
+              onClick={() => setView("live")}
+              className={cn(
+                "flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium",
+                view === "live" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-accent/60",
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <MessageCircle className="size-4" aria-hidden="true" />
+                {copy.navLiveOps}
+              </span>
+              {liveAlerts > 0 ? <Badge variant="destructive" className="h-5 min-w-5 justify-center px-1">{liveAlerts}</Badge> : null}
+            </button>
           </div>
         </nav>
       </aside>
@@ -450,29 +610,34 @@ export function StandortPanel({ locale }: { locale: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between gap-3 border-b border-border px-4 sm:px-6">
           <h1 className="truncate text-lg font-semibold tracking-tight">
-            {view === "team" ? copy.title : copy.hiringTitle}
+            {view === "team" ? copy.title : view === "hiring" ? copy.hiringTitle : copy.liveTitle}
           </h1>
           {view === "team" ? <Button onClick={() => setDialogOpen(true)}>
             <Plus className="size-4" aria-hidden="true" />
             {copy.addEmployee}
-          </Button> : (
+          </Button> : view === "hiring" ? (
             <Button onClick={() => setCandidateDialogOpen(true)}>
               <Plus className="size-4" aria-hidden="true" />
               {copy.addCandidate}
             </Button>
-          )}
+          ) : null}
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-6">
           {error ? <p role="alert" className="mb-4 text-sm text-destructive">{error}</p> : null}
-          <nav className="mb-5 flex gap-2 md:hidden" aria-label={copy.appName}>
-            <Button variant={view === "team" ? "default" : "outline"} size="sm" onClick={() => setView("team")}>
+          <nav className="mb-5 grid grid-cols-3 gap-2 md:hidden" aria-label={copy.appName}>
+            <Button variant={view === "team" ? "default" : "outline"} size="sm" className="px-2 text-xs" onClick={() => setView("team")}>
               <Users className="size-4" aria-hidden="true" />
               {copy.navTeam}
             </Button>
-            <Button variant={view === "hiring" ? "default" : "outline"} size="sm" onClick={() => setView("hiring")}>
+            <Button variant={view === "hiring" ? "default" : "outline"} size="sm" className="px-2 text-xs" onClick={() => setView("hiring")}>
               <BriefcaseBusiness className="size-4" aria-hidden="true" />
               {copy.navHiring}
+            </Button>
+            <Button variant={view === "live" ? "default" : "outline"} size="sm" className="px-2 text-xs" onClick={() => setView("live")}>
+              <MessageCircle className="size-4" aria-hidden="true" />
+              {copy.navLiveOps}
+              {liveAlerts > 0 ? <span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">{liveAlerts}</span> : null}
             </Button>
           </nav>
 
@@ -532,8 +697,6 @@ export function StandortPanel({ locale }: { locale: string }) {
                         >
                           {copiedId === item.id ? (
                             <Check className="size-4 text-primary" aria-hidden="true" />
-                          ) : candidatesLoading ? (
-                            <p className="text-sm text-muted-foreground">{copy.loadingCandidates}</p>
                           ) : (
                             <Link2 className="size-4" aria-hidden="true" />
                           )}
@@ -553,8 +716,10 @@ export function StandortPanel({ locale }: { locale: string }) {
                 })}
               </ul>
             )
-          ) : (
-            candidates.filter((candidate) => candidate.stage !== "onboarding").length === 0 ? (
+          ) : view === "hiring" ? (
+            candidatesLoading ? (
+              <p className="text-sm text-muted-foreground">{copy.loadingCandidates}</p>
+            ) : candidates.filter((candidate) => candidate.stage !== "onboarding").length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
                 {copy.hiringEmpty}
               </p>
@@ -613,6 +778,144 @@ export function StandortPanel({ locale }: { locale: string }) {
                 ))}
               </div>
             )
+          ) : (
+            <div className="grid min-h-[65vh] gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.8fr)]">
+              <section className="flex min-h-0 flex-col rounded-lg border border-border bg-card">
+                <div className="flex items-center justify-between gap-2 border-b border-border p-3">
+                  <h2 className="text-sm font-semibold">{copy.navLiveOps}</h2>
+                  <label className="sr-only" htmlFor="live-ops-site">{copy.liveSite}</label>
+                  <select
+                    id="live-ops-site"
+                    value={liveSiteFilter}
+                    onChange={(event) => setLiveSiteFilter(event.target.value)}
+                    className="max-w-40 rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+                  >
+                    <option value="">{copy.liveAllSites}</option>
+                    {liveSites.map((site) => <option key={site} value={site}>{site}</option>)}
+                  </select>
+                </div>
+                {visibleLiveWorkers.length === 0 ? (
+                  <p className="p-6 text-center text-sm text-muted-foreground">{copy.liveEmpty}</p>
+                ) : (
+                  <ul className="space-y-1 p-2">
+                    {visibleLiveWorkers.map((worker) => {
+                      const alert = worker.statusTag === "issue" || worker.latestSenderRole === "worker"
+                      return (
+                        <li key={worker.caseId}>
+                          <button
+                            type="button"
+                            onClick={() => setLiveCaseId(worker.caseId)}
+                            className={cn(
+                              "w-full rounded-md border p-3 text-left transition-colors",
+                              liveCaseId === worker.caseId ? "border-primary/40 bg-accent" : "border-transparent hover:bg-muted",
+                            )}
+                          >
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-semibold">{worker.name}</span>
+                              <span className="flex items-center gap-1">
+                                <Badge variant="outline" className="font-mono text-[10px]">{worker.language.toUpperCase()}</Badge>
+                                {alert ? <span aria-label={copy.liveStatusIssue} className="size-2 rounded-full bg-destructive" /> : null}
+                              </span>
+                            </span>
+                            <span className="mt-1 flex items-center justify-between gap-2">
+                              <span className="truncate text-xs text-muted-foreground">{worker.site || copy.siteUnknown}</span>
+                              <span className={cn(
+                                "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium",
+                                worker.statusTag === "issue" ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                                  : worker.statusTag === "done" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                    : worker.statusTag === "on_site" ? "bg-sky-500/15 text-sky-700 dark:text-sky-400"
+                                      : "bg-muted text-muted-foreground",
+                              )}>{liveStatusLabel(worker.statusTag)}</span>
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              <section className="flex min-h-0 flex-col rounded-lg border border-border bg-card">
+                {selectedLiveWorker ? (
+                  <>
+                    <header className="flex items-center justify-between gap-3 border-b border-border p-4">
+                      <div className="min-w-0">
+                        <h2 className="truncate text-sm font-semibold">{selectedLiveWorker.name}</h2>
+                        <p className="truncate text-xs text-muted-foreground">{selectedLiveWorker.site}</p>
+                      </div>
+                      <Badge variant="outline" className="font-mono text-[11px]">
+                        {selectedLiveWorker.language.toUpperCase()}
+                      </Badge>
+                    </header>
+                    <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                      {liveMessages.length === 0 ? (
+                        <p className="py-12 text-center text-sm text-muted-foreground">{copy.liveEmpty}</p>
+                      ) : liveMessages.map((message) => (
+                        <article key={message.id} className={cn(
+                          "max-w-[92%] rounded-lg border p-3",
+                          message.sender_role === "manager" ? "ml-auto border-primary/20 bg-primary/5" : "border-border bg-muted/50",
+                        )}>
+                          {message.status_tag ? (
+                            <p className={cn(
+                              "mb-1 text-xs font-semibold",
+                              message.status_tag === "issue" ? "text-amber-700 dark:text-amber-400"
+                                : message.status_tag === "done" ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-sky-700 dark:text-sky-400",
+                            )}>{liveStatusLabel(message.status_tag)}</p>
+                          ) : null}
+                          <p className="whitespace-pre-wrap text-sm font-medium">
+                            {message.sender_role === "worker"
+                              ? message.translated_text_de || copy.liveTranslationFallback
+                              : message.original_text}
+                          </p>
+                          {message.sender_role === "worker" && message.original_lang !== "de" ? (
+                            <div className="mt-2">
+                              <button
+                                type="button"
+                                className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
+                                onClick={() => setLiveOriginalVisible((current) => ({
+                                  ...current,
+                                  [message.id]: !current[message.id],
+                                }))}
+                              >
+                                {liveOriginalVisible[message.id] ? copy.liveHideOriginal : copy.liveShowOriginal}
+                              </button>
+                              {liveOriginalVisible[message.id] ? (
+                                <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">
+                                  {copy.liveOriginal}: {message.original_text}
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          <p className="mt-2 text-[10px] text-muted-foreground">
+                            {message.sender_role === "worker" ? copy.liveWorkerLabel : copy.liveManagerLabel}
+                            {" · "}
+                            {new Date(message.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                    <form onSubmit={(event) => void sendLiveReply(event)} className="flex items-end gap-2 border-t border-border p-3">
+                      <label className="sr-only" htmlFor="live-ops-reply">{copy.liveReply}</label>
+                      <textarea
+                        id="live-ops-reply"
+                        value={liveReply}
+                        onChange={(event) => setLiveReply(event.target.value)}
+                        maxLength={2000}
+                        rows={2}
+                        placeholder={copy.liveReply}
+                        className="min-h-11 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      />
+                      <Button type="submit" size="icon" aria-label={copy.liveSend} disabled={liveReplyPending || !liveReply.trim()}>
+                        <Send className="size-4" aria-hidden="true" />
+                      </Button>
+                    </form>
+                  </>
+                ) : (
+                  <p className="m-auto p-6 text-center text-sm text-muted-foreground">{copy.liveSelectWorker}</p>
+                )}
+              </section>
+            </div>
           )}
         </main>
       </div>
