@@ -5,17 +5,32 @@ import { ART9_CONSENT_VERSION } from "./pilot"
 /**
  * Copy for the Horizon Manager workspace (employer) and the worker invite.
  * Bulgarian, German and Romanian are written independently.
- * The manager UI uses the app locales (bg, de). The worker page uses the
- * language stored on the checklist, which can also be Romanian.
+ * The manager UI defaults to German (DE); locale "bg" selects Bulgarian.
+ * Live Ops auto-detects the worker's language — no manual selection.
  */
 
 export const siteCopy = {
   bg: {
     appName: "Horizon Manager",
-    navTeam: "Екип",
+    navOverview: "Преглед",
+    navPeople: "Екип",
     navHiring: "Подбор",
     navLiveOps: "Live Ops",
     title: "Екип",
+    overviewTitle: "Преглед",
+    kpiActiveWorkers: "Активни служители",
+    kpiReadyForSite: "Готови за обекта",
+    kpiReadySub: "6/6 стъпки",
+    kpiPendingDocs: "Незавършени документи",
+    kpiOpenAlerts: "Отворени сигнали",
+    needsAttention: "Изисква внимание",
+    liveSitePulse: "Пулс на обекта",
+    hiringSnapshot: "Кандидати",
+    searchPlaceholder: "Търси…",
+    open: "Отвори",
+    replyNow: "Отговори",
+    blockedBadge: "Блокирано",
+    managerLabel: "Мениджър",
     addEmployee: "Добави служител",
     hiringTitle: "Подбор",
     addCandidate: "Добави кандидат",
@@ -81,10 +96,25 @@ export const siteCopy = {
   },
   de: {
     appName: "Horizon Manager",
-    navTeam: "Team",
+    navOverview: "Übersicht",
+    navPeople: "Team",
     navHiring: "Hiring",
     navLiveOps: "Live Ops",
     title: "Team",
+    overviewTitle: "Übersicht",
+    kpiActiveWorkers: "Aktive Mitarbeitende",
+    kpiReadyForSite: "Bereit für Baustelle",
+    kpiReadySub: "6/6 Schritte",
+    kpiPendingDocs: "Offene Dokumente",
+    kpiOpenAlerts: "Offene Meldungen",
+    needsAttention: "Aufmerksamkeit nötig",
+    liveSitePulse: "Live-Puls Baustelle",
+    hiringSnapshot: "Hiring-Pipeline",
+    searchPlaceholder: "Suchen…",
+    open: "Öffnen",
+    replyNow: "Antworten",
+    blockedBadge: "Blockiert",
+    managerLabel: "Manager",
     addEmployee: "Mitarbeiter hinzufügen",
     hiringTitle: "Hiring",
     addCandidate: "Kandidat hinzufügen",
@@ -154,6 +184,26 @@ export const statusLabel: Record<WorkerLanguage, Record<ChecklistStatus, string>
   bg: { todo: "Чака", in_progress: "В ход", done: "Готово", blocked: "Блокирано", not_applicable: "Не важи" },
   de: { todo: "Offen", in_progress: "Läuft", done: "Erledigt", blocked: "Blockiert", not_applicable: "Entfällt" },
   ro: { todo: "De făcut", in_progress: "În curs", done: "Gata", blocked: "Blocat", not_applicable: "Nu se aplică" },
+}
+
+/** Compact step labels for the manager table/sheet, keyed by checklist step key. */
+export const stepShortLabel: Record<string, Record<string, string>> = {
+  bg: {
+    anmeldung: "Адрес",
+    steuer_id: "Данъчен №",
+    sv_nummer: "Осиг. №",
+    krankenkasse: "Здравна каса",
+    bankkonto: "Банкова сметка",
+    kindergeld: "Детски",
+  },
+  de: {
+    anmeldung: "Adresse",
+    steuer_id: "Steuer-ID",
+    sv_nummer: "SV-Nr.",
+    krankenkasse: "Krankenkasse",
+    bankkonto: "Bankkonto",
+    kindergeld: "Kindergeld",
+  },
 }
 
 export const workerCopy = {
