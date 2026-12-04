@@ -147,7 +147,8 @@ export function StandortPanel({ locale }: { locale: string }) {
       })
       .catch(() => {
         if (active) setError(copy.failed)
-      }n      .finally(() => {
+      })
+      .finally(() => {
         if (active) setCandidatesLoading(false)
       })
     return () => { active = false }
