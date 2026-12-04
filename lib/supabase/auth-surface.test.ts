@@ -10,10 +10,20 @@ describe("auth recovery surface", () => {
     expect(read("app/auth/update-password/page.tsx")).toContain('minLength={8}')
   })
 
-  it("never uses the development confirmation redirect in production", () => {
+  it("uses a locale-aware confirmation callback and preserves the registration destination", () => {
     const source = read("app/auth/sign-up/page.tsx")
     expect(source).toContain('process.env.NODE_ENV === "development"')
-    expect(source).toContain("emailRedirectTo: developmentRedirect ?? redirectTo")
+    expect(source).toContain("new URL(`/${locale}/auth/callback`, redirectOrigin)")
+    expect(source).toContain('redirectUrl.searchParams.set("next", `/${locale}/dashboard`)')
+    expect(source).toContain("emailRedirectTo: redirectUrl.toString()")
+    expect(source).toContain("data: { first_name: name, locale,")
+  })
+
+  it("offers signup confirmation resend with a cooldown and localized feedback", () => {
+    const source = read("app/auth/sign-up-success/page.tsx")
+    expect(source).toContain('auth.resend({ type: "signup", email })')
+    expect(source).toContain("setCooldown(60)")
+    expect(source).toContain("horizon_registration_email")
   })
 
   it("keeps recovery destinations localized", () => {
