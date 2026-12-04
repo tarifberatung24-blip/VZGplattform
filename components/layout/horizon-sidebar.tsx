@@ -34,18 +34,13 @@ import { isDestinationActive } from "@/lib/navigation/horizon-nav"
 const workspaceItems: readonly {
   id: string
   href: string
-  labelKey:
-    | "dashboard"
-    | "documentsLetters"
-    | "contractsSchufa"
-    | "taxesVollmacht"
-    | "profile"
+  labelKey: "dashboard" | "documents" | "contracts" | "taxes" | "profile"
   Icon: LucideIcon
 }[] = [
   { id: "dashboard", href: "/dashboard", labelKey: "dashboard", Icon: LayoutDashboard },
-  { id: "documents", href: "/documents", labelKey: "documentsLetters", Icon: FileText },
-  { id: "contracts", href: "/vertraege", labelKey: "contractsSchufa", Icon: WalletCards },
-  { id: "taxes", href: "/steuer", labelKey: "taxesVollmacht", Icon: Receipt },
+  { id: "documents", href: "/documents", labelKey: "documents", Icon: FileText },
+  { id: "contracts", href: "/vertraege", labelKey: "contracts", Icon: WalletCards },
+  { id: "taxes", href: "/steuer", labelKey: "taxes", Icon: Receipt },
   { id: "profile", href: "/profil", labelKey: "profile", Icon: UserRound },
 ]
 
@@ -90,7 +85,7 @@ export function HorizonSidebar({ showAdminLink = false }: { showAdminLink?: bool
                   </SidebarMenuItem>
                 )
               })}
-              <NotificationMailbox label={t.navItems.messages} />
+              <NotificationMailbox />
               {workspaceItems.slice(4).map((item) => {
                 const Icon = item.Icon
                 const itemLabel = t.navItems[item.labelKey]
