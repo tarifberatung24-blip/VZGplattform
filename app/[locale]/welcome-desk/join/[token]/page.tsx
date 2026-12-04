@@ -17,18 +17,26 @@ export default async function WorkerInvitePage({
   const locale = isLocale(raw) ? raw : "bg"
   const fallback = locale === "de" ? workerCopy.de : workerCopy.bg
   if (!createAdminClient()) {
-    return <main className="mx-auto max-w-2xl px-4 py-24"><p>{fallback.closed}</p></main>
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4">
+        <p className="text-sm text-muted-foreground">{fallback.closed}</p>
+      </main>
+    )
   }
   const invite = await openInvite(token)
   if (!invite) {
-    return <main className="mx-auto max-w-2xl px-4 py-24"><p role="alert">{fallback.missing}</p></main>
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4">
+        <p role="alert" className="text-sm text-destructive">{fallback.missing}</p>
+      </main>
+    )
   }
   const copy = workerCopy[invite.language]
   return (
-    <main className="mx-auto min-h-screen w-full max-w-2xl px-4 py-24">
-      <h1 className="text-3xl font-semibold tracking-tight">{copy.title}</h1>
-      {invite.institution ? <p className="mt-2 text-sm text-muted-foreground">{invite.institution}</p> : null}
-      <div className="mt-8">
+    <main className="mx-auto min-h-screen w-full max-w-md px-4 py-8">
+      <h1 className="text-xl font-semibold tracking-tight">{copy.title}</h1>
+      {invite.institution ? <p className="mt-1 text-sm text-muted-foreground">{invite.institution}</p> : null}
+      <div className="mt-6">
         <WorkerJoin token={token} language={invite.language} items={invite.checklist} art9OnFile={invite.art9OnFile} />
       </div>
     </main>
