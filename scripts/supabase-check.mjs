@@ -3,6 +3,22 @@ import { join } from "node:path"
 
 const project = JSON.parse(readFileSync(join(process.cwd(), "supabase", "project.json"), "utf8"))
 
+function fail(message) {
+  console.error(`Supabase check failed: ${message}`)
+  process.exit(1)
+}
+
+if (process.argv.includes("--config-only")) {
+  if (typeof project.projectRef !== "string" || !/^[a-z0-9]{20}$/.test(project.projectRef)) {
+    fail("supabase/project.json must contain a valid 20-character projectRef.")
+  }
+  if (typeof project.projectName !== "string" || !project.projectName.trim()) {
+    fail("supabase/project.json must contain a projectName.")
+  }
+  console.log(`Supabase config check OK: ${project.projectName} (${project.projectRef})`)
+  process.exit(0)
+}
+
 function parseEnvFile(file) {
   if (!existsSync(file)) return {}
   const values = {}
@@ -29,22 +45,6 @@ const env = {
 const url = env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
 const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const expectedUrl = `https://${project.projectRef}.supabase.co`
-
-function fail(message) {
-  console.error(`Supabase check failed: ${message}`)
-  process.exit(1)
-}
-
-if (process.argv.includes("--config-only")) {
-  if (typeof project.projectRef !== "string" || !/^[a-z0-9]{20}$/.test(project.projectRef)) {
-    fail("supabase/project.json must contain a valid 20-character projectRef.")
-  }
-  if (typeof project.projectName !== "string" || !project.projectName.trim()) {
-    fail("supabase/project.json must contain a projectName.")
-  }
-  console.log(`Supabase config check OK: ${project.projectName} (${project.projectRef})`)
-  process.exit(0)
-}
 
 if (!url) fail("NEXT_PUBLIC_SUPABASE_URL is missing.")
 if (!key) fail("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY is missing.")
