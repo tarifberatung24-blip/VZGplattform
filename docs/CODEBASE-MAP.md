@@ -2,20 +2,20 @@
 
 Generated from TypeScript imports. Graph data: [public/code-map/graph.json](../public/code-map/graph.json).
 
-Modules: **843** · Internal import links: **2287** · Critical (>500 lines): **14** · Warning (400–500): **10**
+Modules: **804** · Internal import links: **2208** · Critical (>500 lines): **14** · Warning (400–500): **10**
 
 ## Top 10 Hubs
 
-- `lib/i18n/dictionaries.ts` — in 121: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/admin/forum/page.tsx`, `app/[locale]/anfrage/page.tsx`, +118; out 0: none
+- `lib/i18n/dictionaries.ts` — in 119: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/admin/forum/page.tsx`, `app/[locale]/anfrage/page.tsx`, +116; out 0: none
 - `lib/supabase/server.ts` — in 96: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/control-tower/page.tsx`, `app/[locale]/konto/vollmacht/page.tsx`, +93; out 1: `lib/supabase/config.ts`
-- `components/ui/button.tsx` — in 85: `app/[locale]/admin/forum/page.tsx`, `app/[locale]/contact/contact-form.tsx`, `app/[locale]/ratgeber/[slug]/page.tsx`, +82; out 1: `lib/utils.ts`
-- `lib/i18n/language-context.tsx` — in 75: `app/[locale]/contact/page.tsx`, `app/[locale]/email-generator/page.tsx`, `app/auth/error/page.tsx`, +72; out 1: `lib/i18n/dictionaries.ts`
-- `components/brand/horizon-wordmark.tsx` — in 58: `app/[locale]/angebote/business-insurance/page.tsx`, `app/[locale]/contact/page.tsx`, `app/[locale]/guide/[caseId]/page.tsx`, +55; out 1: `lib/utils.ts`
-- `lib/i18n/routing.ts` — in 51: `app/[locale]/admin/layout.tsx`, `app/api/integrations/google/callback/route.ts`, `app/api/integrations/google/connect/route.ts`, +48; out 1: `lib/i18n/dictionaries.ts`
-- `lib/utils.ts` — in 40: `components/affiliate/insurance-calculator.tsx`, `components/affiliate/insurance-product-card.tsx`, `components/brand/horizon-wordmark.tsx`, +37; out 0: none
+- `components/ui/button.tsx` — in 74: `app/[locale]/admin/forum/page.tsx`, `app/[locale]/contact/contact-form.tsx`, `app/[locale]/ratgeber/[slug]/page.tsx`, +71; out 1: `lib/utils.ts`
+- `lib/i18n/language-context.tsx` — in 57: `app/[locale]/contact/page.tsx`, `app/[locale]/email-generator/page.tsx`, `app/auth/error/page.tsx`, +54; out 1: `lib/i18n/dictionaries.ts`
+- `components/brand/horizon-wordmark.tsx` — in 56: `app/[locale]/angebote/business-insurance/page.tsx`, `app/[locale]/contact/page.tsx`, `app/[locale]/guide/[caseId]/page.tsx`, +53; out 1: `lib/utils.ts`
+- `lib/i18n/routing.ts` — in 45: `app/[locale]/admin/layout.tsx`, `app/api/integrations/google/callback/route.ts`, `app/api/integrations/google/connect/route.ts`, +42; out 1: `lib/i18n/dictionaries.ts`
 - `lib/admin/access.ts` — in 38: `app/[locale]/admin/agents/page.tsx`, `app/[locale]/admin/ai/page.tsx`, `app/[locale]/admin/analytics/page.tsx`, +35; out 2: `lib/office/supabase/auth.ts`, `lib/admin/admin-emails.ts`
 - `lib/admin/locale.ts` — in 36: `app/[locale]/admin/agents/page.tsx`, `app/[locale]/admin/ai/page.tsx`, `app/[locale]/admin/analytics/page.tsx`, +33; out 0: none
 - `lib/office/supabase/database.ts` — in 32: `app/api/horizon/welcome-desk/hiring/route.ts`, `app/api/horizon/welcome-desk/messages/route.ts`, `app/api/office/cases/[id]/messages/route.ts`, +29; out 0: none
+- `lib/horizon/case/index.ts` — in 30: `app/[locale]/control-tower/page.tsx`, `app/api/horizon/alpha-team/route.ts`, `app/api/horizon/cases/[id]/assistant/route.ts`, +27; out 3: `lib/supabase/server.ts`, `lib/supabase/config.ts`, `lib/horizon/case/repository.ts`
 
 ## Folders and Domains
 
@@ -53,13 +53,12 @@ Modules: **843** · Internal import links: **2287** · Critical (>500 lines): **
   `app/impressum` 1 · `app/kindergeld` 1 · `app/konto/sicherheit` 1 · `app/pricing` 1 · `app/profil` 1 · `app/protected` 1
   `app/service-center` 1 · `app/steuer` 1 · `app/steuer/providers` 1 · `app/steuer/review` 1 · `app/vertraege` 1 · `app/welcome-desk` 1
   `app/widerruf` 1 · `app/za-nas` 1 · `app/zayavka` 1
-- **components** (204): `components` 7 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/auth` 2 · `components/benefits` 2
-  `components/brand` 4 · `components/business` 2 · `components/commercial` 1 · `components/control-tower` 1 · `components/cost-reduction` 2 · `components/dashboard` 10
-  `components/dashboard/charts` 4 · `components/finance` 27 · `components/forum` 3 · `components/guide` 12 · `components/horizon` 5 · `components/inkasso` 1
-  `components/jobcenter` 1 · `components/journey` 4 · `components/kuendigung` 1 · `components/layout` 5 · `components/marketing` 26 · `components/navigation` 2
-  `components/onboarding` 2 · `components/one` 3 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1 · `components/sentinel` 1
-  `components/seo` 1 · `components/steuer` 1 · `components/ui` 20 · `components/unterlagen` 1 · `components/vollmacht` 6 · `components/welcome-desk` 2
-  `components/welcome-desk/manager` 9
+- **components** (165): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/auth` 2 · `components/benefits` 2
+  `components/brand` 3 · `components/business` 1 · `components/commercial` 1 · `components/control-tower` 1 · `components/cost-reduction` 2 · `components/dashboard` 5
+  `components/finance` 21 · `components/forum` 3 · `components/guide` 12 · `components/horizon` 3 · `components/inkasso` 1 · `components/jobcenter` 1
+  `components/journey` 4 · `components/kuendigung` 1 · `components/layout` 5 · `components/marketing` 15 · `components/navigation` 2 · `components/onboarding` 2
+  `components/one` 3 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1 · `components/sentinel` 1 · `components/seo` 1
+  `components/steuer` 1 · `components/ui` 13 · `components/unterlagen` 1 · `components/vollmacht` 6 · `components/welcome-desk` 2 · `components/welcome-desk/manager` 9
 - **docs** (3): `docs/research/capital/claude` 3
 - **hooks** (1): `hooks` 1
 - **i18n** (3): `i18n` 3
@@ -90,8 +89,8 @@ Modules: **843** · Internal import links: **2287** · Critical (>500 lines): **
 - `lib/horizon/agent-runs/repository.ts` — 645 lines
 - `lib/horizon/business-consultant/service.ts` — 612 lines
 - `lib/horizon/ai/operating-agents.ts` — 586 lines
-- `lib/admin/ui-copy.ts` — 578 lines
 - `lib/ratgeber/topics-everyday.ts` — 555 lines
+- `lib/admin/ui-copy.ts` — 548 lines
 - `components/guide/case-workspace.tsx` — 545 lines
 - `components/inkasso/inkasso-wizard.tsx` — 541 lines
 - `lib/horizon/business-consultant/health-score.ts` — 534 lines

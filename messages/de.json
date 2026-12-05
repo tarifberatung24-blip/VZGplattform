@@ -263,8 +263,7 @@
     "title": "Dokument Assistent",
     "subtitle": "Lade einen Brief hoch. Verstehe, was er bedeutet und was zu tun ist.",
     "uploadCta": "Dokument hochladen",
-    "empty": "Du hast noch keine Dokumente hochgeladen.",
-    "notReady": "Das automatische Auslesen von Dokumenten ist in Vorbereitung. Du kannst deine Dokumente bereits sicher hochladen und speichern."
+    "empty": "Du hast noch keine Dokumente hochgeladen."
   },
   "deadlinesPage": {
     "title": "Fristen",
