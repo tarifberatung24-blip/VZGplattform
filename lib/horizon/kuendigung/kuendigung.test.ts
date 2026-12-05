@@ -584,10 +584,18 @@ describe("ownership is enforced by the owner-scoped repository, not by the lette
   })
 
   it("the repository filters every canonical read by owner_id", () => {
-    const repository = readFileSync(
-      resolve(process.cwd(), "lib/horizon/case/repository.ts"),
-      "utf8",
-    )
+    const repository = [
+      "lib/horizon/case/repository.ts",
+      "lib/horizon/case/repository/audit.ts",
+      "lib/horizon/case/repository/cases.ts",
+      "lib/horizon/case/repository/documents.ts",
+      "lib/horizon/case/repository/facts.ts",
+      "lib/horizon/case/repository/messages.ts",
+      "lib/horizon/case/repository/drafts.ts",
+      "lib/horizon/case/repository/tasks.ts",
+      "lib/horizon/case/repository/context.ts",
+      "lib/horizon/case/repository/facade.ts",
+    ].map((path) => readFileSync(resolve(process.cwd(), path), "utf8")).join("\n")
     expect(repository).toContain('.eq("owner_id", this.userId)')
     expect(repository).not.toContain("service_role")
   })

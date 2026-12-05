@@ -13,7 +13,18 @@ const rlsReconcile = read("supabase/migrations/20260920090100_horizon_case_engin
 const draftFix = read("supabase/migrations/20260920090200_horizon_draft_review_status_fix.sql")
 const spineMigration = read("supabase/migrations/20260909112037_kintex_assistant_baseline.sql")
 const isolationTest = read("supabase/tests/rls/horizon_case_engine_isolation.sql")
-const repository = read("lib/horizon/case/repository.ts")
+const repository = [
+  "lib/horizon/case/repository.ts",
+  "lib/horizon/case/repository/audit.ts",
+  "lib/horizon/case/repository/cases.ts",
+  "lib/horizon/case/repository/documents.ts",
+  "lib/horizon/case/repository/facts.ts",
+  "lib/horizon/case/repository/messages.ts",
+  "lib/horizon/case/repository/drafts.ts",
+  "lib/horizon/case/repository/tasks.ts",
+  "lib/horizon/case/repository/context.ts",
+  "lib/horizon/case/repository/facade.ts",
+  ].map(read).join("\n")
 const idempotencyMigration = read("supabase/migrations/20261105120000_service_request_id_idempotency.sql")
 const idempotencyTest = read("supabase/tests/rls/service_request_id_idempotency.sql")
 const artifactIdempotencyMigration = read("supabase/migrations/20261106160000_service_request_artifact_idempotency.sql")
@@ -300,7 +311,7 @@ describe("isolation test covers every canonical table", () => {
 
 describe("P6 text intake stays non-destructive", () => {
   const intake = read("lib/horizon/intake/text.ts")
-  const repositorySource = read("lib/horizon/case/repository.ts")
+  const repositorySource = repository
 
   it("admits text intake without dropping a database constraint", () => {
     // Text intake has no file to store, and `source_documents.mime` admits only

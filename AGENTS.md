@@ -23,6 +23,14 @@ This section is retained as a compatibility anchor for the optional context load
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
 - Load only the documentation relevant to the task. A phase declaration or context-loader run is optional and must not block owner-authorized work.
 
+## Modules and local commands
+
+- Keep each source module at or below 500 lines. Split cohesive responsibilities before a module grows beyond that limit; generated output and dependencies are excluded from the architecture check.
+- Avoid global mutable state and hidden process-wide state. Prefer instance/request-scoped state and pass dependencies explicitly; immutable constants are fine.
+- `pnpm dev` starts the local app; `pnpm build` creates a production build.
+- `pnpm lint`, `pnpm typecheck`, and `pnpm test` run the focused quality gates.
+- `pnpm check-arch` enforces the module-size limit; `pnpm harness` runs typecheck, architecture check, and tests.
+
 ## Shipping
 
 1. Work in a clone or worktree, never in a ZIP export. Branch from fresh `origin/main`.
@@ -130,7 +138,7 @@ source is unreachable, so a restricted environment reports what it could not ver
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
