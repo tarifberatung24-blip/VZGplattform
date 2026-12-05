@@ -2,17 +2,18 @@
   "name": "vzgplattform",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0 <23.0.0"
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
     "lint": "eslint .",
     "map:build": "node scripts/build-code-map.mjs",
     "check-arch": "node scripts/check-arch.mjs",
-    "harness": "node scripts/harness.mjs",
+    "harness": "NODE_OPTIONS=--max-old-space-size=4096 node scripts/harness.mjs",
     "test": "vitest run --exclude 'scripts/**' --exclude 'ops-console/**' && node --test scripts/*.test.mjs scripts/steward/*.test.mjs ops-console/test/*.test.mjs",
     "supabase:check": "node scripts/supabase-check.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
