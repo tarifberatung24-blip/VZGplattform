@@ -1,17 +1,14 @@
-name: HORIZON migrate on push
+name: HORIZON migrate after CI
 
-# When a migration file lands on main: back up first, then apply every
-# supabase/migrations file that is not already in the production ledger,
-# then check the live health endpoint. Never prints secrets. Does not run
-# on pull requests.
+# Production migrations run only after the main-branch CI workflow succeeds.
+# New migration files are append-only, replayed against a disposable PostgreSQL
+# first, then an encrypted production backup is taken before applying them.
+# This workflow never runs for pull_request or failed CI events.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/migrations/**"
-      - ".github/workflows/horizon-migrate-on-push.yml"
-      - "scripts/ci/apply-pending-migrations.sh"
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -21,38 +18,95 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect:
+    name: Detect append-only migration additions on main
+    if: \${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      has_migrations: \${{ steps.filter.outputs.has_migrations }}
+    steps:
+      - name: Checkout the exact commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
+
+      - name: Require new migrations to be append-only
+        id: filter
+        env:
+          HEAD_SHA: \${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          parent="\${HEAD_SHA}^1"
+          git cat-file -e "\${parent}^{commit}"
+          mapfile -t changes < <(git diff --name-status "$parent" "$HEAD_SHA" -- supabase/migrations)
+
+          if [ "\${#changes[@]}" -eq 0 ]; then
+            echo "has_migrations=false" >> "$GITHUB_OUTPUT"
+            echo "No Supabase migration files changed; production database sync is not needed."
+            exit 0
+          fi
+
+          old_latest="$(git ls-tree -r --name-only "$parent" supabase/migrations \
+            | sed 's@.*/@@' \
+            | grep -E '^[0-9]{14}_[a-z0-9_]+\.sql$' \
+            | LC_ALL=C sort | tail -n 1 || true)"
+
+          added=()
+          for entry in "\${changes[@]}"; do
+            status="\${entry%%$'\t'*}"
+            path="\${entry#*$'\t'}"
+            name="\${path##*/}"
+            if [ "$status" != "A" ]; then
+              echo "::error::Migration history is immutable. Only new SQL migration files may be added; found status $status for $path."
+              exit 1
+            fi
+            if [[ ! "$path" == supabase/migrations/*.sql || ! "$name" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]; then
+              echo "::error::Invalid migration path or filename: $path"
+              exit 1
+            fi
+            added+=("$name")
+          done
+
+          mapfile -t added < <(printf '%s\n' "\${added[@]}" | LC_ALL=C sort)
+          previous="$old_latest"
+          for name in "\${added[@]}"; do
+            if [ -n "$previous" ] && [[ ! "$name" > "$previous" ]]; then
+              echo "::error::New migration $name must sort after the current latest migration $previous."
+              exit 1
+            fi
+            previous="$name"
+          done
+
+          echo "has_migrations=true" >> "$GITHUB_OUTPUT"
+          echo "Detected \${#added[@]} append-only migration file(s)."
+
   backup-apply-health:
-    name: Backup, apply pending migrations, check health
+    name: Dry run, backup, apply migrations, check health
+    needs: detect
+    if: \${{ needs.detect.outputs.has_migrations == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Require database secrets
+    services:
+      postgres:
+        image: postgres:17
         env:
-          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
-          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          set -euo pipefail
-          missing=0
-          if [ -z "${VZG_DB_PASSWORD}" ]; then
-            echo "::error::VZG_DB_PASSWORD is not set. Add it as a repository Actions secret. The value is not printed."
-            missing=1
-          fi
-          if [ -z "${BACKUP_GPG_PASSPHRASE}" ]; then
-            echo "::error::BACKUP_GPG_PASSPHRASE is not set. Add it as a repository Actions secret. The value is not printed."
-            missing=1
-          fi
-          if [ -z "${DB_URL}" ]; then
-            echo "::notice::SUPABASE_DB_URL is not set. Apply will use the backup session-pooler connection and VZG_DB_PASSWORD. The value is not printed."
-          fi
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
-          echo "Database secrets are present. Values are not printed."
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: migrate_validation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout the exact commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.event.workflow_run.head_sha }}
 
       - name: Install PostgreSQL 17 client
         run: |
@@ -72,26 +126,66 @@ jobs:
           pg_restore --version
           psql --version
 
+      - name: Replay the full migration chain on temporary PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: migrate_validation
+        run: |
+          set -euo pipefail
+          newest="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | tail -n 1)"
+          if [ -z "$newest" ]; then
+            echo "::error::No SQL migration found to validate."
+            exit 1
+          fi
+          scripts/ci/migration-dry-run.sh "$newest"
+
+      - name: Require production database secrets
+        env:
+          VZG_DB_PASSWORD: \${{ secrets.VZG_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: \${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "\${VZG_DB_PASSWORD}" ]; then
+            echo "::error::VZG_DB_PASSWORD is not set. Add it as a repository Actions secret. The value is not printed."
+            missing=1
+          fi
+          if [ -z "\${BACKUP_GPG_PASSPHRASE}" ]; then
+            echo "::error::BACKUP_GPG_PASSPHRASE is not set. Add it as a repository Actions secret. The value is not printed."
+            missing=1
+          fi
+          if [ -z "\${DB_URL}" ]; then
+            echo "::notice::SUPABASE_DB_URL is not set. Apply will use the backup session-pooler connection and VZG_DB_PASSWORD. The value is not printed."
+          fi
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Production database secrets are present. Values are not printed."
+
       - name: Backup, verify, and encrypt
         env:
-          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
-          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
-          BACKUP_OUT_DIR: ${{ runner.temp }}/vzg-backup
+          VZG_DB_PASSWORD: \${{ secrets.VZG_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: \${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          BACKUP_OUT_DIR: \${{ runner.temp }}/vzg-backup
         run: scripts/ci/horizon-backup-dry-run.sh backup
 
       - name: Upload encrypted backup
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vzg-plattform-pg-dump-gpg
-          path: ${{ runner.temp }}/vzg-backup/*.dump.gpg
+          path: \${{ runner.temp }}/vzg-backup/*.dump.gpg
           retention-days: 14
           if-no-files-found: error
           compression-level: 0
 
       - name: Apply migrations not yet in the ledger
         env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+          DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          VZG_DB_PASSWORD: \${{ secrets.VZG_DB_PASSWORD }}
         run: scripts/ci/apply-pending-migrations.sh
 
       - name: Check production health
@@ -109,8 +203,20 @@ jobs:
           PY
               exit 0
             fi
-            echo "health HTTP ${code:-none}, attempt ${attempt}"
+            echo "health HTTP \${code:-none}, attempt $attempt"
             sleep 30
           done
           echo "::error::https://vzgplattform.onrender.com/api/health did not return 200"
           exit 1
+
+      - name: Write deployment summary
+        run: |
+          {
+            echo "### Supabase production sync"
+            echo ""
+            echo "- CI for main commit: **passed**"
+            echo "- Migration chain replay on temporary PostgreSQL 17: **passed**"
+            echo "- Encrypted production backup: **uploaded**"
+            echo "- Pending migrations: **applied transactionally**"
+            echo "- HORIZON health endpoint: **HTTP 200**"
+          } >> "$GITHUB_STEP_SUMMARY"
