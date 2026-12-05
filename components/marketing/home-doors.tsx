@@ -44,7 +44,7 @@ const leftIds = new Set(["letter", "institution", "contract"])
 const trustIcons = { gdpr: ShieldCheck, hosting: Globe2, encryption: LockKeyhole, preparation: Scale } as const
 
 /**
- * The six doors of HORIZON around the glowing globe, then the trust strip.
+ * The five service doors of HORIZON around the glowing globe, then the trust strip.
  *
  * The doors are the service catalog's canonical entries (names, summaries and
  * routes unchanged), so this section can only show what the service center shows.
@@ -68,7 +68,7 @@ export function HomeDoors() {
         </header>
 
         <div className="relative mt-16 grid items-center gap-5 lg:grid-cols-[1fr_minmax(22rem,1.45fr)_1fr] lg:gap-6">
-          {/* The globe is the centre of the six doors; the glass tiles sit around it. */}
+          {/* The globe is the centre of the service doors; the glass tiles sit around it. */}
           <div className="relative order-first lg:order-none lg:col-start-2 lg:row-start-1">
             <NetworkGlobe />
           </div>

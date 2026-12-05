@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { BookOpen, CreditCard, FileSignature, type LucideIcon } from "lucide-react"
+import { CreditCard, FileSignature, type LucideIcon } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
@@ -15,29 +15,18 @@ type QuickEntry = {
 }
 
 /**
- * The three read-and-prepare services, surfaced on the dashboard.
+ * The two read-and-prepare services, surfaced on the dashboard.
  *
- * They are public destinations (a letter, a guide, the SCHUFA help) rather than
- * case modules, so they live in their own strip instead of the module grid. On a
- * phone the strip is a horizontal row of tall tap targets, which keeps all three
- * reachable with one thumb and without opening a menu; from `sm` up it becomes a
- * grid. The order is the order a person reaches for them: a letter to send, a
- * guide to understand, the SCHUFA plan to repair.
+ * They sit apart from the case modules, so they live in their own strip. The
+ * letter-preparation workflow comes first, followed by SCHUFA help.
  */
 const quickEntries: readonly QuickEntry[] = [
   {
-    id: "learning-center",
-    href: "/learning-center",
-    Icon: BookOpen,
-    title: { bg: "Учебен център", de: "Lernzentrum" },
-    detail: { bg: "Функции, наръчник и готови писма по пътеки", de: "Funktionen, Ratgeber und Briefe in Lernpfaden" },
-  },
-  {
     id: "letters",
-    href: "/learning-center#letters",
+    href: "/email-generator",
     Icon: FileSignature,
-    title: { bg: "Готови писма", de: "Fertige Briefe" },
-    detail: { bg: "Попълни и изтегли готово немско писмо", de: "Fertigen deutschen Brief ausfüllen und laden" },
+    title: { bg: "Подготви писмо", de: "Brief vorbereiten" },
+    detail: { bg: "Създай немска чернова с превод", de: "Einen deutschen Entwurf mit Übersetzung erstellen" },
   },
   {
     id: "schufa",
@@ -57,7 +46,7 @@ export function QuickServices() {
       <h2 id="horizon-quick-services" className="text-lg font-semibold tracking-tight">
         {de ? "Schnellzugriff" : "Бърз достъп"}
       </h2>
-      <div className="paper mt-3 grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-4">
+      <div className="paper mt-3 grid grid-cols-2 gap-2 p-3 sm:gap-3 sm:p-4">
         {quickEntries.map(({ id, href, Icon, title, detail }) => (
           <Link
             key={id}

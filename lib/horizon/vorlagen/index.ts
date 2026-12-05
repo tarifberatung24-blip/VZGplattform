@@ -56,8 +56,6 @@ export function vorlagePath(slug: string): string {
   return `/vorlagen/${slug}`
 }
 
-export const VORLAGE_INDEX_PATH = "/vorlagen"
-
 /**
  * Which letter answers a guide page, by guide slug.
  *

@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
-import { ArrowRight, Info } from "lucide-react"
+import { Info } from "lucide-react"
 
 import {
   Dialog,
@@ -41,14 +40,6 @@ export function GuideIntentInfoDialog({
             <DialogTitle className="text-lg leading-snug">{title}</DialogTitle>
             <DialogDescription className="pt-2 text-sm leading-6">{description}</DialogDescription>
           </DialogHeader>
-          <Link
-            href={`/${locale}/learning-center`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {de ? "Mehr lesen…" : "Прочети още…"}<ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
         </DialogContent>
       </Dialog>
     </>

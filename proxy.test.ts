@@ -32,6 +32,21 @@ describe("localized workspace routes", () => {
   })
 })
 
+describe("removed Learning Center routes", () => {
+  beforeEach(() => {
+    updateSessionMock.mockReset()
+    publishedPuckPageExistsMock.mockReset()
+  })
+
+  it.each(["/bg/learning-center", "/de/how-it-works", "/bg/ratgeber", "/de/vorlagen"])("answers 404 for %s", async (path) => {
+    const response = await proxy(new NextRequest(`https://horizon.test${path}`))
+
+    expect(response.status).toBe(404)
+    expect(response.headers.get("x-robots-tag")).toBe("noindex")
+    expect(updateSessionMock).not.toHaveBeenCalled()
+  })
+})
+
 describe("unknown public CMS pages", () => {
   beforeEach(() => {
     updateSessionMock.mockReset()

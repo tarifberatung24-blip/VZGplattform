@@ -22,7 +22,7 @@ import {
  * matters is advertising a capability that does not exist yet.
  */
 describe("service center catalogue", () => {
-  it("publishes exactly the six canonical doors", () => {
+  it("publishes exactly the five canonical doors", () => {
     expect(serviceCenterEntries.map((entry) => entry.id)).toEqual([...CANONICAL_SERVICE_IDS])
   })
 
@@ -58,7 +58,6 @@ describe("service center catalogue", () => {
     // segments the entries are allowed to use.
     const knownRoutes = new Set([
       "/guide",
-      "/learning-center",
       "/versicherungen",
       "/documents",
       "/dashboard",

@@ -16,8 +16,7 @@
   "help": {
     "title": "Hilfe",
     "assistant": "HORIZON Guide",
-    "forum": "Forum",
-    "learningCenter": "Lernzentrum"
+    "forum": "Forum"
   },
   "appNav": {
     "overview": "Übersicht",
@@ -41,7 +40,7 @@
       "navContact": "Kontakt",
       "headline2": "Dein digitaler Assistent in Deutschland",
       "loginCta": "Anmelden",
-      "howCta": "So funktioniert HORIZON"
+      "howCta": "Leistungen entdecken"
     },
     "ctaPrimary": "Möglichkeiten prüfen",
     "ctaSecondary": "Meine Kosten optimieren",

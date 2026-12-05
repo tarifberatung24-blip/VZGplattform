@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
-import { ArrowRight, Info } from "lucide-react"
+import { Info } from "lucide-react"
 
 import {
   Dialog,
@@ -83,16 +82,6 @@ export function ModuleInfoDialog({ module, locale }: { module: HorizonHomeModule
             <DialogTitle className="text-lg leading-snug">{copy.title}</DialogTitle>
             <DialogDescription className="pt-2 text-sm leading-6">{copy.description}</DialogDescription>
           </DialogHeader>
-          <div className="pt-2">
-            <Link
-              href={`/${locale}/learning-center`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {de ? "Mehr lesen…" : "Прочети още…"}<ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
         </DialogContent>
       </Dialog>
     </>

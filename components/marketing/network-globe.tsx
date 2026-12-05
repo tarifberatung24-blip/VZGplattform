@@ -8,7 +8,7 @@ import { BrandPicture } from "@/components/brand/brand-picture"
 const NetworkGlobeCanvas = dynamic(() => import("@/components/marketing/network-globe-canvas"), { ssr: false })
 
 /**
- * The globe of the six doors. Server render and no-JS: the static photo of the
+ * The globe of the five service doors. Server render and no-JS: the static photo of the
  * network sphere. In the browser, once the section is within 300px of the
  * viewport, the interactive canvas mounts on top and the photo fades out. The
  * frame has a fixed aspect ratio, so the swap never shifts the layout. The

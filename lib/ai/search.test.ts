@@ -101,11 +101,12 @@ describe("platform routing", () => {
   })
 
   it("localizes a resolved match", () => {
-    const bg = resolvePlatformMatch("learning-center", "bg")
-    const de = resolvePlatformMatch("learning-center", "de")
-    expect(bg?.title).toBe("Учебен център")
-    expect(de?.title).toBe("Lernzentrum")
-    expect(bg?.href).toBe("/learning-center")
+    const bg = resolvePlatformMatch("email-generator", "bg")
+    const de = resolvePlatformMatch("email-generator", "de")
+    expect(bg?.title).toBe("Подготви официално писмо")
+    expect(de?.title).toBe("Offiziellen Brief vorbereiten")
+    expect(bg?.href).toBe("/email-generator")
+    expect(resolvePlatformMatch("learning-center", "bg")).toBeNull()
     expect(resolvePlatformMatch("nope", "bg")).toBeNull()
   })
 })

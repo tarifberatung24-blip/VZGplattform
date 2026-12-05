@@ -47,7 +47,6 @@ export const vollmachtCopy: Record<Locale, {
   loginLink: string
   resourcesTitle: string
   documentsLink: string
-  learningLink: string
 }> = {
   de: {
     title: "Kostenlose Vollmacht online erstellen",
@@ -103,7 +102,6 @@ export const vollmachtCopy: Record<Locale, {
     loginLink: "Schon ein Konto? Anmelden",
     resourcesTitle: "Weitere Hilfe von HORIZON",
     documentsLink: "Dokumente sicher verwalten",
-    learningLink: "HORIZON und seine Funktionen entdecken",
   },
   bg: {
     title: "Създай пълномощно безплатно с HORIZON",
@@ -159,7 +157,6 @@ export const vollmachtCopy: Record<Locale, {
     loginLink: "Имаш профил? Вход",
     resourcesTitle: "Още помощ от HORIZON",
     documentsLink: "Управлявай документите си сигурно",
-    learningLink: "Разгледай възможностите на HORIZON",
   },
 }
 

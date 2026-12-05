@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
 import Link from "next/link"
 import {
-  ArrowRight,
   Briefcase,
   Building2,
   FileSearch,
@@ -75,14 +74,12 @@ function InkassoCard({ locale }: { locale: "bg" | "de" }) {
         title: "Inkasso-Check",
         status: "Inkasso- oder Mahnschreiben prüfen",
         info: "Lade das Schreiben hoch oder füge seinen Text ein. Danach prüfst du die erkannten Angaben und wählst selbst den nächsten Schritt. Ohne deine Freigabe wird nichts versendet.",
-        more: "Mehr lesen…",
         aria: "Mehr über Inkasso-Check",
       }
     : {
         title: "Inkasso Check",
         status: "Провери писмо за Inkasso или Mahnbescheid",
         info: "Качи писмото или постави текста му. После прегледай извлечените данни и избери следващата стъпка. Нищо не се изпраща без твоето одобрение.",
-        more: "Прочети още…",
         aria: "Повече информация за Inkasso Check",
       }
 
@@ -114,14 +111,6 @@ function InkassoCard({ locale }: { locale: "bg" | "de" }) {
             <DialogTitle className="text-lg leading-snug">{copy.title}</DialogTitle>
             <DialogDescription className="pt-2 text-sm leading-6">{copy.info}</DialogDescription>
           </DialogHeader>
-          <Link
-            href={`/${locale}/learning-center`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {copy.more}<ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
         </DialogContent>
       </Dialog>
     </article>

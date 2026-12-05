@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
 
 /**
- * Copy for the premium home sections below the hero: the six doors around the
+ * Copy for the premium home sections below the hero: the five doors around the
  * globe, the trust strip and the app teaser. The doors themselves (names,
  * summaries, routes) come from the service catalog, so the home page and the
  * service center cannot disagree. Trust lines repeat only what the privacy page
@@ -30,7 +30,7 @@ export type PremiumHomeCopy = {
 export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
   bg: {
     doorsEyebrow: "Мозъкът на HORIZON",
-    doorsTitle: "Шест входа. Един спокоен път.",
+    doorsTitle: "Пет услуги. Един спокоен път.",
     doorsIntro: "Избери какво се случва. HORIZON подрежда документите, сроковете и следващата стъпка.",
     doorOpen: "Отвори",
     allServices: "Всички услуги",
@@ -54,7 +54,7 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
   },
   de: {
     doorsEyebrow: "Das Gehirn von HORIZON",
-    doorsTitle: "Sechs Eingänge. Ein ruhiger Weg.",
+    doorsTitle: "Fünf Dienste. Ein ruhiger Weg.",
     doorsIntro: "Wähle, was passiert ist. HORIZON ordnet Unterlagen, Fristen und den nächsten Schritt.",
     doorOpen: "Öffnen",
     allServices: "Alle Leistungen",

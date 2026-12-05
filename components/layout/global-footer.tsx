@@ -18,7 +18,6 @@ export function GlobalFooter() {
   const isDe = locale === "de"
 
   const links = [
-    { href: "/learning-center", label: isDe ? "Lernzentrum" : "Учебен център" },
     { href: "/welcome-desk", label: "Welcome Desk" },
     { href: "/forum", label: "Forum" },
     { href: "/security", label: isDe ? "Sicherheit" : "Сигурност" },

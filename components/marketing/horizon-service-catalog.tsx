@@ -4,7 +4,6 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import {
   ArrowRight,
-  BookOpen,
   Building2,
   Check,
   FileText,
@@ -41,7 +40,6 @@ const categoryIcons: Record<ServiceCategory, typeof FileText> = {
   authorities: Building2,
   tax: ReceiptText,
   contracts: WalletCards,
-  learning: BookOpen,
   insurance: ShieldCheck,
   roadmap: Sparkles,
 }

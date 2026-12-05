@@ -34,7 +34,6 @@ export type ServiceCategory =
   | "authorities"
   | "tax"
   | "contracts"
-  | "learning"
   | "insurance"
   | "roadmap"
 
@@ -77,7 +76,6 @@ export const serviceCategories: readonly ServiceCategory[] = [
   "authorities",
   "tax",
   "contracts",
-  "learning",
   "insurance",
   "roadmap",
 ]
@@ -90,7 +88,6 @@ export const CANONICAL_SERVICE_IDS = [
   "tax",
   "contract",
   "company",
-  "learn",
 ] as const
 
 export const serviceCenterEntries: readonly ServiceEntry[] = [
@@ -206,26 +203,6 @@ export const serviceCenterEntries: readonly ServiceEntry[] = [
     },
     links: companyRequests,
   },
-  {
-    id: "learn",
-    audience: ["personal", "business"],
-    category: "learning",
-    status: "available",
-    href: "/learning-center",
-    name: { bg: "Научи", de: "Lernen" },
-    summary: {
-      bg: "Указател към петте входа, наръчника и писмата.",
-      de: "Wegweiser zu den fünf Eingängen, dem Ratgeber und den Briefen.",
-    },
-    includes: {
-      bg: ["Пет входа", "Наръчник", "Готови писма"],
-      de: ["Fünf Eingänge", "Ratgeber", "Fertige Briefe"],
-    },
-    terms: {
-      bg: "учебен център обучение наръчник писма форум",
-      de: "lernzentrum lernen ratgeber briefe forum",
-    },
-  },
 ]
 
 
@@ -265,7 +242,7 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
   bg: {
     back: "Към началото",
     eyebrow: "HORIZON Service Center",
-    title: "Шест входа",
+    title: "Пет входа",
     intro: "Избери какво ти се е случило. Подробностите са в самата услуга, не тук.",
     searchLabel: "Търси услуга",
     searchPlaceholder: "Например: договор, данъци, писмо",
@@ -279,7 +256,6 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
       authorities: "Институции",
       tax: "Данъци",
       contracts: "Договори",
-      learning: "Обучение",
       insurance: "Застраховки",
       roadmap: "Предстои",
     },
@@ -329,7 +305,7 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
   de: {
     back: "Zur Startseite",
     eyebrow: "HORIZON Service Center",
-    title: "Sechs Eingänge",
+    title: "Fünf Eingänge",
     intro: "Wähle, was passiert ist. Die Einzelheiten stehen im Dienst selbst, nicht hier.",
     searchLabel: "Leistung suchen",
     searchPlaceholder: "Zum Beispiel: Vertrag, Steuern, Brief",
@@ -343,7 +319,6 @@ export const serviceCenterCopy: Record<Locale, ServiceCenterCopy> = {
       authorities: "Behörden",
       tax: "Steuern",
       contracts: "Verträge",
-      learning: "Lernen",
       insurance: "Versicherungen",
       roadmap: "Geplant",
     },
