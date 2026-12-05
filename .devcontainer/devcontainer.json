@@ -1,0 +1,31 @@
+{
+  "name": "VZGplattform",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/git-lfs:1": {}
+  },
+  "postCreateCommand": "corepack enable && pnpm install --frozen-lockfile",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Next.js dev server",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "files.watcherExclude": {
+          "**/.next/**": true,
+          "**/node_modules/**": true,
+          "**/public/code-map/graph.json": true
+        },
+        "search.exclude": {
+          "**/.next/**": true,
+          "**/node_modules/**": true,
+          "**/public/code-map/graph.json": true
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@ This section is retained as a compatibility anchor for the optional context load
 - `pnpm dev` starts the local app; `pnpm build` creates a production build.
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` run the focused quality gates.
 - `pnpm check-arch` enforces the module-size limit; `pnpm harness` runs typecheck, architecture check, and tests.
+- After tests, always stop dev servers and Playwright/browser processes started by the agent; verify they exited without stopping user-owned services.
 
 ## Shipping
 
