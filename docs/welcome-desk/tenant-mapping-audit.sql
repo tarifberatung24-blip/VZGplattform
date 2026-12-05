@@ -21,7 +21,11 @@ IMPORTANT:
 - Do not export names, contacts, message text, documents, or other PII.
 
 Run each SELECT separately in Supabase SQL Editor, using the existing
-production project. Do not run any migration as part of this audit.
+production project. First inspect query 1 and query 2. Confirm that all six
+tables and the referenced columns/constraints exist, and specifically confirm
+that welcome_desk_hiring_candidates.organization_id is ABSENT (the PR #250
+migration is reported as not applied). If the schema differs, STOP and revise
+the audit before running query 3. Do not run any migration as part of this audit.
 */
 
 /* 1. Verify the exact relevant production columns. */
