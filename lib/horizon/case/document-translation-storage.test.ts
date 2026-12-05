@@ -11,7 +11,7 @@ const indexMigration = readFileSync(
   join(root, "supabase/migrations/20261021003859_document_translation_fk_index.sql"),
   "utf8",
 )
-const repository = readFileSync(join(root, "lib/horizon/case/repository.ts"), "utf8")
+const repository = readFileSync(join(root, "lib/horizon/case/repository/documents.ts"), "utf8")
 
 describe("per-document translation storage", () => {
   it("binds every translation to an owned source document and its exact source hash", () => {

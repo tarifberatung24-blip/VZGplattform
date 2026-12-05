@@ -23,6 +23,15 @@ This section is retained as a compatibility anchor for the optional context load
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
 - Load only the documentation relevant to the task. A phase declaration or context-loader run is optional and must not block owner-authorized work.
 
+## Modules and local commands
+
+- Before code search or refactoring, inspect `docs/CODEBASE-MAP.md` and `public/code-map/graph.json` for module locations and dependency direction; run `pnpm map:build` if either is missing or stale.
+- Keep each source module at or below 500 lines. Split cohesive responsibilities before a module grows beyond that limit; generated output and dependencies are excluded from the architecture check.
+- Avoid global mutable state and hidden process-wide state. Prefer instance/request-scoped state and pass dependencies explicitly; immutable constants are fine.
+- `pnpm dev` starts the local app; `pnpm build` creates a production build.
+- `pnpm lint`, `pnpm typecheck`, and `pnpm test` run the focused quality gates.
+- `pnpm check-arch` enforces the module-size limit; `pnpm harness` runs typecheck, architecture check, and tests.
+
 ## Shipping
 
 1. Work in a clone or worktree, never in a ZIP export. Branch from fresh `origin/main`.
