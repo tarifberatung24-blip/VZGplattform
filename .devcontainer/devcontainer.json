@@ -1,6 +1,9 @@
 {
   "name": "VZGplattform",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/git-lfs:1": {}
+  },
   "postCreateCommand": "corepack enable && pnpm install --frozen-lockfile",
   "forwardPorts": [3000],
   "portsAttributes": {
