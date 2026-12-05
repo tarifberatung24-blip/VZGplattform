@@ -73,39 +73,68 @@ if ! psql -X -q -v ON_ERROR_STOP=1 -At -c "select 1 from supabase_migrations.sch
   die "could not read supabase_migrations.schema_migrations"
 fi
 
-mapfile -t applied < <(psql -X -q -v ON_ERROR_STOP=1 -At -c "select version from supabase_migrations.schema_migrations")
+declare -A applied_by_version=()
+while IFS='|' read -r version name; do
+  [ -n "$version" ] || continue
+  if [[ -n "\${applied_by_version[$version]+x}" && "\${applied_by_version[$version]}" != "$name" ]]; then
+    die "migration ledger contains conflicting names for version $version"
+  fi
+  applied_by_version["$version"]="$name"
+done < <(psql -X -q -v ON_ERROR_STOP=1 -At -F '|' -c "select version, name from supabase_migrations.schema_migrations")
 
 shopt -s nullglob
 files=(supabase/migrations/*.sql)
-IFS=$'\n' files=($(printf '%s\n' "${files[@]##*/}" | LC_ALL=C sort))
+IFS=$'\n' files=($(printf '%s\n' "\${files[@]##*/}" | LC_ALL=C sort))
 unset IFS
 
+declare -A repo_by_version=()
 applied_one=0
-for file in "${files[@]}"; do
-  version="${file%%_*}"
-  name="${file#*_}"
-  name="${name%.sql}"
+for file in "\${files[@]}"; do
+  version="\${file%%_*}"
+  name="\${file#*_}"
+  name="\${name%.sql}"
   if [[ ! "$version" =~ ^[0-9]{14}$ || ! "$name" =~ ^[a-z0-9_]+$ ]]; then
     die "migration filename must be YYYYMMDDHHMMSS_snake_case.sql ($file)"
   fi
-  skip=0
-  for seen in "${applied[@]}"; do
-    if [ "$seen" = "$version" ]; then
-      skip=1
-      break
+  if [[ -n "\${repo_by_version[$version]+x}" ]]; then
+    die "repository contains duplicate migration version $version"
+  fi
+  repo_by_version["$version"]="$name"
+
+  if [[ -n "\${applied_by_version[$version]+x}" ]]; then
+    if [[ "\${applied_by_version[$version]}" != "$name" ]]; then
+      die "migration version $version is already recorded as '\${applied_by_version[$version]}', not '$name'"
     fi
-  done
-  if [ "$skip" -eq 1 ]; then
-    echo "skip $version (already in ledger)"
+    echo "skip $version (already in ledger with matching name)"
     continue
   fi
+
   echo "apply $file"
   ledger_sql="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$version', '$name') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$version' AND name = '$name') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$version'; END IF; END \$assert\$;"
   psql -X -v ON_ERROR_STOP=1 --single-transaction \
     -f "supabase/migrations/$file" \
     -c "$ledger_sql"
-  applied+=("$version")
+  applied_by_version["$version"]="$name"
   applied_one=1
+done
+
+# Re-read the canonical ledger after applying. Extra legacy ledger versions are
+# tolerated, but every migration file in this repository must have an exact
+# version/name match before the workflow is allowed to report success.
+declare -A final_by_version=()
+while IFS='|' read -r version name; do
+  [ -n "$version" ] || continue
+  final_by_version["$version"]="$name"
+done < <(psql -X -q -v ON_ERROR_STOP=1 -At -F '|' -c "select version, name from supabase_migrations.schema_migrations")
+
+for file in "\${files[@]}"; do
+  version="\${file%%_*}"
+  name="\${file#*_}"
+  name="\${name%.sql}"
+  actual="\${final_by_version[$version]:-}"
+  if [ "$actual" != "$name" ]; then
+    die "post-apply verification failed for $file (ledger name: \${actual:-missing})"
+  fi
 done
 
 if [ "$applied_one" -eq 0 ]; then
@@ -113,3 +142,4 @@ if [ "$applied_one" -eq 0 ]; then
 else
   echo "pending migrations applied"
 fi
+echo "verified \${#files[@]} repository migrations against the production ledger"
