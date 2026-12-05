@@ -34,6 +34,9 @@ jobs:
       - name: Validate canonical Supabase project configuration
         run: pnpm run supabase:check -- --config-only
 
+      - name: Validate Supabase deployment script syntax
+        run: bash -n scripts/ci/apply-pending-migrations.sh scripts/ci/migration-dry-run.sh
+
       - name: Lint
         run: pnpm run lint
 
