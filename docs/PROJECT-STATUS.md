@@ -1,0 +1,74 @@
+# PROJECT STATUS — VZGplattform
+
+**Updated:** 2026-12-05
+**Branch of record:** `main`
+**Product direction:** CONTROL → OPTIMIZE → CAPITAL
+
+## Platform / Платформа
+
+VZGplattform is the codebase for **HORIZON by VZG**, a B2B + B2C SaaS operating system for financial and administrative workflows. B2C supports individuals; B2B provides business workspaces and team operations. The platform connects cases, documents, contracts, deadlines, workflows and human approvals while keeping business rules in domain modules.
+
+VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C SaaS операционна система за финансови и административни процеси. B2C обслужва физически лица, а B2B предоставя работни пространства за бизнеси и екипи. Платформата свързва случаи, документи, договори, срокове, процеси и човешки одобрения; бизнес правилата остават в домейн модулите.
+
+## Technology / Технологии
+
+- Next.js 16.3.3 (App Router), React 19, TypeScript 5.7
+- Tailwind CSS 4, Base UI primitives, localized BG/DE interface
+- Node.js 22 (`.nvmrc`; package engine `>=22.13 <23`)
+- pnpm 10.34.9
+- Supabase for authentication, data and storage; Vitest for tests
+
+## Completed / Завършено
+
+- Repository business logic split into **8 domain modules**, with an architecture check and a size ratchet.
+- Interactive **3D code map** and dependency graph are generated from source imports.
+- Cleanup removed **39 confirmed unreachable UI components** and **8 unused dependencies**; locale/UI copy was trimmed without removing dynamic action labels.
+- Cleanup and Codespaces build-heap change are merged into `main`.
+- Current verified `pnpm harness`: typecheck and architecture check pass; **261 test files pass, 1 is skipped; 2,602 tests pass, 8 are skipped**.
+- Current code map: **804 modules, 2,208 internal import links**.
+- Production build is not yet verified in this environment: previous `pnpm build` attempts were terminated with exit 143.
+
+Завършено:
+
+- Бизнес логиката е разделена в **8 домейн модула**, с архитектурна проверка и ограничение за размер на модулите.
+- Има интерактивна **3D карта на кода** и генериран граф на зависимостите.
+- Почистването премахна **39 потвърдено недостижими UI компонента** и **8 неизползвани зависимости**; динамичните етикети за действия са запазени.
+- Почистването и настройката за heap паметта в Codespaces са обединени в `main`.
+- Последният `pnpm harness` мина: typecheck и архитектурната проверка са успешни; **261 тестови файла минаха, 1 е пропуснат; 2 602 теста минаха, 8 са пропуснати**.
+- Текуща карта: **804 модула, 2 208 вътрешни import връзки**.
+- Production build още не е потвърден в тази среда: предишните `pnpm build` опити бяха прекратени с exit 143.
+
+## Legacy modules / Стари модули
+
+`scripts/check-arch.mjs` lists these `LEGACY_MAX_LINES` exceptions; refactor them incrementally below the 500-line limit:
+
+| Module | Current legacy limit (lines) |
+|---|---:|
+| `components/guide/case-workspace.tsx` | 545 |
+| `components/inkasso/inkasso-wizard.tsx` | 541 |
+| `components/marketing/letter-envelope.tsx` | 533 |
+| `components/ui/sidebar.tsx` | 726 |
+| `components/vollmacht/vollmacht-center.tsx` | 683 |
+| `components/welcome-desk/standort-panel.tsx` | 693 |
+| `lib/admin/ui-copy.ts` | 578 |
+| `lib/horizon/agent-runs/repository.ts` | 645 |
+| `lib/horizon/ai/operating-agents.ts` | 586 |
+| `lib/horizon/business-consultant/health-score.ts` | 534 |
+| `lib/horizon/business-consultant/service.ts` | 612 |
+| `lib/ratgeber/topics-authorities.ts` | 696 |
+| `lib/ratgeber/topics-everyday.ts` | 555 |
+| `lib/scanner/vision.ts` | 743 |
+| `scripts/steward/report.mjs` | 542 |
+
+These are tracked refactoring exceptions, not approval to remove functionality.
+
+## Next stage / Следващ етап
+
+**SaaS OS Dashboard redesign** for B2B + B2C:
+
+1. Define shared navigation and shell patterns for personal and business workspaces.
+2. Map each dashboard route to its UI components and domain services before replacing screens.
+3. Keep domain logic, authorization, consent and regulated copy stable while iterating on presentation.
+4. Validate route coverage, responsive behavior, accessibility, localization and existing workflows.
+
+Следва **редизайн на SaaS OS Dashboard за B2B + B2C**: първо обща навигация и shell, после карта на route → UI → домейн услуги, след което поетапна подмяна само на изгледите. При това се запазват бизнес логиката, достъпът, съгласията, правните текстове и работещите процеси.

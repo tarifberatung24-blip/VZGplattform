@@ -32,10 +32,11 @@ This section is retained as a compatibility anchor for the optional context load
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` run the focused quality gates.
 - `pnpm check-arch` enforces the module-size limit; `pnpm harness` runs typecheck, architecture check, and tests.
 - After tests, always stop dev servers and Playwright/browser processes started by the agent; verify they exited without stopping user-owned services.
+- Work directly on `main`; after every completed task, automatically update `docs/PROJECT-STATUS.md` with the verified current state and checks in the same commit.
 
 ## Shipping
 
-1. Work in a clone or worktree, never in a ZIP export. Branch from fresh `origin/main`.
+1. Work in the Git repository, never in a ZIP export. Use the `main` branch directly and sync it with `origin/main` before changes.
 2. Check before pushing: `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, and `pnpm i18n:verify` when copy
    changes. A check that was not run is reported as not run.
 3. Commit by file name, push the branch, open the PR, wait for CI.
