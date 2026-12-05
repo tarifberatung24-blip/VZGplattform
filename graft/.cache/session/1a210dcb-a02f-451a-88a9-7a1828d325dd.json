@@ -1,0 +1,9 @@
+{
+  "graftReads": 1,
+  "sourceReads": 9,
+  "savedTokens": 0,
+  "injectedPointers": [],
+  "nudges": 0,
+  "host": "copilot",
+  "turnUsedGraft": false
+}

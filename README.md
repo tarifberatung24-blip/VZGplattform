@@ -9,9 +9,9 @@
 
 See [`AGENTS.md`](AGENTS.md) for the binding identity and development rules.
 
-HORIZON is a bilingual Bulgarian/German digital control center for people living in Germany. It brings together contract visibility, document understanding, administrative service requests, case management, deadlines, and user-controlled next steps. Its strategic direction is to help customers **understand, control, and optimize recurring obligations and costs** — with administrative assistance as a connected part of that experience.
+HORIZON is a Bulgarian/German digital control center for people living in Germany. It brings together contract visibility, document understanding, administrative service requests, case management, deadlines, and user-controlled next steps to help customers **understand, control, and optimize recurring obligations and costs**.
 
-> **Product status — 6 November 2026:** HORIZON has a working application foundation with authenticated case workflows, a public Service Center, Alpha Team routing and specialist contracts, and request-to-case provisioning. This is not a claim that every planned module is complete, that every AI provider is configured, or that autonomous background execution is live. Module status is tracked separately in the [Build Ledger](docs/HORIZON_BUILD_LEDGER.md).
+Implementation maturity varies by module. The [Build Ledger](docs/HORIZON_BUILD_LEDGER.md) records module status and verification; the [Master Map](docs/HORIZON_MASTER_MAP.md) describes the target architecture and is not proof that every planned feature is shipped.
 
 HORIZON provides information, analysis support, and document preparation. It is not a tax adviser, lawyer, insurer, insurance broker, credit decision-maker, or government authority.
 
@@ -33,9 +33,9 @@ HORIZON provides information, analysis support, and document preparation. It is 
 - **PWA support** with install metadata and a service worker.
 - **Production health endpoint:** [`/api/health`](https://vzgplattform.onrender.com/api/health).
 
-## Agent and automation boundaries
+## AI and automation boundaries
 
-The Alpha Team currently provides **registry, routing, case-aware validation, specialist skill contracts, and execution handoff metadata**. The intended workflow is:
+The Alpha Team provides **specialist registration, routing, case-aware validation, skill contracts, and handoff metadata**. Its current flow hands work to the existing Case Assistant:
 
 ```text
 User request
@@ -46,11 +46,9 @@ User request
   → existing approved action workflow
 ```
 
-Specialists may analyze, explain, and prepare drafts. Missing evidence or unconfirmed critical facts can block progress. Sending documents, signing, submitting applications, accepting contracts, making payments, placing partner orders, and other external actions remain behind the relevant explicit user approval and existing action controls.
+Specialists may analyze, explain, and prepare drafts. Missing evidence or unconfirmed critical facts can block progress. External actions—including sending documents, signing, submitting applications, accepting contracts, making payments, or placing partner orders—remain behind explicit user approval and existing action controls.
 
-**Persistent Agent Runs / background orchestration is not documented as a shipped production capability.** The Alpha Team blueprint describes persistent runs, event-driven processing, and an operator console as future increments subject to separate architecture, schema/RLS, and owner approval. Do not infer that a workflow engine, autonomous agent loop, or continuous self-learning system is installed.
-
-The System Steward is a separate read-only engineering monitor. Its legal/technology findings distinguish observed facts, assumptions, and recommendations; it is not a customer-facing agent and does not execute recommendations.
+Persistent Agent Runs and background orchestration are not documented as shipped production capabilities. The [Alpha Team blueprint](docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md) describes future increments, not an installed workflow engine or autonomous agent loop. The separate [System Steward](docs/HORIZON_SYSTEM_STEWARD.md) is a manually triggered, read-only engineering monitor; it is not customer-facing and does not execute recommendations.
 
 ## Technology
 
@@ -72,7 +70,7 @@ The System Steward is a separate read-only engineering monitor. Its legal/techno
 ### Requirements
 
 - Node.js 22.13 or later (the floor is required by `pdfjs-dist`; CI runs Node 22)
-- pnpm 10 or later (CI pins pnpm 10; the lockfile is `lockfileVersion: 9`)
+- pnpm 10 (CI pins pnpm 10; the lockfile is `lockfileVersion: 9`)
 - A Supabase project for authentication and protected features
 
 ### Install and run
@@ -133,17 +131,18 @@ Public pages and `/api/health` can run without Supabase configuration. Protected
 | `pnpm typecheck` | Run TypeScript without emitting files |
 | `pnpm test` | Run the Vitest suite and the `node --test` scripts |
 | `pnpm i18n:verify` | Check translation parity, usage, and hardcoded strings |
+| `pnpm skills:check` | Validate project agent skills |
 | `pnpm supabase:check` | Validate the configured Supabase project |
 | `pnpm ai:route "task"` | Route a task to the appropriate local/cloud model |
 | `pnpm security:zap` | Run the ZAP security scan helper |
-| `node scripts/terra-preflight.mjs` | Check Terra/tool readiness before assigned work |
 
-Recommended pre-commit verification (the same core gates CI runs):
+Run the same verification gates as CI before opening a pull request:
 
 ```bash
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm skills:check
 pnpm i18n:verify
 pnpm build
 ```

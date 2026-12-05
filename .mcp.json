@@ -5,10 +5,8 @@
       "url": "https://mcp.supabase.com/mcp?project_ref=mteguzgbiuexmdcrqajj&read_only=true"
     },
     "graft": {
-      "command": "npx",
+      "command": "graft",
       "args": [
-        "-y",
-        "@nanonets/graft",
         "mcp"
       ]
     }
