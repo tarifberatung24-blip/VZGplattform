@@ -76,7 +76,7 @@ fi
 declare -A applied_by_version=()
 while IFS='|' read -r version name; do
   [ -n "$version" ] || continue
-  if [[ -n "\${applied_by_version[$version]+x}" && "\${applied_by_version[$version]}" != "$name" ]]; then
+  if [[ -n "${applied_by_version[$version]+x}" && "${applied_by_version[$version]}" != "$name" ]]; then
     die "migration ledger contains conflicting names for version $version"
   fi
   applied_by_version["$version"]="$name"
@@ -84,26 +84,26 @@ done < <(psql -X -q -v ON_ERROR_STOP=1 -At -F '|' -c "select version, name from 
 
 shopt -s nullglob
 files=(supabase/migrations/*.sql)
-IFS=$'\n' files=($(printf '%s\n' "\${files[@]##*/}" | LC_ALL=C sort))
+IFS=$'\n' files=($(printf '%s\n' "${files[@]##*/}" | LC_ALL=C sort))
 unset IFS
 
 declare -A repo_by_version=()
 applied_one=0
-for file in "\${files[@]}"; do
-  version="\${file%%_*}"
-  name="\${file#*_}"
-  name="\${name%.sql}"
+for file in "${files[@]}"; do
+  version="${file%%_*}"
+  name="${file#*_}"
+  name="${name%.sql}"
   if [[ ! "$version" =~ ^[0-9]{14}$ || ! "$name" =~ ^[a-z0-9_]+$ ]]; then
     die "migration filename must be YYYYMMDDHHMMSS_snake_case.sql ($file)"
   fi
-  if [[ -n "\${repo_by_version[$version]+x}" ]]; then
+  if [[ -n "${repo_by_version[$version]+x}" ]]; then
     die "repository contains duplicate migration version $version"
   fi
   repo_by_version["$version"]="$name"
 
-  if [[ -n "\${applied_by_version[$version]+x}" ]]; then
-    if [[ "\${applied_by_version[$version]}" != "$name" ]]; then
-      die "migration version $version is already recorded as '\${applied_by_version[$version]}', not '$name'"
+  if [[ -n "${applied_by_version[$version]+x}" ]]; then
+    if [[ "${applied_by_version[$version]}" != "$name" ]]; then
+      die "migration version $version is already recorded as '${applied_by_version[$version]}', not '$name'"
     fi
     echo "skip $version (already in ledger with matching name)"
     continue
@@ -127,13 +127,13 @@ while IFS='|' read -r version name; do
   final_by_version["$version"]="$name"
 done < <(psql -X -q -v ON_ERROR_STOP=1 -At -F '|' -c "select version, name from supabase_migrations.schema_migrations")
 
-for file in "\${files[@]}"; do
-  version="\${file%%_*}"
-  name="\${file#*_}"
-  name="\${name%.sql}"
-  actual="\${final_by_version[$version]:-}"
+for file in "${files[@]}"; do
+  version="${file%%_*}"
+  name="${file#*_}"
+  name="${name%.sql}"
+  actual="${final_by_version[$version]:-}"
   if [ "$actual" != "$name" ]; then
-    die "post-apply verification failed for $file (ledger name: \${actual:-missing})"
+    die "post-apply verification failed for $file (ledger name: ${actual:-missing})"
   fi
 done
 
@@ -142,4 +142,4 @@ if [ "$applied_one" -eq 0 ]; then
 else
   echo "pending migrations applied"
 fi
-echo "verified \${#files[@]} repository migrations against the production ledger"
+echo "verified ${#files[@]} repository migrations against the production ledger"
