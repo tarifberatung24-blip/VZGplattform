@@ -1,9 +1,9 @@
 name: HORIZON migrate after CI
 
-# Production migrations run only after the main-branch CI workflow succeeds.
-# New migration files are append-only, replayed against a disposable PostgreSQL
-# first, then an encrypted production backup is taken before applying them.
-# This workflow never runs for pull_request or failed CI events.
+# Production migrations run only after main-branch CI. The baseline is the most
+# recent successful run of this workflow, so multi-commit pushes and retries do
+# not skip migrations. New files are append-only and replayed on disposable
+# PostgreSQL before an encrypted production backup and transactional apply.
 
 on:
   workflow_run:
@@ -11,6 +11,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -20,26 +21,68 @@ concurrency:
 jobs:
   detect:
     name: Detect append-only migration additions on main
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
+    if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-24.04
     outputs:
       has_migrations: ${{ steps.filter.outputs.has_migrations }}
+      base_sha: ${{ steps.baseline.outputs.base_sha }}
     steps:
       - name: Checkout the exact commit that passed CI
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 2
+          fetch-depth: 0
+
+      - name: Require successful CI and resolve last successful Supabase sync
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$CI_CONCLUSION" != "success" ]; then
+            echo "::error::Main-branch CI concluded with $CI_CONCLUSION. Production database sync is blocked."
+            exit 1
+          fi
+
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/horizon-migrate-on-push.yml/runs?branch=main&status=success&per_page=100")"
+          base_sha="$(jq -r '.workflow_runs[0].head_sha // empty' <<< "$runs")"
+          if [ -z "$base_sha" ]; then
+            echo "::error::No previous successful Supabase sync run was found. Refusing to guess a migration baseline."
+            exit 1
+          fi
+
+          git cat-file -e "${base_sha}^{commit}"
+          if ! git merge-base --is-ancestor "$base_sha" "$HEAD_SHA"; then
+            if git merge-base --is-ancestor "$HEAD_SHA" "$base_sha"; then
+              echo "This CI commit has already been superseded by a later successful Supabase sync."
+              echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+              echo "superseded=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Last successful Supabase sync is not an ancestor of this CI commit. Refusing to deploy across divergent history."
+            exit 1
+          fi
+
+          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+          echo "superseded=false" >> "$GITHUB_OUTPUT"
+          echo "Resolved last successful Supabase sync baseline: $base_sha"
 
       - name: Require new migrations to be append-only
         id: filter
         env:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE_SHA: ${{ steps.baseline.outputs.base_sha }}
+          SUPERSEDED: ${{ steps.baseline.outputs.superseded }}
         run: |
           set -euo pipefail
-          parent="${HEAD_SHA}^1"
-          git cat-file -e "${parent}^{commit}"
-          mapfile -t changes < <(git diff --name-status "$parent" "$HEAD_SHA" -- supabase/migrations)
+          if [ "$SUPERSEDED" = "true" ]; then
+            echo "has_migrations=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git cat-file -e "${BASE_SHA}^{commit}"
+          mapfile -t changes < <(git diff --name-status "$BASE_SHA" "$HEAD_SHA" -- supabase/migrations)
 
           if [ "${#changes[@]}" -eq 0 ]; then
             echo "has_migrations=false" >> "$GITHUB_OUTPUT"
@@ -47,7 +90,7 @@ jobs:
             exit 0
           fi
 
-          old_latest="$(git ls-tree -r --name-only "$parent" supabase/migrations \
+          old_latest="$(git ls-tree -r --name-only "$BASE_SHA" supabase/migrations \
             | sed 's@.*/@@' \
             | grep -E '^[0-9]{14}_[a-z0-9_]+\.sql$' \
             | LC_ALL=C sort | tail -n 1 || true)"
@@ -215,6 +258,7 @@ jobs:
             echo "### Supabase production sync"
             echo ""
             echo "- CI for main commit: **passed**"
+            echo "- Last successful Supabase sync baseline: `${{ needs.detect.outputs.base_sha }}`"
             echo "- Migration chain replay on temporary PostgreSQL 17: **passed**"
             echo "- Encrypted production backup: **uploaded**"
             echo "- Pending migrations: **applied transactionally**"
