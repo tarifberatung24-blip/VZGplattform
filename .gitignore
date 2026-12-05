@@ -43,3 +43,4 @@ steward-reports/
 # HORIZON Ops Console: local snapshots are generated, never committed.
 ops-console/data/
 ops-console/.env*
+.claude/
