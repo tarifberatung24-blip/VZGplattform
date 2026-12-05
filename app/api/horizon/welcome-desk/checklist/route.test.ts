@@ -1,12 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 /**
- * A fake Supabase client whose query builders are thenable and record calls, so
- * the route's owner filter and its graceful degradation can be asserted without
- * a database. `createCaseEngine` is mocked so no real case row is written.
+ * A fake Supabase client records query shapes while membership authorization and
+ * case creation are mocked, so route behavior can be checked without a database.
  */
 const calls: { table: string; method: string; args: unknown[] }[] = []
 let handler: (call: { table: string; method: string; args: unknown[] }) => { data?: unknown; error?: unknown } = () => ({ data: null, error: null })
+const access = vi.hoisted(() => ({
+  memberships: [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "owner" }] as ({
+    organizationId: string
+    role: string
+  }[] | null),
+  caseRecord: null as ({
+    id: "44444444-4444-4444-8444-444444444444",
+    owner_id: "11111111-1111-4111-8111-111111111111",
+    title: "Welcome Desk · Ana · Site",
+    conversation_locale: "ro",
+    horizon_module: "unterlagen_erklaeren",
+    organization_id: string | null,
+  } | null),
+}))
 
 function builder(table: string) {
   const chain = {
@@ -15,7 +28,9 @@ function builder(table: string) {
     update: (...args: unknown[]) => record(table, "update", args),
     eq: (...args: unknown[]) => record(table, "eq", args),
     in: (...args: unknown[]) => record(table, "in", args),
+    like: (...args: unknown[]) => record(table, "like", args),
     limit: (...args: unknown[]) => record(table, "limit", args),
+    maybeSingle: () => record(table, "maybeSingle", []),
     then: (onFulfilled: (value: { data: unknown; error: unknown }) => unknown, onRejected?: (reason: unknown) => unknown) =>
       Promise.resolve(resolve(table)).then(onFulfilled, onRejected),
   }
@@ -37,6 +52,13 @@ const client = { auth: { getUser }, from: (table: string) => builder(table) }
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }))
 vi.mock("@/lib/horizon/case", () => ({ createCaseEngine: async () => ({ repository: { createCase }, userId: USER, configured: true }) }))
+vi.mock("@/lib/welcome-desk/server-access", () => ({
+  loadWelcomeDeskMemberships: async () => access.memberships,
+  authorizeWelcomeDeskCase: async (_supabase: unknown, userId: string, caseId: string) => {
+    if (!access.caseRecord || caseId !== access.caseRecord.id || access.caseRecord.owner_id !== userId) return { kind: "not_found" }
+    return { kind: "allowed", caseRecord: access.caseRecord, role: null }
+  },
+}))
 
 import { GET, PATCH, POST } from "./route"
 
@@ -56,6 +78,15 @@ describe("welcome desk checklist endpoint", () => {
     vi.clearAllMocks()
     calls.length = 0
     handler = () => ({ data: null, error: null })
+    access.memberships = [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "owner" }]
+    access.caseRecord = {
+      id: CASE,
+      owner_id: USER,
+      title: "Welcome Desk · Ana · Site",
+      conversation_locale: "ro",
+      horizon_module: "unterlagen_erklaeren",
+      organization_id: null,
+    }
     getUser.mockResolvedValue({ data: { user: { id: USER } } })
     createCase.mockResolvedValue({ data: { id: CASE }, error: null })
   })
@@ -85,9 +116,7 @@ describe("welcome desk checklist endpoint", () => {
 
   it("shares the case with the caller's only organization", async () => {
     const org = "33333333-3333-4333-8333-333333333333"
-    handler = ({ table }) => table === "organization_members"
-      ? { data: [{ organization_id: org, role: "owner" }], error: null }
-      : { data: null, error: null }
+    access.memberships = [{ organizationId: org, role: "owner" }]
     createCase.mockResolvedValue({ data: { id: CASE, organizationId: org }, error: null })
     const response = await POST(jsonRequest("POST", { name: "Ana", language: "bg", employerName: "Site" }))
     expect(response.status).toBe(201)
@@ -98,7 +127,7 @@ describe("welcome desk checklist endpoint", () => {
   })
 
   it("refuses an organization the caller does not belong to", async () => {
-    handler = () => ({ data: [{ organization_id: "33333333-3333-4333-8333-333333333333", role: "member" }], error: null })
+    access.memberships = [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "member" }]
     const response = await POST(jsonRequest("POST", {
       name: "Ana",
       language: "bg",
@@ -109,19 +138,17 @@ describe("welcome desk checklist endpoint", () => {
     expect(createCase).not.toHaveBeenCalled()
   })
 
-  it("creates a private case when the organizations table is missing", async () => {
-    handler = ({ table }) => table === "organization_members"
-      ? { data: null, error: { code: "PGRST205", message: "Could not find the table" } }
-      : { data: null, error: null }
+  it("fails closed when agency membership cannot be verified", async () => {
+    access.memberships = null
     const response = await POST(jsonRequest("POST", { name: "Ana", language: "bg", employerName: "Site" }))
-    expect(response.status).toBe(201)
-    expect(createCase).toHaveBeenCalledWith(expect.objectContaining({ organizationId: null }))
+    expect(response.status).toBe(503)
+    expect(createCase).not.toHaveBeenCalled()
   })
 
   it("lists the site's welcome desk cases with checklist statuses", async () => {
     handler = ({ table }) => {
       if (table === "cases") {
-        return { data: [{ id: CASE, title: "Welcome Desk · Ana · Site", institution: "Site", organization_id: null, conversation_locale: "ro", owner_id: USER, horizon_module: "unterlagen_erklaeren" }], error: null }
+        return { data: [{ id: CASE, title: "Welcome Desk · Ana · Site", institution: "Site", organization_id: "33333333-3333-4333-8333-333333333333", conversation_locale: "ro", owner_id: USER, horizon_module: "unterlagen_erklaeren" }], error: null }
       }
       if (table === "welcome_desk_checklist_items") {
         return { data: [{ case_id: CASE, step_key: "anmeldung", status: "done", note: null }], error: null }
@@ -138,7 +165,9 @@ describe("welcome desk checklist endpoint", () => {
   })
 
   it("refuses to mark Krankenkasse done without Art. 9 consent", async () => {
-    handler = () => ({ data: [], error: null })
+    handler = ({ table }) => table === "extracted_facts"
+      ? { data: [], error: null }
+      : { data: null, error: null }
     const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "krankenkasse", status: "done" }))
     expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ code: "ART9_CONSENT_REQUIRED" })
@@ -178,6 +207,7 @@ describe("welcome desk checklist endpoint", () => {
 
   it("updates one step and returns the new progress", async () => {
     handler = ({ table, method }) => {
+      if (table === "extracted_facts") return { data: [], error: null }
       if (table !== "welcome_desk_checklist_items") return { data: null, error: null }
       if (method === "await" && calls.some((call) => call.method === "update")) {
         return { data: [{ case_id: CASE, step_key: "anmeldung", status: "done", note: null }], error: null }

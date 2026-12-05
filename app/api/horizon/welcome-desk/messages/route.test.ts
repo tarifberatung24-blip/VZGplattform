@@ -3,12 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const state = vi.hoisted(() => ({
   user: { id: "11111111-1111-4111-8111-111111111111" } as { id: string } | null,
   invite: null as null | { caseId: string; ownerId: string; language: "bg" | "ro" | "de" },
-  caseRecord: { id: "22222222-2222-4222-8222-222222222222", title: "Welcome Desk · Ana · Berlin", conversation_locale: "bg" },
+  caseRecord: {
+    id: "22222222-2222-4222-8222-222222222222",
+    owner_id: "11111111-1111-4111-8111-111111111111",
+    title: "Welcome Desk · Ana · Berlin",
+    conversation_locale: "bg",
+    horizon_module: "unterlagen_erklaeren",
+    organization_id: "33333333-3333-4333-8333-333333333333",
+    institution: "Berlin",
+  },
   checklist: { worker_language: "ro" },
   messages: [] as Array<Record<string, unknown>>,
   inserted: [] as Array<Record<string, unknown>>,
   messageError: null as null | { code: string; message: string },
   translate: vi.fn(),
+  memberships: [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "owner" }],
 }))
 
 type Call = { table: string; method: string; args: unknown[] }
@@ -72,6 +81,13 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => userClient }
 vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => adminClient }))
 vi.mock("@/lib/welcome-desk/invite-upload", () => ({ openInvite: async () => state.invite }))
 vi.mock("@/lib/welcome-desk/translation", () => ({ translateSiteMessage: state.translate }))
+vi.mock("@/lib/welcome-desk/server-access", () => ({
+  loadWelcomeDeskMemberships: async () => state.memberships,
+  authorizeWelcomeDeskCase: async (_supabase: unknown, userId: string, caseId: string) => {
+    if (caseId !== state.caseRecord.id || !state.user || userId !== state.user.id) return { kind: "not_found" }
+    return { kind: "allowed", caseRecord: state.caseRecord, role: "owner" }
+  },
+}))
 
 import { GET, POST } from "./route"
 
@@ -93,11 +109,20 @@ describe("Welcome Desk Live Ops messages API", () => {
     calls.length = 0
     state.user = { id: OWNER }
     state.invite = { caseId: CASE, ownerId: OWNER, language: "bg" }
-    state.caseRecord = { id: CASE, title: "Welcome Desk · Ana · Berlin", conversation_locale: "bg" }
+    state.caseRecord = {
+      id: CASE,
+      owner_id: OWNER,
+      title: "Welcome Desk · Ana · Berlin",
+      conversation_locale: "bg",
+      horizon_module: "unterlagen_erklaeren",
+      organization_id: "33333333-3333-4333-8333-333333333333",
+      institution: "Berlin",
+    }
     state.checklist = { worker_language: "ro" }
     state.messages = []
     state.inserted = []
     state.messageError = null
+    state.memberships = [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "owner" }]
     state.translate.mockImplementation(async (text: string, _source: string, target: string) => `${target}:${text}`)
   })
 
@@ -125,7 +150,6 @@ describe("Welcome Desk Live Ops messages API", () => {
   it("translates German manager replies into the stored worker language", async () => {
     const response = await POST(post({ caseId: CASE, text: "Bitte warten Sie hier." }))
     expect(response.status).toBe(201)
-    expect(calls).toContainEqual({ table: "cases", method: "eq", args: ["owner_id", OWNER] })
     expect(state.inserted[0]).toMatchObject({
       owner_id: OWNER,
       case_id: CASE,
@@ -139,11 +163,7 @@ describe("Welcome Desk Live Ops messages API", () => {
   })
 
   it("does not allow a manager to message a case owned by another account", async () => {
-    state.caseRecord = {
-      id: "33333333-3333-4333-8333-333333333333",
-      title: "Welcome Desk · Ana · Berlin",
-      conversation_locale: "bg",
-    }
+    state.caseRecord = { ...state.caseRecord, id: "33333333-3333-4333-8333-333333333333" }
     const response = await POST(post({ caseId: CASE, text: "Hallo" }))
     expect(response.status).toBe(404)
     expect(state.inserted).toHaveLength(0)

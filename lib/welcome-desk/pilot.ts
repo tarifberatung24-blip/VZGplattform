@@ -2,9 +2,13 @@ import { createHash, randomBytes } from "node:crypto"
 import type { WorkerLanguage } from "./checklist"
 import { isWorkerLanguage } from "./checklist"
 import { classifyWorkerQuestion, mayAnswerSubstantively, workerDisclosure, type ScopeDecision } from "./scope-guard"
+import {
+  isWelcomeDeskTitle,
+  resolveWelcomeDeskOrganization,
+  type WelcomeDeskMembership,
+} from "./access"
 
-/** Title prefix written by `buildEmployerCase`. The assistant gate keys off it. */
-export const WELCOME_DESK_TITLE_PREFIX = "Welcome Desk ·"
+export { isWelcomeDeskTitle, WELCOME_DESK_TITLE_PREFIX } from "./access"
 
 export const WELCOME_DESK_FACT = "welcome_desk"
 export const WELCOME_DESK_INVITE_FACT = "welcome_desk_invite_sha256"
@@ -14,31 +18,19 @@ export const INVITE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 const TOKEN_BYTES = 32
 
-export function isWelcomeDeskTitle(title: unknown): boolean {
-  return typeof title === "string" && title.startsWith(WELCOME_DESK_TITLE_PREFIX)
-}
-
-export type OrgMembership = { organizationId: string; role: string }
+export type OrgMembership = WelcomeDeskMembership
 
 /**
  * Decides which organization a new Welcome Desk case is shared with.
  *
- * `memberships === null` means the organizations table is not on this database.
- * The case is then created private. A requested id that the caller does not
- * belong to is refused. With no request and exactly one membership, that site
- * is used. Several memberships and no request stay private, so we do not guess.
+ * The case must be shared with a staff organization. A requested id must be a
+ * staff membership; multiple memberships require an explicit organization.
  */
 export function resolveOrganizationShare(input: {
   requestedId: string | null
   memberships: readonly OrgMembership[] | null
-}): { organizationId: string | null; error: "NOT_A_MEMBER" | null } {
-  if (input.memberships === null) return { organizationId: null, error: null }
-  if (input.requestedId) {
-    const member = input.memberships.some((row) => row.organizationId === input.requestedId)
-    return member ? { organizationId: input.requestedId, error: null } : { organizationId: null, error: "NOT_A_MEMBER" }
-  }
-  if (input.memberships.length === 1) return { organizationId: input.memberships[0].organizationId, error: null }
-  return { organizationId: null, error: null }
+}): { organizationId: string | null; error: "AGENCY_ACCESS_REQUIRED" | "NOT_A_MEMBER" | "ORGANIZATION_REQUIRED" | null } {
+  return resolveWelcomeDeskOrganization(input)
 }
 
 export function createInviteToken(): { token: string; hash: string } {

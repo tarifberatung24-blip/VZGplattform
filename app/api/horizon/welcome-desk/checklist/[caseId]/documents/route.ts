@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
+import { authorizeWelcomeDeskCase } from "@/lib/welcome-desk/server-access"
 
 export const runtime = "nodejs"
 
@@ -18,18 +19,18 @@ export async function GET(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
-  const owned = await supabase
-    .from("cases")
-    .select("id")
-    .eq("id", caseId)
-    .eq("owner_id", user.id)
-    .maybeSingle()
-  if (owned.error || !owned.data) return NextResponse.json({ code: "WELCOME_DESK_CASE_NOT_FOUND" }, { status: 404 })
+  const authorization = await authorizeWelcomeDeskCase(supabase, user.id, caseId)
+  if (authorization.kind === "unavailable") {
+    return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
+  }
+  if (authorization.kind !== "allowed") {
+    return NextResponse.json({ code: "WELCOME_DESK_CASE_NOT_FOUND" }, { status: 404 })
+  }
 
   const { data: documents, error } = await supabase
     .from("source_documents")
     .select("id, path, mime, created_at")
-    .eq("owner_id", user.id)
+    .eq("owner_id", authorization.caseRecord.owner_id)
     .eq("case_id", caseId)
     .order("created_at", { ascending: false })
   if (error) return NextResponse.json({ code: "WELCOME_DESK_DOCUMENTS_UNAVAILABLE" }, { status: 503 })

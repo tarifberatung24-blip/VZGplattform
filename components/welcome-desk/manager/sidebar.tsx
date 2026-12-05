@@ -16,19 +16,21 @@ export function ManagerSidebar({
   copy,
   view,
   hiringCount,
+  canManageHiring,
   liveAlerts,
   onViewChange,
 }: {
   copy: ManagerCopy
   view: ManagerView
   hiringCount: number
+  canManageHiring: boolean
   liveAlerts: number
   onViewChange: (view: ManagerView) => void
 }) {
   const items: NavItem[] = [
     { key: "overview", label: copy.navOverview, icon: LayoutGrid, count: 0 },
     { key: "people", label: copy.navPeople, icon: Users, count: 0 },
-    { key: "hiring", label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount },
+    ...(canManageHiring ? [{ key: "hiring" as const, label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount }] : []),
     { key: "live", label: copy.navLiveOps, icon: MessageCircle, count: liveAlerts, alert: true },
   ]
 

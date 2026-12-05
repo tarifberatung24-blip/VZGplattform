@@ -15,10 +15,10 @@ const ORG = "33333333-3333-4333-8333-333333333333"
 const OTHER = "44444444-4444-4444-8444-444444444444"
 
 describe("organization share", () => {
-  it("stays private when the organizations table is absent", () => {
+  it("fails closed when agency membership cannot be loaded", () => {
     expect(resolveOrganizationShare({ requestedId: ORG, memberships: null })).toEqual({
       organizationId: null,
-      error: null,
+      error: "AGENCY_ACCESS_REQUIRED",
     })
   })
 
@@ -36,14 +36,14 @@ describe("organization share", () => {
     }).error).toBe("NOT_A_MEMBER")
   })
 
-  it("does not guess when the caller belongs to several sites", () => {
+  it("requires a choice when the caller belongs to several agencies", () => {
     expect(resolveOrganizationShare({
       requestedId: null,
       memberships: [
         { organizationId: ORG, role: "owner" },
         { organizationId: OTHER, role: "member" },
       ],
-    })).toEqual({ organizationId: null, error: null })
+    })).toEqual({ organizationId: null, error: "ORGANIZATION_REQUIRED" })
   })
 })
 

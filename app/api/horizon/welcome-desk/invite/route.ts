@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
-import { WELCOME_DESK_INVITE_FACT, createInviteToken, isWelcomeDeskTitle } from "@/lib/welcome-desk/pilot"
+import { WELCOME_DESK_INVITE_FACT, createInviteToken } from "@/lib/welcome-desk/pilot"
+import { authorizeWelcomeDeskCase } from "@/lib/welcome-desk/server-access"
 
 export const runtime = "nodejs"
 
@@ -23,28 +25,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
   }
 
-  const owned = await supabase
-    .from("cases")
-    .select("id, title")
-    .eq("id", body.caseId)
-    .eq("owner_id", user.id)
-    .maybeSingle()
-  if (owned.error || !owned.data || !isWelcomeDeskTitle(owned.data.title)) {
+  const authorization = await authorizeWelcomeDeskCase(supabase, user.id, body.caseId)
+  if (authorization.kind === "unavailable") {
+    return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
+  }
+  if (authorization.kind !== "allowed") {
     return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 404 })
   }
 
+  const admin = createAdminClient()
+  if (!admin) return NextResponse.json({ code: "WELCOME_DESK_INVITE_UNAVAILABLE" }, { status: 503 })
   const invite = createInviteToken()
-  const updated = await supabase
+  const updated = await admin
     .from("extracted_facts")
     .update({ value: invite.hash })
-    .eq("owner_id", user.id)
+    .eq("owner_id", authorization.caseRecord.owner_id)
     .eq("case_id", body.caseId)
     .eq("key", WELCOME_DESK_INVITE_FACT)
     .select("id")
   if (updated.error) return NextResponse.json({ code: "WELCOME_DESK_INVITE_FAILED" }, { status: 503 })
   if (!updated.data || updated.data.length === 0) {
-    const inserted = await supabase.from("extracted_facts").insert({
-      owner_id: user.id,
+    const inserted = await admin.from("extracted_facts").insert({
+      owner_id: authorization.caseRecord.owner_id,
       case_id: body.caseId,
       key: WELCOME_DESK_INVITE_FACT,
       value: invite.hash,
