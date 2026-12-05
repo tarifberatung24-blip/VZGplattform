@@ -14,6 +14,7 @@ export type Pulse = "on_site" | "issue" | "done" | null
 
 export type Candidate = {
   id: string
+  organization_id: string
   name: string
   role: string
   site: string

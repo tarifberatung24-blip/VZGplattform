@@ -28,13 +28,14 @@ begin
 end;
 $$;
 
+-- Case creation uses the canonical case engine; seed its row as the test
+-- harness role, then exercise checklist ownership as authenticated users.
+insert into public.cases (id, owner_id, title, intent, ui_locale, conversation_locale)
+values ('93000000-0000-4000-8000-000000000003', '91000000-0000-4000-8000-000000000001', 'Welcome Desk · Test', 'document_request', 'bg', 'ro');
+
 select set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"91000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 set local role authenticated;
-
--- The checklist FK points at the case, so the owner creates the case first.
-insert into public.cases (id, owner_id, title, intent, ui_locale, conversation_locale)
-values ('93000000-0000-4000-8000-000000000003', '91000000-0000-4000-8000-000000000001', 'Welcome Desk · Test', 'document_request', 'bg', 'ro');
 
 insert into public.welcome_desk_checklist_items (owner_id, case_id, step_key, status, worker_language)
 values

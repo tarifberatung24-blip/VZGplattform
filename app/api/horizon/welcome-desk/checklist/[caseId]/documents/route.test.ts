@@ -27,6 +27,7 @@ const USER = "11111111-1111-4111-8111-111111111111"
 const CASE = "22222222-2222-4222-8222-222222222222"
 const getUser = vi.fn()
 const createSignedUrl = vi.fn()
+const caseAccess = vi.hoisted(() => ({ allowed: true }))
 const admin = {
   storage: {
     from: () => ({ createSignedUrl }),
@@ -36,6 +37,23 @@ const client = { auth: { getUser }, from: (table: string) => builder(table) }
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }))
 vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => admin }))
+vi.mock("@/lib/welcome-desk/server-access", () => ({
+  authorizeWelcomeDeskCase: async (_supabase: unknown, userId: string, caseId: string) =>
+    caseAccess.allowed && userId === USER && caseId === CASE
+      ? {
+          kind: "allowed",
+          caseRecord: {
+            id: CASE,
+            owner_id: USER,
+            title: "Welcome Desk · Worker · Berlin",
+            conversation_locale: "de",
+            horizon_module: "unterlagen_erklaeren",
+            organization_id: null,
+          },
+          role: null,
+        }
+      : { kind: "not_found" },
+}))
 
 import { GET } from "./route"
 
@@ -45,6 +63,7 @@ describe("Welcome Desk employee document links", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     calls.length = 0
+    caseAccess.allowed = true
     getUser.mockResolvedValue({ data: { user: { id: USER } } })
     createSignedUrl.mockImplementation((_path: string, _ttl: number, options?: { download?: boolean }) => ({
       data: { signedUrl: options?.download ? "https://storage.test/download" : "https://storage.test/view" },
@@ -61,7 +80,7 @@ describe("Welcome Desk employee document links", () => {
     expect(createSignedUrl).not.toHaveBeenCalled()
 
     getUser.mockResolvedValue({ data: { user: { id: USER } } })
-    query = (table) => table === "cases" ? { data: null } : { data: [] }
+    caseAccess.allowed = false
     expect((await GET(new Request("http://localhost"), context)).status).toBe(404)
     expect(createSignedUrl).not.toHaveBeenCalled()
   })
@@ -69,7 +88,6 @@ describe("Welcome Desk employee document links", () => {
   it("returns short-lived view and download URLs only for the owned case", async () => {
     const response = await GET(new Request("http://localhost"), context)
     expect(response.status).toBe(200)
-    expect(calls).toContainEqual({ table: "cases", method: "eq", args: ["owner_id", USER] })
     expect(calls).toContainEqual({ table: "source_documents", method: "eq", args: ["owner_id", USER] })
     expect(calls).toContainEqual({ table: "source_documents", method: "eq", args: ["case_id", CASE] })
     expect(createSignedUrl).toHaveBeenNthCalledWith(1, `${USER}/${CASE}/passport.pdf`, 300)

@@ -108,16 +108,22 @@ export function ManagerCandidateDialog({
   open,
   pending,
   form,
+  organizationId,
+  orgs,
   onOpenChange,
   onFormChange,
+  onOrganization,
   onSubmit,
 }: {
   copy: ManagerCopy
   open: boolean
   pending: boolean
   form: CandidateIntake
+  organizationId: string
+  orgs: Org[]
   onOpenChange: (open: boolean) => void
   onFormChange: (field: keyof CandidateIntake, value: string) => void
+  onOrganization: (value: string) => void
   onSubmit: () => void
 }) {
   return (
@@ -162,6 +168,25 @@ export function ManagerCandidateDialog({
             <Label htmlFor="horizon-candidate-contact">{copy.candidateContact}</Label>
             <Input id="horizon-candidate-contact" value={form.contact} onChange={(event) => onFormChange("contact", event.target.value)} required />
           </div>
+          {orgs.length > 1 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="horizon-candidate-org">{copy.organization}</Label>
+              <select
+                id="horizon-candidate-org"
+                value={organizationId}
+                onChange={(event) => onOrganization(event.target.value)}
+                className={SELECT}
+                required
+              >
+                <option value="" />
+                {orgs.map((org) => (
+                  <option key={org.organizationId} value={org.organizationId}>
+                    {org.organizationId}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <DialogFooter>
             <Button type="submit" disabled={pending} className="bg-[#111827] text-white hover:bg-[#1f2937]">
               {pending ? copy.candidateCreating : copy.candidateCreate}

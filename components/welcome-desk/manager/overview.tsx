@@ -13,7 +13,6 @@ import {
   type Candidate,
   type LiveWorker,
   type ManagerCopy,
-  type Pulse,
   type SiteCase,
 } from "./types"
 
@@ -40,7 +39,7 @@ export function ManagerOverview({
   onOpenCase: (caseId: string) => void
   onJumpLive: (caseId: string) => void
   onOpenLive: () => void
-  onAddCandidate: () => void
+  onAddCandidate?: () => void
 }) {
   const matches = (value: string) => value.toLowerCase().includes(query.toLowerCase())
   const term = query.trim().toLowerCase()
@@ -200,15 +199,17 @@ export function ManagerOverview({
       <section className={CARD}>
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2 className="text-sm font-semibold text-slate-900">{copy.hiringSnapshot}</h2>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={onAddCandidate}
-            className="h-8 border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-          >
-            + {copy.addCandidate}
-          </Button>
+          {onAddCandidate ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onAddCandidate}
+              className="h-8 border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+            >
+              + {copy.addCandidate}
+            </Button>
+          ) : null}
         </div>
         <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
           {stageCounts.map(([stage, count]) => (

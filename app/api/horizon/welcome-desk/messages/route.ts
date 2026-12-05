@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/office/supabase/admin"
 import type { Database } from "@/lib/office/supabase/database"
 import { type WorkerLanguage } from "@/lib/welcome-desk/checklist"
 import { isWelcomeDeskTitle, workerLanguageOf } from "@/lib/welcome-desk/pilot"
+import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
+import { isWelcomeDeskStaffRole } from "@/lib/welcome-desk/access"
 import { openInvite } from "@/lib/welcome-desk/invite-upload"
 import { translateSiteMessage } from "@/lib/welcome-desk/translation"
 import { workerCopy } from "@/lib/welcome-desk/pilot-copy"
@@ -63,15 +65,17 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
   if (caseId) {
-    const owned = await supabase.from("cases").select("id, title")
-      .eq("id", caseId).eq("owner_id", user.id).maybeSingle()
-    if (owned.error || !owned.data || !isWelcomeDeskTitle(owned.data.title)) {
+    const authorization = await authorizeWelcomeDeskCase(supabase, user.id, caseId)
+    if (authorization.kind === "unavailable") {
+      return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
+    }
+    if (authorization.kind !== "allowed") {
       return NextResponse.json({ code: "WELCOME_DESK_CASE_NOT_FOUND" }, { status: 404 })
     }
     const { data, error } = await supabase
       .from("welcome_desk_site_messages")
       .select(MESSAGES_SELECT)
-      .eq("owner_id", user.id)
+      .eq("owner_id", authorization.caseRecord.owner_id)
       .eq("case_id", caseId)
       .order("created_at", { ascending: true })
       .limit(100)
@@ -79,22 +83,34 @@ export async function GET(request: Request) {
     return NextResponse.json({ messages: data ?? [] }, { status: 200, headers: { "Cache-Control": "no-store" } })
   }
 
+  const memberships = await loadWelcomeDeskMemberships(supabase, user.id)
+  if (memberships === null) {
+    return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
+  }
+  const organizationIds = memberships
+    .filter((membership) => isWelcomeDeskStaffRole(membership.role))
+    .map((membership) => membership.organizationId)
+  if (organizationIds.length === 0) {
+    return NextResponse.json({ code: "WELCOME_DESK_AGENCY_ACCESS_REQUIRED" }, { status: 403 })
+  }
   const { data: cases, error: casesError } = await supabase
     .from("cases")
-    .select("id, title, institution, conversation_locale")
-    .eq("owner_id", user.id)
+    .select("id, title, institution, conversation_locale, organization_id, owner_id, horizon_module")
+    .in("organization_id", organizationIds)
     .eq("horizon_module", "unterlagen_erklaeren")
     .order("created_at", { ascending: false })
     .limit(200)
   if (casesError) return NextResponse.json({ code: "WELCOME_DESK_CASES_UNAVAILABLE" }, { status: 503 })
-  const workers = (cases ?? []).filter((item) => isWelcomeDeskTitle(item.title))
+  const workers = (cases ?? []).filter((item) =>
+    item.horizon_module === "unterlagen_erklaeren" &&
+    isWelcomeDeskTitle(item.title),
+  )
   if (workers.length === 0) return NextResponse.json({ workers: [] }, { status: 200, headers: { "Cache-Control": "no-store" } })
 
   const caseIds = workers.map((item) => item.id)
   const { data: messages, error } = await supabase
     .from("welcome_desk_site_messages")
     .select(MESSAGES_SELECT)
-    .eq("owner_id", user.id)
     .in("case_id", caseIds)
     .order("created_at", { ascending: false })
     .limit(500)
@@ -150,6 +166,7 @@ export async function POST(request: Request) {
   let sourceLanguage: WorkerLanguage
   let senderRole: SiteMessage["sender_role"]
   let workerLanguage: WorkerLanguage
+  let managerClient: Awaited<ReturnType<typeof createClient>> | null = null
 
   if (token) {
     const invite = await openInvite(token)
@@ -168,27 +185,27 @@ export async function POST(request: Request) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
+    managerClient = supabase
     const rate = checkRateLimit(`welcome-desk-messages:manager:${user.id}`, { limit: 120, windowMs: 10 * 60_000 })
     if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
-    const owned = await supabase.from("cases")
-      .select("id, title, conversation_locale")
-      .eq("id", body.caseId)
-      .eq("owner_id", user.id)
-      .maybeSingle()
-    if (owned.error || !owned.data || !isWelcomeDeskTitle(owned.data.title)) {
+    const authorization = await authorizeWelcomeDeskCase(supabase, user.id, body.caseId)
+    if (authorization.kind === "unavailable") {
+      return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
+    }
+    if (authorization.kind !== "allowed") {
       return NextResponse.json({ code: "WELCOME_DESK_CASE_NOT_FOUND" }, { status: 404 })
     }
     const checklist = await supabase.from("welcome_desk_checklist_items")
       .select("worker_language")
-      .eq("owner_id", user.id)
+      .eq("owner_id", authorization.caseRecord.owner_id)
       .eq("case_id", body.caseId)
       .limit(1)
       .maybeSingle()
-    ownerId = user.id
+    ownerId = authorization.caseRecord.owner_id
     caseId = body.caseId
     sourceLanguage = "de"
     workerLanguage = workerLanguageOf(
-      (checklist.data as { worker_language?: string } | null)?.worker_language ?? owned.data.conversation_locale,
+      (checklist.data as { worker_language?: string } | null)?.worker_language ?? authorization.caseRecord.conversation_locale,
     )
     senderRole = "manager"
   }
@@ -211,9 +228,9 @@ export async function POST(request: Request) {
     translated_text_worker: translatedTextWorker,
   }
 
-  const admin = createAdminClient()
-  if (!admin) return NextResponse.json({ code: "SITE_MESSAGES_UNAVAILABLE" }, { status: 503 })
-  const { data, error } = await admin
+  const writer = senderRole === "manager" ? managerClient : createAdminClient()
+  if (!writer) return NextResponse.json({ code: "SITE_MESSAGES_UNAVAILABLE" }, { status: 503 })
+  const { data, error } = await writer
     .from("welcome_desk_site_messages")
     .insert(row)
     .select(MESSAGES_SELECT)

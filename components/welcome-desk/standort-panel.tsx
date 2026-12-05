@@ -45,6 +45,7 @@ export function StandortPanel({ locale }: { locale: string }) {
   const [employer, setEmployer] = useState("")
   const [language, setLanguage] = useState<"bg" | "de" | "ro">("bg")
   const [organizationId, setOrganizationId] = useState("")
+  const [candidateOrganizationId, setCandidateOrganizationId] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -73,6 +74,8 @@ export function StandortPanel({ locale }: { locale: string }) {
   const [liveReply, setLiveReply] = useState("")
   const [liveReplyPending, setLiveReplyPending] = useState(false)
   const [liveOriginalVisible, setLiveOriginalVisible] = useState<Record<string, boolean>>({})
+  const hiringOrgs = orgs.filter((org) => org.role === "owner" || org.role === "admin")
+  const canManageHiring = hiringOrgs.length > 0
 
   const load = useCallback(async () => {
     try {
@@ -85,7 +88,17 @@ export function StandortPanel({ locale }: { locale: string }) {
       setCases(body.cases ?? [])
       const nextOrgs = body.organizations ?? []
       setOrgs(nextOrgs)
-      if (nextOrgs.length === 1) setOrganizationId(nextOrgs[0].organizationId)
+      setOrganizationId((current) =>
+        nextOrgs.length === 1
+          ? nextOrgs[0].organizationId
+          : nextOrgs.some((org) => org.organizationId === current) ? current : "",
+      )
+      const nextHiringOrgs = nextOrgs.filter((org) => org.role === "owner" || org.role === "admin")
+      setCandidateOrganizationId((current) =>
+        nextHiringOrgs.length === 1
+          ? nextHiringOrgs[0].organizationId
+          : nextHiringOrgs.some((org) => org.organizationId === current) ? current : "",
+      )
     } catch {
       setError(copy.failed)
     }
@@ -134,6 +147,11 @@ export function StandortPanel({ locale }: { locale: string }) {
   }, [load])
 
   useEffect(() => {
+    if (!canManageHiring) {
+      setCandidates([])
+      setCandidatesLoading(false)
+      return
+    }
     if (view !== "hiring" && view !== "overview") return
     let active = true
     setCandidatesLoading(true)
@@ -152,7 +170,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         if (active) setCandidatesLoading(false)
       })
     return () => { active = false }
-  }, [copy.failed, view])
+  }, [canManageHiring, copy.failed, view])
 
   const loadLiveWorkers = useCallback(async () => {
     try {
@@ -365,7 +383,10 @@ export function StandortPanel({ locale }: { locale: string }) {
       const response = await fetch("/api/horizon/welcome-desk/hiring", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(candidateForm),
+        body: JSON.stringify({
+          ...candidateForm,
+          organizationId: candidateOrganizationId,
+        }),
       })
       if (!response.ok) {
         setError(copy.hiringFailed)
@@ -419,7 +440,7 @@ export function StandortPanel({ locale }: { locale: string }) {
             name: candidate.name,
             employerName: candidate.site,
             language: candidate.language,
-            ...(organizationId ? { organizationId } : {}),
+            organizationId: candidate.organization_id,
           }),
         })
         if (!createResponse.ok) {
@@ -507,7 +528,7 @@ export function StandortPanel({ locale }: { locale: string }) {
   const mobileNav: { key: ManagerView; label: string; icon: typeof Users; count: number }[] = [
     { key: "overview", label: copy.navOverview, icon: LayoutGrid, count: 0 },
     { key: "people", label: copy.navPeople, icon: Users, count: 0 },
-    { key: "hiring", label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount },
+    ...(canManageHiring ? [{ key: "hiring" as const, label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount }] : []),
     { key: "live", label: copy.navLiveOps, icon: MessageCircle, count: liveAlerts },
   ]
 
@@ -517,6 +538,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         copy={copy}
         view={view}
         hiringCount={hiringCount}
+        canManageHiring={canManageHiring}
         liveAlerts={liveAlerts}
         onViewChange={setView}
       />
@@ -540,7 +562,7 @@ export function StandortPanel({ locale }: { locale: string }) {
             </p>
           ) : null}
 
-          <nav className="mb-5 grid grid-cols-4 gap-2 md:hidden" aria-label={copy.appName}>
+          <nav className={`mb-5 grid ${mobileNav.length === 4 ? "grid-cols-4" : "grid-cols-3"} gap-2 md:hidden`} aria-label={copy.appName}>
             {mobileNav.map(({ key, label, icon: Icon, count }) => (
               <Button
                 key={key}
@@ -571,7 +593,7 @@ export function StandortPanel({ locale }: { locale: string }) {
               onOpenCase={setSelectedCaseId}
               onJumpLive={jumpToLive}
               onOpenLive={() => setView("live")}
-              onAddCandidate={() => setCandidateDialogOpen(true)}
+              onAddCandidate={canManageHiring ? () => setCandidateDialogOpen(true) : undefined}
             />
           ) : view === "people" ? (
             <ManagerPeople
@@ -642,10 +664,13 @@ export function StandortPanel({ locale }: { locale: string }) {
         open={candidateDialogOpen}
         pending={candidatePending}
         form={candidateForm}
+        organizationId={candidateOrganizationId}
+        orgs={hiringOrgs}
         onOpenChange={setCandidateDialogOpen}
         onFormChange={(field, value) =>
           setCandidateForm((current) => ({ ...current, [field]: field === "language" ? (value as "bg" | "de" | "ro") : value }))
         }
+        onOrganization={setCandidateOrganizationId}
         onSubmit={() => void createCandidate()}
       />
 
