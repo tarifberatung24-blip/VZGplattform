@@ -25,6 +25,7 @@ This section is retained as a compatibility anchor for the optional context load
 
 ## Modules and local commands
 
+- Before code search or refactoring, inspect `docs/CODEBASE-MAP.md` and `public/code-map/graph.json` for module locations and dependency direction; run `pnpm map:build` if either is missing or stale.
 - Keep each source module at or below 500 lines. Split cohesive responsibilities before a module grows beyond that limit; generated output and dependencies are excluded from the architecture check.
 - Avoid global mutable state and hidden process-wide state. Prefer instance/request-scoped state and pass dependencies explicitly; immutable constants are fine.
 - `pnpm dev` starts the local app; `pnpm build` creates a production build.
@@ -138,7 +139,7 @@ source is unreachable, so a restricted environment reports what it could not ver
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-## This is NOT the Next.js you know
+# This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

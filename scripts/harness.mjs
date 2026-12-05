@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 
 const packageManager = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-const checks = ['typecheck', 'check-arch', 'test'];
+const checks = ['map:build', 'typecheck', 'check-arch', 'test'];
 let failed = false;
 
 for (const check of checks) {

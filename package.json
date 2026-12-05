@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "map:build": "node scripts/build-code-map.mjs",
     "check-arch": "node scripts/check-arch.mjs",
     "harness": "node scripts/harness.mjs",
     "test": "vitest run --exclude 'scripts/**' --exclude 'ops-console/**' && node --test scripts/*.test.mjs scripts/steward/*.test.mjs ops-console/test/*.test.mjs",

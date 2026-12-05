@@ -15,6 +15,13 @@ vi.mock("./lib/puck/published-exists", () => ({
 }))
 
 import { proxy } from "./proxy"
+import { config } from "./proxy"
+
+describe("public code map assets", () => {
+  it("bypasses locale middleware for the standalone graph files", () => {
+    expect(config.matcher[0]).toContain("code-map/")
+  })
+})
 
 describe("localized workspace routes", () => {
   beforeEach(() => {
