@@ -1,19 +1,17 @@
-name: HORIZON migrate on push
+name: HORIZON migrate after CI
 
-# When a migration file lands on main: back up first, then apply every
-# supabase/migrations file that is not already in the production ledger,
-# then check the live health endpoint. Never prints secrets. Does not run
-# on pull requests.
+# Production migrations run only after main-branch CI. The baseline is the most
+# recent successful run of this workflow, so multi-commit pushes and retries do
+# not skip migrations. New files are append-only and replayed on disposable
+# PostgreSQL before an encrypted production backup and transactional apply.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/migrations/**"
-      - ".github/workflows/horizon-migrate-on-push.yml"
-      - "scripts/ci/apply-pending-migrations.sh"
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -21,16 +19,173 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect:
+    name: Detect append-only migration additions on main
+    if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      has_migrations: ${{ steps.filter.outputs.has_migrations }}
+      base_sha: ${{ steps.baseline.outputs.base_sha }}
+    steps:
+      - name: Checkout the exact commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Require successful CI and resolve last successful Supabase sync
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$CI_CONCLUSION" != "success" ]; then
+            echo "::error::Main-branch CI concluded with $CI_CONCLUSION. Production database sync is blocked."
+            exit 1
+          fi
+
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/horizon-migrate-on-push.yml/runs?branch=main&status=success&per_page=100")"
+          base_sha="$(jq -r '.workflow_runs[0].head_sha // empty' <<< "$runs")"
+          if [ -z "$base_sha" ]; then
+            echo "::error::No previous successful Supabase sync run was found. Refusing to guess a migration baseline."
+            exit 1
+          fi
+
+          git cat-file -e "${base_sha}^{commit}"
+          if ! git merge-base --is-ancestor "$base_sha" "$HEAD_SHA"; then
+            if git merge-base --is-ancestor "$HEAD_SHA" "$base_sha"; then
+              echo "This CI commit has already been superseded by a later successful Supabase sync."
+              echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+              echo "superseded=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Last successful Supabase sync is not an ancestor of this CI commit. Refusing to deploy across divergent history."
+            exit 1
+          fi
+
+          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+          echo "superseded=false" >> "$GITHUB_OUTPUT"
+          echo "Resolved last successful Supabase sync baseline: $base_sha"
+
+      - name: Require new migrations to be append-only
+        id: filter
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE_SHA: ${{ steps.baseline.outputs.base_sha }}
+          SUPERSEDED: ${{ steps.baseline.outputs.superseded }}
+        run: |
+          set -euo pipefail
+          if [ "$SUPERSEDED" = "true" ]; then
+            echo "has_migrations=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git cat-file -e "${BASE_SHA}^{commit}"
+          mapfile -t changes < <(git diff --name-status "$BASE_SHA" "$HEAD_SHA" -- supabase/migrations)
+
+          if [ "${#changes[@]}" -eq 0 ]; then
+            echo "has_migrations=false" >> "$GITHUB_OUTPUT"
+            echo "No Supabase migration files changed; production database sync is not needed."
+            exit 0
+          fi
+
+          old_latest="$(git ls-tree -r --name-only "$BASE_SHA" supabase/migrations \
+            | sed 's@.*/@@' \
+            | grep -E '^[0-9]{14}_[a-z0-9_]+\.sql$' \
+            | LC_ALL=C sort | tail -n 1 || true)"
+
+          added=()
+          for entry in "${changes[@]}"; do
+            status="${entry%%$'\t'*}"
+            path="${entry#*$'\t'}"
+            name="${path##*/}"
+            if [ "$status" != "A" ]; then
+              echo "::error::Migration history is immutable. Only new SQL migration files may be added; found status $status for $path."
+              exit 1
+            fi
+            if [[ ! "$path" == supabase/migrations/*.sql || ! "$name" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]; then
+              echo "::error::Invalid migration path or filename: $path"
+              exit 1
+            fi
+            added+=("$name")
+          done
+
+          mapfile -t added < <(printf '%s\n' "${added[@]}" | LC_ALL=C sort)
+          previous="$old_latest"
+          for name in "${added[@]}"; do
+            if [ -n "$previous" ] && [[ ! "$name" > "$previous" ]]; then
+              echo "::error::New migration $name must sort after the current latest migration $previous."
+              exit 1
+            fi
+            previous="$name"
+          done
+
+          echo "has_migrations=true" >> "$GITHUB_OUTPUT"
+          echo "Detected ${#added[@]} append-only migration file(s)."
+
   backup-apply-health:
-    name: Backup, apply pending migrations, check health
+    name: Dry run, backup, apply migrations, check health
+    needs: detect
+    if: ${{ needs.detect.outputs.has_migrations == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: migrate_validation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
-      - name: Require database secrets
+    steps:
+      - name: Checkout the exact commit that passed CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
+          sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
+          key_file="$(mktemp)"
+          curl -fsSL -o "$key_file" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          sudo gpg --batch --yes --no-tty --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg "$key_file"
+          rm -f "$key_file"
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          pg_dump --version
+          pg_restore --version
+          psql --version
+
+      - name: Replay the full migration chain on temporary PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: migrate_validation
+        run: |
+          set -euo pipefail
+          newest="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | LC_ALL=C sort | tail -n 1)"
+          if [ -z "$newest" ]; then
+            echo "::error::No SQL migration found to validate."
+            exit 1
+          fi
+          scripts/ci/migration-dry-run.sh "$newest"
+
+      - name: Require production database secrets
         env:
           VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
           BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
@@ -52,25 +207,7 @@ jobs:
           if [ "$missing" -ne 0 ]; then
             exit 1
           fi
-          echo "Database secrets are present. Values are not printed."
-
-      - name: Install PostgreSQL 17 client
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
-          sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
-          key_file="$(mktemp)"
-          curl -fsSL -o "$key_file" https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          sudo gpg --batch --yes --no-tty --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg "$key_file"
-          rm -f "$key_file"
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
-            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends postgresql-client-17
-          pg_dump --version
-          pg_restore --version
-          psql --version
+          echo "Production database secrets are present. Values are not printed."
 
       - name: Backup, verify, and encrypt
         env:
@@ -109,8 +246,21 @@ jobs:
           PY
               exit 0
             fi
-            echo "health HTTP ${code:-none}, attempt ${attempt}"
+            echo "health HTTP ${code:-none}, attempt $attempt"
             sleep 30
           done
           echo "::error::https://vzgplattform.onrender.com/api/health did not return 200"
           exit 1
+
+      - name: Write deployment summary
+        run: |
+          {
+            echo "### Supabase production sync"
+            echo ""
+            echo "- CI for main commit: **passed**"
+            echo "- Last successful Supabase sync baseline: `${{ needs.detect.outputs.base_sha }}`"
+            echo "- Migration chain replay on temporary PostgreSQL 17: **passed**"
+            echo "- Encrypted production backup: **uploaded**"
+            echo "- Pending migrations: **applied transactionally**"
+            echo "- HORIZON health endpoint: **HTTP 200**"
+          } >> "$GITHUB_STEP_SUMMARY"
