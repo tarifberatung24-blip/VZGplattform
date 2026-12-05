@@ -6,6 +6,13 @@
 -- of Supabase Storage and is never applied to a real Supabase project.
 create schema if not exists storage;
 create schema if not exists extensions;
+do $$
+begin
+  create publication supabase_realtime;
+exception
+  when duplicate_object then null;
+end;
+$$;
 create table if not exists storage.buckets (
   id text primary key,
   name text not null,
