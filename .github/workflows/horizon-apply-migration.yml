@@ -1,8 +1,9 @@
 name: HORIZON Apply Migration
 
-# Manually triggered, one migration at a time. Schema and RLS changes are never
-# applied implicitly by a push or a merge: an operator names the exact file, sees
-# it validated, and only then asks for it to be applied.
+# Manual fallback: validate and optionally apply one explicitly named migration.
+# The normal production path is "HORIZON migrate after CI", which runs only after
+# successful main CI, a full disposable-PostgreSQL replay and an encrypted backup.
+# Use this workflow for an operator-controlled one-file apply or a dry run.
 #
 # Two steps, in this order, so a broken file is caught before it can touch
 # production:
