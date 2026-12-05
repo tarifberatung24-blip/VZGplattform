@@ -37,7 +37,7 @@
 (ред 54) и рендира съответния root `app/*/page.tsx` без props.
 
 - **Публични маршрути:** `/`, `/anspruch`, `/kindergeld`, `/za-nas`, `/service-center`, `/pricing`,
-  `/learning-center`, `/contact`, `/security`, `/versicherungen`, правни (`/datenschutz`, `/agb`,
+  `/contact`, `/security`, `/versicherungen`, правни (`/datenschutz`, `/agb`,
   `/impressum`, `/widerruf`, `/affiliate-hinweis`), `/anfrage`, `/zayavka`, `/app`, `/ratgeber/[slug]`,
   `/vorlagen/[slug]`, `/p/[slug]`, `/angebote/**`, `/go/[offer]`.
 - **Продуктови (authenticated) маршрути:** `/dashboard`, `/protected`, `/control-tower`, `/business`,

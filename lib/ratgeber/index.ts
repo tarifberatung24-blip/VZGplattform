@@ -28,5 +28,3 @@ export function guideTopicsByCategory(category: GuideCategoryId): GuideTopic[] {
 export function guidePath(slug: string): string {
   return `/ratgeber/${slug}`
 }
-
-export const GUIDE_INDEX_PATH = "/ratgeber"

@@ -42,16 +42,6 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "инкассо inkasso писмо mahnung mahnbescheid вземане", de: "inkasso mahnung mahnbescheid forderung gläubiger" },
   },
   {
-    id: "learning-center",
-    href: "/learning-center",
-    title: { bg: "Учебен център", de: "Lernzentrum" },
-    detail: { bg: "Функции, наръчник и готови писма по пътеки", de: "Funktionen, Ratgeber und Briefe in Lernpfaden" },
-    terms: {
-      bg: "учебен център обучение наръчник ratgeber готови писма vorlagen служби jobcenter finanzamt mängelanzeige widerspruch",
-      de: "lernzentrum lernen ratgeber behörden vorlagen briefe jobcenter finanzamt mängelanzeige widerspruch",
-    },
-  },
-  {
     id: "schufa",
     href: "/schufa",
     title: { bg: "Шуфа помощ", de: "SCHUFA-Hilfe" },

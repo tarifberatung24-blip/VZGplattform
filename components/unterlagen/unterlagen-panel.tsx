@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowRight, Info } from "lucide-react"
+import { Info } from "lucide-react"
 import type { UnterlagenState } from "@/lib/horizon/unterlagen/actions"
 import { getUnterlagenCopy } from "@/lib/horizon/unterlagen/copy"
 import { analyseDocumentText, DOCUMENT_KIND_FACT_KEY } from "@/lib/horizon/unterlagen/analysis"
@@ -44,14 +43,6 @@ function DocumentAnalysisInfoDialog({ locale, heading, description }: { locale: 
             <DialogTitle>{heading}</DialogTitle>
             <DialogDescription className="pt-2 leading-6">{description}</DialogDescription>
           </DialogHeader>
-          <Link
-            href={`/${locale}/learning-center`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {de ? "Mehr lesen…" : "Прочети още…"}<ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
         </DialogContent>
       </Dialog>
     </>

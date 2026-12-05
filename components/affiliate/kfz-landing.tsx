@@ -74,10 +74,10 @@ export function KfzLanding({
                 </a>
               </Button>
               <Link
-                href={localizedPath(copy.processHref, locale)}
+                href={localizedPath(copy.servicesHref, locale)}
                 className="inline-flex items-center rounded-full px-3 py-2 text-sm font-semibold text-white/75 transition hover:bg-white/10 hover:text-white"
               >
-                {locale === "bg" ? "Как работи" : "So funktioniert es"}
+                {locale === "bg" ? "Виж услугите" : "Leistungen ansehen"}
               </Link>
             </div>
           </div>

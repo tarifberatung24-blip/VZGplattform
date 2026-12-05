@@ -113,7 +113,6 @@ function HelpMenu() {
 
   const items = [
     { label: t.help.assistant, href: localizedPath("/guide", locale) },
-    { label: t.help.learningCenter, href: localizedPath("/learning-center", locale) },
     { label: t.help.forum, href: localizedPath("/forum", locale) },
   ]
 

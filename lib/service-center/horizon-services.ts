@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/dictionaries"
  *
  * They stay reachable at the old `/zayavka?service=…` addresses. The public
  * catalogue does not retell each one: every request shares `requestSentence`,
- * and only the name differs. The six doors attach the names that belong to them.
+ * and only the name differs. The five doors attach the names that belong to them.
  */
 
 export type RequestLink = {

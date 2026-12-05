@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import Link from "next/link"
 import {
   CheckCircle2,
   ExternalLink,
@@ -14,7 +13,6 @@ import {
 } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
-import { localizedPath } from "@/lib/i18n/routing"
 import { SCHUFA_CATEGORY_LABEL, SCHUFA_FREE_APPLICATION_URL, type SchufaCategory, type SchufaPlan } from "@/lib/schufa/plan"
 
 type Step = "apply" | "upload" | "plan"
@@ -60,7 +58,6 @@ const copy = {
     restart: "Нова справка",
     disclaimerLabel: "Информация",
     sources: "Официални източници",
-    openGuide: "Виж наръчника",
   },
   de: {
     eyebrow: "SCHUFA-Hilfe",
@@ -102,7 +99,6 @@ const copy = {
     restart: "Neue Auskunft",
     disclaimerLabel: "Hinweis",
     sources: "Offizielle Quellen",
-    openGuide: "Ratgeber ansehen",
   },
 } satisfies Record<"bg" | "de", Record<string, string>>
 
@@ -421,12 +417,6 @@ export function SchufaWorkspace() {
             {plan.disclaimer}
           </p>
 
-          <Link
-            href={localizedPath("/learning-center", locale)}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {c.openGuide}
-          </Link>
         </section>
       ) : null}
     </div>

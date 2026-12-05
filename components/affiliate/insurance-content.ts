@@ -59,7 +59,7 @@ export const kfzLandingCopy: Record<
       fallbackCta: string
     }
     cta: string
-    processHref: string
+    servicesHref: string
   }
 > = {
   bg: {
@@ -173,7 +173,7 @@ export const kfzLandingCopy: Record<
       fallbackCta: "Отвори сравнението в нов прозорец",
     },
     cta: "Започни сравнението",
-    processHref: "/learning-center",
+    servicesHref: "/service-center",
   },
   de: {
     meta: {
@@ -286,7 +286,7 @@ export const kfzLandingCopy: Record<
       fallbackCta: "Vergleich in neuem Fenster öffnen",
     },
     cta: "Vergleich starten",
-    processHref: "/learning-center",
+    servicesHref: "/service-center",
   },
 }
 

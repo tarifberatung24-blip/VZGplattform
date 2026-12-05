@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, ExternalLink, FileText, HelpCircle } from "lucide-react"
+import { ArrowRight, CheckCircle2, CircleAlert, ExternalLink, FileText, HelpCircle } from "lucide-react"
 import { JsonLdScript } from "@/components/seo/json-ld-script"
 import { Button } from "@/components/ui/button"
 import { isLocale, type Locale } from "@/lib/i18n/dictionaries"
@@ -11,7 +11,6 @@ import { pageMetadata } from "@/lib/seo/metadata"
 import { canonicalUrl } from "@/lib/seo/site"
 import { findGuideTopic, guidePath, guideTopics } from "@/lib/ratgeber"
 import { vorlageForGuide, vorlagePath } from "@/lib/horizon/vorlagen"
-import { LEARNING_CENTER_PATH } from "@/lib/learning-center/copy"
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
@@ -49,7 +48,6 @@ export default async function GuideTopicPage({ params }: Props) {
   const content = topic.content[locale]
   const isBg = locale === "bg"
 
-  const indexLabel = isBg ? "Наръчник" : "Ratgeber"
   const otherTopics = guideTopics.filter((item) => item.slug !== slug).slice(0, 4)
   const letter = vorlageForGuide(slug)
 
@@ -71,7 +69,6 @@ export default async function GuideTopicPage({ params }: Props) {
           breadcrumbJsonLd(
             [
               { name: isBg ? "Начало" : "Startseite", path: "/" },
-              { name: indexLabel, path: `${LEARNING_CENTER_PATH}#guides` },
               { name: content.title, path: guidePath(slug) },
             ],
             locale,
@@ -80,13 +77,6 @@ export default async function GuideTopicPage({ params }: Props) {
       />
 
       <article className="mx-auto max-w-3xl px-5 py-16 md:py-24">
-        <nav aria-label={isBg ? "Навигация" : "Navigation"} className="text-sm">
-          <Link href={`/${locale}${LEARNING_CENTER_PATH}#guides`} className="inline-flex items-center gap-1.5 font-medium text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            {indexLabel}
-          </Link>
-        </nav>
-
         <header className="mt-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{topic.germanName}</p>
           <h1 className="mt-4 text-balance text-4xl font-black tracking-[-0.04em] md:text-5xl">{content.title}</h1>

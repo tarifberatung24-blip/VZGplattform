@@ -64,7 +64,6 @@ export default async function VollmachtLandingPage({ params, searchParams }: Vol
           <h2 className="font-semibold">{copy.resourcesTitle}</h2>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">
             <Link className="text-primary hover:underline" href={`/${locale}/documents`}>{copy.documentsLink}</Link>
-            <Link className="text-primary hover:underline" href={`/${locale}/learning-center`}>{copy.learningLink}</Link>
           </div>
         </nav>
         <section className="mt-10 paper p-6 sm:p-8" aria-labelledby="vollmacht-faq-title">

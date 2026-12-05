@@ -75,10 +75,10 @@ describe("guide corpus", () => {
     const staticTargets = new Set([
       "/contact",
       "/documents",
+      "/email-generator",
       "/finanzbildung",
       "/kindergeld",
-      "/learning-center#guides",
-      "/learning-center#letters",
+      "/service-center",
       "/steuer",
       "/versicherungen",
     ])

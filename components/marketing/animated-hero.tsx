@@ -19,7 +19,7 @@ import { BrandPicture } from "@/components/brand/brand-picture"
  * WebP. The section is always midnight (`dark`), whatever theme the visitor
  * picked, because the photo is.
  *
- * The letter demo (`LetterEnvelope`) moved below the six doors (see
+ * The letter demo (`LetterEnvelope`) moved below the five service doors (see
  * `home-showcase.tsx`); the orbit map (`layer0-orbit.tsx`) stays unused until its
  * redesign is approved by the owner.
  */
@@ -49,7 +49,7 @@ export function AnimatedHero() {
               {t.home.hero.loginCta}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link href={localizedPath("/learning-center", locale)} className="btn-glass">
+            <Link href={localizedPath("/service-center", locale)} className="btn-glass">
               <BrandText text={t.home.hero.howCta} />
             </Link>
           </div>

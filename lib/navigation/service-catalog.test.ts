@@ -34,8 +34,8 @@ describe("service catalog", () => {
   })
 
   it("matches on title, detail and hidden terms", () => {
-    const byTitle = filterServiceCatalog("Учебен център", "bg").map((entry) => entry.id)
-    expect(byTitle).toContain("learning-center")
+    const removedCenter = filterServiceCatalog("Учебен център", "bg").map((entry) => entry.id)
+    expect(removedCenter).not.toContain("learning-center")
 
     const byTerm = filterServiceCatalog("mahnbescheid", "bg").map((entry) => entry.id)
     expect(byTerm).toContain("inkasso")
@@ -49,11 +49,12 @@ describe("service catalog", () => {
     expect(filterServiceCatalog("zzzzz-nothing", "de")).toHaveLength(0)
   })
 
-  it("exposes the new services the dashboard and search rely on", () => {
+  it("exposes the services the dashboard and search rely on", () => {
     const ids = new Set(serviceCatalog.map((entry) => entry.id))
-    for (const id of ["learning-center", "schufa", "email", "vollmacht"]) {
+    for (const id of ["schufa", "email", "vollmacht"]) {
       expect(ids.has(id), `${id} must be in the catalog`).toBe(true)
     }
+    expect(filterServiceCatalog("Lernzentrum", "de")).toHaveLength(0)
     expect(ids.has("finanzbildung")).toBe(false)
     expect(filterServiceCatalog("Vollmacht", "de").map((entry) => entry.href)).toContain("/konto/vollmacht")
     expect(filterServiceCatalog("gmail", "bg").map((entry) => entry.href)).toContain("/konto/integrationen/email")
