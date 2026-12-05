@@ -18,12 +18,13 @@ The production application remains deployed from GitHub `main` via Render. Supab
 ### Pushes to main
 
 1. CI runs first for the exact commit pushed to `main`.
-2. `HORIZON migrate after CI` listens for completion of the `CI` workflow. It proceeds only for a successful `push` run on `main`.
-3. It detects migration changes against the first parent of the tested commit. Migration history is append-only: only new files with `YYYYMMDDHHMMSS_snake_case.sql` names, newer than the existing latest migration, are accepted.
-4. If there are no new migration files, the Supabase database deployment job is skipped.
-5. For new migrations, a disposable PostgreSQL 17 instance replays the entire repository migration chain before production credentials are used.
-6. Only after the replay passes, GitHub Actions creates and verifies an encrypted production backup, uploads it as an Actions artifact, applies migrations not yet in the Supabase migration ledger, verifies exact version/name matches, and checks `https://vzgplattform.onrender.com/api/health`.
-7. A single concurrency group serializes this workflow with the existing manual production migration and backup flows.
+2. `HORIZON migrate after CI` listens for completion of the `CI` workflow. It proceeds only for a `push` run on `main`; a failed CI run fails closed and never reaches production.
+3. It compares the tested commit with the head SHA of the most recent successful Supabase sync run. This captures every commit in a multi-commit push, retains unapplied migrations after a failed sync, and safely skips an older run that has already been superseded by a newer successful sync.
+4. Migration history is append-only: only new files with `YYYYMMDDHHMMSS_snake_case.sql` names, newer than the last successful sync baseline, are accepted.
+5. If there are no new migration files, the Supabase database deployment job is skipped.
+6. For new migrations, a disposable PostgreSQL 17 instance replays the entire repository migration chain before production credentials are used.
+7. Only after the replay passes, GitHub Actions creates and verifies an encrypted production backup, uploads it as an Actions artifact, applies migrations not yet in the Supabase migration ledger, verifies exact version/name matches, and checks `https://vzgplattform.onrender.com/api/health`.
+8. A single concurrency group serializes this workflow with the existing manual production migration and backup flows.
 
 ## Required GitHub Actions secrets
 
