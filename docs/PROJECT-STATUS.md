@@ -49,7 +49,7 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - Deleted **13 remote refs**: 12 whose tip exactly matched a merged PR head, plus one duplicate alias. Deleted **3 corresponding local refs**. The two linked Welcome Desk worktrees remain intact.
 - **11 remote refs remain** including `main`: 2 branches with open PRs (#251 and #248), 1 closed unmerged PR branch (#214), and 7 branches with unique or divergent changes retained for review. Those 7 were neither force-merged nor deleted.
 - The health-endpoint branch was not integrated because it replaces the shared platform-status path and ignores saved connector configuration. Kfz changes are unreleased visual concepts, not missing application functions, and remain available for product review.
-- Both documentation commits are now on `origin/main` at `ebfe1fb`. GitHub CI run **#729** passed, including repository lint, typecheck, tests, Agent Skills, i18n, and production build.
+- Both documentation commits are on `origin/main`. GitHub CI run **#729** passed, including repository lint, typecheck, tests, Agent Skills, i18n, and production build; the follow-up status update also passed CI run **#730**.
 
 ## Проверки за тази актуализация
 
@@ -58,7 +58,7 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - `pnpm test` — **261 тестови файла минаха, 1 е пропуснат; 2 602 теста минаха, 8 са пропуснати**; допълнителните Node тестове: **197 минаха, 0 неуспешни**.
 - Локалният `pnpm lint` засече 11 `no-require-imports` грешки в Codespace-only `.claude/helpers/*.cjs` и 3 предупреждения в несвързани файлове. С тези локални помощници изключени: 0 грешки, 3 предупреждения. GitHub CI lint премина успешно.
 - Локално не са изпълнявани `pnpm build` и `pnpm i18n:verify`; двата gate-а преминаха в GitHub CI run **#729**.
-- Push към `origin/main` завърши успешно; локалният и remote `main` сочат към `ebfe1fb`.
+- Push към `origin/main` завърши успешно; синхронизацията и чистото работно дърво бяха потвърдени.
 
 ## Legacy modules / Стари модули
 
