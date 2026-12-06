@@ -39,8 +39,21 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - Почистването премахна **39 потвърдено недостижими UI компонента** и **8 неизползвани зависимости**; динамичните етикети за действия са запазени.
 - Почистването и настройката за heap паметта в Codespaces са обединени в `main`.
 - Последният `pnpm harness` мина: typecheck и архитектурната проверка са успешни; **261 тестови файла минаха, 1 е пропуснат; 2 602 теста минаха, 8 са пропуснати**.
-- Текуща карта: **804 модула, 2 208 вътрешни import връзки**.
+- Текуща карта: **809 модула, 2 206 вътрешни import връзки**.
 - Production build още не е потвърден в тази среда: предишните `pnpm build` опити бяха прекратени с exit 143.
+
+## Branch audit / Одит на клоновете
+
+- On the 2026-12-06 snapshot, all **24 remote branch refs** were reviewed; local `main` matched `origin/main` at `3f5dd4b` before the documentation edits.
+- The changes in merged PRs were already represented in `main`; no additional application feature was safely missing to merge.
+- Deleted **13 remote refs**: 12 whose tip exactly matched a merged PR head, plus one duplicate alias. Deleted **3 corresponding local refs**. The two linked Welcome Desk worktrees remain intact.
+- **11 remote refs remain** including `main`: 2 branches with open PRs (#251 and #248), 1 closed unmerged PR branch (#214), and 7 branches with unique or divergent changes retained for review. Those 7 were neither force-merged nor deleted.
+- The health-endpoint branch was not integrated because it replaces the shared platform-status path and ignores saved connector configuration. Kfz changes are unreleased visual concepts, not missing application functions, and remain available for product review.
+
+## Проверки за тази актуализация
+
+- `git diff --check` — успешно.
+- Не са изпълнявани тестове, lint или build: промените са само в README и документацията за продукт/монетизация.
 
 ## Legacy modules / Стари модули
 
