@@ -1,5 +1,17 @@
 # Horizon Manager UI Handoff
 
+
+> **Current implementation correction — verified against `main` at `4a8757b4e89617db38e813ff8620626eeb4488cb` (2026-12-06).**
+> This correction overrides any older statement below that describes arbitrary-language auto-detection as implemented.
+>
+> - The candidate API response includes `organization_id`; include it in the Candidate contract.
+> - The current `welcome_desk_site_messages` migration has no `detected_lang` column.
+> - Current messages API selections do not return `detected_lang`.
+> - Current translator receives the known checklist/case worker language (`bg | ro | de`). It does not implement arbitrary ISO-language detection.
+> - The optional `detected_lang` properties in UI TypeScript types do not prove a runtime capability.
+>
+> Until the schema, API, translator and tests are updated together, describe Live Ops language support as fixed `bg | ro | de`, not auto-detected.
+
 ## Component contract
 - `StandortPanel` props: `{ locale: string }`. German (DE) is primary; `locale === "bg"` selects Bulgarian. No manual language switcher — the manager UI always follows the route locale.
 - Worker checklist language is `"bg" | "de" | "ro"`; checklist keys are `"anmeldung" | "steuer_id" | "sv_nummer" | "krankenkasse" | "bankkonto" | "kindergeld"`; status is `"todo" | "in_progress" | "done" | "blocked" | "not_applicable"`.
