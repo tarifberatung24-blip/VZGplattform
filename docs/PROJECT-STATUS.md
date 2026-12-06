@@ -1,6 +1,6 @@
 # PROJECT STATUS — VZGplattform
 
-**Updated:** 2026-12-05
+**Updated:** 2026-12-06
 **Branch of record:** `main`
 **Product direction:** CONTROL → OPTIMIZE → CAPITAL
 
@@ -20,6 +20,7 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 
 ## Completed / Завършено
 
+- Repository-wide agent instructions now include mandatory Anti-AI Design and Editorial Premium rules for UI work.
 - Repository business logic split into **8 domain modules**, with an architecture check and a size ratchet.
 - Interactive **3D code map** and dependency graph are generated from source imports.
 - Cleanup removed **39 confirmed unreachable UI components** and **8 unused dependencies**; locale/UI copy was trimmed without removing dynamic action labels.

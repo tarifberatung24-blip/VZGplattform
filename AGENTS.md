@@ -75,6 +75,50 @@ skill itself is not vendored. Prose only: never change code, identifiers, routes
 affiliate IDs or the meaning of legal text. Never invent facts, savings, guarantees or citations. Bulgarian
 and German are written independently, not translated word for word.
 
+## Anti-AI Design Rules
+
+These rules are mandatory for every UI implementation and redesign.
+
+Never use:
+- Purple-to-blue, violet-to-indigo or cyan-to-magenta gradients, especially in heroes.
+- Gradient text on headlines.
+- Emojis in headings or as icons.
+- Default Inter or system-font-only typography; use an intentional font pairing.
+- Cards with colored left borders.
+- Frosted-glass or backdrop-blur cards as the default.
+- Three identical icon boxes in a row.
+- Badge or pill above the headline.
+- The same thin Lucide-style icons everywhere.
+- Generic stock buttons.
+- Global fade-in-on-scroll animation for every section.
+- Cursor-following glow.
+- Buttons that change only opacity on hover; include a real press state.
+- Uneven or random spacing. Use only 4, 8, 16, 24, 32, 48, 64 and 96 px.
+- Excessive em dashes.
+- The buzzwords `unlock`, `seamless`, `elevate`, `revolutionize`, `supercharge`, `all-in-one` and `next-gen`.
+- One italic serif word used for effect.
+- Grain or noise texture as decoration.
+
+Apply editorial premium techniques:
+- Prefer 50-70% intentional empty space in a hero.
+- Use oversized edge-to-edge or near-edge-edge display typography with one clean product cutout or real product screenshot.
+- Keep product imagery on transparent or solid backgrounds; do not use 3D blobs or abstract gradients.
+- Build a strong typographic hierarchy with calm body text.
+- Use a real brand color or one restrained accent, never default indigo/violet.
+- Use the fixed spacing scale only.
+- Limit motion to 1-2 purposeful animations per page; never use global fade-ins.
+- Make copy specific and concrete, not vague marketing language.
+- Prefer editorial and magazine-like compositions over card grids.
+- Use accent color only for the primary CTA, active states and 1-2 key KPIs.
+- Do not add decorative blur, sparkle, glow or pulsing status dots.
+
+Before finalizing UI, self-review:
+- Is a forbidden purple, blue or violet gradient present? Remove it.
+- Is there gradient text, an emoji, a decorative serif word or generic buzzword? Remove it.
+- Does the hero have enough whitespace and exactly one strong focal point?
+- Is spacing from the fixed scale?
+- Is the accent restrained?
+
 ## Report
 
 End a task with a few lines in Bulgarian: what changed, what was checked with exact numbers, what was not
