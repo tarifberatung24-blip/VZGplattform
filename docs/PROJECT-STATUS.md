@@ -20,13 +20,16 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 
 ## Completed / Завършено
 
+- New morphing SaaS OS shell sidebar: 68px collapsed / 280px expanded desktop modes, warm frosted surface, active-tab rail merge, workspace switcher, search, mobile drawer and badge-compatible notification mailbox.
+- `components/ui/sidebar.tsx` is now a 26-line compatibility wrapper; the sidebar implementation is split into `components/saas-shell/` modules under the 250-line limit.
+- Added `framer-motion` for purposeful sidebar morphing and layout animation.
 - Repository-wide agent instructions now include mandatory Anti-AI Design and Editorial Premium rules for UI work.
 - Repository business logic split into **8 domain modules**, with an architecture check and a size ratchet.
 - Interactive **3D code map** and dependency graph are generated from source imports.
 - Cleanup removed **39 confirmed unreachable UI components** and **8 unused dependencies**; locale/UI copy was trimmed without removing dynamic action labels.
 - Cleanup and Codespaces build-heap change are merged into `main`.
 - Current verified `pnpm harness`: typecheck and architecture check pass; **261 test files pass, 1 is skipped; 2,602 tests pass, 8 are skipped**.
-- Current code map: **804 modules, 2,208 internal import links**.
+- Current code map: **809 modules, 2,206 internal import links**.
 - Production build is not yet verified in this environment: previous `pnpm build` attempts were terminated with exit 143.
 
 Завършено:

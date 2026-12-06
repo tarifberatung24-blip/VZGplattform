@@ -2,13 +2,13 @@
 
 Generated from TypeScript imports. Graph data: [public/code-map/graph.json](../public/code-map/graph.json).
 
-Modules: **804** · Internal import links: **2208** · Critical (>500 lines): **14** · Warning (400–500): **10**
+Modules: **809** · Internal import links: **2206** · Critical (>500 lines): **13** · Warning (400–500): **10**
 
 ## Top 10 Hubs
 
 - `lib/i18n/dictionaries.ts` — in 119: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/admin/forum/page.tsx`, `app/[locale]/anfrage/page.tsx`, +116; out 0: none
 - `lib/supabase/server.ts` — in 96: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/control-tower/page.tsx`, `app/[locale]/konto/vollmacht/page.tsx`, +93; out 1: `lib/supabase/config.ts`
-- `components/ui/button.tsx` — in 74: `app/[locale]/admin/forum/page.tsx`, `app/[locale]/contact/contact-form.tsx`, `app/[locale]/ratgeber/[slug]/page.tsx`, +71; out 1: `lib/utils.ts`
+- `components/ui/button.tsx` — in 73: `app/[locale]/admin/forum/page.tsx`, `app/[locale]/contact/contact-form.tsx`, `app/[locale]/ratgeber/[slug]/page.tsx`, +70; out 1: `lib/utils.ts`
 - `lib/i18n/language-context.tsx` — in 57: `app/[locale]/contact/page.tsx`, `app/[locale]/email-generator/page.tsx`, `app/auth/error/page.tsx`, +54; out 1: `lib/i18n/dictionaries.ts`
 - `components/brand/horizon-wordmark.tsx` — in 56: `app/[locale]/angebote/business-insurance/page.tsx`, `app/[locale]/contact/page.tsx`, `app/[locale]/guide/[caseId]/page.tsx`, +53; out 1: `lib/utils.ts`
 - `lib/i18n/routing.ts` — in 45: `app/[locale]/admin/layout.tsx`, `app/api/integrations/google/callback/route.ts`, `app/api/integrations/google/connect/route.ts`, +42; out 1: `lib/i18n/dictionaries.ts`
@@ -53,12 +53,13 @@ Modules: **804** · Internal import links: **2208** · Critical (>500 lines): **
   `app/impressum` 1 · `app/kindergeld` 1 · `app/konto/sicherheit` 1 · `app/pricing` 1 · `app/profil` 1 · `app/protected` 1
   `app/service-center` 1 · `app/steuer` 1 · `app/steuer/providers` 1 · `app/steuer/review` 1 · `app/vertraege` 1 · `app/welcome-desk` 1
   `app/widerruf` 1 · `app/za-nas` 1 · `app/zayavka` 1
-- **components** (165): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/auth` 2 · `components/benefits` 2
+- **components** (170): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/auth` 2 · `components/benefits` 2
   `components/brand` 3 · `components/business` 1 · `components/commercial` 1 · `components/control-tower` 1 · `components/cost-reduction` 2 · `components/dashboard` 5
   `components/finance` 21 · `components/forum` 3 · `components/guide` 12 · `components/horizon` 3 · `components/inkasso` 1 · `components/jobcenter` 1
   `components/journey` 4 · `components/kuendigung` 1 · `components/layout` 5 · `components/marketing` 15 · `components/navigation` 2 · `components/onboarding` 2
-  `components/one` 3 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1 · `components/sentinel` 1 · `components/seo` 1
-  `components/steuer` 1 · `components/ui` 13 · `components/unterlagen` 1 · `components/vollmacht` 6 · `components/welcome-desk` 2 · `components/welcome-desk/manager` 9
+  `components/one` 3 · `components/saas-shell` 5 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1 · `components/sentinel` 1
+  `components/seo` 1 · `components/steuer` 1 · `components/ui` 13 · `components/unterlagen` 1 · `components/vollmacht` 6 · `components/welcome-desk` 2
+  `components/welcome-desk/manager` 9
 - **docs** (3): `docs/research/capital/claude` 3
 - **hooks** (1): `hooks` 1
 - **i18n** (3): `i18n` 3
@@ -82,7 +83,6 @@ Modules: **804** · Internal import links: **2208** · Critical (>500 lines): **
 ## Critical Files (>500 lines)
 
 - `lib/scanner/vision.ts` — 743 lines
-- `components/ui/sidebar.tsx` — 726 lines
 - `lib/ratgeber/topics-authorities.ts` — 696 lines
 - `components/welcome-desk/standort-panel.tsx` — 693 lines
 - `components/vollmacht/vollmacht-center.tsx` — 683 lines

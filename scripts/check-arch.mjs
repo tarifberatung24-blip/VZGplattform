@@ -20,7 +20,6 @@ const LEGACY_MAX_LINES = Object.freeze({
   'components/guide/case-workspace.tsx': 545,
   'components/inkasso/inkasso-wizard.tsx': 541,
   'components/marketing/letter-envelope.tsx': 533,
-  'components/ui/sidebar.tsx': 726,
   'components/vollmacht/vollmacht-center.tsx': 683,
   'components/welcome-desk/standort-panel.tsx': 693,
   'lib/admin/ui-copy.ts': 578,
