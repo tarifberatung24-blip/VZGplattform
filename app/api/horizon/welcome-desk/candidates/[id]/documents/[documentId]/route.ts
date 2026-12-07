@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { authorizeCandidateHiringAccess } from "@/lib/welcome-desk/candidate-server"
+import { detectCandidateDocumentMime } from "@/lib/welcome-desk/candidate-documents"
 import { runCandidateDocumentExtraction, sha256HexBytes } from "@/lib/welcome-desk/candidate-document-extraction"
 import { dispatchWelcomeDeskNotification, listOrgAdminRecipients } from "@/lib/welcome-desk/notifications"
 
@@ -36,9 +37,10 @@ async function downloadAndVerifyStorageObject(
   if (actualSha.toLowerCase() !== input.expectedSha256.toLowerCase()) {
     return { ok: false, code: "CANDIDATE_DOCUMENT_HASH_MISMATCH", status: 409 }
   }
-  const actualMime = (downloaded.data.type || "").trim().toLowerCase()
-  if (actualMime && actualMime !== input.expectedMime.toLowerCase()) {
-    return { ok: false, code: "CANDIDATE_DOCUMENT_MIME_MISMATCH", status: 409 }
+  // Blob.type is upload metadata and can be supplied by the client. Trust the file signature instead.
+  const detectedMime = detectCandidateDocumentMime(bytes)
+  if (!detectedMime || detectedMime !== input.expectedMime.toLowerCase()) {
+    return { ok: false, code: "CANDIDATE_DOCUMENT_FILE_SIGNATURE_MISMATCH", status: 409 }
   }
   return { ok: true, bytes }
 }
