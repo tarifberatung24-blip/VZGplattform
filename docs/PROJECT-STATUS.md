@@ -51,6 +51,10 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - The health-endpoint branch was not integrated because it replaces the shared platform-status path and ignores saved connector configuration. Kfz changes are unreleased visual concepts, not missing application functions, and remain available for product review.
 - Both documentation commits are on `origin/main`. GitHub CI run **#729** passed, including repository lint, typecheck, tests, Agent Skills, i18n, and production build; the follow-up status update also passed CI run **#730**.
 
+- Control Tower е прегрупиран по спешност (Нуждае се от внимание, В процес, Предстоящи, Завършени) с човешки BG/DE статуси, ясни празни състояния и ориентири за риск/спестяване от `lib/roi/germany-benchmarks.ts` (Destatis 2025, BA, Bundesnetzagentur 2025, §2a Abs.1 SchwarzArbG / §2 Abs.1 NachwG).
+- Добавени са reusable AI компоненти `components/ai/ai-disclosure.tsx` и `components/ai/ai-output-actions.tsx` (копиране, нов опит, полезно/неполезно, предупреждение за проверка) и са интегрирани в AI търсенето и case assistant; скрит е суровият adminCode.
+- В `messages/bg.json` и `messages/de.json` е унифициран бранд субтитълът (Global Intelligence от/ von VZG), премахнати са AI-хайп заглавия на услуги и техническият GROQ_API_KEY текст е заменен със спокойно потребителско съобщение; ключовете са в паритет.
+
 ## Проверки за тази актуализация
 
 - `git diff --check` — успешно.

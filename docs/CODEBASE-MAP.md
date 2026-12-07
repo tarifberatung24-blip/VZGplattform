@@ -2,7 +2,7 @@
 
 Generated from TypeScript imports. Graph data: [public/code-map/graph.json](../public/code-map/graph.json).
 
-Modules: **809** · Internal import links: **2206** · Critical (>500 lines): **13** · Warning (400–500): **10**
+Modules: **812** · Internal import links: **2211** · Critical (>500 lines): **13** · Warning (400–500): **10**
 
 ## Top 10 Hubs
 
@@ -53,17 +53,17 @@ Modules: **809** · Internal import links: **2206** · Critical (>500 lines): **
   `app/impressum` 1 · `app/kindergeld` 1 · `app/konto/sicherheit` 1 · `app/pricing` 1 · `app/profil` 1 · `app/protected` 1
   `app/service-center` 1 · `app/steuer` 1 · `app/steuer/providers` 1 · `app/steuer/review` 1 · `app/vertraege` 1 · `app/welcome-desk` 1
   `app/widerruf` 1 · `app/za-nas` 1 · `app/zayavka` 1
-- **components** (170): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/auth` 2 · `components/benefits` 2
-  `components/brand` 3 · `components/business` 1 · `components/commercial` 1 · `components/control-tower` 1 · `components/cost-reduction` 2 · `components/dashboard` 5
-  `components/finance` 21 · `components/forum` 3 · `components/guide` 12 · `components/horizon` 3 · `components/inkasso` 1 · `components/jobcenter` 1
-  `components/journey` 4 · `components/kuendigung` 1 · `components/layout` 5 · `components/marketing` 15 · `components/navigation` 2 · `components/onboarding` 2
-  `components/one` 3 · `components/saas-shell` 5 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1 · `components/sentinel` 1
-  `components/seo` 1 · `components/steuer` 1 · `components/ui` 13 · `components/unterlagen` 1 · `components/vollmacht` 6 · `components/welcome-desk` 2
-  `components/welcome-desk/manager` 9
+- **components** (172): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/ai` 2 · `components/auth` 2
+  `components/benefits` 2 · `components/brand` 3 · `components/business` 1 · `components/commercial` 1 · `components/control-tower` 1 · `components/cost-reduction` 2
+  `components/dashboard` 5 · `components/finance` 21 · `components/forum` 3 · `components/guide` 12 · `components/horizon` 3 · `components/inkasso` 1
+  `components/jobcenter` 1 · `components/journey` 4 · `components/kuendigung` 1 · `components/layout` 5 · `components/marketing` 15 · `components/navigation` 2
+  `components/onboarding` 2 · `components/one` 3 · `components/saas-shell` 5 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1
+  `components/sentinel` 1 · `components/seo` 1 · `components/steuer` 1 · `components/ui` 13 · `components/unterlagen` 1 · `components/vollmacht` 6
+  `components/welcome-desk` 2 · `components/welcome-desk/manager` 9
 - **docs** (3): `docs/research/capital/claude` 3
 - **hooks** (1): `hooks` 1
 - **i18n** (3): `i18n` 3
-- **lib** (412): `lib` 20 · `lib/admin` 24 · `lib/affiliate` 13 · `lib/ai` 2 · `lib/benefits` 3 · `lib/capital` 8
+- **lib** (413): `lib` 20 · `lib/admin` 24 · `lib/affiliate` 13 · `lib/ai` 2 · `lib/benefits` 3 · `lib/capital` 8
   `lib/capital/intake` 1 · `lib/capital/integration` 4 · `lib/capital/publish` 1 · `lib/capital/review` 1 · `lib/capital/runtime` 2 · `lib/commercial` 6
   `lib/contracts` 1 · `lib/control-tower` 2 · `lib/cookies` 2 · `lib/dashboard` 3 · `lib/documents` 3 · `lib/forum` 4
   `lib/guide` 1 · `lib/home` 1 · `lib/home-office` 5 · `lib/horizon/agent` 3 · `lib/horizon/agent-runs` 11 · `lib/horizon/agent-runs/testing` 1
@@ -75,8 +75,8 @@ Modules: **809** · Internal import links: **2206** · Critical (>500 lines): **
   `lib/http` 1 · `lib/i18n` 5 · `lib/inkasso` 4 · `lib/journey` 8 · `lib/legal` 1 · `lib/navigation` 5
   `lib/notifications` 3 · `lib/office` 4 · `lib/office/ai` 4 · `lib/office/cases` 1 · `lib/office/repositories` 4 · `lib/office/supabase` 10
   `lib/office/workflow` 9 · `lib/onboarding` 3 · `lib/one` 2 · `lib/optimize` 1 · `lib/partners` 1 · `lib/puck` 6
-  `lib/ratgeber` 6 · `lib/scanner` 12 · `lib/schufa` 1 · `lib/seo` 4 · `lib/service-center` 3 · `lib/supabase` 8
-  `lib/value` 2 · `lib/welcome-desk` 10 · `lib/workplace` 1
+  `lib/ratgeber` 6 · `lib/roi` 1 · `lib/scanner` 12 · `lib/schufa` 1 · `lib/seo` 4 · `lib/service-center` 3
+  `lib/supabase` 8 · `lib/value` 2 · `lib/welcome-desk` 10 · `lib/workplace` 1
 - **root** (3): `root` 3
 - **supabase** (1): `supabase/functions/send-sms` 1
 

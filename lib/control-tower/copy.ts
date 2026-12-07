@@ -40,6 +40,19 @@ export type ControlTowerCopy = {
   emptyApprovals: string
   reviewBadge: string
   awaitingBadge: string
+  needsAttention: string
+  inProgress: string
+  upcoming: string
+  completed: string
+  noItems: string
+  deadlinesAction: string
+  documentsAction: string
+  runsAction: string
+  approvalsAction: string
+  riskIndicators: string
+  benchmarkSource: string
+  benchmarkNote: string
+  statusLabels: Record<string, string>
 }
 
 export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
@@ -72,6 +85,36 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     emptyApprovals: "Няма чакащи одобрения.",
     reviewBadge: "За преглед",
     awaitingBadge: "Чака одобрение",
+    needsAttention: "Нуждае се от внимание",
+    inProgress: "В процес",
+    upcoming: "Предстоящи",
+    completed: "Завършени",
+    noItems: "Няма елементи в този раздел.",
+    deadlinesAction: "Прегледай сроковете",
+    documentsAction: "Качи документ",
+    runsAction: "Виж изпълненията",
+    approvalsAction: "Прегледай чакащите одобрения",
+    riskIndicators: "Ориентири за риск и спестяване",
+    benchmarkSource: "Източник",
+    benchmarkNote: "Ориентирите са консервативни и не са гаранция.",
+    statusLabels: {
+      collecting_data: "Събиране на данни",
+      draft_ready: "Чернова готова",
+      approved: "Одобрено",
+      action_ready: "Готово за действие",
+      completed: "Завършено",
+      open: "Отворен",
+      due: "За действие",
+      done: "Приключен",
+      needs_review: "За преглед",
+      processed: "Обработен",
+      pending: "Чака",
+      queued: "В опашка",
+      running: "Изпълнява се",
+      awaiting_approval: "Чака одобрение",
+      failed: "Неуспешно",
+      cancelled: "Отменено",
+    },
   },
   de: {
     eyebrow: "HORIZON · CONTROL TOWER",
@@ -102,5 +145,35 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     emptyApprovals: "Keine offenen Freigaben.",
     reviewBadge: "Zur Prüfung",
     awaitingBadge: "Wartet auf Freigabe",
+    needsAttention: "Braucht Aufmerksamkeit",
+    inProgress: "In Bearbeitung",
+    upcoming: "Bevorstehend",
+    completed: "Abgeschlossen",
+    noItems: "Keine Einträge in diesem Bereich.",
+    deadlinesAction: "Fristen prüfen",
+    documentsAction: "Dokument hochladen",
+    runsAction: "Ausführungen ansehen",
+    approvalsAction: "Offene Freigaben prüfen",
+    riskIndicators: "Richtwerte für Risiko und Einsparung",
+    benchmarkSource: "Quelle",
+    benchmarkNote: "Die Richtwerte sind konservativ und keine Garantie.",
+    statusLabels: {
+      collecting_data: "Daten werden gesammelt",
+      draft_ready: "Entwurf bereit",
+      approved: "Freigegeben",
+      action_ready: "Bereit zur Umsetzung",
+      completed: "Abgeschlossen",
+      open: "Offen",
+      due: "Fällig",
+      done: "Erledigt",
+      needs_review: "Prüfung nötig",
+      processed: "Verarbeitet",
+      pending: "Wartet",
+      queued: "In Warteschlange",
+      running: "Läuft",
+      awaiting_approval: "Wartet auf Freigabe",
+      failed: "Fehlgeschlagen",
+      cancelled: "Abgebrochen",
+    },
   },
 }
