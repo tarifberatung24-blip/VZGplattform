@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { runCandidateDocumentExtraction } from "./candidate-document-extraction"
+import { PDFDocument, StandardFonts } from "pdf-lib"
+import { runCandidateDocumentExtraction, sha256HexBytes } from "./candidate-document-extraction"
+
+async function samplePdf(text: string): Promise<Uint8Array> {
+  const document = await PDFDocument.create()
+  const page = document.addPage([595, 842])
+  const font = await document.embedFont(StandardFonts.Helvetica)
+  page.drawText(text, { x: 40, y: 780, size: 12, font })
+  return new Uint8Array(await document.save())
+}
 
 describe("candidate document extraction runner (WD-06)", () => {
   const originalFetch = globalThis.fetch
-  const bytes = new TextEncoder().encode("%PDF-1.4 NachwG Arbeitsvertrag Unterschrift")
 
   beforeEach(() => {
     vi.stubEnv("AI_BASE_URL", "")
@@ -13,6 +21,9 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.stubEnv("OPENAI_BASE_URL", "")
     vi.stubEnv("OPENAI_API_KEY", "")
     vi.stubEnv("OPENAI_MODEL", "")
+    vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
+    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "")
+    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "")
   })
 
   afterEach(() => {
@@ -21,12 +32,14 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.restoreAllMocks()
   })
 
-  it("returns deterministic content-verified fallback with auditable provenance when no provider is configured", async () => {
+  it("extracts real PDF text and records content-derived provenance in the deterministic fallback", async () => {
+    const bytes = await samplePdf("Nachweisgesetz Arbeitsvertrag Unterschrift")
+    const sha256 = await sha256HexBytes(bytes)
     const result = await runCandidateDocumentExtraction({
       documentId: "doc-1",
       documentKind: "paper_signature",
       sourceProvenance: "nachwg_section_2_1_contract",
-      sha256: "a".repeat(64),
+      sha256,
       mime: "application/pdf",
       sizeBytes: bytes.byteLength,
       contentBytes: bytes,
@@ -34,21 +47,24 @@ describe("candidate document extraction runner (WD-06)", () => {
 
     expect(result.source).toBe("deterministic_fallback")
     expect(result.model).toBeNull()
-    expect(result.extractionMode).toBe("content_verified_extraction")
+    expect(result.extractionMode).toBe("pdf_text_extraction")
     expect(result.provenance.documentId).toBe("doc-1")
-    expect(result.provenance.sha256).toBe("a".repeat(64))
+    expect(result.provenance.sha256).toBe(sha256)
     expect(result.provenance.sourceProvenance).toBe("nachwg_section_2_1_contract")
-    expect(result.provenance.extractionVersion).toBe("wd-doc-extract-v2")
+    expect(result.provenance.extractionVersion).toBe("wd-doc-extract-v3")
     expect(result.provenance.verifiedMime).toBe("application/pdf")
     expect(result.provenance.verifiedSizeBytes).toBe(bytes.byteLength)
     expect(result.provenance.contentExcerptHash).toMatch(/^[a-f0-9]{64}$/)
     expect(result.extracted.hasNachwgContractSignal).toBe(true)
-    // No auto-approval / no stage decision in output.
+    expect(result.extracted.paperSignedDetected).toBe(true)
     expect((result as unknown as Record<string, unknown>).approval).toBeUndefined()
     expect((result as unknown as Record<string, unknown>).candidateStage).toBeUndefined()
   })
 
-  it("uses canonical AI provider with verified content and keeps extraction as proposal data", async () => {
+  it("uses the AI provider only after the explicit document-processing opt-in", async () => {
+    const bytes = await samplePdf("SchwarzArbG Ausweispflicht")
+    const sha256 = await sha256HexBytes(bytes)
+    vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
     vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")
@@ -63,7 +79,7 @@ describe("candidate document extraction runner (WD-06)", () => {
       documentId: "doc-2",
       documentKind: "paper_signature",
       sourceProvenance: "schwarzarb_section_2a_notice",
-      sha256: "b".repeat(64),
+      sha256,
       mime: "application/pdf",
       sizeBytes: bytes.byteLength,
       contentBytes: bytes,
@@ -73,13 +89,33 @@ describe("candidate document extraction runner (WD-06)", () => {
     expect(result.model).toBe("test-model")
     expect(result.confidence).toBe(0.91)
     expect(result.extracted.hasSchwarzArbGNoticeSignal).toBe(true)
-    expect(result.provenance.extractionVersion).toBe("wd-doc-extract-v2")
+    expect(result.provenance.extractionVersion).toBe("wd-doc-extract-v3")
     const body = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body as string)
     expect(body.messages[1].content).toContain("content_excerpt")
     expect(body.messages[1].content).not.toContain("file_name")
   })
 
-  it("refuses extraction without actual content bytes", async () => {
+  it("does not forward candidate document text to a configured provider by default", async () => {
+    const bytes = await samplePdf("Confidential candidate content")
+    vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
+    vi.stubEnv("AI_API_KEY", "test-key")
+    vi.stubEnv("AI_MODEL", "test-model")
+    globalThis.fetch = vi.fn() as unknown as typeof fetch
+    const result = await runCandidateDocumentExtraction({
+      documentId: "doc-privacy",
+      documentKind: "cv",
+      sourceProvenance: "cv",
+      sha256: await sha256HexBytes(bytes),
+      mime: "application/pdf",
+      sizeBytes: bytes.byteLength,
+      contentBytes: bytes,
+    })
+    expect(result.source).toBe("deterministic_fallback")
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it("rejects extraction without bytes, with a forged signature, or with a mismatched hash", async () => {
+    const empty = new Uint8Array()
     await expect(runCandidateDocumentExtraction({
       documentId: "doc-3",
       documentKind: "cv",
@@ -87,7 +123,29 @@ describe("candidate document extraction runner (WD-06)", () => {
       sha256: "c".repeat(64),
       mime: "application/pdf",
       sizeBytes: 0,
-      contentBytes: new Uint8Array(),
+      contentBytes: empty,
     })).rejects.toThrow("CANDIDATE_DOCUMENT_CONTENT_REQUIRED")
+
+    const forged = new TextEncoder().encode("not a PDF")
+    await expect(runCandidateDocumentExtraction({
+      documentId: "doc-4",
+      documentKind: "cv",
+      sourceProvenance: "cv",
+      sha256: await sha256HexBytes(forged),
+      mime: "application/pdf",
+      sizeBytes: forged.byteLength,
+      contentBytes: forged,
+    })).rejects.toThrow("CANDIDATE_DOCUMENT_FILE_SIGNATURE_MISMATCH")
+
+    const valid = await samplePdf("Some PDF text")
+    await expect(runCandidateDocumentExtraction({
+      documentId: "doc-5",
+      documentKind: "cv",
+      sourceProvenance: "cv",
+      sha256: "c".repeat(64),
+      mime: "application/pdf",
+      sizeBytes: valid.byteLength,
+      contentBytes: valid,
+    })).rejects.toThrow("CANDIDATE_DOCUMENT_HASH_MISMATCH")
   })
 })
