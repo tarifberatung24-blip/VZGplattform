@@ -5,6 +5,7 @@ let candidateReadCount = 0
 let candidateFirst: Row
 let candidateLinked: Row
 let updateCalls = 0
+let inviteIssueCalls = 0
 
 function makeSupabase() {
   return {
@@ -67,8 +68,8 @@ vi.mock("@/lib/horizon/case", () => ({
   }),
 }))
 vi.mock("@/lib/welcome-desk/invite", () => ({
-  caseInviteExists: async () => true,
-  issueCaseInvite: async () => null,
+  caseInviteExists: async () => false,
+  issueCaseInvite: async () => { inviteIssueCalls += 1; return null },
 }))
 vi.mock("@/lib/welcome-desk/employer-case", () => ({
   buildEmployerCase: () => ({ caseInput: { title: "t" }, checklist: [] }),
@@ -80,6 +81,7 @@ describe("Welcome Desk onboarding route", () => {
   beforeEach(() => {
     candidateReadCount = 0
     updateCalls = 0
+    inviteIssueCalls = 0
     candidateFirst = { id: "11111111-1111-1111-1111-111111111111", owner_id: "user-1", organization_id: "org-1", name: "Ana", role: "Office", site: "HQ", language: "de", contact: "", stage: "hired", onboarding_case_id: null }
     candidateLinked = { ...candidateFirst, stage: "onboarding", onboarding_case_id: "case-1" }
   })
@@ -92,5 +94,6 @@ describe("Welcome Desk onboarding route", () => {
     expect(body.outcome).toBe("already_onboarded")
     expect(body.caseId).toBe("case-1")
     expect(updateCalls).toBe(1)
+    expect(inviteIssueCalls).toBe(0)
   })
 })
