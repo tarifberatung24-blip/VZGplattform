@@ -1,10 +1,19 @@
 import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { PDFDocument, StandardFonts } from "pdf-lib"
 
 const inserts: Array<{ table: string; payload: Record<string, unknown> }> = []
 
-const bytes = new TextEncoder().encode("pdf-content")
-const sha = createHash("sha256").update(bytes).digest("hex")
+let bytes = new Uint8Array()
+let sha = ""
+
+async function createPdfFixture(): Promise<Uint8Array> {
+  const document = await PDFDocument.create()
+  const page = document.addPage([595, 842])
+  const font = await document.embedFont(StandardFonts.Helvetica)
+  page.drawText("Nachweisgesetz Arbeitsvertrag Unterschrift", { x: 40, y: 780, size: 12, font })
+  return new Uint8Array(await document.save())
+}
 
 function makeAdmin() {
   const doc = {
@@ -76,11 +85,14 @@ vi.mock("@/lib/welcome-desk/notifications", () => ({
 import { PATCH } from "@/app/api/horizon/welcome-desk/candidates/[id]/documents/[documentId]/route"
 
 describe("WD-06 extraction route integration", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     inserts.length = 0
+    bytes = await createPdfFixture()
+    sha = createHash("sha256").update(bytes).digest("hex")
     vi.stubEnv("AI_BASE_URL", "")
     vi.stubEnv("AI_API_KEY", "")
     vi.stubEnv("AI_MODEL", "")
+    vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
   })
 
   it("records auditable extraction evidence and a pending human approval without auto-advancing the candidate", async () => {
@@ -93,7 +105,8 @@ describe("WD-06 extraction route integration", () => {
     expect(body.extraction?.provenance?.sha256).toBe(sha)
     expect(body.extraction?.provenance?.verifiedMime).toBe("application/pdf")
     expect(body.extraction?.provenance?.verifiedSizeBytes).toBe(bytes.byteLength)
-    expect(body.extraction?.provenance?.extractionVersion).toBe("wd-doc-extract-v2")
+    expect((body.extraction as { extractionMode?: string })?.extractionMode).toBe("pdf_text_extraction")
+    expect(body.extraction?.provenance?.extractionVersion).toBe("wd-doc-extract-v3")
     expect(body.reviewEvent?.event_type).toBe("review_requested")
 
     const eventTypes = inserts.filter((i) => i.table === "welcome_desk_candidate_agent_events").map((i) => i.payload.event_type)
