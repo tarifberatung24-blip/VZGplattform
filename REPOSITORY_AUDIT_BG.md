@@ -4,7 +4,12 @@
 **Обхват:** Next.js приложение, API маршрути, Supabase конфигурация/миграции, i18n, тестове, lint, TypeScript и production build.  
 **Източник:** `tarifberatung24-blip/VZGplattform`, архивиран snapshot на `main`.
 
-> **Статус:** Докладът първоначално описваше дефектите. В текущото работно копие са приложени поправки за Supabase public fallback, webhook secret, rate limiting, document idempotency/concurrency, AI input provenance, health disclosure и основните i18n места. Следващата validation проверка е част от имплементацията.
+> **Исторически snapshot:** този доклад описва състоянието от 14–15 септември 2026 г., а не текущ одит на `main`. Отворените тогава дефекти и резултати трябва да се сверяват с актуалния код и `docs/HORIZON_BUILD_LEDGER.md`.
+>
+> **Актуализация 2026-12-07:** продуктовата идентичност вече е ратифицирана в
+> `docs/HORIZON_CONSTITUTION.md`. Препоръката по-долу за уеднаквяване на бранда е superseded
+> като продуктово решение: новите продуктови повърхности използват HORIZON by VZG. Това не
+> разрешава масово преименуване на runtime/database compatibility identifiers.
 
 ## Обобщение
 
@@ -116,11 +121,18 @@ Unit тестовете проверяват домейн логика и mock-�
 
 **Поправка:** добавете CI job с Supabase CLI/local Postgres, който изпълнява всички миграции, RLS тестовете и поне smoke операции за upload, contract, document analysis и audit event.
 
-### 11. Конфигурационна и брандова непоследователност — Low/Medium
+### 11. Конфигурационна и брандова непоследователност — Low/Medium (историческа находка)
 
-`package.json:2` използва име `my-project`, README говори за `FinanzBG`, а част от кода/SQL съобщенията използват `KintexBG` и `VZGplattform`. Това не чупи runtime, но обърква deployment, logs, telemetry и поддръжка.
+В snapshot-а от 14.09.2026 г. `package.json:2` е бил с име `my-project`, README е говорил за
+`FinanzBG`, а част от кода/SQL съобщенията са използвали `KintexBG` и `VZGplattform`.
+Тази находка е историческа и не представлява текуща проверка на всички тези стойности.
 
-**Поправка:** изберете един canonical product/project name и го уеднаквете в `package.json`, README, error messages, metadata, Supabase project checks и UI copy.
+**Решение за продуктовата идентичност:** от 07.12.2026 г. каноничните имена са `Tarifberater24`
+(legal entity), `VZG CONSULT` (expert brand), `HORIZON by VZG` (product) и `VZGplattform`
+(codebase), според активната Конституция. Това правило важи за нови/обновявани потребителски
+повърхности и агентски инструкции. Исторически или технически runtime/database идентификатори
+(`KintexBG`, `HAMMAL`, стари RPC/function/table/migration/CSS names) се запазват, докато имат
+зависимости; не се преименуват масово като част от brand cleanup.
 
 ### 12. Health endpoint разкрива конфигурационен fingerprint — Low — **ПРИЛОЖЕНО в текущия `main`**
 
@@ -138,15 +150,15 @@ Unit тестовете проверяват домейн логика и mock-�
 2. **Следващо:** атомарно claiming/idempotency за extraction и analysis; client-supplied text policy.
 3. **CI:** реален migration/RLS smoke test и regression tests за всички горни сценарии.
 4. **UX:** преместване на 21 hardcoded текста в i18n.
-5. **Поддръжка:** уеднаквяване на project/brand naming и завършване или скриване на PDF функцията.
+5. **Поддръжка:** продуктовата идентичност е ратифицирана в `docs/HORIZON_CONSTITUTION.md`; остава отделна техническа проверка на package/metadata naming при бъдеща задача, без масово преименуване на runtime/database identifiers; PDF функцията остава в отделния си scope.
 
 ## Заключение
 
-Кодът в текущия snapshot компилира и минава локалните проверки, но не трябва да се приема като production-ready без горните security и concurrency поправки. Най-рисковата комбинация е липсващото rate limiting + опционалният webhook secret + неконтролираните AI операции, защото може да доведе до спам, изтичане/неправилно предаване на PII и непредвидими външни разходи.
+Кодът в snapshot-а от 14.09.2026 г. е описан като компилиращ и преминаващ локалните проверки, но не трябва да се приема като production-ready без посочените тогава security и concurrency поправки. Най-рисковата комбинация е липсващото rate limiting + опционалният webhook secret + неконтролираните AI операции, защото може да доведе до спам, изтичане/неправилно предаване на PII и непредвидими външни разходи.
 
-Поправките са приложени локално в работното копие. GitHub remote репозиторията не е променян автоматично.
+Това е запис за състоянието на тогавашното работно копие и не описва текущото състояние на GitHub `main`.
 
 
 ## Validation update — 15 септември 2026 г.
 
-Точки 1–7 и 12 от този одит са реално приложени и push-нати в текущия main чрез commit fa68775 (за точки 1–7) и commit 73c1e41/последващото health hardening (за точка 12). Те вече не се третират като отворени дефекти. Точки 8–11 остават реално отворени. PDF export-ът е отделно документиран като извън v1 scope в docs/PDF_EXPORT_SCOPE.md.
+Точки 1–7 и 12 са отбелязани като приложени към датата на тази историческа актуализация. Твърдението, че точки 8–11 остават отворени, е статус към 15.09.2026 г., а не текуща оценка. За текущо състояние използвай `main`, `docs/HORIZON_BUILD_LEDGER.md`, тестовете и CI. PDF export-ът е отделно документиран като извън v1 scope в `docs/PDF_EXPORT_SCOPE.md`.

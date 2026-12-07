@@ -56,6 +56,7 @@ test("output carries exactly the required keys", () => {
     "ACTIVE_PHASE",
     "PHASE_NAME",
     "CANONICAL_IDENTITY",
+    "PRODUCT_CONSTITUTION_CONTEXT",
     "GOVERNANCE",
     "MASTER_MAP_CONTEXT",
     "BUILD_LEDGER_CONTEXT",
@@ -212,6 +213,7 @@ test("canonical identity extraction tolerates label casing changes", () => {
 test("governance points at the canonical sources", () => {
   const context = buildContext("P5")
   for (const source of [
+    "docs/HORIZON_CONSTITUTION.md",
     "docs/HORIZON_MASTER_MAP.md",
     "docs/HORIZON_BUILD_LEDGER.md",
     "AGENTS.md",
@@ -249,7 +251,7 @@ test("out-of-scope carries the Capital rule and the phase's own exclusion", () =
 
   const summary = outOfScopeSummary(index, "P12")
   assert.ok(summary.extra.some((line) => line.includes("P13")))
-  assert.ok(summary.summary.includes("Legacy identifiers (KintexBG/HAMMAL) are preserved"))
+  assert.ok(summary.summary.includes("Legacy runtime/database identifiers (including KintexBG/HAMMAL names) are preserved while referenced"))
   assert.ok(summary.summary.includes("explicit owner authorization"))
 })
 
@@ -286,12 +288,40 @@ test("each phase record is non-empty and contains the required fields", () => {
   }
 })
 
-test("the loader loads only the two canonical documents plus governance sources", () => {
+test("the loader exposes the approved product authority plus scoped architecture/status sources", () => {
   const context = buildContext("P12")
   for (const source of context.SOURCE_FILES.split("\n")) {
     assert.ok(source.startsWith("- "), "SOURCE_FILES lines are bullets")
   }
-  assert.equal(context.SOURCE_FILES.split("\n").length, 3)
+  assert.equal(context.SOURCE_FILES.split("\n").length, 4)
+})
+
+test("phase context includes approved Constitution invariants and all workspace pillars", () => {
+  const context = buildContext("P5")
+  for (const marker of [
+    "APPROVED — ACTIVE PRODUCT CONSTITUTION",
+    "Personal Workspace",
+    "Business Workspace",
+    "AI_BASE_URL",
+    "Human-in-the-loop",
+    "No feature cutting by refactor",
+  ]) {
+    assert.ok(context.PRODUCT_CONSTITUTION_CONTEXT.includes(marker), `Constitution context must include ${marker}`)
+  }
+})
+
+test("context loader refuses a missing or inactive Constitution", () => {
+  const brokenSources = {
+    ...sources,
+    constitution: sources.constitution.replace(
+      "**Status:** `APPROVED — ACTIVE PRODUCT CONSTITUTION`",
+      "**Status:** `DRAFT`",
+    ),
+  }
+  assert.throws(
+    () => buildContext("P1", { index, sources: brokenSources }),
+    (error) => error instanceof HorizonContextError && /not marked APPROVED/.test(error.message),
+  )
 })
 
 test("the loader is importable without executing the CLI", () => {
