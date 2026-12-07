@@ -7,7 +7,7 @@
 - **Product:** HORIZON by VZG
 - **Codebase:** VZGplattform
 
-See [`AGENTS.md`](AGENTS.md) for the binding identity and development rules.
+The [Product Constitution](docs/HORIZON_CONSTITUTION.md) is the authoritative source for HORIZON's product identity and architecture invariants. [`AGENTS.md`](AGENTS.md) is the mandatory AI-agent entry point for repository workflow and engineering safety rules.
 
 HORIZON is a Bulgarian/German digital control center for people living in Germany. It brings together contract visibility, document understanding, administrative service requests, case management, deadlines, and user-controlled next steps to help customers **understand, control, and optimize recurring obligations and costs**.
 
@@ -209,7 +209,8 @@ curl -I https://vzgplattform.onrender.com/de/auth/login
 
 ## Documentation
 
-- [`docs/HORIZON_MASTER_MAP.md`](docs/HORIZON_MASTER_MAP.md) — canonical target architecture, product direction, and Phase 0–17 sequence
+- [`docs/HORIZON_CONSTITUTION.md`](docs/HORIZON_CONSTITUTION.md) — approved product identity, workspace model, architecture invariants, and AI-agent anti-regression rules
+- [`docs/HORIZON_MASTER_MAP.md`](docs/HORIZON_MASTER_MAP.md) — supporting target architecture and route/engine map; not a mandatory phase gate
 - [`docs/HORIZON_BUILD_LEDGER.md`](docs/HORIZON_BUILD_LEDGER.md) — evidence-based implementation status per phase
 - [`docs/HORIZON_EXECUTION_CHECKLIST.md`](docs/HORIZON_EXECUTION_CHECKLIST.md) — working checklist; it does not override governance
 - [`docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md`](docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md) — Alpha Team architecture and future execution increments

@@ -1,7 +1,7 @@
 # PROJECT STATUS — VZGplattform
 
-**Updated:** 2026-12-07
-**Branch of record:** `main` (work in progress on `docs/workforce-metaview-rippling-handoff` / PR #256)
+**Updated:** 2026-12-06
+**Branch of record:** `main`
 **Product direction:** CONTROL → OPTIMIZE → CAPITAL
 
 ## Platform / Платформа
@@ -28,9 +28,9 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - Interactive **3D code map** and dependency graph are generated from source imports.
 - Cleanup removed **39 confirmed unreachable UI components** and **8 unused dependencies**; locale/UI copy was trimmed without removing dynamic action labels.
 - Cleanup and Codespaces build-heap change are merged into `main`.
-- Current code map (regenerated): **818 modules, 2,250 internal import links**.
+- Current verified `pnpm harness`: typecheck and architecture check pass; **261 test files pass, 1 is skipped; 2,602 tests pass, 8 are skipped**.
+- Current code map: **809 modules, 2,206 internal import links**.
 - Production build is not yet verified in this environment: previous `pnpm build` attempts were terminated with exit 143.
-- Workforce Welcome Desk Wave 2 (PR #256 branch, `NOT APPLIED` to production): WD-03 audit SQL/template verified as read-only and explicitly `PRODUCTION_UNVERIFIED`; WD-05 candidate-document/evidence contract added (private bucket, org/candidate-scoped RLS, manager upload/verify UI, human-verified paper-signature gate); WD-06 tenant-scoped candidate agent events added with idempotency keys and human approval decision endpoint (no auto-reject, no ranking/scoring gate, no automatic stage advance). Regulated-sector onboarding is blocked until human-verified `NachwG §2(1)` contract and `SchwarzArbG §2a` notice evidence exist.
 
 Завършено:
 
@@ -51,15 +51,18 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - The health-endpoint branch was not integrated because it replaces the shared platform-status path and ignores saved connector configuration. Kfz changes are unreleased visual concepts, not missing application functions, and remain available for product review.
 - Both documentation commits are on `origin/main`. GitHub CI run **#729** passed, including repository lint, typecheck, tests, Agent Skills, i18n, and production build; the follow-up status update also passed CI run **#730**.
 
-## Проверки за тази актуализация (2026-12-07, Workforce Wave 2 / PR #256 branch)
+- Control Tower е прегрупиран по спешност (Нуждае се от внимание, В процес, Предстоящи, Завършени) с човешки BG/DE статуси, ясни празни състояния и ориентири за риск/спестяване от `lib/roi/germany-benchmarks.ts` (Destatis 2025, BA, Bundesnetzagentur 2025, §2a Abs.1 SchwarzArbG / §2 Abs.1 NachwG).
+- Добавени са reusable AI компоненти `components/ai/ai-disclosure.tsx` и `components/ai/ai-output-actions.tsx` (копиране, нов опит, полезно/неполезно, предупреждение за проверка) и са интегрирани в AI търсенето и case assistant; скрит е суровият adminCode.
+- В `messages/bg.json` и `messages/de.json` е унифициран бранд субтитълът (Global Intelligence от/ von VZG), премахнати са AI-хайп заглавия на услуги и техническият GROQ_API_KEY текст е заменен със спокойно потребителско съобщение; ключовете са в паритет.
 
-- `pnpm typecheck` (`tsc --noEmit`) — PASS.
-- `pnpm i18n:verify` (`i18n:check` + `i18n:unused` + `i18n:hardcoded` + `copy:lint`) — PASS (535 keys parity, 0 empty; hardcoded/copy lint OK).
-- `pnpm harness` (`map:build` + `typecheck` + `check-arch` + `test`) — PASS (exit 0).
-- Vitest: **265 test files passed, 1 skipped (266 files); 2,630 tests passed, 8 skipped (2,638)**.
-- Node tests: **197 passed, 0 failed**.
-- `pnpm lint` / `pnpm build` — NOT RUN in this pass (harness does not run lint/build; previous instruction required typecheck/i18n:verify/harness).
-- DB migrations RLS SQL tests (`supabase/tests/rls/welcome_desk_candidate_documents.sql`, existing WD RLS tests) — NOT RUN (no disposable Supabase DB in this environment). Production migrations — NOT APPLIED (`PRODUCTION_UNVERIFIED`).
+## Проверки за тази актуализация
+
+- `git diff --check` — успешно.
+- `pnpm exec tsc --noEmit` — успешно.
+- `pnpm test` — **261 тестови файла минаха, 1 е пропуснат; 2 602 теста минаха, 8 са пропуснати**; допълнителните Node тестове: **197 минаха, 0 неуспешни**.
+- Локалният `pnpm lint` засече 11 `no-require-imports` грешки в Codespace-only `.claude/helpers/*.cjs` и 3 предупреждения в несвързани файлове. С тези локални помощници изключени: 0 грешки, 3 предупреждения. GitHub CI lint премина успешно.
+- Локално не са изпълнявани `pnpm build` и `pnpm i18n:verify`; двата gate-а преминаха в GitHub CI run **#729**.
+- Push към `origin/main` завърши успешно; синхронизацията и чистото работно дърво бяха потвърдени.
 
 ## Legacy modules / Стари модули
 

@@ -2,11 +2,12 @@
 /**
  * Horizon phase-scoped context loader.
  *
- * Reads only the requested phase sections out of the canonical Master Map and Build
- * Ledger so that a normal phase task does not have to load both documents in full.
+ * Reads the approved product/architecture sections from the HORIZON Constitution plus only
+ * the requested phase sections from the supporting Master Map and Build Ledger.
  *
- * The Master Map stays the canonical architecture and the Build Ledger stays the
- * canonical status source; this script only extracts, it never restates.
+ * The Constitution is authoritative for product intent and invariants; AGENTS.md governs
+ * repository execution; the Master Map and Build Ledger provide supporting architecture and
+ * implementation evidence. This script extracts these sources; it never restates their rules.
  *
  * Usage: node scripts/horizon-context.mjs <PHASE>   e.g. P1 P5 P9 P12
  *
@@ -25,6 +26,7 @@ const PRODUCED_KEYS = [
   "ACTIVE_PHASE",
   "PHASE_NAME",
   "CANONICAL_IDENTITY",
+  "PRODUCT_CONSTITUTION_CONTEXT",
   "GOVERNANCE",
   "MASTER_MAP_CONTEXT",
   "BUILD_LEDGER_CONTEXT",
@@ -147,6 +149,43 @@ export function extractGovernance(agents, index) {
   ].join("\n")
 }
 
+
+const PRODUCT_CONSTITUTION_SECTIONS = [
+  "0. Authority, interpretation, and status vocabulary",
+  "1. Overall identity — HORIZON SaaS OS",
+  "2. Shared workspace architecture",
+  "3. B2C Core — Personal Workspace",
+  "4. B2B Extensions — Business Workspace and EU-Workforce Welcome Desk",
+  "5. Workforce compliance and legal operating boundaries",
+  "6. Dynamic real-time language bridge and canonical documents",
+  "7. Provider-agnostic AI architecture",
+  "8. Human-in-the-loop, approvals, and external actions",
+  "9. Product completeness and production infrastructure gate",
+  "10. Product integrity and anti-regression rules for AI agents"
+]
+
+/** Extract authoritative product sections without replacing the full Constitution read requirement. */
+export function extractProductConstitution(constitution) {
+  const approvedStatus = "**Status:** `APPROVED — ACTIVE PRODUCT CONSTITUTION`"
+  const normalized = normalizeLineEndings(constitution)
+  if (!normalized.includes(approvedStatus)) {
+    throw new HorizonContextError(
+      "docs/HORIZON_CONSTITUTION.md is not marked APPROVED — ACTIVE PRODUCT CONSTITUTION",
+    )
+  }
+  const extracted = PRODUCT_CONSTITUTION_SECTIONS.map((heading) => extractSection(normalized, heading))
+  const missing = PRODUCT_CONSTITUTION_SECTIONS.filter((heading, index) => !extracted[index])
+  if (missing.length) {
+    throw new HorizonContextError(`Required Constitution section(s) missing: ${missing.join(", ")}`)
+  }
+  return [
+    "Authoritative source: docs/HORIZON_CONSTITUTION.md",
+    "Status: APPROVED — ACTIVE PRODUCT CONSTITUTION",
+    "Agents must still read the complete source document before proposing or changing HORIZON product behavior.",
+    ...extracted,
+  ].join("\n\n")
+}
+
 /** Read the thin ledger index row so dependency and freeze summary need no full-phase scan. */
 export function ledgerIndexRow(ledger, phase) {
   const line = ledger.split("\n").find((entry) => entry.startsWith(`| ${phase} |`))
@@ -209,8 +248,8 @@ export function outOfScopeSummary(index, phase) {
   const always = [
     "FROZEN modules: see FROZEN_SYSTEMS; do not modify them without explicit owner reopening.",
     "Capital code (lib/capital/**, docs/research/capital/**): PRESERVE / OUTSIDE CURRENT ACTIVE BUILD SEQUENCE.",
-    "Application code, Supabase/schema/RLS, env, dependencies, lockfile, deployment: out of scope unless the owner authorizes it.",
-    "Legacy identifiers (KintexBG/HAMMAL) are preserved and must not be deleted; drift in agent instructions and governance documents is corrected only with explicit owner authorization.",
+    "Application code, Supabase/schema/RLS, env, dependencies, lockfile, deployment: out of scope without explicit owner authorization.",
+    "Legacy runtime/database identifiers (including KintexBG/HAMMAL names) are preserved while referenced by code, schema, migrations, tests, stored data, or integrations; product-facing identity and agent/governance instructions follow docs/HORIZON_CONSTITUTION.md and AGENTS.md.",
   ]
   const extra = {
     P0: ["Application functionality, routes, UI redesign, Supabase changes, deployment."],
@@ -311,6 +350,7 @@ export function buildContext(phase, options = {}) {
     )
   }
   const canonicalIdentity = extractCanonicalIdentity(sources[identitySourceKey], index.identityPattern)
+  const productConstitution = extractProductConstitution(sources.constitution)
   const governance = extractGovernance(sources.agents, index)
 
   const header = [
@@ -339,6 +379,7 @@ export function buildContext(phase, options = {}) {
     ACTIVE_PHASE: phaseKey,
     PHASE_NAME: row.system,
     CANONICAL_IDENTITY: canonicalIdentity,
+    PRODUCT_CONSTITUTION_CONTEXT: productConstitution,
     GOVERNANCE: governance,
     MASTER_MAP_CONTEXT: masterMapContext(sources.masterMap, index, phaseKey),
     BUILD_LEDGER_CONTEXT: `${header}\n\n${phaseBody}`,

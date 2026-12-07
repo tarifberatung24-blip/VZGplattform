@@ -1,7 +1,7 @@
 import type { CaseApproval, CaseDraft, DraftReviewStatus } from "../contract"
 import { buildApprovalPayload, computeContentHash, isApprovalValid } from "../approval"
 import { CaseMessagesRepository } from "./messages"
-import { fail, mapDraft, ok, type ApprovalRow, type DraftRow, type NewDraftInput, type RepoResult } from "./shared"
+import { fail, mapDraft, ok, type ApprovalRow, type NewDraftInput, type RepoResult } from "./shared"
 
 export class CaseDraftsRepository extends CaseMessagesRepository {
   /**

@@ -50,11 +50,12 @@ export function SidebarInput(props: React.ComponentProps<"input">) { return <inp
 export function SidebarMenuButton({
   render,
   isActive,
-  tooltip,
+  tooltip: _tooltip,
   className,
   children,
   ...props
 }: React.ComponentProps<"button"> & { render?: React.ReactElement; isActive?: boolean; tooltip?: unknown }) {
+  void _tooltip
   const base = cn("flex h-10 w-full items-center gap-2 rounded-md px-3 text-sm hover:bg-accent", isActive && "bg-accent text-[#7A1C32]", className)
 if (render) {
   const rendered = render as React.ReactElement<{ className?: string; children?: React.ReactNode }>

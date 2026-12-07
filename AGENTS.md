@@ -1,5 +1,26 @@
 # VZGplattform agent entry point
 
+## MANDATORY FIRST READ — HORIZON PRODUCT CONSTITUTION
+
+Before planning, proposing, or changing any HORIZON product behavior, every AI coding agent
+(OpenCode, Cline, GitHub Copilot, Codex, and other agents) MUST read the complete
+`docs/HORIZON_CONSTITUTION.md`.
+
+That document is the authoritative source for HORIZON's product identity, B2C Personal Workspace,
+B2B Business Workspace, shared architecture, tenant/data boundaries, language bridge, provider-
+agnostic AI, human approvals, Workforce compliance boundaries, product-completeness gates, and
+the prohibition against silently cutting core capabilities.
+
+The Constitution governs product intent and architecture invariants. This `AGENTS.md` governs
+repository execution and engineering safety. Applicable law, privacy/security requirements, and
+explicit access-control contracts remain binding. If a task, prompt, code comment, or supporting
+document conflicts with a `PRODUCT INVARIANT`, stop and report the conflict; do not silently weaken,
+remove, replace, hide, or bypass the capability. An invariant may be changed only after explicit
+written owner approval and an update to the Constitution.
+
+Use the status labels defined by the Constitution exactly: `PRODUCT INVARIANT`, `IMPLEMENTED`,
+`PARTIAL`, `PLANNED`, and `BLOCKED`. Code presence alone is not proof of `IMPLEMENTED`.
+
 Short on purpose. Rules that protect the product stay; ceremony that only slows work is gone.
 If a rule here gets in the way of a normal change, say so in one line and propose a fix to this file.
 
@@ -18,6 +39,9 @@ This section is retained as a compatibility anchor for the optional context load
 - Keep changes focused, preserve working modules, and do not label work DONE until it is verified.
 - A module explicitly accepted as DONE/FROZEN remains protected unless the owner reopens it.
 - The product direction is **CONTROL → OPTIMIZE → CAPITAL**.
+- Product identity, Personal Workspace (B2C), Business Workspace (B2B), shared-platform boundaries,
+  and non-negotiable capabilities are defined in `docs/HORIZON_CONSTITUTION.md`; do not redefine
+  them in a feature prompt or remove a core capability as part of a refactor.
 - `public.cases` is the owner-scoped case model. `platform_*` is legacy: no deletes, no destructive
   migrations, no new workflows on it; bridge it with thin adapters.
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
@@ -32,7 +56,10 @@ This section is retained as a compatibility anchor for the optional context load
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` run the focused quality gates.
 - `pnpm check-arch` enforces the module-size limit; `pnpm harness` runs typecheck, architecture check, and tests.
 - After tests, always stop dev servers and Playwright/browser processes started by the agent; verify they exited without stopping user-owned services.
-- Work directly on `main`; after every completed task, automatically update `docs/PROJECT-STATUS.md` with the verified current state and checks in the same commit.
+- Treat GitHub `main` as the single source of truth, but do not commit or push implementation work
+  directly to `main`. Work on a focused task branch and use the repository's pull-request shipping
+  flow. After a completed task, update `docs/PROJECT-STATUS.md` with the verified current state and
+  checks in the same task branch/PR when the status materially changes.
 
 
 ## EU Workforce Welcome Desk integration work
@@ -61,7 +88,9 @@ The detailed implementation gates and required PR evidence are in the two docume
 
 ## Shipping
 
-1. Work in the Git repository, never in a ZIP export. Use the `main` branch directly and sync it with `origin/main` before changes.
+1. Work in the Git repository, never in a ZIP export. Create a focused task branch from the current
+   `origin/main`; preserve pre-existing local changes and never commit implementation work directly
+   to `main`.
 2. Check before pushing: `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, and `pnpm i18n:verify` when copy
    changes. A check that was not run is reported as not run.
 3. Commit by file name, push the branch, open the PR, wait for CI.
@@ -88,6 +117,9 @@ The detailed implementation gates and required PR evidence are in the two docume
 - Do not weaken security or safety rules. Regulated statements keep their exact substance: HORIZON is not
   the insurer, no guaranteed premium or approval, no automated decision, affiliate links are marked, and
   privacy and consent texts stay accurate (see the cookie notice and the privacy page).
+- Do not remove, hide, replace, or materially reduce a core product capability or `PRODUCT INVARIANT`
+  defined in `docs/HORIZON_CONSTITUTION.md` without explicit written owner approval and a Constitution
+  amendment.
 - Do not install dependencies, rewrite the lockfile or upgrade tools without a reason tied to the task.
   Use the existing pnpm lockfile.
 - One writer per module at a time.
