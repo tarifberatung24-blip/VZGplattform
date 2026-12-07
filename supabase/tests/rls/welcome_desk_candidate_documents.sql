@@ -37,16 +37,32 @@ insert into public.welcome_desk_candidate_documents
 values
   ('c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-0000000000a1', 'a1000000-0000-4000-8000-0000000000a1', 'cv', 'application/pdf', 123, repeat('a',64), 'a1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000001/d1/cv.pdf', 'uploaded', 'cv', false);
 
-do $$
+do $
 begin
   if (select count(*) from public.welcome_desk_candidate_documents) <> 1 then
     raise exception 'RLS_TEST_FAILED: owner must see own-org candidate documents';
   end if;
 end;
-$$;
+$;
 
--- Cross-tenant insert must fail (RLS).
-do $$
+-- SELECT isolation is evaluated independently: org A must not see candidate B or its documents.
+do $
+begin
+  if (select count(*) from public.welcome_desk_hiring_candidates
+      where id = 'c2000000-0000-4000-8000-000000000002') <> 0 then
+    raise exception 'RLS_TEST_FAILED: org A can see org B candidate';
+  end if;
+  if (select count(*) from public.welcome_desk_candidate_documents
+      where candidate_id = 'c2000000-0000-4000-8000-000000000002') <> 0 then
+    raise exception 'RLS_TEST_FAILED: org A can see org B candidate documents';
+  end if;
+end;
+$;
+
+-- Cross-tenant candidate B is hidden by candidate SELECT RLS. The BEFORE INSERT
+-- tenant guard therefore rejects the hidden candidate first (check_violation/23514);
+-- this is a tenant-integrity guard test, not the WITH CHECK test below.
+do $
 begin
   begin
     insert into public.welcome_desk_candidate_documents
@@ -55,11 +71,28 @@ begin
       ('c2000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-0000000000b1', 'a1000000-0000-4000-8000-0000000000a1', 'cv', 'application/pdf', 123, repeat('b',64), 'b1000000-0000-4000-8000-000000000002/c2000000-0000-4000-8000-000000000002/d2/cv.pdf', 'uploaded', 'cv', false);
     raise exception 'RLS_TEST_FAILED: cross-tenant candidate document insert must fail';
   exception
-    when insufficient_privilege then
-      null; -- expected RLS rejection (SQLSTATE 42501)
+    when check_violation then
+      null; -- expected tenant guard rejection (SQLSTATE 23514)
   end;
 end;
-$$;
+$;
+
+-- Prove the INSERT policy itself is active: a visible org-A candidate passes
+-- the BEFORE trigger, but created_by != auth.uid() must fail WITH CHECK (42501).
+do $
+begin
+  begin
+    insert into public.welcome_desk_candidate_documents
+      (candidate_id, organization_id, owner_id, created_by, document_kind, mime, size_bytes, sha256, storage_path, processing_status, source_provenance, paper_signed)
+    values
+      ('c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-0000000000a1', 'b1000000-0000-4000-8000-0000000000b1', 'cv', 'application/pdf', 123, repeat('e',64), 'a1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000001/d5/forged-created-by.pdf', 'uploaded', 'cv', false);
+    raise exception 'RLS_TEST_FAILED: INSERT policy allowed created_by other than auth.uid()';
+  exception
+    when insufficient_privilege then
+      null; -- expected RLS WITH CHECK rejection (SQLSTATE 42501)
+  end;
+end;
+$;
 
 -- Paper signature cannot be marked ready without human verification (guard trigger).
 do $$
