@@ -123,3 +123,27 @@ AI auto-reject, payroll, assignment engine или директна Metaview/Ripp
 - твърдение, че AI review е правно одобрено за recruitment decisions.
 
 Ако няма доказателство — отбележете “непотвърдено” и посочете точното доказателство, което липсва.
+
+## 9. Implementation status in PR #256 branch — 2026-12-07
+
+Тази секция описва implementation branch-а, а не `main` и не production.
+
+### Implemented in this branch
+
+- Candidate-scoped document records and private Supabase Storage bucket, with tenant-bound foreign keys and candidate document API/UI.
+- Upload completion, human verification, extraction, audit events and delete actions are server-authorized.
+- Server re-download verifies exact byte count, SHA-256 and actual file signature (PDF/JPEG/PNG); Storage `Blob.type` and browser MIME are not accepted as proof of format.
+- PDF.js parses real PDF text (bounded to 20 pages / 6,000 characters). Image OCR and scanned-PDF OCR are optional and require pre-provisioned local Tesseract language data through `WELCOME_DESK_OCR_LANG_PATH` and `WELCOME_DESK_OCR_LANGUAGES`; runtime does not download language packs.
+- External AI processing of document content is **disabled by default**. It requires `WELCOME_DESK_DOCUMENT_AI_ENABLED=true` plus the AI endpoint/key/model configuration. Do not enable until processor/DPA, EU processing region, retention/deletion, access controls and permitted data transfers are reviewed and approved.
+- Candidate → onboarding now conditionally links the candidate first; only the request that wins the link update issues an invite. Concurrent losers return the already-linked case and cannot rotate the winner's invite token.
+- Candidate review events remain evidence-linked draft data. Human approval is required; no automated candidate rejection, ranking gate or stage advancement is allowed.
+
+### Validation gates still required
+
+- The disposable-DB SQL test `supabase/tests/rls/welcome_desk_candidate_documents.sql` separates SELECT isolation, the BEFORE-trigger tenant guard (SQLSTATE 23514) and the INSERT RLS WITH CHECK rejection (SQLSTATE 42501). It must be executed against a disposable migrated database; a static test or migration dry-run is not equivalent.
+- OCR engine code is present, but OCR accuracy/runtime has not been validated until local language data is installed and exercised with representative files.
+- External AI processing remains off until the privacy/vendor gate above is approved.
+- Repository migrations in this branch are prepared artifacts only. Production schema, migrations, storage bucket, secrets and deployment remain **NOT APPLIED / UNVERIFIED** unless separately confirmed through an owner-approved procedure.
+- There is no direct Metaview or Rippling API integration in this branch.
+
+The implementation branch is not ready to merge solely because CI passes. Keep PR #256 Draft until disposable-DB RLS tests, privacy review and final code review are complete.
