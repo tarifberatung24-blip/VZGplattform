@@ -66,3 +66,11 @@ jobs:
               -f supabase/tests/rls/welcome_desk_candidate_documents.sql
             echo "Validated welcome_desk_candidate_documents RLS contract in disposable PostgreSQL."
           fi
+
+          # Validate organization-role and tenant-isolation policies/guards as well.
+          # This script runs only in the throwaway PostgreSQL database after the full migration replay.
+          if [ -f "supabase/tests/rls/welcome_desk_organization_access.sql" ]; then
+            PGDATABASE=migration_newest psql -X -q -v ON_ERROR_STOP=1 \
+              -f supabase/tests/rls/welcome_desk_organization_access.sql
+            echo "Validated welcome_desk_organization_access RLS contract in disposable PostgreSQL."
+          fi

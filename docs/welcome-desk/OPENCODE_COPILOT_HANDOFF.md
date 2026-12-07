@@ -38,8 +38,15 @@ invite API обновява hash, но не обновява created_at; token v
 ### BLOCKER WD-02 — Candidate → onboarding atomicity
 UI създава case/checklist с една заявка, след това PATCH candidate с друга. Направете server-side idempotent transition и recovery; не допускайте orphan/double cases.
 
-### BLOCKER WD-03 — Production tenant mapping
-PR #251 е open и описва неприложен/непотвърден production mapping audit. Не извършвайте data mapping без read-only schema preflight, audit evidence и manual approval за всеки ред. Не приемайте очаквания брой редове за реален резултат.
+### WD-03 — Production tenant reconciliation
+
+**BLOCKED — NO TARGET ORGANIZATION (read-only audit completed 2026-12-08).**
+
+The Production migration ledger is current through `20261207154000`. The live tenant catalog has **0 rows in `organizations` and 0 rows in `organization_members`**. The verified audit found **24 records** for later review: 3 unassigned canonical cases, 18 linked checklist items, 2 linked site messages and 1 candidate whose `organization_id` is NULL and whose onboarding case is one of the unassigned cases.
+
+There is no valid target organization and no membership evidence. Do not infer a tenant from company/site text, location or the owner account. Do not auto-create organizations or update records. All records remain in their current owner/case scope. The executable read-only audit is `docs/welcome-desk/tenant-mapping-audit.sql`; aggregate results are in `docs/welcome-desk/TENANT-MAPPING-AUDIT-RESULTS-2026-12-08.md`. Row-level Production UUIDs are intentionally not committed to Git.
+
+The next gate is to establish the actual business organization(s), verify membership/roles, rerun the audit and obtain an explicit decision for every parent case and candidate before a separate backed-up data operation. Checklist and messages inherit scope through their canonical case.
 
 ### BLOCKER WD-04 — RLS/Art. 9/message write tests
 Review findings от PR #251 не са доказани exploit-и. Изпълнете ги в disposable DB с две организации и multi-organization member преди промяна на policy. Не смятайте API guard за достатъчна DB/RLS защита.
@@ -148,9 +155,18 @@ The `main` ref was verified identical to this merge commit.
 
 ### Remaining operational gates (not merge blockers)
 
-- Production database schema, repository migrations, Storage bucket, secrets and deployment remain **NOT APPLIED / UNVERIFIED**. The disposable CI database is not Production.
+- Production repository migrations are **APPLIED**: workflow #47934121520 verified 79 repository migrations through `20261207154000`, uploaded an encrypted backup, and passed the Render `/api/health` HTTP 200 check. Render is live on `main` commit `c47aa217`. This does not constitute OCR sample acceptance or AI processor/DPA approval.
 - OCR code is present, but accuracy and runtime with the target German/Bulgarian/Romanian language data have not been accepted against representative sample files.
 - External AI document processing remains disabled. Do not enable it until the processor/DPA, EU processing region, retention/deletion, access controls and permitted data transfers are reviewed and approved.
 - There is no direct Metaview or Rippling API integration in this implementation.
 
 PR #256 is merged. Any Production migration/deployment or AI-processing enablement remains a separate, owner-approved operation.
+
+
+### Production tenant reconciliation — 2026-12-08
+
+- Read-only Production audit executed; 0 organizations and 0 organization memberships exist.
+- 24 records require later review (3 cases, 18 checklist items, 2 site messages, 1 candidate). All are unassigned because their canonical case/candidate organization IDs are NULL.
+- The owners have no membership evidence. No proposed organization IDs were generated and no production rows were changed.
+- Do not map until the genuine organization(s) and verified memberships exist. Then re-run the audit and require manual approval before any data update.
+- The manager browser can still retain a stale invite path after another manager rotates the token; this is a separate UI follow-up and was not changed by the tenant audit.

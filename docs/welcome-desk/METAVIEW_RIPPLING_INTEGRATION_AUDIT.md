@@ -496,3 +496,17 @@ RUN_REFERENCE_KINDS включва case, document, fact, draft, service_request 
 6. Няма твърдение, че Metaview или Rippling API е достъпен за HORIZON; публичните продуктови страници доказват продуктови възможности, не API права или договорен достъп.
 
 **Този документ е source-of-truth за архитектурния handoff в клона.** При разминаване между него, старата Manager UI spec и действителния код агентът трябва да провери текущия код и migration, да отбележи drift и да не измисля runtime capability.
+
+
+
+## Production tenant reconciliation — 2026-12-08
+
+This addendum supersedes only the Production-state assumptions in the historical 2026-12-06 code audit; the original code snapshot and vendor-integration findings remain historical.
+
+A read-only audit was executed against the connected HORIZON Production Supabase project on 2026-12-08. The Production ledger contains 79 repository migrations through `20261207154000_welcome_desk_candidate_documents_guard_fix`.
+
+The tenant catalog currently contains **0 organizations** and **0 organization_members**. The audited Welcome Desk data contains **24 records requiring later review**: 3 unassigned canonical cases, 18 checklist items and 2 site messages inheriting those cases, and 1 candidate with a NULL organization linked to one of the unassigned cases. No membership evidence exists for the case owners.
+
+No tenant assignment is possible or justified today. The records remain unchanged in their current owner/case scope. Do not infer a target organization from text, location, a user account, or a historical branch. Re-run the read-only audit after the actual organization(s) and verified memberships have been created; perform any mapping only through a separate approved data change.
+
+The audit did not read secrets or customer payloads and did not modify database rows, schema, RLS, Storage or infrastructure.

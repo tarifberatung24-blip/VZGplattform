@@ -1,7 +1,7 @@
 # PROJECT STATUS — VZGplattform
 
-**Updated:** 2026-12-07
-**Branch of record:** `main` (work in progress on `docs/workforce-metaview-rippling-handoff` / PR #256)
+**Updated:** 2026-12-08
+**Branch of record:** `main` (`c47aa217`)
 **Product direction:** CONTROL → OPTIMIZE → CAPITAL
 
 ## Platform / Платформа
@@ -29,7 +29,7 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - Cleanup removed **39 confirmed unreachable UI components** and **8 unused dependencies**; locale/UI copy was trimmed without removing dynamic action labels.
 - Cleanup and Codespaces build-heap change are merged into `main`.
 - Production build: earlier local `pnpm build` attempts were terminated with exit 143; GitHub Actions CI #756 (PR check) and #757 (main push after merge) both completed the production build successfully.
-- Workforce Welcome Desk (PR #256 merged into `main` on 2026-12-07; merge commit `4b2670bb21664bc41862aaa20bc6eacb35ee3531`; `NOT APPLIED` to Production): WD-01..WD-07 Wave 1+2 are now in `main`. WD-05 includes manager upload/verify/delete UI, verification note/reason, missing regulated paper-form labels and worker guidance/language bridge with deterministic fallback and canonical German legal notice (`NachwG §2(1)`, `SchwarzArbG §2a`). WD-06 adds candidate-document extraction/review, evidence/action/approval/outcome agent events, Decision Trail, manual Approve/Reject and notifications. Document APIs re-download and validate byte count, SHA-256 and actual PDF/JPEG/PNG signatures; PDF.js parses PDF text. Optional Tesseract OCR requires pre-provisioned local language files and has not yet passed representative-file acceptance. External AI document processing is OFF by default and requires explicit enablement plus an exact host allowlist. No auto-reject, ranking/scoring gate or automatic candidate stage advance. Regulated-sector onboarding remains blocked until human-verified paper evidence exists.
+- Workforce Welcome Desk (PR #256 merged into `main` on 2026-12-07; merge commit `4b2670bb21664bc41862aaa20bc6eacb35ee3531`; Production migrations applied and verified by workflow #47934121520): WD-01..WD-07 Wave 1+2 are now in `main`. WD-05 includes manager upload/verify/delete UI, verification note/reason, missing regulated paper-form labels and worker guidance/language bridge with deterministic fallback and canonical German legal notice (`NachwG §2(1)`, `SchwarzArbG §2a`). WD-06 adds candidate-document extraction/review, evidence/action/approval/outcome agent events, Decision Trail, manual Approve/Reject and notifications. Document APIs re-download and validate byte count, SHA-256 and actual PDF/JPEG/PNG signatures; PDF.js parses PDF text. Optional Tesseract OCR requires pre-provisioned local language files and has not yet passed representative-file acceptance. External AI document processing is OFF by default and requires explicit enablement plus an exact host allowlist. No auto-reject, ranking/scoring gate or automatic candidate stage advance. Regulated-sector onboarding remains blocked until human-verified paper evidence exists.
 
 ## Branch audit / Одит на клоновете
 
@@ -51,7 +51,17 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - P0/P1 fixes verified by tests/code: composite FK target unique constraint for `welcome_desk_candidate_documents` (`20261207140000` + corrective `20261207154000`); paper-signature guard requires complete human verification before `ready`; server re-download checks exact bytes, SHA-256 and binary signatures (PDF/JPEG/PNG), not client MIME metadata; PDF.js text extraction with optional locally provisioned Tesseract OCR; candidate-document AI forwarding is OFF by default and requires exact hostname allowlisting; single terminal review decision returns 409 on opposite approve/reject; onboarding conditionally links the candidate before invite issuance.
 - New/updated regression tests: `lib/welcome-desk/candidate-document-extraction.test.ts`, `lib/welcome-desk/candidate-document-extraction.integration.test.ts`, `lib/welcome-desk/decision-route.integration.test.ts`, `lib/welcome-desk/onboarding-route.integration.test.ts`, `lib/welcome-desk/candidate-documents-migration.contract.test.ts`, updated `app/api/horizon/welcome-desk/onboarding/route.test.ts` mock for `.is()`.
 - Disposable-DB RLS execution — **PASS**, GitHub migration dry-run #38: full chain replayed in disposable PostgreSQL; corrective migration `20261207154000_welcome_desk_candidate_documents_guard_fix.sql` applied cleanly and idempotently after 78 prior migrations; `supabase/tests/rls/welcome_desk_candidate_documents.sql` executed successfully (SELECT isolation, tenant guard `23514`, RLS `WITH CHECK` `42501`, paper-signature readiness guard).
-- Production migrations/schema/Storage bucket/secrets — `PRODUCTION_UNVERIFIED` / NOT APPLIED. The migration dry-run used disposable PostgreSQL only. Repo migrations: `20261207140000_welcome_desk_candidate_documents.sql` (fixed), `20261207150000_welcome_desk_candidate_document_verification_note.sql`, `20261207152000_welcome_desk_notifications.sql`, `20261207153000_welcome_desk_candidate_agent_event_types.sql`, `20261207154000_welcome_desk_candidate_documents_guard_fix.sql`.
+- Production migration ledger — **79 repository migrations verified**, through `20261207154000_welcome_desk_candidate_documents_guard_fix`; workflow #47934121520 applied pending migrations after disposable PostgreSQL replay, uploaded an encrypted backup and verified `/api/health` HTTP 200. This is separate from representative-file OCR acceptance and AI/DPA approval.
+
+
+## Production tenant reconciliation (2026-12-08)
+
+- **Read-only Production audit completed** using `docs/welcome-desk/tenant-mapping-audit.sql`.
+- Canonical tenant catalog is currently empty: `organizations = 0`, `organization_members = 0`.
+- **24 existing Welcome Desk records** require later review: 3 cases without `organization_id`, 18 checklist rows and 2 site messages inheriting the unassigned cases, and 1 hiring candidate without `organization_id` linked to one of those unassigned cases.
+- No organization or membership evidence exists to support an assignment. The audit deliberately proposed **zero** organization IDs; all 24 records remain unchanged and require a verified organization plus explicit owner decision.
+- Row-level output is not committed to Git. The repository stores only aggregate findings; the executable SQL returns technical UUIDs and membership evidence without customer names, contacts, message text or documents.
+- Production sync workflow #47934121520 verified 79 repository migrations through `20261207154000`, uploaded the encrypted backup and received HTTP 200 from `/api/health`. Render's `Horizon` service is live on `main` commit `c47aa217efeb9dd1b3b0fa0ae930bfbdf5c18542`.
 
 ## Legacy modules / Стари модули
 
