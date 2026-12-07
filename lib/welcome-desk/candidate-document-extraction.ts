@@ -69,11 +69,32 @@ function resolveAiConfig(): { baseUrl: string; apiKey: string; model: string } |
   const baseUrl = env("AI_BASE_URL").replace(/\/+$/, "")
   const apiKey = env("AI_API_KEY")
   const model = env("AI_MODEL")
-  if (baseUrl && apiKey && model) return { baseUrl, apiKey, model }
   const compatBase = env("HORIZON_OPENAI_BASE_URL").replace(/\/+$/, "") || env("OPENAI_BASE_URL").replace(/\/+$/, "")
   const compatKey = env("OPENAI_API_KEY")
   const compatModel = env("OPENAI_MODEL") || "gpt-4.1-mini"
-  if (compatBase && compatKey) return { baseUrl: compatBase, apiKey: compatKey, model: compatModel }
+  const endpoint = baseUrl && apiKey && model
+    ? { baseUrl, apiKey, model }
+    : compatBase && compatKey
+      ? { baseUrl: compatBase, apiKey: compatKey, model: compatModel }
+      : null
+  if (!endpoint) return null
+
+  let hostname: string
+  let protocol: string
+  try {
+    const parsed = new URL(endpoint.baseUrl)
+    hostname = parsed.hostname.toLowerCase()
+    protocol = parsed.protocol
+  } catch {
+    return null
+  }
+  const allowedHosts = env("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS")
+    .split(",")
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean)
+  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
+  if (!allowedHosts.includes(hostname) || (protocol !== "https:" && !isLoopback)) return null
+  return endpoint
   return null
 }
 
