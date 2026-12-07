@@ -124,26 +124,33 @@ AI auto-reject, payroll, assignment engine или директна Metaview/Ripp
 
 Ако няма доказателство — отбележете “непотвърдено” и посочете точното доказателство, което липсва.
 
-## 9. Implementation status in PR #256 branch — 2026-12-07
+## 9. Current implementation and verification status — merged 2026-12-07
 
-Тази секция описва implementation branch-а, а не `main` и не production.
+PR #256 (`feat(workforce): add secure Welcome Desk candidate intake and review`) is merged into `main`.
+Merge commit: `4b2670bb21664bc41862aaa20bc6eacb35ee3531`.
+The `main` ref was verified identical to this merge commit.
 
-### Implemented in this branch
+### Implemented on main
 
-- Candidate-scoped document records and private Supabase Storage bucket, with tenant-bound foreign keys and candidate document API/UI.
-- Upload completion, human verification, extraction, audit events and delete actions are server-authorized.
-- Server re-download verifies exact byte count, SHA-256 and actual file signature (PDF/JPEG/PNG); Storage `Blob.type` and browser MIME are not accepted as proof of format.
-- PDF.js parses real PDF text (bounded to 20 pages / 6,000 characters). Image OCR and scanned-PDF OCR are optional and require pre-provisioned local Tesseract language data through `WELCOME_DESK_OCR_LANG_PATH` and `WELCOME_DESK_OCR_LANGUAGES`; runtime does not download language packs.
-- External AI processing of document content is **disabled by default**. It requires `WELCOME_DESK_DOCUMENT_AI_ENABLED=true`, the AI endpoint/key/model configuration, and an exact hostname in `WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS`. Remote endpoints must use HTTPS; only loopback hosts may use HTTP. Do not enable until processor/DPA, EU processing region, retention/deletion, access controls and permitted data transfers are reviewed and approved.
-- Candidate → onboarding now conditionally links the candidate first; only the request that wins the link update issues an invite. Concurrent losers return the already-linked case and cannot rotate the winner's invite token.
-- Candidate review events remain evidence-linked draft data. Human approval is required; no automated candidate rejection, ranking gate or stage advancement is allowed.
+- Tenant-scoped candidate document records and private Supabase Storage bucket, composite tenant-bound foreign keys, RLS and paper-signature human-verification guard.
+- Candidate upload/list/verify/extract/delete API and Manager UI, audit events and Decision Trail.
+- Server-side download validation checks exact byte count, SHA-256 and binary signatures for PDF/JPEG/PNG. Browser MIME and Storage `Blob.type` are not treated as proof of file format.
+- PDF.js extracts actual PDF text, bounded to 20 pages and 6,000 characters. Optional image/scanned-PDF OCR uses Tesseract only with locally pre-provisioned language data via `WELCOME_DESK_OCR_LANG_PATH` and `WELCOME_DESK_OCR_LANGUAGES`; there is no runtime language-pack download.
+- External AI processing of candidate document content is disabled by default. It requires `WELCOME_DESK_DOCUMENT_AI_ENABLED=true`, endpoint/key/model configuration, and an exact host in `WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS`. Remote hosts must use HTTPS; HTTP is allowed only for loopback.
+- Candidate → onboarding performs the conditional candidate link before issuing the invite. Only the winning request issues an invite, preventing concurrent losing requests from rotating the winner's token.
+- Candidate review decisions are evidence-linked and human-driven. No automatic rejection, ranking gate or candidate-stage mutation is allowed.
 
-### Validation gates still required
+### Verified GitHub checks
 
-- The disposable-DB SQL test `supabase/tests/rls/welcome_desk_candidate_documents.sql` separates SELECT isolation, the BEFORE-trigger tenant guard (SQLSTATE 23514) and the INSERT RLS WITH CHECK rejection (SQLSTATE 42501). It must be executed against a disposable migrated database; a static test or migration dry-run is not equivalent.
-- OCR engine code is present, but OCR accuracy/runtime has not been validated until local language data is installed and exercised with representative files.
-- External AI processing remains off until the privacy/vendor gate above is approved.
-- Repository migrations in this branch are prepared artifacts only. Production schema, migrations, storage bucket, secrets and deployment remain **NOT APPLIED / UNVERIFIED** unless separately confirmed through an owner-approved procedure.
-- There is no direct Metaview or Rippling API integration in this branch.
+- PR CI run #756 — **PASS**: lint, typecheck, complete tests, Agent Skills conformance, i18n checks and production build.
+- Migration dry-run #38 — **PASS**: complete migration chain replayed in disposable PostgreSQL; the corrective migration `20261207154000_welcome_desk_candidate_documents_guard_fix.sql` applied cleanly and idempotently after 78 prior migrations; `supabase/tests/rls/welcome_desk_candidate_documents.sql` executed successfully in that disposable database.
+- Main push CI run #757 — **PASS**: lint, typecheck, tests, Agent Skills conformance, i18n checks and production build.
 
-The implementation branch is not ready to merge solely because CI passes. Keep PR #256 Draft until disposable-DB RLS tests, privacy review and final code review are complete.
+### Remaining operational gates (not merge blockers)
+
+- Production database schema, repository migrations, Storage bucket, secrets and deployment remain **NOT APPLIED / UNVERIFIED**. The disposable CI database is not Production.
+- OCR code is present, but accuracy and runtime with the target German/Bulgarian/Romanian language data have not been accepted against representative sample files.
+- External AI document processing remains disabled. Do not enable it until the processor/DPA, EU processing region, retention/deletion, access controls and permitted data transfers are reviewed and approved.
+- There is no direct Metaview or Rippling API integration in this implementation.
+
+PR #256 is merged. Any Production migration/deployment or AI-processing enablement remains a separate, owner-approved operation.
