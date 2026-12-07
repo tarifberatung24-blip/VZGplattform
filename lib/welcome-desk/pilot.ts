@@ -13,6 +13,7 @@ export { isWelcomeDeskTitle, WELCOME_DESK_TITLE_PREFIX } from "./access"
 export const WELCOME_DESK_FACT = "welcome_desk"
 export const WELCOME_DESK_INVITE_FACT = "welcome_desk_invite_sha256"
 export const WELCOME_DESK_ART9_FACT = "welcome_desk_art9_consent"
+export const WELCOME_DESK_CANDIDATE_FACT = "welcome_desk_candidate_id"
 export const ART9_CONSENT_VERSION = "welcome-desk-art9-v1"
 export const INVITE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 

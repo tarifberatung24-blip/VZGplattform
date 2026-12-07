@@ -6,15 +6,13 @@ import { caseDocumentStoragePath, validateCaseDocumentFile, type CaseDocumentFai
 import {
   ART9_CONSENT_VERSION,
   WELCOME_DESK_ART9_FACT,
-  WELCOME_DESK_INVITE_FACT,
   art9ConsentGiven,
-  hashInviteToken,
-  isInviteExpired,
   isInviteToken,
   isWelcomeDeskTitle,
   stepNeedsArt9,
   workerLanguageOf,
 } from "./pilot"
+import { findCaseInvite } from "./invite"
 import { isChecklistStepKey, normalizeChecklistState, type ChecklistItemState, type ChecklistStepKey } from "./checklist"
 
 const BUCKET = "source-documents"
@@ -40,23 +38,15 @@ export async function openInvite(token: string): Promise<InviteView | null> {
   if (!isInviteToken(token)) return null
   const admin = createAdminClient()
   if (!admin) return null
-  const hash = hashInviteToken(token)
-  const fact = await admin
-    .from("extracted_facts")
-    .select("case_id, owner_id, created_at")
-    .eq("key", WELCOME_DESK_INVITE_FACT)
-    .eq("value", hash)
-    .limit(1)
-    .maybeSingle()
-  if (fact.error || !fact.data?.case_id || !fact.data.owner_id) return null
-  if (isInviteExpired(fact.data.created_at)) return null
+  const invite = await findCaseInvite(admin, token)
+  if (!invite) return null
 
   const caseRow = await admin
     .from("cases")
     .select("id, owner_id, title, institution, conversation_locale")
-    .eq("id", fact.data.case_id)
+    .eq("id", invite.caseId)
     .maybeSingle()
-  if (caseRow.error || !caseRow.data || caseRow.data.owner_id !== fact.data.owner_id) return null
+  if (caseRow.error || !caseRow.data || caseRow.data.owner_id !== invite.ownerId) return null
   if (!isWelcomeDeskTitle(caseRow.data.title)) return null
 
   const steps = await admin

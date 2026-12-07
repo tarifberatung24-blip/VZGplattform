@@ -57,3 +57,12 @@ jobs:
             PGDATABASE=postgres psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE migration_newest"
             PGDATABASE=migration_newest scripts/ci/migration-dry-run.sh "$NEWEST"
           fi
+
+          # Execute the candidate-document RLS contract in the same throwaway
+          # database after replaying the complete migration chain. Never targets Production.
+          if [ -f "supabase/tests/rls/welcome_desk_candidate_documents.sql" ] && \
+             [ -f "supabase/migrations/20261207140000_welcome_desk_candidate_documents.sql" ]; then
+            PGDATABASE=migration_newest psql -X -q -v ON_ERROR_STOP=1 \
+              -f supabase/tests/rls/welcome_desk_candidate_documents.sql
+            echo "Validated welcome_desk_candidate_documents RLS contract in disposable PostgreSQL."
+          fi

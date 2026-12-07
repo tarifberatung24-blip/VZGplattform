@@ -14,3 +14,15 @@ and non-negotiable product/architecture invariants.
 - Do not change production infrastructure, environment variables, database schema/RLS, or deploy
   without the owner's explicit approval.
 - Report checks actually run and clearly identify anything not run.
+
+## Welcome Desk scoped guidance
+
+When editing Welcome Desk files, also read:
+- `/AGENTS.md`
+- `docs/welcome-desk/METAVIEW_RIPPLING_INTEGRATION_AUDIT.md`
+- `docs/welcome-desk/OPENCODE_COPILOT_HANDOFF.md`
+- `.github/instructions/welcome-desk-integration.instructions.md`
+- `docs/horizon-manager-ui-spec.md` and the current implementation/migrations for the touched path.
+
+The scoped instructions define tenant, candidate, case, checklist, invite, Live Ops, Agent Runs,
+consent and review boundaries. Verify the current branch code before relying on an audit statement.

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { createCaseEngine } from "@/lib/horizon/case"
 import {
@@ -16,13 +17,11 @@ import { isWelcomeDeskStaffRole } from "@/lib/welcome-desk/access"
 import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import {
   WELCOME_DESK_ART9_FACT,
-  WELCOME_DESK_FACT,
-  WELCOME_DESK_INVITE_FACT,
-  createInviteToken,
   isWelcomeDeskTitle,
   resolveOrganizationShare,
   stepNeedsArt9,
 } from "@/lib/welcome-desk/pilot"
+import { issueCaseInvite } from "@/lib/welcome-desk/invite"
 
 export const runtime = "nodejs"
 
@@ -62,13 +61,12 @@ async function rememberInvite(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   caseId: string,
-  hash: string,
-): Promise<boolean> {
-  const marker = await supabase.from("extracted_facts").insert([
-    { owner_id: userId, case_id: caseId, key: WELCOME_DESK_FACT, value: "1", source_type: "user", critical: false },
-    { owner_id: userId, case_id: caseId, key: WELCOME_DESK_INVITE_FACT, value: hash, source_type: "user", critical: false },
-  ])
-  return !marker.error
+): Promise<string | null> {
+  // The invite store and its legacy fact mirror need the service role before the
+  // invite migration is applied; the user client is the post-migration fallback.
+  const client = createAdminClient() ?? supabase
+  const invite = await issueCaseInvite(client, { ownerId: userId, caseId })
+  return invite?.invitePath ?? null
 }
 
 /** Creates a worker case and its checklist. */
@@ -108,8 +106,7 @@ export async function POST(request: Request) {
   if (created.error || !created.data) return NextResponse.json({ code: "WELCOME_DESK_CASE_FAILED" }, { status: 503 })
 
   const caseId = created.data.id
-  const invite = createInviteToken()
-  const inviteSaved = await rememberInvite(supabase, user.id, caseId, invite.hash)
+  const invitePath = await rememberInvite(supabase, user.id, caseId)
   const rows = checklist.map((item) => ({
     owner_id: user.id,
     case_id: caseId,
@@ -129,7 +126,7 @@ export async function POST(request: Request) {
         checklist,
         progress: summarizeChecklist(checklist),
         organizationId: created.data.organizationId ?? null,
-        invitePath: inviteSaved ? `/welcome-desk/join/${invite.token}` : null,
+        invitePath,
       }, { status: 201 })
     }
     return NextResponse.json({ code: "WELCOME_DESK_CHECKLIST_FAILED", caseId }, { status: 503 })
@@ -140,7 +137,7 @@ export async function POST(request: Request) {
     checklist,
     progress: summarizeChecklist(checklist),
     organizationId: created.data.organizationId ?? null,
-    invitePath: inviteSaved ? `/welcome-desk/join/${invite.token}` : null,
+    invitePath,
   }, { status: 201 })
 }
 
@@ -283,7 +280,11 @@ export async function PATCH(request: Request) {
   const note = typeof body.note === "string" ? body.note.slice(0, 500) : null
 
   if (stepNeedsArt9(body.stepKey) && (body.status === "done" || body.status === "in_progress")) {
-    const consent = await supabase
+    // The consent fact belongs to the case owner. A manager in the same
+    // organization may not be that owner, so read through the service role,
+    // scoped by the case id already authorized above. The DB trigger enforces
+    // the same rule for direct writes.
+    const consent = await (createAdminClient() ?? supabase)
       .from("extracted_facts")
       .select("id")
       .eq("owner_id", authorization.caseRecord.owner_id)

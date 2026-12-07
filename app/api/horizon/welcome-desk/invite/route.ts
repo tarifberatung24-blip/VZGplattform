@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
-import { WELCOME_DESK_INVITE_FACT, createInviteToken } from "@/lib/welcome-desk/pilot"
+import { issueCaseInvite } from "@/lib/welcome-desk/invite"
 import { authorizeWelcomeDeskCase } from "@/lib/welcome-desk/server-access"
 
 export const runtime = "nodejs"
@@ -35,25 +35,13 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient()
   if (!admin) return NextResponse.json({ code: "WELCOME_DESK_INVITE_UNAVAILABLE" }, { status: 503 })
-  const invite = createInviteToken()
-  const updated = await admin
-    .from("extracted_facts")
-    .update({ value: invite.hash })
-    .eq("owner_id", authorization.caseRecord.owner_id)
-    .eq("case_id", body.caseId)
-    .eq("key", WELCOME_DESK_INVITE_FACT)
-    .select("id")
-  if (updated.error) return NextResponse.json({ code: "WELCOME_DESK_INVITE_FAILED" }, { status: 503 })
-  if (!updated.data || updated.data.length === 0) {
-    const inserted = await admin.from("extracted_facts").insert({
-      owner_id: authorization.caseRecord.owner_id,
-      case_id: body.caseId,
-      key: WELCOME_DESK_INVITE_FACT,
-      value: invite.hash,
-      source_type: "user",
-      critical: false,
-    })
-    if (inserted.error) return NextResponse.json({ code: "WELCOME_DESK_INVITE_FAILED" }, { status: 503 })
-  }
-  return NextResponse.json({ invitePath: `/welcome-desk/join/${invite.token}` }, { status: 200 })
+  const invite = await issueCaseInvite(admin, {
+    ownerId: authorization.caseRecord.owner_id,
+    caseId: body.caseId,
+  })
+  if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_FAILED" }, { status: 503 })
+  return NextResponse.json(
+    { invitePath: invite.invitePath, expiresAt: invite.expiresAt },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  )
 }

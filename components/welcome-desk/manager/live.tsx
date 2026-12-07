@@ -5,7 +5,7 @@ import { Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
-  detectedLang,
+  languageTag,
   pulseLabel,
   PULSE_STYLES,
   type LiveMessage,
@@ -59,9 +59,9 @@ export function ManagerLive({
   const selected = workers.find((worker) => worker.caseId === caseId) ?? null
   const lastWorkerMessage = [...messages].reverse().find((message) => message.sender_role === "worker")
   const replyTargetLang = lastWorkerMessage
-    ? (lastWorkerMessage.detected_lang ?? lastWorkerMessage.original_lang ?? "de").toUpperCase()
+    ? lastWorkerMessage.original_lang.toUpperCase()
     : selected
-      ? detectedLang(selected)
+      ? languageTag(selected)
       : "DE"
 
   return (
@@ -105,7 +105,7 @@ export function ManagerLive({
                       </span>
                       <span className="flex shrink-0 items-center gap-1">
                         <span className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
-                          {detectedLang(worker)}
+                          {languageTag(worker)}
                         </span>
                       </span>
                     </span>
@@ -137,7 +137,7 @@ export function ManagerLive({
                 <p className="truncate text-xs text-slate-400">{selected.site}</p>
               </div>
               <span className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">
-                {detectedLang(selected)}
+                {languageTag(selected)}
               </span>
             </header>
 
@@ -147,7 +147,7 @@ export function ManagerLive({
               ) : (
                 messages.map((message) => {
                   const fromWorker = message.sender_role === "worker"
-                  const detected = (message.detected_lang ?? message.original_lang ?? "").toUpperCase()
+                  const messageLang = message.original_lang.toUpperCase()
                   return (
                     <article
                       key={message.id}
@@ -178,7 +178,7 @@ export function ManagerLive({
                       {fromWorker && message.original_lang !== "de" ? (
                         <div className="mt-2 flex items-center gap-2">
                           <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
-                            {detected}
+                            {messageLang}
                           </span>
                           <button
                             type="button"

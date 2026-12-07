@@ -9,7 +9,7 @@ export type ManagerView = "overview" | "people" | "hiring" | "live"
 export type ChecklistItem = { key: string; status: ChecklistStatus }
 export type CandidateStage = "new" | "screening" | "offer" | "hired" | "onboarding"
 export type PipelineStage = Exclude<CandidateStage, "onboarding">
-export type WorkerLang = string
+export type WorkerLang = "bg" | "ro" | "de"
 export type Pulse = "on_site" | "issue" | "done" | null
 
 export type Candidate = {
@@ -28,7 +28,6 @@ export type LiveWorker = {
   name: string
   site: string
   language: WorkerLang
-  detected_lang?: WorkerLang | null
   statusTag: Pulse
   latestMessageAt: string | null
   latestSenderRole: "manager" | "worker" | null
@@ -43,7 +42,6 @@ export type LiveMessage = {
   status_tag: Pulse
   original_text: string
   original_lang: WorkerLang
-  detected_lang?: WorkerLang | null
   translated_text_de: string
   translated_text_worker: string
   created_at: string
@@ -58,6 +56,31 @@ export type CaseDocument = {
   createdAt: string
   viewUrl: string
   downloadUrl: string
+}
+
+export type CandidateDocument = {
+  id: string
+  candidate_id: string
+  organization_id: string
+  document_kind: "cv" | "identity" | "qualification" | "employment_evidence" | "paper_signature" | "other"
+  mime: string
+  size_bytes: number
+  sha256: string
+  storage_path: string
+  processing_status: "pending_upload" | "uploaded" | "ready" | "failed"
+  safe_error_code: string | null
+  source_provenance: string
+  extraction_version: string | null
+  retention_until: string | null
+  paper_signed: boolean
+  human_verified_by: string | null
+  human_verified_at: string | null
+  human_verification_note?: string | null
+  created_at: string
+  updated_at: string
+  name?: string
+  viewUrl?: string | null
+  downloadUrl?: string | null
 }
 
 export type SiteCase = {
@@ -107,9 +130,9 @@ export function initialsOf(name: string): string {
     .join("") || "?"
 }
 
-/** The worker's detected language for a live worker/message (auto-detect). */
-export function detectedLang(worker: Pick<LiveWorker, "language" | "detected_lang">): string {
-  return (worker.detected_lang ?? worker.language ?? "de").toUpperCase()
+/** The worker's declared language. Live Ops has no language detection. */
+export function languageTag(worker: Pick<LiveWorker, "language">): string {
+  return (worker.language ?? "de").toUpperCase()
 }
 
 export const PILL_STYLES: Record<ChecklistStatus, string> = {

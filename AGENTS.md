@@ -61,6 +61,31 @@ This section is retained as a compatibility anchor for the optional context load
   flow. After a completed task, update `docs/PROJECT-STATUS.md` with the verified current state and
   checks in the same task branch/PR when the status materially changes.
 
+
+## EU Workforce Welcome Desk integration work
+
+For work touching `app/api/horizon/welcome-desk/**`, `components/welcome-desk/**`,
+`lib/welcome-desk/**`, Welcome Desk migrations/RLS tests, or Metaview/Rippling-inspired work:
+
+- Read `docs/welcome-desk/METAVIEW_RIPPLING_INTEGRATION_AUDIT.md` and
+  `docs/welcome-desk/OPENCODE_COPILOT_HANDOFF.md` before editing. The audit is a code snapshot
+  for its stated main commit, not proof of current production schema.
+- Read `.github/instructions/welcome-desk-integration.instructions.md` when using Copilot.
+- For this workstream, create a feature branch from current `main`; do not follow the generic
+  direct-main workflow. Use a focused PR; do not merge without owner approval.
+- Preserve `organizations` / `organization_members` as canonical tenancy and `public.cases`
+  as the canonical case spine. Do not introduce a parallel tenant or onboarding system.
+- Candidate review must be evidence-linked and human-reviewed. Never auto-reject or automatically
+  advance a candidate. Do not put CVs, transcripts or interview notes in Live Ops messages.
+- Distinguish repository migrations from production-applied migrations. Never infer production
+  state without a verified schema ledger or owner-approved read-only audit.
+- Treat open security review findings as unverified until tested in a disposable database.
+  Preserve Art. 9 consent controls and all existing RLS boundaries.
+- Do not claim Metaview, Rippling, automatic language detection, or candidate Agent Runs are
+  integrated unless a tested implementation and vendor/API evidence exist.
+
+The detailed implementation gates and required PR evidence are in the two documents above.
+
 ## Shipping
 
 1. Work in the Git repository, never in a ZIP export. Create a focused task branch from the current

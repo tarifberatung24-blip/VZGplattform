@@ -26,6 +26,7 @@ function builder(table: string) {
     select: (...args: unknown[]) => record(table, "select", args),
     insert: (...args: unknown[]) => record(table, "insert", args),
     update: (...args: unknown[]) => record(table, "update", args),
+    upsert: (...args: unknown[]) => record(table, "upsert", args),
     eq: (...args: unknown[]) => record(table, "eq", args),
     in: (...args: unknown[]) => record(table, "in", args),
     like: (...args: unknown[]) => record(table, "like", args),
@@ -51,6 +52,7 @@ const createCase = vi.fn()
 const client = { auth: { getUser }, from: (table: string) => builder(table) }
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }))
+vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => null }))
 vi.mock("@/lib/horizon/case", () => ({ createCaseEngine: async () => ({ repository: { createCase }, userId: USER, configured: true }) }))
 vi.mock("@/lib/welcome-desk/server-access", () => ({
   loadWelcomeDeskMemberships: async () => access.memberships,
