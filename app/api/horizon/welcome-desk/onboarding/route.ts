@@ -200,18 +200,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "WELCOME_DESK_CHECKLIST_FAILED", caseId }, { status: 503 })
   }
 
-  let invitePath: string | null = null
-  const hasInvite = await caseInviteExists(supabase, { ownerId: engine.userId, caseId })
-  if (!hasInvite) {
-    // Service role so the legacy fact bridge also works before the invite table
-    // migration is applied; the user client covers the post-migration case.
-    const invite = await issueCaseInvite(createAdminClient() ?? supabase, { ownerId: engine.userId, caseId })
-    invitePath = invite?.invitePath ?? null
-    if (!invite) {
-      return NextResponse.json({ code: "WELCOME_DESK_INVITE_FAILED", caseId }, { status: 503 })
-    }
-  }
-
   // Atomic/idempotent link: only the first request links the candidate.
   const linked = await supabase
     .from("welcome_desk_hiring_candidates")
@@ -242,6 +230,20 @@ export async function POST(request: Request) {
       )
     }
     return NextResponse.json({ code: "HIRING_CANDIDATE_NOT_FOUND" }, { status: 404 })
+  }
+
+  // Issue/rotate an invite only after this request wins the candidate link CAS.
+  // Concurrent losers returned above, so they cannot invalidate the winner's URL.
+  let invitePath: string | null = null
+  const hasInvite = await caseInviteExists(supabase, { ownerId: engine.userId, caseId })
+  if (!hasInvite) {
+    // Service role also supports the legacy fact bridge before the invite migration exists.
+    const invite = await issueCaseInvite(createAdminClient() ?? supabase, { ownerId: engine.userId, caseId })
+    invitePath = invite?.invitePath ?? null
+    if (!invite) {
+      // Candidate is already linked; a separate invite action can safely recover this case.
+      return NextResponse.json({ code: "WELCOME_DESK_INVITE_FAILED", caseId }, { status: 503 })
+    }
   }
 
   return NextResponse.json(
