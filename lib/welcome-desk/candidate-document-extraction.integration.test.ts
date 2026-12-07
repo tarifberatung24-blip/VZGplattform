@@ -7,7 +7,7 @@ const inserts: Array<{ table: string; payload: Record<string, unknown> }> = []
 let bytes = new Uint8Array()
 let sha = ""
 
-async function createPdfFixture(): Promise<Uint8Array> {
+async function createPdfFixture(): Promise<Uint8Array<ArrayBuffer>> {
   const document = await PDFDocument.create()
   const page = document.addPage([595, 842])
   const font = await document.embedFont(StandardFonts.Helvetica)
