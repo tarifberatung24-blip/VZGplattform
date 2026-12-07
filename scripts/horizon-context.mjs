@@ -248,7 +248,7 @@ export function outOfScopeSummary(index, phase) {
   const always = [
     "FROZEN modules: see FROZEN_SYSTEMS; do not modify them without explicit owner reopening.",
     "Capital code (lib/capital/**, docs/research/capital/**): PRESERVE / OUTSIDE CURRENT ACTIVE BUILD SEQUENCE.",
-    "Application code, Supabase/schema/RLS, env, dependencies, lockfile, deployment: out of scope unless the owner authorizes it.",
+    "Application code, Supabase/schema/RLS, env, dependencies, lockfile, deployment: out of scope without explicit owner authorization.",
     "Legacy runtime/database identifiers (including KintexBG/HAMMAL names) are preserved while referenced by code, schema, migrations, tests, stored data, or integrations; product-facing identity and agent/governance instructions follow docs/HORIZON_CONSTITUTION.md and AGENTS.md.",
   ]
   const extra = {

@@ -86,7 +86,7 @@ after a module meets the full DONE definition.
   entry point for agent/repository execution. This task added the Master Map and Build Ledger as
   supporting architecture and evidence records; neither is a mandatory phase gate.
 - **REUSE:** existing governance documents; canonical identity rules.
-- **MISSING (at P0 start):** no prior canonical target map; no implementation ledger; no DONE → FROZEN model; no ACTIVE_PHASE / ALLOWED_FILES / FROZEN_FILES / OUT_OF_SCOPE declaration requirement.
+- **MISSING:** (at P0 start) no prior canonical target map; no implementation ledger; no DONE → FROZEN model; no ACTIVE_PHASE / ALLOWED_FILES / FROZEN_FILES / OUT_OF_SCOPE declaration requirement.
 - **DEPENDENCIES:** none.
 - **BLOCKERS:** none.
 - **DONE CRITERIA:** Master Map and Ledger exist; `docs/HORIZON_CONSTITUTION.md` defines product
