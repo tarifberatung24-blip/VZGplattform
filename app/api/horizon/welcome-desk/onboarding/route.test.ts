@@ -34,6 +34,7 @@ const state = vi.hoisted(() => ({
   factWrites: 0,
   inviteExists: false,
   issueCalls: 0,
+  inviteIssuedAfterLink: false,
   createCalls: 0,
   engine: null as unknown,
 }))
@@ -116,6 +117,7 @@ vi.mock("@/lib/welcome-desk/invite", () => ({
   caseInviteExists: async () => state.inviteExists,
   issueCaseInvite: async () => {
     state.issueCalls += 1
+    state.inviteIssuedAfterLink = state.candidate?.onboarding_case_id === CASE
     return { token: "T".repeat(43), hash: "h".repeat(64), issuedAt: "2026-01-01T00:00:00.000Z", expiresAt: "2026-01-31T00:00:00.000Z", invitePath: `/welcome-desk/join/${"T".repeat(43)}` }
   },
 }))
@@ -169,6 +171,7 @@ describe("Welcome Desk candidate onboarding transition", () => {
     state.factWrites = 0
     state.inviteExists = false
     state.issueCalls = 0
+    state.inviteIssuedAfterLink = false
     state.createCalls = 0
     state.engine = engine(repository())
   })
@@ -214,6 +217,7 @@ describe("Welcome Desk candidate onboarding transition", () => {
     expect(state.checklistWrites).toBe(1)
     expect(state.factWrites).toBe(1)
     expect(state.issueCalls).toBe(1)
+    expect(state.inviteIssuedAfterLink).toBe(true)
     expect(state.candidate?.stage).toBe("onboarding")
     expect(state.candidate?.onboarding_case_id).toBe(CASE)
   })
@@ -243,6 +247,7 @@ describe("Welcome Desk candidate onboarding transition", () => {
     state.inviteExists = false
     await POST(request(CANDIDATE))
     expect(state.issueCalls).toBe(1)
+    expect(state.inviteIssuedAfterLink).toBe(true)
   })
 
   it("resolves a create race by reusing the winner's case", async () => {
