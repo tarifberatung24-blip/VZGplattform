@@ -419,9 +419,14 @@ export function StandortPanel({ locale }: { locale: string }) {
         body: JSON.stringify({ candidateId: candidate.id }),
       })
       if (!response.ok) {
-        const body = await response.json().catch(() => null) as { code?: string } | null
+        const body = await response.json().catch(() => null) as { code?: string; missing?: string[] } | null
         if (body?.code === "REGULATED_SECTOR_PAPER_FORMS_REQUIRED") {
-          setError(copy.regulatedSectorBlocked)
+          const labels: Record<string, string> = {
+            nachwg_section_2_1_contract: copy.paperFormNachwg,
+            schwarzarb_section_2a_notice: copy.paperFormSchwarzArbG,
+          }
+          const missing = (body.missing ?? []).map((key) => labels[key] ?? key)
+          setError(missing.length > 0 ? `${copy.regulatedSectorBlocked} ${missing.join(" · ")}` : copy.regulatedSectorBlocked)
           return
         }
         setError(response.status === 403 ? copy.forbidden : copy.hiringFailed)
@@ -653,11 +658,15 @@ export function StandortPanel({ locale }: { locale: string }) {
         open={candidateDocs.open}
         candidate={candidateDocs.target}
         documents={candidateDocs.documents}
+        events={candidateDocs.events}
         loading={candidateDocs.loading}
         pending={candidateDocs.pending}
         onOpenChange={candidateDocs.setOpen}
         onUpload={candidateDocs.upload}
         onVerify={candidateDocs.verify}
+        onDelete={candidateDocs.remove}
+        onRequestReview={candidateDocs.requestReview}
+        onDecide={candidateDocs.decide}
       />
 
       <ManagerCaseSheet

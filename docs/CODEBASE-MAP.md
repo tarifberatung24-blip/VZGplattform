@@ -2,24 +2,24 @@
 
 Generated from TypeScript imports. Graph data: [public/code-map/graph.json](../public/code-map/graph.json).
 
-Modules: **812** · Internal import links: **2211** · Critical (>500 lines): **13** · Warning (400–500): **10**
+Modules: **825** · Internal import links: **2266** · Critical (>500 lines): **13** · Warning (400–500): **10**
 
 ## Top 10 Hubs
 
 - `lib/i18n/dictionaries.ts` — in 119: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/admin/forum/page.tsx`, `app/[locale]/anfrage/page.tsx`, +116; out 0: none
-- `lib/supabase/server.ts` — in 96: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/control-tower/page.tsx`, `app/[locale]/konto/vollmacht/page.tsx`, +93; out 1: `lib/supabase/config.ts`
-- `components/ui/button.tsx` — in 73: `app/[locale]/admin/forum/page.tsx`, `app/[locale]/contact/contact-form.tsx`, `app/[locale]/ratgeber/[slug]/page.tsx`, +70; out 1: `lib/utils.ts`
+- `lib/supabase/server.ts` — in 102: `app/[locale]/[[...slug]]/page.tsx`, `app/[locale]/control-tower/page.tsx`, `app/[locale]/konto/vollmacht/page.tsx`, +99; out 1: `lib/supabase/config.ts`
+- `components/ui/button.tsx` — in 74: `app/[locale]/admin/forum/page.tsx`, `app/[locale]/contact/contact-form.tsx`, `app/[locale]/ratgeber/[slug]/page.tsx`, +71; out 1: `lib/utils.ts`
 - `lib/i18n/language-context.tsx` — in 57: `app/[locale]/contact/page.tsx`, `app/[locale]/email-generator/page.tsx`, `app/auth/error/page.tsx`, +54; out 1: `lib/i18n/dictionaries.ts`
 - `components/brand/horizon-wordmark.tsx` — in 56: `app/[locale]/angebote/business-insurance/page.tsx`, `app/[locale]/contact/page.tsx`, `app/[locale]/guide/[caseId]/page.tsx`, +53; out 1: `lib/utils.ts`
 - `lib/i18n/routing.ts` — in 45: `app/[locale]/admin/layout.tsx`, `app/api/integrations/google/callback/route.ts`, `app/api/integrations/google/connect/route.ts`, +42; out 1: `lib/i18n/dictionaries.ts`
 - `lib/admin/access.ts` — in 38: `app/[locale]/admin/agents/page.tsx`, `app/[locale]/admin/ai/page.tsx`, `app/[locale]/admin/analytics/page.tsx`, +35; out 2: `lib/office/supabase/auth.ts`, `lib/admin/admin-emails.ts`
 - `lib/admin/locale.ts` — in 36: `app/[locale]/admin/agents/page.tsx`, `app/[locale]/admin/ai/page.tsx`, `app/[locale]/admin/analytics/page.tsx`, +33; out 0: none
-- `lib/office/supabase/database.ts` — in 32: `app/api/horizon/welcome-desk/hiring/route.ts`, `app/api/horizon/welcome-desk/messages/route.ts`, `app/api/office/cases/[id]/messages/route.ts`, +29; out 0: none
-- `lib/horizon/case/index.ts` — in 30: `app/[locale]/control-tower/page.tsx`, `app/api/horizon/alpha-team/route.ts`, `app/api/horizon/cases/[id]/assistant/route.ts`, +27; out 3: `lib/supabase/server.ts`, `lib/supabase/config.ts`, `lib/horizon/case/repository.ts`
+- `lib/office/supabase/database.ts` — in 33: `app/api/horizon/welcome-desk/hiring/route.ts`, `app/api/horizon/welcome-desk/messages/route.ts`, `app/api/office/cases/[id]/messages/route.ts`, +30; out 0: none
+- `lib/horizon/case/index.ts` — in 31: `app/[locale]/control-tower/page.tsx`, `app/api/horizon/alpha-team/route.ts`, `app/api/horizon/cases/[id]/assistant/route.ts`, +28; out 3: `lib/supabase/server.ts`, `lib/supabase/config.ts`, `lib/horizon/case/repository.ts`
 
 ## Folders and Domains
 
-- **app** (216): `app` 5 · `app/[locale]` 1 · `app/[locale]/[[...slug]]` 1 · `app/[locale]/admin` 2 · `app/[locale]/admin/agents` 1 · `app/[locale]/admin/ai` 1
+- **app** (222): `app` 5 · `app/[locale]` 1 · `app/[locale]/[[...slug]]` 1 · `app/[locale]/admin` 2 · `app/[locale]/admin/agents` 1 · `app/[locale]/admin/ai` 1
   `app/[locale]/admin/analytics` 1 · `app/[locale]/admin/api` 1 · `app/[locale]/admin/commercial` 1 · `app/[locale]/admin/connectors` 1 · `app/[locale]/admin/data` 1 · `app/[locale]/admin/editor` 2
   `app/[locale]/admin/emails` 1 · `app/[locale]/admin/forum` 1 · `app/[locale]/admin/integrations` 1 · `app/[locale]/admin/logs` 1 · `app/[locale]/admin/platform` 1 · `app/[locale]/admin/security` 1
   `app/[locale]/admin/settings` 1 · `app/[locale]/admin/users` 1 · `app/[locale]/admin/users/[id]` 1 · `app/[locale]/ai-control-center` 1 · `app/[locale]/anfrage` 1 · `app/[locale]/angebote/[offer]` 1
@@ -37,8 +37,9 @@ Modules: **812** · Internal import links: **2211** · Critical (>500 lines): **
   `app/api/horizon/ai/agents` 1 · `app/api/horizon/alpha-team` 1 · `app/api/horizon/business-consultant/actions` 1 · `app/api/horizon/business-consultant/diagnosis` 1 · `app/api/horizon/business-consultant/documents` 1 · `app/api/horizon/business-consultant/finance` 1
   `app/api/horizon/business-consultant/health` 1 · `app/api/horizon/business-consultant/profile` 1 · `app/api/horizon/business-consultant/runs` 1 · `app/api/horizon/business-consultant/specialists` 1 · `app/api/horizon/business-profile` 1 · `app/api/horizon/cases/[id]/assistant` 1
   `app/api/horizon/cases/[id]/document-kind` 1 · `app/api/horizon/cases/[id]/documents` 1 · `app/api/horizon/cases/[id]/documents/finalize` 1 · `app/api/horizon/cases/[id]/documents/upload-url` 1 · `app/api/horizon/cases/[id]/letter` 1 · `app/api/horizon/cases/[id]/tax-form` 1
-  `app/api/horizon/maintenance/pending-uploads/sweep` 1 · `app/api/horizon/scan/extract` 1 · `app/api/horizon/scan/pages` 1 · `app/api/horizon/sentinel` 1 · `app/api/horizon/vollmacht/advisor` 1 · `app/api/horizon/welcome-desk/checklist` 1
-  `app/api/horizon/welcome-desk/checklist/[caseId]/documents` 1 · `app/api/horizon/welcome-desk/hiring` 1 · `app/api/horizon/welcome-desk/invite` 1 · `app/api/horizon/welcome-desk/invite/[token]/documents` 1 · `app/api/horizon/welcome-desk/messages` 1 · `app/api/inkasso/cases` 1
+  `app/api/horizon/maintenance/pending-uploads/sweep` 1 · `app/api/horizon/scan/extract` 1 · `app/api/horizon/scan/pages` 1 · `app/api/horizon/sentinel` 1 · `app/api/horizon/vollmacht/advisor` 1 · `app/api/horizon/welcome-desk/candidates/[id]/agent-events` 1
+  `app/api/horizon/welcome-desk/candidates/[id]/agent-events/[eventId]/decision` 1 · `app/api/horizon/welcome-desk/candidates/[id]/documents` 1 · `app/api/horizon/welcome-desk/candidates/[id]/documents/[documentId]` 1 · `app/api/horizon/welcome-desk/checklist` 1 · `app/api/horizon/welcome-desk/checklist/[caseId]/documents` 1 · `app/api/horizon/welcome-desk/guidance` 1
+  `app/api/horizon/welcome-desk/hiring` 1 · `app/api/horizon/welcome-desk/invite` 1 · `app/api/horizon/welcome-desk/invite/[token]/documents` 1 · `app/api/horizon/welcome-desk/messages` 1 · `app/api/horizon/welcome-desk/onboarding` 1 · `app/api/inkasso/cases` 1
   `app/api/inkasso/cases/[id]` 1 · `app/api/inkasso/cases/[id]/drafts` 1 · `app/api/inkasso/cases/[id]/evaluate` 1 · `app/api/inkasso/cases/[id]/extract` 1 · `app/api/inkasso/cases/[id]/facts` 1 · `app/api/inkasso/cases/[id]/review` 1
   `app/api/integrations/google/callback` 1 · `app/api/integrations/google/connect` 1 · `app/api/integrations/google/disconnect` 1 · `app/api/journey` 1 · `app/api/kindergeld/draft` 1 · `app/api/leads` 1
   `app/api/notifications` 1 · `app/api/notifications/run` 1 · `app/api/office/cases` 1 · `app/api/office/cases/[id]` 1 · `app/api/office/cases/[id]/detail` 1 · `app/api/office/cases/[id]/documents` 1
@@ -53,17 +54,17 @@ Modules: **812** · Internal import links: **2211** · Critical (>500 lines): **
   `app/impressum` 1 · `app/kindergeld` 1 · `app/konto/sicherheit` 1 · `app/pricing` 1 · `app/profil` 1 · `app/protected` 1
   `app/service-center` 1 · `app/steuer` 1 · `app/steuer/providers` 1 · `app/steuer/review` 1 · `app/vertraege` 1 · `app/welcome-desk` 1
   `app/widerruf` 1 · `app/za-nas` 1 · `app/zayavka` 1
-- **components** (172): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/ai` 2 · `components/auth` 2
+- **components** (174): `components` 5 · `components/admin` 24 · `components/affiliate` 8 · `components/agentur` 1 · `components/ai` 2 · `components/auth` 2
   `components/benefits` 2 · `components/brand` 3 · `components/business` 1 · `components/commercial` 1 · `components/control-tower` 1 · `components/cost-reduction` 2
   `components/dashboard` 5 · `components/finance` 21 · `components/forum` 3 · `components/guide` 12 · `components/horizon` 3 · `components/inkasso` 1
   `components/jobcenter` 1 · `components/journey` 4 · `components/kuendigung` 1 · `components/layout` 5 · `components/marketing` 15 · `components/navigation` 2
   `components/onboarding` 2 · `components/one` 3 · `components/saas-shell` 5 · `components/scanner` 1 · `components/schufa` 1 · `components/search` 1
   `components/sentinel` 1 · `components/seo` 1 · `components/steuer` 1 · `components/ui` 13 · `components/unterlagen` 1 · `components/vollmacht` 6
-  `components/welcome-desk` 2 · `components/welcome-desk/manager` 9
+  `components/welcome-desk` 2 · `components/welcome-desk/manager` 11
 - **docs** (3): `docs/research/capital/claude` 3
 - **hooks** (1): `hooks` 1
 - **i18n** (3): `i18n` 3
-- **lib** (413): `lib` 20 · `lib/admin` 24 · `lib/affiliate` 13 · `lib/ai` 2 · `lib/benefits` 3 · `lib/capital` 8
+- **lib** (418): `lib` 20 · `lib/admin` 24 · `lib/affiliate` 13 · `lib/ai` 2 · `lib/benefits` 3 · `lib/capital` 8
   `lib/capital/intake` 1 · `lib/capital/integration` 4 · `lib/capital/publish` 1 · `lib/capital/review` 1 · `lib/capital/runtime` 2 · `lib/commercial` 6
   `lib/contracts` 1 · `lib/control-tower` 2 · `lib/cookies` 2 · `lib/dashboard` 3 · `lib/documents` 3 · `lib/forum` 4
   `lib/guide` 1 · `lib/home` 1 · `lib/home-office` 5 · `lib/horizon/agent` 3 · `lib/horizon/agent-runs` 11 · `lib/horizon/agent-runs/testing` 1
@@ -76,7 +77,7 @@ Modules: **812** · Internal import links: **2211** · Critical (>500 lines): **
   `lib/notifications` 3 · `lib/office` 4 · `lib/office/ai` 4 · `lib/office/cases` 1 · `lib/office/repositories` 4 · `lib/office/supabase` 10
   `lib/office/workflow` 9 · `lib/onboarding` 3 · `lib/one` 2 · `lib/optimize` 1 · `lib/partners` 1 · `lib/puck` 6
   `lib/ratgeber` 6 · `lib/roi` 1 · `lib/scanner` 12 · `lib/schufa` 1 · `lib/seo` 4 · `lib/service-center` 3
-  `lib/supabase` 8 · `lib/value` 2 · `lib/welcome-desk` 10 · `lib/workplace` 1
+  `lib/supabase` 8 · `lib/value` 2 · `lib/welcome-desk` 15 · `lib/workplace` 1
 - **root** (3): `root` 3
 - **supabase** (1): `supabase/functions/send-sms` 1
 
@@ -84,7 +85,7 @@ Modules: **812** · Internal import links: **2211** · Critical (>500 lines): **
 
 - `lib/scanner/vision.ts` — 743 lines
 - `lib/ratgeber/topics-authorities.ts` — 696 lines
-- `components/welcome-desk/standort-panel.tsx` — 693 lines
+- `components/welcome-desk/standort-panel.tsx` — 688 lines
 - `components/vollmacht/vollmacht-center.tsx` — 683 lines
 - `lib/horizon/agent-runs/repository.ts` — 645 lines
 - `lib/horizon/business-consultant/service.ts` — 612 lines

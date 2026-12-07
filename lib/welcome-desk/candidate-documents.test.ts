@@ -54,3 +54,65 @@ describe("candidate document compliance", () => {
     expect(ok.missing).toEqual([])
   })
 })
+
+describe("regulated-sector onboarding evidence gate (WD-05)", () => {
+  it("unblocks only after both paper forms are uploaded and human-verified", () => {
+    // upload exists but not human-verified yet -> blocked
+    const uploadedOnly = hasRequiredRegulatedPaperForms([
+      {
+        document_kind: "paper_signature",
+        processing_status: "uploaded",
+        paper_signed: true,
+        human_verified_by: null,
+        human_verified_at: null,
+        source_provenance: "nachwg_section_2_1_contract",
+      },
+      {
+        document_kind: "paper_signature",
+        processing_status: "uploaded",
+        paper_signed: true,
+        human_verified_by: null,
+        human_verified_at: null,
+        source_provenance: "schwarzarb_section_2a_notice",
+      },
+    ])
+    expect(uploadedOnly.ok).toBe(false)
+    expect(uploadedOnly.missing).toHaveLength(2)
+
+    // one verified, one missing -> still blocked
+    const oneVerified = hasRequiredRegulatedPaperForms([
+      {
+        document_kind: "paper_signature",
+        processing_status: "ready",
+        paper_signed: true,
+        human_verified_by: "hr-1",
+        human_verified_at: "2026-12-07T10:00:00Z",
+        source_provenance: "nachwg_section_2_1_contract",
+      },
+    ])
+    expect(oneVerified.ok).toBe(false)
+    expect(oneVerified.missing).toEqual(["schwarzarb_section_2a_notice"])
+
+    // both uploaded + human-verified -> unblocked
+    const bothVerified = hasRequiredRegulatedPaperForms([
+      {
+        document_kind: "paper_signature",
+        processing_status: "ready",
+        paper_signed: true,
+        human_verified_by: "hr-1",
+        human_verified_at: "2026-12-07T10:00:00Z",
+        source_provenance: "nachwg_section_2_1_contract",
+      },
+      {
+        document_kind: "paper_signature",
+        processing_status: "ready",
+        paper_signed: true,
+        human_verified_by: "hr-2",
+        human_verified_at: "2026-12-07T10:05:00Z",
+        source_provenance: "schwarzarb_section_2a_notice",
+      },
+    ])
+    expect(bothVerified.ok).toBe(true)
+    expect(bothVerified.missing).toEqual([])
+  })
+})

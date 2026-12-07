@@ -40,12 +40,26 @@ export async function GET(
   if (auth.kind === "forbidden") return NextResponse.json({ code: "WELCOME_DESK_HIRING_FORBIDDEN" }, { status: 403 })
   if (auth.kind === "not_found") return NextResponse.json({ code: "HIRING_CANDIDATE_NOT_FOUND" }, { status: 404 })
 
-  const { data, error } = await supabase
+  const selectFull = "id, candidate_id, organization_id, document_kind, mime, size_bytes, sha256, storage_path, processing_status, safe_error_code, source_provenance, extraction_version, retention_until, paper_signed, human_verified_by, human_verified_at, human_verification_note, created_at, updated_at"
+  const selectLegacy = "id, candidate_id, organization_id, document_kind, mime, size_bytes, sha256, storage_path, processing_status, safe_error_code, source_provenance, extraction_version, retention_until, paper_signed, human_verified_by, human_verified_at, created_at, updated_at"
+  const full = await supabase
     .from("welcome_desk_candidate_documents")
-    .select("id, candidate_id, organization_id, document_kind, mime, size_bytes, sha256, storage_path, processing_status, safe_error_code, source_provenance, extraction_version, retention_until, paper_signed, human_verified_by, human_verified_at, created_at, updated_at")
+    .select(selectFull)
     .eq("candidate_id", candidateId)
     .eq("organization_id", auth.organizationId)
     .order("created_at", { ascending: false })
+  let data = full.data as Array<Record<string, unknown>> | null
+  let error = full.error as { code?: string; message?: string } | null
+  if (error && (error.code === "42703" || /column .* does not exist/i.test(error.message ?? ""))) {
+    const legacy = await supabase
+      .from("welcome_desk_candidate_documents")
+      .select(selectLegacy)
+      .eq("candidate_id", candidateId)
+      .eq("organization_id", auth.organizationId)
+      .order("created_at", { ascending: false })
+    data = (legacy.data as Array<Record<string, unknown>> | null)
+    error = legacy.error as { code?: string; message?: string } | null
+  }
   if (error) {
     return NextResponse.json(
       { code: TABLE_MISSING(error) ? "CANDIDATE_DOCUMENTS_NOT_CONFIGURED" : "CANDIDATE_DOCUMENTS_UNAVAILABLE" },
@@ -54,20 +68,23 @@ export async function GET(
   }
 
   const admin = createAdminClient()
-  const documents = await Promise.all((data ?? []).map(async (doc) => {
+  const documents = await Promise.all((data ?? []).map(async (raw) => {
+    const doc = raw as Record<string, unknown>
+    const storagePath = String(doc.storage_path ?? "")
+    const processingStatus = String(doc.processing_status ?? "")
     let viewUrl: string | null = null
     let downloadUrl: string | null = null
-    if (admin && doc.processing_status !== "pending_upload") {
+    if (admin && processingStatus !== "pending_upload" && storagePath) {
       const [view, download] = await Promise.all([
-        admin.storage.from(BUCKET).createSignedUrl(doc.storage_path, 300),
-        admin.storage.from(BUCKET).createSignedUrl(doc.storage_path, 300, { download: true }),
+        admin.storage.from(BUCKET).createSignedUrl(storagePath, 300),
+        admin.storage.from(BUCKET).createSignedUrl(storagePath, 300, { download: true }),
       ])
       viewUrl = view.data?.signedUrl ?? null
       downloadUrl = download.data?.signedUrl ?? null
     }
     return {
       ...doc,
-      name: doc.storage_path.split("/").pop() ?? "document",
+      name: storagePath.split("/").pop() ?? "document",
       viewUrl,
       downloadUrl,
     }

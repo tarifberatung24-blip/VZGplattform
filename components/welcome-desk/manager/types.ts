@@ -75,6 +75,7 @@ export type CandidateDocument = {
   paper_signed: boolean
   human_verified_by: string | null
   human_verified_at: string | null
+  human_verification_note?: string | null
   created_at: string
   updated_at: string
   name?: string

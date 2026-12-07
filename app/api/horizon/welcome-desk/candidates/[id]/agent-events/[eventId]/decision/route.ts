@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { authorizeCandidateHiringAccess } from "@/lib/welcome-desk/candidate-server"
+import { dispatchWelcomeDeskNotification, listOrgAdminRecipients } from "@/lib/welcome-desk/notifications"
 
 export const runtime = "nodejs"
 
@@ -109,6 +110,19 @@ export async function POST(
     )
   }
   if (!data) return NextResponse.json({ code: "CANDIDATE_AGENT_EVENT_CREATE_FAILED" }, { status: 503 })
+
+  const recipients = await listOrgAdminRecipients(auth.organizationId)
+  await dispatchWelcomeDeskNotification({
+    organizationId: auth.organizationId,
+    candidateId,
+    recipientUserIds: recipients,
+    kind: "review_decided",
+    title: decision === "approve" ? "Welcome Desk: review approved" : "Welcome Desk: review rejected",
+    body: `A human ${decision} decision was recorded for candidate ${candidateId}. No candidate stage was changed automatically.`,
+    payload: { candidateId, eventId: data.id, sourceEventId: sourceEvent.id, decision, candidateStageChanged: false },
+    dedupeKey: `wd-review-decision:${data.id}`,
+  }).catch(() => null)
+
   // IMPORTANT: no candidate stage mutation here. Human decision is recorded only.
   return NextResponse.json({ event: data, duplicate: false }, { status: 201 })
 }

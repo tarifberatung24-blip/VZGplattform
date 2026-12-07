@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { authorizeCandidateHiringAccess } from "@/lib/welcome-desk/candidate-server"
+import { dispatchWelcomeDeskNotification, listOrgAdminRecipients } from "@/lib/welcome-desk/notifications"
 
 export const runtime = "nodejs"
 
@@ -124,5 +125,19 @@ export async function POST(
     )
   }
   if (!data) return NextResponse.json({ code: "CANDIDATE_AGENT_EVENT_CREATE_FAILED" }, { status: 503 })
+
+  // Best-effort notifications (in-app + pluggable email/webhook). No auto-decision.
+  const recipients = await listOrgAdminRecipients(auth.organizationId)
+  await dispatchWelcomeDeskNotification({
+    organizationId: auth.organizationId,
+    candidateId,
+    recipientUserIds: recipients,
+    kind: "review_requested",
+    title: "Welcome Desk: review requested",
+    body: `A candidate review was requested (${candidateId}). Human approval is required.`,
+    payload: { candidateId, eventId: data.id, eventType: "review_requested" },
+    dedupeKey: `wd-review-requested:${data.id}`,
+  }).catch(() => null)
+
   return NextResponse.json({ event: data, duplicate: false }, { status: 201 })
 }
