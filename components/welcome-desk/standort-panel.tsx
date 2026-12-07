@@ -66,7 +66,6 @@ export function StandortPanel({ locale }: { locale: string }) {
   })
   const [candidatePending, setCandidatePending] = useState(false)
   const [pendingCandidateId, setPendingCandidateId] = useState<string | null>(null)
-  const [onboardingCases, setOnboardingCases] = useState<Record<string, { caseId: string; invitePath: string }>>({})
   const [liveWorkers, setLiveWorkers] = useState<LiveWorker[]>([])
   const [liveCaseId, setLiveCaseId] = useState<string | null>(null)
   const [liveMessages, setLiveMessages] = useState<LiveMessage[]>([])
@@ -431,50 +430,39 @@ export function StandortPanel({ locale }: { locale: string }) {
     setPendingCandidateId(candidate.id)
     setError(null)
     try {
-      let onboarding = onboardingCases[candidate.id]
-      if (!onboarding) {
-        const createResponse = await fetch("/api/horizon/welcome-desk/checklist", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            name: candidate.name,
-            employerName: candidate.site,
-            language: candidate.language,
-            organizationId: candidate.organization_id,
-          }),
-        })
-        if (!createResponse.ok) {
-          setError(createResponse.status === 403 ? copy.forbidden : copy.hiringFailed)
-          return
-        }
-        const body = await createResponse.json() as { caseId?: string; invitePath?: string | null }
-        if (!body.caseId || !body.invitePath) {
-          setError(copy.hiringFailed)
-          return
-        }
-        const createdOnboarding = { caseId: body.caseId, invitePath: body.invitePath }
-        onboarding = createdOnboarding
-        setOnboardingCases((current) => ({ ...current, [candidate.id]: createdOnboarding }))
-      }
-
-      const response = await fetch("/api/horizon/welcome-desk/hiring", {
-        method: "PATCH",
+      // One server-side transition: the route creates or recovers the case from
+      // the candidate id, so a retry can never provision a second case even if
+      // this component was reloaded and lost its local state.
+      const response = await fetch("/api/horizon/welcome-desk/onboarding", {
+        method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ candidateId: candidate.id, stage: "onboarding", caseId: onboarding.caseId }),
+        body: JSON.stringify({ candidateId: candidate.id }),
       })
       if (!response.ok) {
-        setError(copy.hiringFailed)
+        setError(response.status === 403 ? copy.forbidden : copy.hiringFailed)
         return
       }
-      setCandidates((current) => current.map((item) =>
-        item.id === candidate.id ? { ...item, stage: "onboarding" } : item,
-      ))
-      const target = `${window.location.origin}/${candidate.language}${onboarding.invitePath}`
-      try {
-        await navigator.clipboard.writeText(target)
-        setCopiedId(candidate.id)
-      } catch {
-        setError(copy.failed)
+      const body = await response.json() as {
+        outcome?: string
+        caseId?: string
+        candidate?: Candidate
+        invitePath?: string | null
+      }
+      if (body.candidate) {
+        setCandidates((current) => current.map((item) => item.id === candidate.id ? body.candidate! : item))
+      } else {
+        setCandidates((current) => current.map((item) =>
+          item.id === candidate.id ? { ...item, stage: "onboarding" } : item,
+        ))
+      }
+      if (body.invitePath) {
+        const target = `${window.location.origin}/${candidate.language}${body.invitePath}`
+        try {
+          await navigator.clipboard.writeText(target)
+          setCopiedId(candidate.id)
+        } catch {
+          setError(copy.failed)
+        }
       }
       await load()
     } catch {

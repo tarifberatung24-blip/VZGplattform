@@ -6,7 +6,7 @@ import { ART9_CONSENT_VERSION } from "./pilot"
  * Copy for the Horizon Manager workspace (employer) and the worker invite.
  * Bulgarian, German and Romanian are written independently.
  * The manager UI defaults to German (DE); locale "bg" selects Bulgarian.
- * Live Ops auto-detects the worker's language — no manual selection.
+ * Live Ops uses the worker's declared language (bg, ro or de) — no manual selection.
  */
 
 export const siteCopy = {
