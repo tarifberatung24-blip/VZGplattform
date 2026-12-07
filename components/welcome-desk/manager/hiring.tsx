@@ -18,6 +18,7 @@ export function ManagerHiring({
   pendingCandidateId,
   onChangeStage,
   onMoveToOnboarding,
+  onOpenDocuments,
 }: {
   copy: ManagerCopy
   candidates: Candidate[]
@@ -26,6 +27,7 @@ export function ManagerHiring({
   pendingCandidateId: string | null
   onChangeStage: (candidateId: string, stage: PipelineStage) => void
   onMoveToOnboarding: (candidate: Candidate) => void
+  onOpenDocuments: (candidate: Candidate) => void
 }) {
   const stageLabels = {
     new: copy.candidateNew,
@@ -87,19 +89,30 @@ export function ManagerHiring({
                       <option key={option} value={option}>{stageLabels[option]}</option>
                     ))}
                   </select>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => onMoveToOnboarding(candidate)}
-                    disabled={pendingCandidateId === candidate.id}
-                    className={cn("mt-2 w-full bg-[#111827] text-white hover:bg-[#1f2937]")}
-                  >
-                    {pendingCandidateId === candidate.id
-                      ? copy.movingToOnboarding
-                      : copiedId === candidate.id
-                        ? copy.copied
-                        : copy.moveToOnboarding}
-                  </Button>
+                  <div className="mt-2 grid gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onOpenDocuments(candidate)}
+                      className="w-full border-slate-200 text-slate-700"
+                    >
+                      {copy.candidateDocuments}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onMoveToOnboarding(candidate)}
+                      disabled={pendingCandidateId === candidate.id}
+                      className={cn("w-full bg-[#111827] text-white hover:bg-[#1f2937]")}
+                    >
+                      {pendingCandidateId === candidate.id
+                        ? copy.movingToOnboarding
+                        : copiedId === candidate.id
+                          ? copy.copied
+                          : copy.moveToOnboarding}
+                    </Button>
+                  </div>
                 </article>
               ))}
             </div>

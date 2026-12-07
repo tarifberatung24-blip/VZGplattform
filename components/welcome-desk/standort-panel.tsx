@@ -13,6 +13,8 @@ import { ManagerHiring } from "./manager/hiring"
 import { ManagerLive } from "./manager/live"
 import { ManagerCaseSheet } from "./manager/case-sheet"
 import { ManagerCandidateDialog, ManagerEmployeeDialog } from "./manager/dialogs"
+import { ManagerCandidateDocumentsDialog } from "./manager/candidate-documents-dialog"
+import { useCandidateDocuments } from "./manager/use-candidate-documents"
 import {
   STATUS_CYCLE,
   type Candidate,
@@ -75,32 +77,20 @@ export function StandortPanel({ locale }: { locale: string }) {
   const [liveOriginalVisible, setLiveOriginalVisible] = useState<Record<string, boolean>>({})
   const hiringOrgs = orgs.filter((org) => org.role === "owner" || org.role === "admin")
   const canManageHiring = hiringOrgs.length > 0
+  const candidateDocs = useCandidateDocuments(setError, copy.failed)
 
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/horizon/welcome-desk/checklist", { cache: "no-store" })
-      if (!response.ok) {
-        setError(copy.failed)
-        return
-      }
+      if (!response.ok) { setError(copy.failed); return }
       const body = await response.json() as { cases?: SiteCase[]; organizations?: Org[] | null }
       setCases(body.cases ?? [])
       const nextOrgs = body.organizations ?? []
       setOrgs(nextOrgs)
-      setOrganizationId((current) =>
-        nextOrgs.length === 1
-          ? nextOrgs[0].organizationId
-          : nextOrgs.some((org) => org.organizationId === current) ? current : "",
-      )
+      setOrganizationId((current) => nextOrgs.length === 1 ? nextOrgs[0].organizationId : nextOrgs.some((org) => org.organizationId === current) ? current : "")
       const nextHiringOrgs = nextOrgs.filter((org) => org.role === "owner" || org.role === "admin")
-      setCandidateOrganizationId((current) =>
-        nextHiringOrgs.length === 1
-          ? nextHiringOrgs[0].organizationId
-          : nextHiringOrgs.some((org) => org.organizationId === current) ? current : "",
-      )
-    } catch {
-      setError(copy.failed)
-    }
+      setCandidateOrganizationId((current) => nextHiringOrgs.length === 1 ? nextHiringOrgs[0].organizationId : nextHiringOrgs.some((org) => org.organizationId === current) ? current : "")
+    } catch { setError(copy.failed) }
   }, [copy.failed])
 
   useEffect(() => {
@@ -255,11 +245,7 @@ export function StandortPanel({ locale }: { locale: string }) {
   }, [liveCaseId, loadLiveMessages, view])
 
   useEffect(() => {
-    if (!selectedCaseId) {
-      setDocuments([])
-      setDocumentsFailed(false)
-      return
-    }
+    if (!selectedCaseId) { setDocuments([]); setDocumentsFailed(false); return }
     let active = true
     setDocumentsLoading(true)
     setDocumentsFailed(false)
@@ -268,15 +254,9 @@ export function StandortPanel({ locale }: { locale: string }) {
         if (!response.ok) throw new Error("Document links unavailable")
         return await response.json() as { documents?: CaseDocument[] }
       })
-      .then((body) => {
-        if (active) setDocuments(body.documents ?? [])
-      })
-      .catch(() => {
-        if (active) setDocumentsFailed(true)
-      })
-      .finally(() => {
-        if (active) setDocumentsLoading(false)
-      })
+      .then((body) => { if (active) setDocuments(body.documents ?? []) })
+      .catch(() => { if (active) setDocumentsFailed(true) })
+      .finally(() => { if (active) setDocumentsLoading(false) })
     return () => { active = false }
   }, [selectedCaseId])
 
@@ -439,6 +419,11 @@ export function StandortPanel({ locale }: { locale: string }) {
         body: JSON.stringify({ candidateId: candidate.id }),
       })
       if (!response.ok) {
+        const body = await response.json().catch(() => null) as { code?: string } | null
+        if (body?.code === "REGULATED_SECTOR_PAPER_FORMS_REQUIRED") {
+          setError(copy.regulatedSectorBlocked)
+          return
+        }
         setError(response.status === 403 ? copy.forbidden : copy.hiringFailed)
         return
       }
@@ -513,11 +498,11 @@ export function StandortPanel({ locale }: { locale: string }) {
     setView("live")
   }
 
-  const mobileNav: { key: ManagerView; label: string; icon: typeof Users; count: number }[] = [
-    { key: "overview", label: copy.navOverview, icon: LayoutGrid, count: 0 },
-    { key: "people", label: copy.navPeople, icon: Users, count: 0 },
+  const mobileNav = [
+    { key: "overview" as const, label: copy.navOverview, icon: LayoutGrid, count: 0 },
+    { key: "people" as const, label: copy.navPeople, icon: Users, count: 0 },
     ...(canManageHiring ? [{ key: "hiring" as const, label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount }] : []),
-    { key: "live", label: copy.navLiveOps, icon: MessageCircle, count: liveAlerts },
+    { key: "live" as const, label: copy.navLiveOps, icon: MessageCircle, count: liveAlerts },
   ]
 
   return (
@@ -604,6 +589,7 @@ export function StandortPanel({ locale }: { locale: string }) {
               pendingCandidateId={pendingCandidateId}
               onChangeStage={(candidateId, stage) => void changeCandidateStage(candidateId, stage)}
               onMoveToOnboarding={(candidate) => void moveCandidateToOnboarding(candidate)}
+              onOpenDocuments={(candidate) => void candidateDocs.openDialog(candidate)}
             />
           ) : (
             <ManagerLive
@@ -660,6 +646,18 @@ export function StandortPanel({ locale }: { locale: string }) {
         }
         onOrganization={setCandidateOrganizationId}
         onSubmit={() => void createCandidate()}
+      />
+
+      <ManagerCandidateDocumentsDialog
+        copy={copy}
+        open={candidateDocs.open}
+        candidate={candidateDocs.target}
+        documents={candidateDocs.documents}
+        loading={candidateDocs.loading}
+        pending={candidateDocs.pending}
+        onOpenChange={candidateDocs.setOpen}
+        onUpload={candidateDocs.upload}
+        onVerify={candidateDocs.verify}
       />
 
       <ManagerCaseSheet

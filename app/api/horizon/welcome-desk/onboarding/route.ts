@@ -9,6 +9,7 @@ import { caseInviteExists, issueCaseInvite } from "@/lib/welcome-desk/invite"
 import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import { mayPerformWelcomeDeskAction } from "@/lib/welcome-desk/access"
 import { WELCOME_DESK_CANDIDATE_FACT } from "@/lib/welcome-desk/pilot"
+import { hasRequiredRegulatedPaperForms, isRegulatedCandidateSector } from "@/lib/welcome-desk/candidate-documents"
 
 export const runtime = "nodejs"
 
@@ -77,6 +78,37 @@ export async function POST(request: Request) {
   }
   if (!candidate?.organization_id) return NextResponse.json({ code: "HIRING_CANDIDATE_NOT_FOUND" }, { status: 404 })
   if (!isWorkerLanguage(candidate.language)) return NextResponse.json({ code: "HIRING_CANDIDATE_INVALID" }, { status: 400 })
+
+  // German statutory sectors: paper-signed contract (§2(1) NachwG) and pre-work
+  // written ID-carrying notice (§2a(1)-(2) SchwarzArbG) must be human-verified
+  // before onboarding completion/transition. No automated decision.
+  if (isRegulatedCandidateSector(candidate.role, candidate.site)) {
+    const docs = await supabase
+      .from("welcome_desk_candidate_documents")
+      .select("document_kind, processing_status, paper_signed, human_verified_by, human_verified_at, source_provenance")
+      .eq("candidate_id", candidateId)
+      .eq("organization_id", candidate.organization_id)
+    if (docs.error) {
+      return NextResponse.json(
+        { code: TABLE_MISSING(docs.error) ? "CANDIDATE_DOCUMENTS_NOT_CONFIGURED" : "CANDIDATE_DOCUMENTS_UNAVAILABLE" },
+        { status: 503 },
+      )
+    }
+    const paper = hasRequiredRegulatedPaperForms((docs.data ?? []) as Array<{
+      document_kind: "cv" | "identity" | "qualification" | "employment_evidence" | "paper_signature" | "other"
+      processing_status: "pending_upload" | "uploaded" | "ready" | "failed"
+      paper_signed: boolean
+      human_verified_by: string | null
+      human_verified_at: string | null
+      source_provenance: string
+    }>)
+    if (!paper.ok) {
+      return NextResponse.json(
+        { code: "REGULATED_SECTOR_PAPER_FORMS_REQUIRED", missing: paper.missing },
+        { status: 409 },
+      )
+    }
+  }
 
   if (candidate.onboarding_case_id) {
     const linked = await authorizeWelcomeDeskCase(supabase, user.id, candidate.onboarding_case_id, "hiring")

@@ -54,8 +54,23 @@ const REGULATED_SECTOR_TERMS = [
   "facility",
   "cleaning",
   "reinigung",
-  "gebäudereinigung",
+  "gebaudereinigung",
 ] as const
+
+export const REGULATED_SECTOR_PAPER_FORMS = [
+  {
+    key: "nachwg_section_2_1_contract",
+    provenance: "nachwg_section_2_1_contract",
+    label: "NachwG §2(1) written employment contract",
+  },
+  {
+    key: "schwarzarb_section_2a_notice",
+    provenance: "schwarzarb_section_2a_notice",
+    label: "SchwarzArbG §2a written ID-carrying notice",
+  },
+] as const
+
+export type RegulatedSectorPaperFormKey = (typeof REGULATED_SECTOR_PAPER_FORMS)[number]["key"]
 
 export function isRegulatedCandidateSector(role: string, site: string): boolean {
   const haystack = `${role}\n${site}`
@@ -66,15 +81,35 @@ export function isRegulatedCandidateSector(role: string, site: string): boolean 
 }
 
 export function isHumanVerifiedPaperSignature(document: {
-  kind: CandidateDocumentKind
+  document_kind?: CandidateDocumentKind
+  kind?: CandidateDocumentKind
   processing_status: CandidateDocumentStatus
   paper_signed: boolean
   human_verified_by: string | null
   human_verified_at: string | null
 }): boolean {
-  return document.kind === "paper_signature" &&
+  const kind = document.document_kind ?? document.kind
+  return kind === "paper_signature" &&
     document.processing_status === "ready" &&
     document.paper_signed &&
     Boolean(document.human_verified_by) &&
     Boolean(document.human_verified_at)
+}
+
+export function hasRequiredRegulatedPaperForms(
+  documents: ReadonlyArray<{
+    document_kind: CandidateDocumentKind
+    processing_status: CandidateDocumentStatus
+    paper_signed: boolean
+    human_verified_by: string | null
+    human_verified_at: string | null
+    source_provenance: string
+  }>,
+): { ok: boolean; missing: RegulatedSectorPaperFormKey[] } {
+  const missing = REGULATED_SECTOR_PAPER_FORMS
+    .filter((form) => !documents.some((doc) =>
+      doc.source_provenance === form.provenance && isHumanVerifiedPaperSignature(doc),
+    ))
+    .map((form) => form.key)
+  return { ok: missing.length === 0, missing }
 }

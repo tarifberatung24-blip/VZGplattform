@@ -58,6 +58,30 @@ export type CaseDocument = {
   downloadUrl: string
 }
 
+export type CandidateDocument = {
+  id: string
+  candidate_id: string
+  organization_id: string
+  document_kind: "cv" | "identity" | "qualification" | "employment_evidence" | "paper_signature" | "other"
+  mime: string
+  size_bytes: number
+  sha256: string
+  storage_path: string
+  processing_status: "pending_upload" | "uploaded" | "ready" | "failed"
+  safe_error_code: string | null
+  source_provenance: string
+  extraction_version: string | null
+  retention_until: string | null
+  paper_signed: boolean
+  human_verified_by: string | null
+  human_verified_at: string | null
+  created_at: string
+  updated_at: string
+  name?: string
+  viewUrl?: string | null
+  downloadUrl?: string | null
+}
+
 export type SiteCase = {
   id: string
   title: string

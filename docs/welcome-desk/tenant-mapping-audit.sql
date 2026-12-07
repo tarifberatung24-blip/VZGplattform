@@ -1,8 +1,10 @@
 -- WD-03: read-only tenant mapping preflight.
+-- PRODUCTION_UNVERIFIED: do not run against production without explicit owner approval.
 -- Execute only in an explicitly approved disposable or production-read-only session.
 -- This file contains SELECT statements only. It must not insert, update, or delete.
 -- It intentionally returns identifiers and counts, never names, contact data,
 -- CV/document content, message text, or extracted health data.
+-- Canonical boundary: organization_id (tenant) + case_id (case spine) only.
 
 -- 1. Welcome Desk candidates without an assigned canonical organization.
 select
