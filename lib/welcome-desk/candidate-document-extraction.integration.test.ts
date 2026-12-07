@@ -1,6 +1,10 @@
+import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const inserts: Array<{ table: string; payload: Record<string, unknown> }> = []
+
+const bytes = new TextEncoder().encode("pdf-content")
+const sha = createHash("sha256").update(bytes).digest("hex")
 
 function makeAdmin() {
   const doc = {
@@ -11,8 +15,10 @@ function makeAdmin() {
     processing_status: "uploaded",
     paper_signed: false,
     storage_path: "org-1/cand-1/doc-1/nachwg.pdf",
-    sha256: "a".repeat(64),
+    sha256: sha,
     source_provenance: "nachwg_section_2_1_contract",
+    mime: "application/pdf",
+    size_bytes: bytes.byteLength,
   }
   return {
     from(table: string) {
@@ -20,6 +26,9 @@ function makeAdmin() {
         return {
           select() {
             return { eq() { return { eq() { return { eq() { return { maybeSingle: async () => ({ data: doc, error: null }) } } } } } } }
+          },
+          update() {
+            return { eq() { return { eq() { return { eq() { return Promise.resolve({ data: null, error: null }) } } } } } }
           },
         }
       }
@@ -39,6 +48,13 @@ function makeAdmin() {
         return { select() { return { eq() { return { in: async () => ({ data: [], error: null }) } } } } }
       }
       return { insert: async () => ({ data: null, error: null }) }
+    },
+    storage: {
+      from() {
+        return {
+          download: async () => ({ data: new Blob([bytes], { type: "application/pdf" }), error: null }),
+        }
+      },
     },
     auth: { admin: { listUsers: async () => ({ data: { users: [] } }) } },
   }
@@ -71,11 +87,13 @@ describe("WD-06 extraction route integration", () => {
     const request = new Request("http://localhost", { method: "PATCH", body: JSON.stringify({ action: "extract" }) })
     const response = await PATCH(request, { params: Promise.resolve({ id: "11111111-1111-1111-1111-111111111111", documentId: "22222222-2222-2222-2222-222222222222" }) })
     expect(response.status).toBe(200)
-    const body = await response.json() as { extraction?: { provenance?: { sha256?: string; extractionVersion?: string } }; reviewEvent?: { event_type?: string }; candidateStageChanged?: boolean }
+    const body = await response.json() as { extraction?: { provenance?: { sha256?: string; extractionVersion?: string; verifiedMime?: string; verifiedSizeBytes?: number } }; reviewEvent?: { event_type?: string }; candidateStageChanged?: boolean }
 
     expect(body.candidateStageChanged).toBe(false)
-    expect(body.extraction?.provenance?.sha256).toBe("a".repeat(64))
-    expect(body.extraction?.provenance?.extractionVersion).toBe("wd-doc-extract-v1")
+    expect(body.extraction?.provenance?.sha256).toBe(sha)
+    expect(body.extraction?.provenance?.verifiedMime).toBe("application/pdf")
+    expect(body.extraction?.provenance?.verifiedSizeBytes).toBe(bytes.byteLength)
+    expect(body.extraction?.provenance?.extractionVersion).toBe("wd-doc-extract-v2")
     expect(body.reviewEvent?.event_type).toBe("review_requested")
 
     const eventTypes = inserts.filter((i) => i.table === "welcome_desk_candidate_agent_events").map((i) => i.payload.event_type)

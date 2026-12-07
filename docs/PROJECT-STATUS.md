@@ -37,17 +37,18 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - Deleted **13 remote refs**: 12 whose tip exactly matched a merged PR head, plus one duplicate alias. Deleted **3 corresponding local refs**.
 - **11 remote refs remain** including `main`: 2 branches with open PRs (#251 and #248), 1 closed unmerged PR branch (#214), and 7 branches with unique or divergent changes retained for review.
 
-## Проверки за тази актуализация (2026-12-07, Workforce WD-05/WD-06 end-to-end pass, PR #256 branch)
+## Проверки за тази актуализация (2026-12-07, Workforce WD-05/WD-06 end-to-end pass + P0/P1 audit fixes, PR #256 branch)
 
 - `pnpm typecheck` (`tsc --noEmit`) — PASS.
 - `pnpm i18n:verify` (`i18n:check` + `i18n:unused` + `i18n:hardcoded` + `copy:lint`) — PASS (536 keys parity, 0 empty; hardcoded/copy lint OK).
-- `pnpm harness` (`map:build` + `typecheck` + `check-arch` + `test`) — PASS (exit 0).
-- Vitest: **267 test files passed, 1 skipped (268 files); 2,637 tests passed, 8 skipped (2,645 tests)**.
+- `pnpm harness` (`map:build` + `typecheck` + `check-arch` + `test`) — PASS (exit 0) after P0/P1 fixes.
+- Vitest: **270 test files passed, 1 skipped (271 files); 2,643 tests passed, 8 skipped (2,651 tests)**.
 - Node tests: **199 passed, 0 failed**.
 - `pnpm lint` / `pnpm build` — NOT RUN in this pass.
-- New/updated tests added: `lib/welcome-desk/translation.test.ts` (provider-agnostic bridge/fallback), `lib/welcome-desk/candidate-document-extraction.test.ts` (deterministic extraction + provenance), `lib/welcome-desk/candidate-document-extraction.integration.test.ts` (route-level: extraction records evidence + pending human approval, no candidate stage mutation), `lib/welcome-desk/candidate-documents.test.ts` (upload + human-verify unblocks regulated-sector gate).
+- P0/P1 fixes verified by tests/code: composite FK target unique constraint for `welcome_desk_candidate_documents` (`20261207140000` + corrective `20261207154000`); paper-signature guard no longer early-returns before ready-status human-verification check; RLS negative tests expect `insufficient_privilege` (42501) / guard `check_violation` (23514); storage object server-side MIME/size/SHA-256 verification before uploaded/ready/extract; content-verified extraction (no filename-only compliance event); single terminal review decision with 409 conflict on opposite approve/reject; atomic onboarding link (`is null` conditional update) prevents concurrent duplicate-link race.
+- New/updated regression tests: `lib/welcome-desk/candidate-document-extraction.test.ts`, `lib/welcome-desk/candidate-document-extraction.integration.test.ts`, `lib/welcome-desk/decision-route.integration.test.ts`, `lib/welcome-desk/onboarding-route.integration.test.ts`, `lib/welcome-desk/candidate-documents-migration.contract.test.ts`, updated `app/api/horizon/welcome-desk/onboarding/route.test.ts` mock for `.is()`.
 - Disposable-DB RLS execution — NOT RUN (no disposable Supabase DB in this environment).
-- Production migrations/schema — `PRODUCTION_UNVERIFIED` / NOT APPLIED. New repo-only migrations added: `20261207150000_welcome_desk_candidate_document_verification_note.sql`, `20261207152000_welcome_desk_notifications.sql`, `20261207153000_welcome_desk_candidate_agent_event_types.sql`.
+- Production migrations/schema — `PRODUCTION_UNVERIFIED` / NOT APPLIED. Repo-only migrations: `20261207140000_welcome_desk_candidate_documents.sql` (fixed), `20261207150000_welcome_desk_candidate_document_verification_note.sql`, `20261207152000_welcome_desk_notifications.sql`, `20261207153000_welcome_desk_candidate_agent_event_types.sql`, `20261207154000_welcome_desk_candidate_documents_guard_fix.sql`.
 
 ## Legacy modules / Стари модули
 

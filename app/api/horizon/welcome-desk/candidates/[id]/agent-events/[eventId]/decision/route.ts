@@ -59,8 +59,31 @@ export async function POST(
     return NextResponse.json({ code: "CANDIDATE_AGENT_EVENT_NOT_APPROVABLE" }, { status: 409 })
   }
 
+  // Single terminal decision per review request: reject conflicting approve/reject.
+  const { data: existingDecisions, error: decisionsError } = await admin
+    .from("welcome_desk_candidate_agent_events")
+    .select("id, event_type, idempotency_key, candidate_id, organization_id, actor_id, source, confidence, evidence, action, approval, outcome, created_at")
+    .eq("candidate_id", candidateId)
+    .eq("organization_id", auth.organizationId)
+    .in("event_type", ["review_approved", "review_rejected"])
+    .contains("action", { source_event_id: sourceEvent.id })
+    .limit(5)
+  if (decisionsError) {
+    return NextResponse.json(
+      { code: TABLE_MISSING(decisionsError) ? "CANDIDATE_AGENT_EVENTS_NOT_CONFIGURED" : "CANDIDATE_AGENT_EVENTS_UNAVAILABLE" },
+      { status: 503 },
+    )
+  }
+  const terminal = (existingDecisions ?? [])[0] as { id: string; event_type: string } | undefined
+  if (terminal) {
+    const same = (decision === "approve" && terminal.event_type === "review_approved") || (decision === "reject" && terminal.event_type === "review_rejected")
+    if (same) return NextResponse.json({ event: terminal, duplicate: true }, { status: 200 })
+    return NextResponse.json({ code: "CANDIDATE_AGENT_EVENT_CONFLICT", existingEventType: terminal.event_type }, { status: 409 })
+  }
+
   const eventType = decision === "approve" ? "review_approved" : "review_rejected"
-  const idempotencyKey = `${eventType}:${sourceEvent.id}`
+  // Decision-neutral key enforces one terminal decision per review request.
+  const idempotencyKey = `review_decision:${sourceEvent.id}`
   const now = new Date().toISOString()
   const { data, error } = await admin
     .from("welcome_desk_candidate_agent_events")
@@ -102,7 +125,12 @@ export async function POST(
         .eq("candidate_id", candidateId)
         .eq("idempotency_key", idempotencyKey)
         .maybeSingle()
-      if (existing.data) return NextResponse.json({ event: existing.data, duplicate: true }, { status: 200 })
+      if (existing.data) {
+        const same = existing.data.event_type === eventType
+        if (same) return NextResponse.json({ event: existing.data, duplicate: true }, { status: 200 })
+        return NextResponse.json({ code: "CANDIDATE_AGENT_EVENT_CONFLICT", existingEventType: existing.data.event_type }, { status: 409 })
+      }
+      return NextResponse.json({ code: "CANDIDATE_AGENT_EVENT_CONFLICT" }, { status: 409 })
     }
     return NextResponse.json(
       { code: TABLE_MISSING(error) ? "CANDIDATE_AGENT_EVENTS_NOT_CONFIGURED" : "CANDIDATE_AGENT_EVENT_CREATE_FAILED" },

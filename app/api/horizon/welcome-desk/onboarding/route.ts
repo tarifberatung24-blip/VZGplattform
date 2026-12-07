@@ -212,11 +212,13 @@ export async function POST(request: Request) {
     }
   }
 
+  // Atomic/idempotent link: only the first request links the candidate.
   const linked = await supabase
     .from("welcome_desk_hiring_candidates")
     .update({ stage: "onboarding", onboarding_case_id: caseId })
     .eq("id", candidateId)
     .eq("organization_id", candidate.organization_id)
+    .is("onboarding_case_id", null)
     .select(CANDIDATE_FIELDS)
     .maybeSingle()
   if (linked.error) {
@@ -225,7 +227,22 @@ export async function POST(request: Request) {
       { status: 503 },
     )
   }
-  if (!linked.data) return NextResponse.json({ code: "HIRING_CANDIDATE_NOT_FOUND" }, { status: 404 })
+  if (!linked.data) {
+    // Another concurrent request linked the candidate first. Return that case.
+    const { data: raced } = await supabase
+      .from("welcome_desk_hiring_candidates")
+      .select(CANDIDATE_FIELDS)
+      .eq("id", candidateId)
+      .in("organization_id", hiringOrganizationIds)
+      .maybeSingle()
+    if (raced?.onboarding_case_id) {
+      return NextResponse.json(
+        { outcome: "already_onboarded", caseId: raced.onboarding_case_id, candidate: raced, invitePath: null },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      )
+    }
+    return NextResponse.json({ code: "HIRING_CANDIDATE_NOT_FOUND" }, { status: 404 })
+  }
 
   return NextResponse.json(
     { outcome, caseId, candidate: linked.data, invitePath },

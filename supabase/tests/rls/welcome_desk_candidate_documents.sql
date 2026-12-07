@@ -45,7 +45,7 @@ begin
 end;
 $$;
 
--- Cross-tenant insert must fail.
+-- Cross-tenant insert must fail (RLS).
 do $$
 begin
   begin
@@ -54,13 +54,14 @@ begin
     values
       ('c2000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-0000000000b1', 'a1000000-0000-4000-8000-0000000000a1', 'cv', 'application/pdf', 123, repeat('b',64), 'b1000000-0000-4000-8000-000000000002/c2000000-0000-4000-8000-000000000002/d2/cv.pdf', 'uploaded', 'cv', false);
     raise exception 'RLS_TEST_FAILED: cross-tenant candidate document insert must fail';
-  exception when others then
-    null;
+  exception
+    when insufficient_privilege then
+      null; -- expected RLS rejection (SQLSTATE 42501)
   end;
 end;
 $$;
 
--- Paper signature cannot be marked ready without human verification.
+-- Paper signature cannot be marked ready without human verification (guard trigger).
 do $$
 begin
   begin
@@ -69,9 +70,24 @@ begin
     values
       ('c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-0000000000a1', 'a1000000-0000-4000-8000-0000000000a1', 'paper_signature', 'application/pdf', 123, repeat('c',64), 'a1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000001/d3/contract.pdf', 'ready', 'nachwg_section_2_1_contract', true);
     raise exception 'RLS_TEST_FAILED: unverified paper signature must not be ready';
-  exception when others then
-    null;
+  exception
+    when check_violation then
+      null; -- expected guard rejection (SQLSTATE 23514)
   end;
+end;
+$$;
+
+-- Non-ready paper signature upload without verification is allowed (verification happens later).
+insert into public.welcome_desk_candidate_documents
+  (candidate_id, organization_id, owner_id, created_by, document_kind, mime, size_bytes, sha256, storage_path, processing_status, source_provenance, paper_signed)
+values
+  ('c1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-0000000000a1', 'a1000000-0000-4000-8000-0000000000a1', 'paper_signature', 'application/pdf', 123, repeat('d',64), 'a1000000-0000-4000-8000-000000000001/c1000000-0000-4000-8000-000000000001/d4/notice.pdf', 'uploaded', 'schwarzarb_section_2a_notice', true);
+
+do $$
+begin
+  if (select count(*) from public.welcome_desk_candidate_documents where document_kind = 'paper_signature' and processing_status = 'uploaded') <> 1 then
+    raise exception 'RLS_TEST_FAILED: unverified uploaded paper signature should be storable before review';
+  end if;
 end;
 $$;
 

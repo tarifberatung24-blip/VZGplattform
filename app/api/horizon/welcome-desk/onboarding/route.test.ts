@@ -90,6 +90,7 @@ function fakeSupabase() {
         return chain
       },
       eq: (col: string, value: unknown) => { filters.push([col, value]); return chain },
+      is: (col: string, value: unknown) => { filters.push([col, value]); return chain },
       in: (_col: string, values: string[]) => { orgList = values; return chain },
       limit: () => chain,
       maybeSingle: () => Promise.resolve(execute()),
