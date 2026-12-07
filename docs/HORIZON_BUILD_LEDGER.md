@@ -41,7 +41,7 @@ after a module meets the full DONE definition.
 
 | ID | SYSTEM | CURRENT STATUS | FROZEN | OWNER APPROVAL REQUIRED |
 | --- | --- | --- | --- | --- |
-| P0 | MASTER MAP + GOVERNANCE | DONE — CRITERIA MET 2026-09-25 (master map + ledger + checklist exist; DONE→FROZEN and ACTIVE_PHASE/ALLOWED_FILES/FROZEN_FILES/OUT_OF_SCOPE rules carried in `PROJECT_RULES.md`/`AGENTS.md`/`AI_WORKFLOW.md`; sequence fixed; Capital out of scope; `git diff --check` clean); FROZEN pending owner acceptance | NO | YES |
+| P0 | MASTER MAP + GOVERNANCE | DONE — CRITERIA MET 2026-09-25 (master map + ledger + checklist exist; product authority is defined by `docs/HORIZON_CONSTITUTION.md`; AI-agent/repository execution rules are defined by `AGENTS.md`; `PROJECT_RULES.md`, `AI_WORKFLOW.md`, and `docs/TERRA_START.md` are retired; phase sequence is not a gate; Capital is preserved outside the active sequence; `git diff --check` clean); FROZEN pending owner acceptance | NO | YES |
 | P1 | PUBLIC LAYER 0 | IN_PROGRESS — OWNER REOPENED 2026-10-19 | NO | YES — refreeze only |
 | P2 | AUTH + FIRST LOGIN + ONBOARDING | DONE — END-TO-END RUNTIME VERIFIED 2026-09-25 (blocker migration applied + live `profiles.upsert` 200; fresh-user login/onboarding/second-login E2E pass; FROZEN pending owner acceptance) | NO | YES |
 | P3 | HORIZON GUIDE | VERIFIED — AUTHENTICATED RUNTIME E2E PASS (`/de/guide`, case workspace 200; content renders) | NO | YES |
@@ -72,27 +72,28 @@ after a module meets the full DONE definition.
 - **CURRENT STATUS:** DONE — CRITERIA MET 2026-09-25 (FROZEN pending owner acceptance).
   All listed DONE criteria were verified directly: `docs/HORIZON_MASTER_MAP.md`,
   `docs/HORIZON_BUILD_LEDGER.md` and `docs/HORIZON_EXECUTION_CHECKLIST.md` exist; the DONE → FROZEN
-  rules and the ACTIVE_PHASE / ALLOWED_FILES / FROZEN_FILES / OUT_OF_SCOPE requirement are carried
-  in `PROJECT_RULES.md`, `AGENTS.md` (and `.agents/`) and `AI_WORKFLOW.md`; the canonical P0–P17
-  sequence is fixed in the master map; Capital is classified outside the active sequence in both the
-  map and the ledger; `git diff --check` passes. The remaining gate is the owner's acceptance of
-  Phase 0, which is the same owner-only step that freezes every phase — it is not a build blocker.
-  (No application code, Supabase, package, lockfile, env or deployment file is touched by P0.)
+  rules are now split by authority: `docs/HORIZON_CONSTITUTION.md` defines product identity and
+  architecture invariants; `AGENTS.md` defines AI-agent/repository execution and engineering safety.
+  `PROJECT_RULES.md`, `AI_WORKFLOW.md`, and `.agents/` were retired; `docs/TERRA_START.md` was
+  removed. The Phase 0–17 sequence remains a planning/history index, not a mandatory gate; Capital
+  stays preserved outside the active build sequence. `git diff --check` passed for the original P0
+  work. The remaining owner acceptance is a governance record, not a build blocker.
+  (No application code, Supabase, package, lockfile, env or deployment file was touched by P0.)
 - **CURRENT IMPLEMENTATION:** `AGENTS.md`, `DOCUMENT_FEASIBILITY_AUDIT.md`, `README.md`,
   `SUPABASE_CONSOLIDATION_PLAN.md`, `REPOSITORY_AUDIT_BG.md`.
-  `PROJECT_RULES.md`, `AI_WORKFLOW.md`, and `docs/TERRA_START.md` were removed later.
-  `AGENTS.md` is the binding entry point, and phase sequencing is not a gate.
-  This task adds `docs/HORIZON_MASTER_MAP.md` and `docs/HORIZON_BUILD_LEDGER.md` and the
-  DONE → FROZEN governance rules.
+  `PROJECT_RULES.md`, `AI_WORKFLOW.md`, and `docs/TERRA_START.md` are retired/removed.
+  The active product authority is `docs/HORIZON_CONSTITUTION.md`; `AGENTS.md` is the binding
+  entry point for agent/repository execution. This task added the Master Map and Build Ledger as
+  supporting architecture and evidence records; neither is a mandatory phase gate.
 - **REUSE:** existing governance documents; canonical identity rules.
-- **MISSING:** no prior canonical target map; no implementation ledger; no DONE → FROZEN model;
-  no ACTIVE_PHASE / ALLOWED_FILES / FROZEN_FILES / OUT_OF_SCOPE declaration requirement.
+- **MISSING:** (at P0 start) no prior canonical target map; no implementation ledger; no DONE → FROZEN model; no ACTIVE_PHASE / ALLOWED_FILES / FROZEN_FILES / OUT_OF_SCOPE declaration requirement.
 - **DEPENDENCIES:** none.
 - **BLOCKERS:** none.
-- **DONE CRITERIA:** Master Map and Ledger exist; `PROJECT_RULES.md`, `AGENTS.md`, `AI_WORKFLOW.md`
-  carry the governance rules; the canonical phase sequence is fixed; Capital is classified
-  outside the active sequence; validation (`git diff --check`) passes; no application code,
-  Supabase, package, lockfile, env, or deployment file changed.
+- **DONE CRITERIA:** Master Map and Ledger exist; `docs/HORIZON_CONSTITUTION.md` defines product
+  identity and architecture invariants; `AGENTS.md` defines agent/repository workflow and safety;
+  legacy `PROJECT_RULES.md` and `AI_WORKFLOW.md` are not required; phase sequencing is not a gate;
+  Capital is preserved outside the active build sequence; validation (`git diff --check`) passes;
+  no application code, Supabase, package, lockfile, env, or deployment file changed.
 - **FROZEN:** NO
 - **OWNER APPROVAL REQUIRED:** YES — the owner accepts Phase 0 before Phase 1 starts.
 

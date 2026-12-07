@@ -2,7 +2,7 @@
 
 Status: **CANONICAL TARGET ARCHITECTURE** (documentation only)
 Owner: Tarifberater24 (VZG CONSULT)
-Base: `main` @ `f6a8eb777e630106c934856a74de3796c1ad506c`
+Review baseline: `main` @ `909742e89f22b7dfaa91934c1ab82077c89d2339` (before the governance alignment commit)
 Scope: target architecture, current-state inventory, shared-engine design, technology and workflow map.
 
 Canonical identity — keep these four names distinct and never use them interchangeably:
@@ -14,17 +14,24 @@ Canonical identity — keep these four names distinct and never use them interch
 | PRODUCT | `HORIZON by VZG` |
 | CODEBASE | `VZGplattform` |
 
-This document is a reference for the target architecture. Implementation evidence lives in
-[`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md). Binding repository rules live in
-`AGENTS.md`.
+This document is a supporting reference for target architecture and current-state mapping.
+The approved `docs/HORIZON_CONSTITUTION.md` governs product identity, workspace boundaries, and
+non-negotiable product/architecture invariants. `AGENTS.md` governs AI-agent entry, repository
+execution, Git workflow, and engineering safety. Implementation evidence lives in
+[`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md).
 
 This document does not authorize implementation. It records facts and target design only.
 
 ## Product North Star — Control → Optimization → Capital
 
-HORIZON by VZG is not only an administrative assistant. Its long-term product direction is a
-**management control center for contracts, recurring mandatory expenses, important dates, and
-personal financial decisions for people living in Germany**.
+HORIZON by VZG is a unified, Germany-first SaaS operating system for life, administration, and
+business. It is built around two strictly data-isolated customer workspaces: Personal Workspace
+(B2C) for individuals/households and Business Workspace (B2B) for employers and workforce service
+providers. The shared platform foundation must preserve the workspace, evidence, case, language,
+AI-routing, and human-approval invariants defined in the approved Constitution.
+
+The contract, recurring-cost, and personal-finance control loop described below is the B2C CONTROL
+and OPTIMIZE scope; it does not narrow or replace the B2B Business Workspace.
 
 ### Core customer outcome — know, control, optimize
 
@@ -132,9 +139,10 @@ STAGE C — HORIZON CAPITAL
 Separate later layer for analysis, scenarios, risk and long-term wealth planning
 ```
 
-Current implementation work remains governed by the approved Phase 0–17 sequence. This North Star
-defines the direction the product is moving toward; it does not authorize jumping ahead of the
-active phase or bypassing safety, legal, RLS, approval, or evidence requirements.
+The Phase 0–17 sequence is a historical implementation index and planning aid, not a mandatory
+phase gate or prerequisite. The owner may authorize a useful feature or integration directly.
+Every change remains subject to the Product Constitution, `AGENTS.md`, applicable law, security,
+tenant/RLS, evidence, and human-approval requirements.
 
 The owner's detailed long-term destination and partnership standard are recorded in
 [`HORIZON_OWNER_NORTH_STAR.md`](./HORIZON_OWNER_NORTH_STAR.md). It is a strategic target, not a
@@ -228,7 +236,7 @@ are not completed. No UI route exposes Capital.
 
 ## 2. Current-state route inventory
 
-Facts only. Nothing here is deleted, redirected, or renamed. Branding drift is reported, not fixed.
+Facts only. This inventory records route and compatibility reality; it is not a product-branding authority. Product-facing names and new agent instructions must follow `docs/HORIZON_CONSTITUTION.md` and `AGENTS.md`. Historical/runtime identifiers are not product identity and must not be bulk-renamed without dependency and migration review.
 
 ### 2.1 Routing mechanics (as implemented)
 
@@ -371,13 +379,20 @@ destinations; the rest stay reachable. See `FINAL_SITE_MAP.md` §7–§8 for the
 | `/{locale}/angebote/{offer}`, `/{locale}/email-generator` | KEEP |
 | `/{locale}/affiliate-hinweis`, `/{locale}/protected` | KEEP (redirect already in place) |
 
-Legacy platform references (report only — do not delete yet):
-`KintexBG` (~77 occurrences), `HAMMAL` (~26 occurrences),
-Supabase project refs `ambhlmdrfsgdbbljjsic` (`kintex-assistant-eu`) and
-`numyqalfphyrnedlfzfs` (`ai-home-office-v1-eu`), `finanzberaterbg.de` `metadataBase`,
-`lib/kintex-*.ts`, `lib/office/**` naming, `source-documents` bucket. N7 removed only the dead
-navigation/UI consumers; `/api/office/**` and `lib/office/**` are retained because the guide uses
-the shared case engine.
+Legacy names and compatibility references — classification, not a blanket cleanup directive:
+
+- Product-facing copy, new AI-agent names, and new product surfaces must use the canonical HORIZON
+  identity defined in `docs/HORIZON_CONSTITUTION.md`; do not introduce KintexBG, HAMMAL, or Tera
+  as active product/agent branding.
+- Historical names in runtime/database contracts (for example `lib/kintex-*.ts`,
+  `ensure_kintex_household`, migration/test filenames, CSS selectors, or retained storage names)
+  are compatibility identifiers. Preserve them while referenced by code, schema, migrations,
+  tests, stored data, or external integrations. Rename only through a separately reviewed,
+  dependency-complete migration with explicit owner approval.
+- Legacy Supabase project references and old domain/metadata values are historical records, not
+  valid new configuration. The canonical project and active configuration are defined elsewhere.
+- The old `/office` UI was redirected, but `/api/office/**` and `lib/office/**` remain because
+  the current Guide uses the shared case engine.
 
 ---
 
@@ -890,7 +905,10 @@ Contract management remains distinct from Kündigung (Phase 14) but shares the s
 
 ## 8. Branding drift audit
 
-Audited 2026-10-16 with `rg -o --glob '!node_modules/**' --glob '!.git/**' --glob '!docs/HORIZON_MASTER_MAP.md' TERM . | Measure-Object`; counts are repository-wide occurrence counts excluding this report to keep them reproducible.
+Historical naming snapshot recorded 2026-10-16. The figures below are archival counts, not a
+current repository scan, not a source of product direction, and not a deletion/rename instruction.
+Use a fresh scoped search when current counts are needed. Product-facing identity follows the
+approved Constitution; technical compatibility identifiers remain until separately migrated.
 
 | Term | Approx. occurrences in `app components lib i18n messages public` | Where |
 | --- | ---: | --- |
@@ -902,7 +920,7 @@ Audited 2026-10-16 with `rg -o --glob '!node_modules/**' --glob '!.git/**' --glo
 | `Tarifberater24` | 16 | repository-wide |
 | `finanzberaterbg.de` | 10 | repository-wide |
 
-The remaining legacy occurrences are preserved identifiers or documented historical/provider references; this task updates only the explicitly authorized agent and governance drift surfaces.
+These counts are retained solely as historical evidence from the 2026-10-16 scan. They do not prove current counts or authorize a global rename. Preserve runtime/database compatibility names while dependencies remain; use HORIZON canonical identity for all new user-facing product and agent surfaces.
 
 ---
 
@@ -988,7 +1006,9 @@ Prepared (not part of the normal migration flow): `supabase/prepared/*`, `supaba
 
 - `docs/HORIZON_MASTER_MAP.md` (this file) records the target architecture. It is not a phase gate.
 - [`docs/HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md) records implementation evidence. It is not a phase gate.
-- Binding rules live in `AGENTS.md`.
+- Product identity, workspace boundaries, and architecture invariants live in
+  `docs/HORIZON_CONSTITUTION.md`.
+- AI-agent repository behavior, Git workflow, and engineering guardrails live in `AGENTS.md`.
 - P0–P17 sequencing is not a prerequisite. The owner may authorize a change directly.
 - A phase declaration or a context-loader run is optional and must not block that work.
 - A module explicitly accepted as DONE/FROZEN stays protected unless the owner reopens it.

@@ -2,16 +2,18 @@
 /**
  * Claude Code PreToolUse guard for VZGplattform.
  *
- * The deny list in .claude/settings.json only matches the start of a command,
- * so `git push origin main --force` or `cat .env` slip past it. This hook reads
- * the tool call from stdin and blocks it (exit code 2, reason on stderr) when it
- * would break a project hard stop: destructive git or filesystem commands,
- * reading environment files, pushing migrations to production, or writing a
- * secret into a file. Ideas taken from Claude Code Safety Net, Dippy, Gryph and
- * Agent Guard (awesome-claude-code); no third-party code is used.
+ * The repository does not version `.claude/` settings; that directory is gitignored
+ * and local to each developer. Do not assume a project-level `.claude/settings.json`
+ * exists or that this hook is installed automatically.
  *
- * Everything else passes (exit 0). A parse error passes too: the guard must
- * never lock the session, and the settings deny list still applies.
+ * When configured locally as a Claude Code PreToolUse hook, this guard reads the tool
+ * call from stdin and blocks project hard stops (exit code 2, reason on stderr):
+ * destructive Git/filesystem commands, reading environment files, pushing migrations
+ * to production, and writing secrets into files. It supplements local Claude Code
+ * permissions; it does not replace them. No third-party code is used.
+ *
+ * Everything else passes (exit 0). A parse error passes too, so this extra hook never
+ * locks a session because it could not parse an input payload.
  */
 
 const bashRules = [

@@ -1,5 +1,26 @@
 # VZGplattform agent entry point
 
+## MANDATORY FIRST READ — HORIZON PRODUCT CONSTITUTION
+
+Before planning, proposing, or changing any HORIZON product behavior, every AI coding agent
+(OpenCode, Cline, GitHub Copilot, Codex, and other agents) MUST read the complete
+`docs/HORIZON_CONSTITUTION.md`.
+
+That document is the authoritative source for HORIZON's product identity, B2C Personal Workspace,
+B2B Business Workspace, shared architecture, tenant/data boundaries, language bridge, provider-
+agnostic AI, human approvals, Workforce compliance boundaries, product-completeness gates, and
+the prohibition against silently cutting core capabilities.
+
+The Constitution governs product intent and architecture invariants. This `AGENTS.md` governs
+repository execution and engineering safety. Applicable law, privacy/security requirements, and
+explicit access-control contracts remain binding. If a task, prompt, code comment, or supporting
+document conflicts with a `PRODUCT INVARIANT`, stop and report the conflict; do not silently weaken,
+remove, replace, hide, or bypass the capability. An invariant may be changed only after explicit
+written owner approval and an update to the Constitution.
+
+Use the status labels defined by the Constitution exactly: `PRODUCT INVARIANT`, `IMPLEMENTED`,
+`PARTIAL`, `PLANNED`, and `BLOCKED`. Code presence alone is not proof of `IMPLEMENTED`.
+
 Short on purpose. Rules that protect the product stay; ceremony that only slows work is gone.
 If a rule here gets in the way of a normal change, say so in one line and propose a fix to this file.
 
@@ -18,14 +39,58 @@ This section is retained as a compatibility anchor for the optional context load
 - Keep changes focused, preserve working modules, and do not label work DONE until it is verified.
 - A module explicitly accepted as DONE/FROZEN remains protected unless the owner reopens it.
 - The product direction is **CONTROL → OPTIMIZE → CAPITAL**.
+- Product identity, Personal Workspace (B2C), Business Workspace (B2B), shared-platform boundaries,
+  and non-negotiable capabilities are defined in `docs/HORIZON_CONSTITUTION.md`; do not redefine
+  them in a feature prompt or remove a core capability as part of a refactor.
 - `public.cases` is the owner-scoped case model. `platform_*` is legacy: no deletes, no destructive
   migrations, no new workflows on it; bridge it with thin adapters.
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
 - Load only the documentation relevant to the task. A phase declaration or context-loader run is optional and must not block owner-authorized work.
 
+## Modules and local commands
+
+- Before code search or refactoring, inspect `docs/CODEBASE-MAP.md` and `public/code-map/graph.json` for module locations and dependency direction; run `pnpm map:build` if either is missing or stale.
+- Keep each source module at or below 500 lines. Split cohesive responsibilities before a module grows beyond that limit; generated output and dependencies are excluded from the architecture check.
+- Avoid global mutable state and hidden process-wide state. Prefer instance/request-scoped state and pass dependencies explicitly; immutable constants are fine.
+- `pnpm dev` starts the local app; `pnpm build` creates a production build.
+- `pnpm lint`, `pnpm typecheck`, and `pnpm test` run the focused quality gates.
+- `pnpm check-arch` enforces the module-size limit; `pnpm harness` runs typecheck, architecture check, and tests.
+- After tests, always stop dev servers and Playwright/browser processes started by the agent; verify they exited without stopping user-owned services.
+- Treat GitHub `main` as the single source of truth, but do not commit or push implementation work
+  directly to `main`. Work on a focused task branch and use the repository's pull-request shipping
+  flow. After a completed task, update `docs/PROJECT-STATUS.md` with the verified current state and
+  checks in the same task branch/PR when the status materially changes.
+
+
+## EU Workforce Welcome Desk integration work
+
+For work touching `app/api/horizon/welcome-desk/**`, `components/welcome-desk/**`,
+`lib/welcome-desk/**`, Welcome Desk migrations/RLS tests, or Metaview/Rippling-inspired work:
+
+- Read `docs/welcome-desk/METAVIEW_RIPPLING_INTEGRATION_AUDIT.md` and
+  `docs/welcome-desk/OPENCODE_COPILOT_HANDOFF.md` before editing. The audit is a code snapshot
+  for its stated main commit, not proof of current production schema.
+- Read `.github/instructions/welcome-desk-integration.instructions.md` when using Copilot.
+- For this workstream, create a feature branch from current `main`; do not follow the generic
+  direct-main workflow. Use a focused PR; do not merge without owner approval.
+- Preserve `organizations` / `organization_members` as canonical tenancy and `public.cases`
+  as the canonical case spine. Do not introduce a parallel tenant or onboarding system.
+- Candidate review must be evidence-linked and human-reviewed. Never auto-reject or automatically
+  advance a candidate. Do not put CVs, transcripts or interview notes in Live Ops messages.
+- Distinguish repository migrations from production-applied migrations. Never infer production
+  state without a verified schema ledger or owner-approved read-only audit.
+- Treat open security review findings as unverified until tested in a disposable database.
+  Preserve Art. 9 consent controls and all existing RLS boundaries.
+- Do not claim Metaview, Rippling, automatic language detection, or candidate Agent Runs are
+  integrated unless a tested implementation and vendor/API evidence exist.
+
+The detailed implementation gates and required PR evidence are in the two documents above.
+
 ## Shipping
 
-1. Work in a clone or worktree, never in a ZIP export. Branch from fresh `origin/main`.
+1. Work in the Git repository, never in a ZIP export. Create a focused task branch from the current
+   `origin/main`; preserve pre-existing local changes and never commit implementation work directly
+   to `main`.
 2. Check before pushing: `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, and `pnpm i18n:verify` when copy
    changes. A check that was not run is reported as not run.
 3. Commit by file name, push the branch, open the PR, wait for CI.
@@ -52,6 +117,9 @@ This section is retained as a compatibility anchor for the optional context load
 - Do not weaken security or safety rules. Regulated statements keep their exact substance: HORIZON is not
   the insurer, no guaranteed premium or approval, no automated decision, affiliate links are marked, and
   privacy and consent texts stay accurate (see the cookie notice and the privacy page).
+- Do not remove, hide, replace, or materially reduce a core product capability or `PRODUCT INVARIANT`
+  defined in `docs/HORIZON_CONSTITUTION.md` without explicit written owner approval and a Constitution
+  amendment.
 - Do not install dependencies, rewrite the lockfile or upgrade tools without a reason tied to the task.
   Use the existing pnpm lockfile.
 - One writer per module at a time.
@@ -63,6 +131,50 @@ English follow the Humanizer standard (<https://github.com/blader/humanizer/blob
 skill itself is not vendored. Prose only: never change code, identifiers, routes, prices, dates, URLs,
 affiliate IDs or the meaning of legal text. Never invent facts, savings, guarantees or citations. Bulgarian
 and German are written independently, not translated word for word.
+
+## Anti-AI Design Rules
+
+These rules are mandatory for every UI implementation and redesign.
+
+Never use:
+- Purple-to-blue, violet-to-indigo or cyan-to-magenta gradients, especially in heroes.
+- Gradient text on headlines.
+- Emojis in headings or as icons.
+- Default Inter or system-font-only typography; use an intentional font pairing.
+- Cards with colored left borders.
+- Frosted-glass or backdrop-blur cards as the default.
+- Three identical icon boxes in a row.
+- Badge or pill above the headline.
+- The same thin Lucide-style icons everywhere.
+- Generic stock buttons.
+- Global fade-in-on-scroll animation for every section.
+- Cursor-following glow.
+- Buttons that change only opacity on hover; include a real press state.
+- Uneven or random spacing. Use only 4, 8, 16, 24, 32, 48, 64 and 96 px.
+- Excessive em dashes.
+- The buzzwords `unlock`, `seamless`, `elevate`, `revolutionize`, `supercharge`, `all-in-one` and `next-gen`.
+- One italic serif word used for effect.
+- Grain or noise texture as decoration.
+
+Apply editorial premium techniques:
+- Prefer 50-70% intentional empty space in a hero.
+- Use oversized edge-to-edge or near-edge-edge display typography with one clean product cutout or real product screenshot.
+- Keep product imagery on transparent or solid backgrounds; do not use 3D blobs or abstract gradients.
+- Build a strong typographic hierarchy with calm body text.
+- Use a real brand color or one restrained accent, never default indigo/violet.
+- Use the fixed spacing scale only.
+- Limit motion to 1-2 purposeful animations per page; never use global fade-ins.
+- Make copy specific and concrete, not vague marketing language.
+- Prefer editorial and magazine-like compositions over card grids.
+- Use accent color only for the primary CTA, active states and 1-2 key KPIs.
+- Do not add decorative blur, sparkle, glow or pulsing status dots.
+
+Before finalizing UI, self-review:
+- Is a forbidden purple, blue or violet gradient present? Remove it.
+- Is there gradient text, an emoji, a decorative serif word or generic buzzword? Remove it.
+- Does the hero have enough whitespace and exactly one strong focal point?
+- Is spacing from the fixed scale?
+- Is the accent restrained?
 
 ## Report
 

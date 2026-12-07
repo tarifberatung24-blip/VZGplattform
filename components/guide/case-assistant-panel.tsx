@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { AiDisclosure } from "@/components/ai/ai-disclosure"
+import { AiOutputActions } from "@/components/ai/ai-output-actions"
 import { assistantStatusText } from "@/lib/horizon/ai/assistant-status-copy"
 import { capabilitiesForModule } from "@/lib/horizon/ai/module-rails"
 import { decideAssistantAttempt, decideTransportFailure, delay } from "@/lib/horizon/ai-connect/provider-resilience"
@@ -30,7 +32,6 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
   const [input, setInput] = useState("")
   const [phase, setPhase] = useState<"idle" | "pending" | "warming">("idle")
   const [error, setError] = useState<string | null>(null)
-  const [adminCode, setAdminCode] = useState<string | null>(null)
   const [disclosure, setDisclosure] = useState<string | null>(null)
   const alive = useRef(true)
   const stopRef = useRef<AbortController | null>(null)
@@ -60,8 +61,8 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
         warming: status.warming,
         warmingButton: status.warmingButton,
         warmingGiveUp: status.warmingGiveUp,
-        unauthorized: status.unauthorized,
-        notProvisioned: status.notProvisioned,
+        unauthorized: "Die Unterstützung ist gerade nicht erreichbar. Bitte versuche es in einem Moment noch einmal.",
+        notProvisioned: "Die Auswertung ist vorübergehend nicht verfügbar. Du kannst den Vorgang manuell fortsetzen.",
       }
     : {
         title: "Асистент по този случай",
@@ -75,8 +76,8 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
         warming: status.warming,
         warmingButton: status.warmingButton,
         warmingGiveUp: status.warmingGiveUp,
-        unauthorized: status.unauthorized,
-        notProvisioned: status.notProvisioned,
+        unauthorized: "Връзката с помощта не е налична в момента. Опитай отново след малко.",
+        notProvisioned: "Анализът временно не е наличен. Можеш да продължиш ръчно.",
       }
 
   async function submit() {
@@ -86,7 +87,6 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
       return
     }
     setError(null)
-    setAdminCode(null)
     setDisclosure(null)
     const history: Turn[] = [...turns, { role: "user", content: question }]
     setTurns(history)
@@ -165,7 +165,6 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
           continue
         }
         if (decision.action === "fail" && (decision.reason === "unauthorized" || decision.reason === "not_provisioned")) {
-          setAdminCode(decision.code)
           setError(decision.reason === "unauthorized" ? copy.unauthorized : copy.notProvisioned)
           return
         }
@@ -177,6 +176,15 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
     } finally {
       if (alive.current) setPhase("idle")
     }
+  }
+
+  const lastAssistant = [...turns].reverse().find((turn) => turn.role === "assistant")?.content ?? ""
+  const canRetry = turns.some((turn) => turn.role === "user")
+
+  function retryLast() {
+    const lastUser = [...turns].reverse().find((turn) => turn.role === "user")
+    if (!lastUser || phase !== "idle") return
+    setInput(lastUser.content)
   }
 
   return (
@@ -191,6 +199,8 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
             .join(", ")}
         </p>
       </div>
+
+      <AiDisclosure locale={locale} />
 
       {disclosure ? (
         <p className="text-xs text-muted-foreground">{disclosure}</p>
@@ -210,6 +220,15 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {lastAssistant ? (
+        <AiOutputActions
+          locale={locale}
+          text={lastAssistant}
+          onRetry={canRetry ? retryLast : undefined}
+          disabled={phase !== "idle"}
+        />
       ) : null}
 
       <div className="flex items-start gap-3">
@@ -241,7 +260,6 @@ export function CaseAssistantPanel({ caseId, module, locale }: { caseId: string;
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           {error}
-          {adminCode ? <span className="mt-1 block font-mono text-[11px]">{adminCode}</span> : null}
         </p>
       ) : null}
     </section>

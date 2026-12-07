@@ -34,9 +34,9 @@ name: HORIZON backup and dry run
 #     env vars and PGPASSWORD (no URI file is written).
 #   - BACKUP_GPG_PASSPHRASE — symmetric passphrase for the artifact.
 #
-# This workflow deliberately does not read or set SUPABASE_DB_URL. That secret
-# is reserved for .github/workflows/horizon-apply-migration.yml (apply) and
-# needs a separate owner approval.
+# This backup-only workflow deliberately does not read or set SUPABASE_DB_URL.
+# The automatic post-CI migration workflow and the manual one-migration workflow
+# may use that optional Postgres URL. This backup flow uses VZG_DB_PASSWORD only.
 #
 # Connection (session-mode shared pooler, IPv4):
 #   postgresql://postgres.<ref>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres

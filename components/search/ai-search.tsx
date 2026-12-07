@@ -12,6 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { AiDisclosure } from "@/components/ai/ai-disclosure"
+import { AiOutputActions } from "@/components/ai/ai-output-actions"
 import { localizedPath } from "@/lib/i18n/routing"
 import { filterServiceCatalog, type ServiceCatalogEntry } from "@/lib/navigation/service-catalog"
 import { cn } from "@/lib/utils"
@@ -47,32 +49,32 @@ const copies: Record<"bg" | "de", Copy> = {
   bg: {
     trigger: "Търси",
     title: "Какво търсиш?",
-    hint: "Намери услуга или задай въпрос. AI търси и в интернет и посочва източниците.",
+    hint: "Намери услуга или задай въпрос. Отговорът се базира на налични източници и може да е непълен.",
     placeholder: "Търси документ или договор...",
     services: "Услуги в HORIZON",
-    askAi: "Питай AI",
+    askAi: "Попитай",
     asking: "Търся отговор…",
     empty: "Няма намерена подходяща услуга.",
     failed: "Търсенето временно не е достъпно. Опитай отново.",
-    notConfigured: "AI търсенето още не е активирано в тази среда.",
+    notConfigured: "Автоматичният отговор временно не е наличен. Можеш да използваш търсенето по услуги по-долу.",
     rateLimited: "Твърде много заявки. Изчакай малко и опитай отново.",
-    authRequired: "Влез в профила си, за да използваш AI търсенето.",
+    authRequired: "Влез в профила си, за да използваш тази функция.",
     sources: "Източници",
     openInPlatform: "Отвори в HORIZON",
   },
   de: {
     trigger: "Suchen",
     title: "Was suchst du?",
-    hint: "Finde einen Dienst oder stelle eine Frage. Die KI sucht auch im Web und nennt die Quellen.",
+    hint: "Finde einen Dienst oder stelle eine Frage. Die Antwort basiert auf verfügbaren Quellen und kann unvollständig sein.",
     placeholder: "Zum Beispiel: Wie lang ist die Widerspruchsfrist?",
     services: "Dienste in HORIZON",
-    askAi: "KI fragen",
-    asking: "Suche Antwort …",
+    askAi: "Frage stellen",
+    asking: "Antwort wird gesucht …",
     empty: "Kein passender Dienst gefunden.",
     failed: "Die Suche ist gerade nicht erreichbar. Bitte erneut versuchen.",
-    notConfigured: "Die KI-Suche ist in dieser Umgebung noch nicht aktiviert.",
+    notConfigured: "Die automatische Antwort ist vorübergehend nicht verfügbar. Du kannst unten die Dienste durchsuchen.",
     rateLimited: "Zu viele Anfragen. Bitte kurz warten und erneut versuchen.",
-    authRequired: "Bitte anmelden, um die KI-Suche zu nutzen.",
+    authRequired: "Bitte anmelden, um diese Funktion zu nutzen.",
     sources: "Quellen",
     openInPlatform: "In HORIZON öffnen",
   },
@@ -226,7 +228,14 @@ export function AiSearch({ className, compact = false }: AiSearchProps) {
 
         {answer ? (
           <section aria-label={copy.askAi} className="space-y-3 rounded-md border border-border bg-card p-4">
+            <AiDisclosure locale={locale} />
             <p className="whitespace-pre-wrap text-sm leading-6">{answer.answer}</p>
+            <AiOutputActions
+              locale={locale}
+              text={answer.answer}
+              onRetry={() => void ask()}
+              disabled={pending}
+            />
             {answer.platform ? (
               <Link
                 href={localizedPath(answer.platform.href, locale)}

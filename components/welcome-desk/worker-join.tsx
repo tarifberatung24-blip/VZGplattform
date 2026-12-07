@@ -32,6 +32,12 @@ type SiteMessage = {
 
 const IDLE_CARD: CardState = { pending: false, failed: false, message: null }
 
+function guidanceLang(language: WorkerLanguage): string {
+  if (language === "bg") return "BG"
+  if (language === "ro") return "RO"
+  return "EN"
+}
+
 /**
  * The worker's mobile view: one card per step, each card takes its document.
  * No step picker, no paragraphs — a card is a label, its papers and one button.
@@ -57,6 +63,7 @@ export function WorkerJoin({
   const [chatPending, setChatPending] = useState(false)
   const [pulsePending, setPulsePending] = useState<LivePulse | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)
+  const [guidance, setGuidance] = useState<string | null>(null)
 
   const loadMessages = useCallback(async () => {
     try {
@@ -79,6 +86,15 @@ export function WorkerJoin({
     const timer = window.setInterval(() => void loadMessages(), 3000)
     return () => window.clearInterval(timer)
   }, [loadMessages, tab])
+
+  useEffect(() => {
+    let active = true
+    void fetch(`/api/horizon/welcome-desk/guidance?lang=${encodeURIComponent(guidanceLang(language))}`, { cache: "no-store" })
+      .then(async (response) => (response.ok ? ((await response.json()) as { guidance?: string }) : null))
+      .then((body) => { if (active && body?.guidance) setGuidance(body.guidance) })
+      .catch(() => { /* fallback: German notice remains available in copy */ })
+    return () => { active = false }
+  }, [language])
 
   async function sendMessage(text: string, statusTag: LivePulse | null) {
     setChatError(null)
@@ -159,6 +175,11 @@ export function WorkerJoin({
           {copy.siteChatTab}
         </button>
       </div>
+      {tab === "documents" && guidance ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900 whitespace-pre-wrap">
+          {guidance}
+        </p>
+      ) : null}
 
       {tab === "documents" ? steps.map((entry) => {
         const state = cards[entry.key] ?? IDLE_CARD

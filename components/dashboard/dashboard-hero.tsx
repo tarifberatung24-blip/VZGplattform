@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, CreditCard, FileSearch, FileX2 } from "lucide-react"
+import { CreditCard, FileSearch, FileX2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/lib/i18n/language-context"

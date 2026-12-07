@@ -7,7 +7,7 @@
 - **Product:** HORIZON by VZG
 - **Codebase:** VZGplattform
 
-See [`AGENTS.md`](AGENTS.md) for the binding identity and development rules.
+The [Product Constitution](docs/HORIZON_CONSTITUTION.md) is the authoritative source for HORIZON's product identity and architecture invariants. [`AGENTS.md`](AGENTS.md) is the mandatory AI-agent entry point for repository workflow and engineering safety rules.
 
 HORIZON is a Bulgarian/German digital control center for people living in Germany. It brings together contract visibility, document understanding, administrative service requests, case management, deadlines, and user-controlled next steps to help customers **understand, control, and optimize recurring obligations and costs**.
 
@@ -32,6 +32,10 @@ HORIZON provides information, analysis support, and document preparation. It is 
 - **HORIZON System Steward V1**: a manually triggered, read-only GitHub Actions monitor that produces Markdown/JSON reports. It does not access customer cases, write to production, publish content, or run on an automatic schedule.
 - **PWA support** with install metadata and a service worker.
 - **Production health endpoint:** [`/api/health`](https://vzgplattform.onrender.com/api/health).
+
+## Commercial status
+
+The code defines HORIZON ONE, HORIZON BUSINESS, and HORIZON ENTERPRISE tiers with typed feature and usage limits. The public pricing page shows plan information but no prices. This is commercial groundwork, not a live billing system: no payment provider, persisted subscriptions, or paid subscriptions are integrated. Treat prices and rollout as owner decisions. The long-term revenue hypothesis is documented in the [Business Layer and Monetization Brainstorm](docs/HORIZON_BUSINESS_LAYER_BRAINSTORM.md).
 
 ## AI and automation boundaries
 
@@ -205,7 +209,8 @@ curl -I https://vzgplattform.onrender.com/de/auth/login
 
 ## Documentation
 
-- [`docs/HORIZON_MASTER_MAP.md`](docs/HORIZON_MASTER_MAP.md) — canonical target architecture, product direction, and Phase 0–17 sequence
+- [`docs/HORIZON_CONSTITUTION.md`](docs/HORIZON_CONSTITUTION.md) — approved product identity, workspace model, architecture invariants, and AI-agent anti-regression rules
+- [`docs/HORIZON_MASTER_MAP.md`](docs/HORIZON_MASTER_MAP.md) — supporting target architecture and route/engine map; not a mandatory phase gate
 - [`docs/HORIZON_BUILD_LEDGER.md`](docs/HORIZON_BUILD_LEDGER.md) — evidence-based implementation status per phase
 - [`docs/HORIZON_EXECUTION_CHECKLIST.md`](docs/HORIZON_EXECUTION_CHECKLIST.md) — working checklist; it does not override governance
 - [`docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md`](docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md) — Alpha Team architecture and future execution increments
@@ -213,6 +218,7 @@ curl -I https://vzgplattform.onrender.com/de/auth/login
 - [`docs/FINAL_SITE_MAP.md`](docs/FINAL_SITE_MAP.md) — reachable routes and access gates
 - [`docs/AI_ORCHESTRATION.md`](docs/AI_ORCHESTRATION.md) — multi-model and connector orchestration
 - [`docs/HORIZON_AI_CONNECT.md`](docs/HORIZON_AI_CONNECT.md) — AI provider registry and connection API
+- [`docs/HORIZON_BUSINESS_LAYER_BRAINSTORM.md`](docs/HORIZON_BUSINESS_LAYER_BRAINSTORM.md) — product separation and a staged, evidence-led monetization hypothesis
 - [`docs/AUTOMATION_OFFER_REQUEST_PLAN.md`](docs/AUTOMATION_OFFER_REQUEST_PLAN.md) — offer-request webhook contract and operating plan
 - [`docs/AFFILIATE_LAUNCH_PLAN.md`](docs/AFFILIATE_LAUNCH_PLAN.md) — affiliate launch scope
 - [`docs/PDF_EXPORT_SCOPE.md`](docs/PDF_EXPORT_SCOPE.md) — PDF export scope

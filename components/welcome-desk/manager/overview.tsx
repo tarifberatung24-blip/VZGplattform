@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 import {
   PIPELINE_STAGES,
   caseProgress,
-  detectedLang,
   displayName,
+  languageTag,
   pulseLabel,
   PULSE_STYLES,
   type Candidate,
@@ -181,7 +181,7 @@ export function ManagerOverview({
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
-                      {detectedLang(worker)}
+                      {languageTag(worker)}
                     </span>
                     <span className="text-[10px] text-slate-400">
                       {worker.latestMessageAt

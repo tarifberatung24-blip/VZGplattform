@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "description": "Phase to heading mapping only. Contains no phase requirements or governance text: requirements live in docs/HORIZON_MASTER_MAP.md and docs/HORIZON_BUILD_LEDGER.md.",
+  "description": "Phase-to-heading mapping plus canonical context sources. Product identity and invariants live in docs/HORIZON_CONSTITUTION.md; repository execution rules live in AGENTS.md; phase architecture/status detail lives in the Master Map and Build Ledger.",
   "sources": {
+    "constitution": "docs/HORIZON_CONSTITUTION.md",
     "masterMap": "docs/HORIZON_MASTER_MAP.md",
     "buildLedger": "docs/HORIZON_BUILD_LEDGER.md",
     "agents": "AGENTS.md"
