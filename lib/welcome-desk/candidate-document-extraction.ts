@@ -138,7 +138,6 @@ async function extractPdfText(bytes: Uint8Array): Promise<{ text: string; pages:
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(bytes),
-    isEvalSupported: false,
     useSystemFonts: true,
     verbosity: 0,
   })
@@ -158,7 +157,7 @@ async function extractPdfText(bytes: Uint8Array): Promise<{ text: string; pages:
     }
     return { text: cleanExcerpt(chunks.join(" ")), pages: pageCount }
   } finally {
-    await pdf.destroy()
+    await loadingTask.destroy()
   }
 }
 
@@ -180,7 +179,6 @@ async function ocrScannedPdf(bytes: Uint8Array): Promise<string> {
   const { createCanvas } = await import("@napi-rs/canvas")
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(bytes),
-    isEvalSupported: false,
     useSystemFonts: true,
     verbosity: 0,
   })
@@ -193,14 +191,18 @@ async function ocrScannedPdf(bytes: Uint8Array): Promise<string> {
       const viewport = page.getViewport({ scale: 1.5 })
       const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height))
       const context = canvas.getContext("2d")
-      await page.render({ canvasContext: context as never, viewport }).promise
+      await page.render({
+        canvas: null,
+        canvasContext: context as unknown as CanvasRenderingContext2D,
+        viewport,
+      }).promise
       const result = await worker.recognize(canvas.toBuffer("image/png"))
       if (result.data.text) chunks.push(result.data.text)
       if (chunks.join(" ").length >= MAX_EXCERPT_CHARS) break
     }
     return cleanExcerpt(chunks.join(" "))
   } finally {
-    await pdf.destroy()
+    await loadingTask.destroy()
     await worker.terminate()
   }
 }
