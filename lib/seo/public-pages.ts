@@ -193,6 +193,17 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
       de: ["Onboarding Mitarbeitende Deutschland", "Zeitarbeit", "Bulgarien Rumänien", "Krankenkasse Anmeldung"],
     },
   },
+  "vp-verse": {
+    title: { bg: "VP VERSE — виртуален свят за бизнес и партньорства", de: "VP VERSE — virtuelle Welt für Geschäft und Partnerschaften" },
+    description: {
+      bg: "Подготви B2B предложение и провери разпределението на приходите с човешко одобрение.",
+      de: "Bereiten Sie B2B-Vorschläge und eine Umsatzaufteilung mit menschlicher Freigabe vor.",
+    },
+    keywords: {
+      bg: ["VP VERSE", "B2B предложения", "бизнес партньорства"],
+      de: ["VP VERSE", "B2B-Vorschläge", "Geschäftspartnerschaften"],
+    },
+  },
 }
 
 export function publicPageMetaFor(path: string): PublicPageMeta | undefined {

@@ -16,7 +16,7 @@ const localizedStaticPaths = new Set([
   "/control-tower",
   "/protected", "/assistant", "/konto/sicherheit", "/konto/integrationen/email", "/konto/vollmacht", "/vollmacht", "/vollmacht/organisation", "/steuer", "/steuer/providers", "/steuer/review",
   "/finanzbildung", "/datenschutz", "/agb", "/impressum", "/contact",
-  "/service-center", "/business", "/sentinel", "/pricing", "/welcome-desk", "/welcome-desk/standort",
+  "/service-center", "/business", "/sentinel", "/pricing", "/welcome-desk", "/welcome-desk/standort", "/vp-verse",
   "/affiliate-hinweis", "/widerruf", "/app", "/functions", "/anfrage", "/zayavka",
   "/email-generator", "/pruefung", "/security", "/versicherungen", "/admin", "/admin/editor", "/admin/users",
   "/admin/forum", "/admin/logs", "/admin/agents", "/admin/security", "/kosten-senken", "/forum", "/schufa",

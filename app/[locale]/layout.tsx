@@ -1,9 +1,12 @@
 import type {Metadata} from "next"
 import {NextIntlClientProvider} from "next-intl"
 import {getMessages, setRequestLocale} from "next-intl/server"
+import {headers} from "next/headers"
 import {notFound} from "next/navigation"
 import {routing, type Locale} from "@/i18n/routing"
 import {SITE_NAME, absoluteUrl} from "@/lib/seo/site"
+import {pageMetadata} from "@/lib/seo/metadata"
+import {publicPageMetaFor} from "@/lib/seo/public-pages"
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({locale}))
@@ -25,6 +28,18 @@ const localeMetadata: Record<Locale, {title: string; description: string; keywor
 export async function generateMetadata({params}: {params: Promise<{locale: string}>}): Promise<Metadata> {
   const {locale} = await params
   if (!routing.locales.includes(locale as Locale)) return {}
+  if ((await headers()).get("x-pathname") === `/${locale}/vp-verse`) {
+    const meta = publicPageMetaFor("vp-verse")
+    if (meta) {
+      return pageMetadata({
+        path: "/vp-verse",
+        locale,
+        title: meta.title[locale as Locale],
+        description: meta.description[locale as Locale],
+        keywords: meta.keywords?.[locale as Locale],
+      })
+    }
+  }
   const content = localeMetadata[locale as Locale]
   return {
     // `absolute` stops the root layout's "%s · HORIZON by VZG" template from

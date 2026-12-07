@@ -16,6 +16,7 @@ const publicPaths = [
   "",
   SERVICE_CENTER_PATH,
   "/welcome-desk",
+  "/vp-verse",
   "/vollmacht",
   "/pricing",
   "/contact",
