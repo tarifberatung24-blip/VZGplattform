@@ -22,6 +22,7 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.stubEnv("OPENAI_API_KEY", "")
     vi.stubEnv("OPENAI_MODEL", "")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
+    vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS", "")
     vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "")
     vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "")
   })
@@ -68,6 +69,7 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")
+    vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS", "ai.example.test")
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -93,6 +95,26 @@ describe("candidate document extraction runner (WD-06)", () => {
     const body = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body as string)
     expect(body.messages[1].content).toContain("content_excerpt")
     expect(body.messages[1].content).not.toContain("file_name")
+  })
+
+  it("requires an exact allow-listed HTTPS host even when external AI is explicitly enabled", async () => {
+    const bytes = await samplePdf("Sensitive document content")
+    vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
+    vi.stubEnv("AI_BASE_URL", "https://not-approved.example.test/v1")
+    vi.stubEnv("AI_API_KEY", "test-key")
+    vi.stubEnv("AI_MODEL", "test-model")
+    globalThis.fetch = vi.fn() as unknown as typeof fetch
+    const result = await runCandidateDocumentExtraction({
+      documentId: "doc-privacy-allowlist",
+      documentKind: "cv",
+      sourceProvenance: "cv",
+      sha256: await sha256HexBytes(bytes),
+      mime: "application/pdf",
+      sizeBytes: bytes.byteLength,
+      contentBytes: bytes,
+    })
+    expect(result.source).toBe("deterministic_fallback")
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   it("does not forward candidate document text to a configured provider by default", async () => {
