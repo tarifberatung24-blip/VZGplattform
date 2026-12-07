@@ -1,9 +1,23 @@
 import { describe, expect, it } from "vitest"
 import {
+  detectCandidateDocumentMime,
   hasRequiredRegulatedPaperForms,
   isHumanVerifiedPaperSignature,
   isRegulatedCandidateSector,
 } from "./candidate-documents"
+
+describe("candidate document binary signatures", () => {
+  it("accepts only matching PDF, JPEG and PNG signatures", () => {
+    expect(detectCandidateDocumentMime(new TextEncoder().encode("%PDF-1.7 content"))).toBe("application/pdf")
+    expect(detectCandidateDocumentMime(new Uint8Array([0xff, 0xd8, 0xff, 0x00]))).toBe("image/jpeg")
+    expect(detectCandidateDocumentMime(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("image/png")
+  })
+
+  it("rejects unknown or spoofed file signatures", () => {
+    expect(detectCandidateDocumentMime(new TextEncoder().encode("not a PDF"))).toBeNull()
+    expect(detectCandidateDocumentMime(new Uint8Array([0x00, 0x01, 0x02]))).toBeNull()
+  })
+})
 
 describe("candidate document compliance", () => {
   it("detects regulated sectors by role/site terms", () => {
