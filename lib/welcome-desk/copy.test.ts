@@ -6,11 +6,9 @@ import { publicPageMeta } from "@/lib/seo/public-pages"
 import { WELCOME_DESK_PATH, welcomeDeskCopy } from "./copy"
 
 /**
- * The Welcome Desk page makes a promise about what the service does and, more
- * importantly, about what it does not do. These tests hold the promise and the
- * wiring: a public page that builds cleanly but is missing from the proxy
- * allowlist 404s in production (see AGENTS.md "Adding a public page"), so the
- * catch-all, the proxy and the sitemap are all asserted here rather than trusted.
+ * The public Welcome Desk page must describe the shipped workflow accurately.
+ * In particular, candidate documents are reviewed by HR, AI does not make
+ * employment decisions, and the tenant must be verified before activation.
  */
 describe("welcome desk copy", () => {
   it("uses the path the route, the proxy allowlist and the sitemap expect", () => {
@@ -37,25 +35,41 @@ describe("welcome desk copy", () => {
   it("presents the 30-day pilot as free in both locales", () => {
     for (const locale of locales) {
       const pilot = welcomeDeskCopy[locale].pilot
-      // The owner decision: the pilot is free. A price figure here would be wrong.
       expect(pilot.price, locale).toBe("0 €")
       expect(`${pilot.unit} ${pilot.note}`.toLowerCase(), locale).toMatch(locale === "bg" ? /безплат/ : /kostenlos/)
       expect(`${pilot.price} ${pilot.note}`, locale).not.toMatch(/990/)
     }
   })
 
-  it("states that worker data is collected, processed and stored encrypted in Supabase", () => {
+  it("describes candidate documents as an HR-reviewed workflow, not an automated hiring decision", () => {
+    for (const locale of locales) {
+      const copy = welcomeDeskCopy[locale]
+      const included = copy.included.items.map((item) => `${item.title} ${item.body}`).join(" ")
+      const boundaries = copy.boundaries.items.join(" ")
+      expect(included, locale).toMatch(locale === "bg" ? /кандидатски документи/i : /Kandidatenunterlagen/i)
+      expect(included, locale).toMatch(/HR/)
+      expect(boundaries, locale).toMatch(locale === "bg" ? /не класираме.*автоматично/i : /Keine automatische Bewertung/i)
+      expect(boundaries, locale).toMatch(locale === "bg" ? /решението.*HR/i : /Auswahlentscheidung bleibt bei HR/i)
+    }
+  })
+
+  it("states that external AI processing of candidate documents is disabled by default", () => {
+    expect(welcomeDeskCopy.bg.data.items.map((item) => item.body).join(" ")).toMatch(/изключена по подразбиране/i)
+    expect(welcomeDeskCopy.de.data.items.map((item) => item.body).join(" ")).toMatch(/standardmäßig deaktiviert/i)
+  })
+
+  it("describes private Supabase storage and verifies tenant membership before activation", () => {
     for (const locale of locales) {
       const joined = [welcomeDeskCopy[locale].data.intro, ...welcomeDeskCopy[locale].data.items.map((item) => `${item.title} ${item.body}`)].join(" ")
-      expect(joined, `${locale} supabase`).toMatch(/Supabase/)
-      expect(joined, `${locale} encrypted`).toMatch(locale === "bg" ? /криптиран/i : /verschlüsselt/i)
+      expect(joined, `${locale} Supabase storage`).toMatch(/Supabase/)
+      expect(joined, `${locale} private storage`).toMatch(locale === "bg" ? /частно/ : /privaten/i)
+      expect(joined, `${locale} tenant verification`).toMatch(locale === "bg" ? /потвърждаваме организацията/i : /prüfen wir die Organisation/i)
     }
   })
 
   it("states the regulatory boundaries in both locales", () => {
     for (const locale of locales) {
       const joined = welcomeDeskCopy[locale].boundaries.items.join(" ")
-      // RDG/StBerG are the two professional-law limits the offer must not cross.
       expect(joined, locale).toMatch(/RDG §2/)
       expect(joined, locale).toMatch(/StBerG §2/)
     }
@@ -66,17 +80,17 @@ describe("welcome desk copy", () => {
       const notice = welcomeDeskCopy[locale].notice
       expect(notice, locale).toMatch(/HORIZON/)
       expect(notice, locale).toMatch(locale === "bg" ? /не е застраховател/ : /kein Versicherer/)
+      expect(notice, locale).toMatch(locale === "bg" ? /не обещаваме цена/ : /versprechen weder Preis/)
     }
   })
 
-  it("publishes localized SEO metadata for the welcome-desk path", () => {
-    // The catch-all keys this table by the slug joined with "/", so the key has no
-    // leading slash — the same shape every other entry in the table uses.
+  it("publishes localized SEO metadata for the candidate and onboarding offer", () => {
     const meta = publicPageMeta[WELCOME_DESK_PATH.slice(1)]
     expect(meta, "publicPageMeta must carry the welcome-desk entry").toBeDefined()
     for (const locale of locales) {
       expect(meta.title[locale].length).toBeGreaterThan(1)
       expect(meta.description[locale].length).toBeGreaterThan(1)
+      expect(meta.description[locale]).toMatch(locale === "bg" ? /кандидатски документи/i : /Kandidatenunterlagen/i)
     }
     expect(meta.title.bg).not.toBe(meta.title.de)
   })
