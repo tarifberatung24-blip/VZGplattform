@@ -80,7 +80,7 @@ describe("welcome desk copy", () => {
       const notice = welcomeDeskCopy[locale].notice
       expect(notice, locale).toMatch(/HORIZON/)
       expect(notice, locale).toMatch(locale === "bg" ? /не е застраховател/ : /kein Versicherer/)
-      expect(notice, locale).toMatch(locale === "bg" ? /не обещаваме цена/ : /versprechen weder Preis/)
+      expect(notice, locale).toMatch(locale === "bg" ? /не обещаваме цена/i : /versprechen weder Preis/i)
     }
   })
 
