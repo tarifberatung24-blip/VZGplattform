@@ -6,7 +6,7 @@ describe("checklist due_date/assignee migration contract", () => {
   const migration = fs.readFileSync(path.resolve("supabase/migrations/20261208100000_welcome_desk_checklist_due_assignee.sql"), "utf8")
   const rollback = fs.readFileSync(path.resolve("supabase/rollback/20261208100000_welcome_desk_checklist_due_assignee.rollback.sql"), "utf8")
   const rls = fs.readFileSync(path.resolve("supabase/tests/rls/welcome_desk_checklist_due_assignee.sql"), "utf8")
-  const workflow = fs.readFileSync(path.resolve(".github/workflows/migrations-dry-run.yml"), "utf8")
+  const workflow = fs.readFileSync(path.resolve(".github/workflows/ci.yml"), "utf8")
 
   it("is additive and idempotent on the existing checklist table", () => {
     expect(migration).toMatch(/alter table public\.welcome_desk_checklist_items\s+add column if not exists due_date date,\s+add column if not exists assignee_id uuid references auth\.users\(id\) on delete set null/)
@@ -23,7 +23,7 @@ describe("checklist due_date/assignee migration contract", () => {
     expect(migration).toMatch(/before insert or update of assignee_id on public\.welcome_desk_checklist_items/)
   })
 
-  it("ships a rollback and a disposable-DB test wired into the dry run", () => {
+  it("ships a rollback and a disposable-DB test wired into the required CI workflow", () => {
     expect(rollback).toContain("drop column if exists assignee_id")
     expect(rollback).toContain("drop column if exists due_date")
     expect(rls.trim().endsWith("rollback;")).toBe(true)
