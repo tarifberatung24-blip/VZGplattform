@@ -31,6 +31,7 @@ type SiteMessage = {
 }
 
 const IDLE_CARD: CardState = { pending: false, failed: false, message: null }
+const CHAT_POLL_MS = 10_000
 
 function guidanceLang(language: WorkerLanguage): string {
   if (language === "bg") return "BG"
@@ -82,9 +83,18 @@ export function WorkerJoin({
 
   useEffect(() => {
     if (tab !== "chat") return
+    // Poll every 10 s (60 reads per 10 min, well under the 180 read limit) and
+    // not at all while the tab is hidden; refresh once when it becomes visible.
     void loadMessages()
-    const timer = window.setInterval(() => void loadMessages(), 3000)
-    return () => window.clearInterval(timer)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadMessages()
+    }, CHAT_POLL_MS)
+    const onVisible = () => { if (document.visibilityState === "visible") void loadMessages() }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
   }, [loadMessages, tab])
 
   useEffect(() => {
