@@ -11,14 +11,19 @@ describe("Art. 9 consent and Decision Trail integrity migration contract", () =>
 
   it("is idempotent and does not touch data or tables", () => {
     expect(migration).not.toMatch(/create table|alter table|drop table|drop column/i)
-    expect(migration).not.toMatch(/^\s*(update|delete from|insert into)\s/im)
+    // Writes inside the two new function bodies are fine; the migration itself rewrites no rows.
+    const outsideFunctions = migration.replace(/\$\$[\s\S]*?\$\$/g, "")
+    expect(outsideFunctions).not.toMatch(/^\s*(update|delete from|insert into)\s/im)
     expect(migration).toContain("create or replace function private.welcome_desk_art9_consent_fact_guard")
     expect(migration).toContain("drop trigger if exists welcome_desk_art9_consent_fact_guard")
     expect(migration).toContain("drop policy if exists welcome_desk_candidate_agent_events_org_insert")
   })
 
-  it("refuses session-role writes of the consent key and forces the trail actor", () => {
-    expect(migration).toMatch(/current_user in \('anon', 'authenticated'\)/)
+  it("refuses consent writes that lack the worker-origin marker and forces the trail actor", () => {
+    expect(migration).toContain("welcome_desk.art9_worker_origin")
+    expect(migration).toContain("create or replace function public.welcome_desk_record_worker_art9_consent")
+    expect(migration).toContain("revoke all on function public.welcome_desk_record_worker_art9_consent(uuid, uuid, text, text) from public, anon, authenticated")
+    expect(migration).toContain("pg_advisory_xact_lock(hashtext(v_uid::text))")
     expect(migration).toContain("new.key = 'welcome_desk_art9_consent'")
     expect(migration).toMatch(/security invoker/)
     expect(migration).toContain("new.actor_id := v_uid")
