@@ -14,27 +14,52 @@ function run(env) {
   })
 }
 
-test("refuses to run when both database secrets are missing", () => {
+test("refuses to run without the protected production database URL", () => {
   const result = run({ DB_URL: "", VZG_DB_PASSWORD: "" })
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /SUPABASE_DB_URL is not set and VZG_DB_PASSWORD is not set/)
+  assert.match(result.stderr, /DB_URL is not set\. A protected production database URL is required/)
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /postgres(ql)?:\/\//)
 })
 
-test("falls back to the backup pooler without printing the password", () => {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "psql-stub-"))
-  fs.writeFileSync(path.join(bin, "psql"), "#!/bin/sh\nexit 1\n")
-  fs.chmodSync(path.join(bin, "psql"), 0o755)
+test("does not fall back to the former repository-level backup password", () => {
   const result = run({
     DB_URL: "",
     VZG_DB_PASSWORD: "not-the-real-password",
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /protected production database URL is required/)
+  assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /not-the-real-password/)
+  assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /backup session-pooler connection/)
+})
+
+test("parses a protected Postgres URL without printing its password", () => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "psql-stub-"))
+  const capture = path.join(bin, "capture.txt")
+  const stub = [
+    "#!/bin/sh",
+    'printf "%s\\n" "$PGHOST" "$PGPORT" "$PGUSER" "$PGDATABASE" "$PGSSLMODE" > "$PSQL_CAPTURE"',
+    'if [ "$PGPASSWORD" = "test-secret" ]; then echo "password-present" >> "$PSQL_CAPTURE"; fi',
+    "exit 1",
+    "",
+  ].join("\n")
+  fs.writeFileSync(path.join(bin, "psql"), stub)
+  fs.chmodSync(path.join(bin, "psql"), 0o755)
+  const result = run({
+    DB_URL: "postgresql://horizon:test-secret@db.example.test:6543/horizon",
+    VZG_DB_PASSWORD: "must-not-be-used",
+    PSQL_CAPTURE: capture,
     PATH: `${bin}:${process.env.PATH}`,
   })
+  const captured = fs.readFileSync(capture, "utf8")
   fs.rmSync(bin, { recursive: true, force: true })
+
   assert.notEqual(result.status, 0)
-  assert.match(result.stdout, /backup session-pooler connection/)
-  assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /not-the-real-password/)
-  assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /postgres(ql)?:\/\//)
+  assert.match(captured, /db\.example\.test/)
+  assert.match(captured, /6543/)
+  assert.match(captured, /horizon/)
+  assert.match(captured, /password-present/)
+  assert.match(result.stderr, /could not read supabase_migrations\.schema_migrations/)
+  assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /test-secret|must-not-be-used/)
 })
 
 test("refuses a URL that is not a Postgres connection string", () => {
