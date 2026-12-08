@@ -17,6 +17,8 @@ import type { Database } from "@/lib/office/supabase/database"
  * Best-effort by design: the caller's user-visible operation has already
  * succeeded by this point, so a failed audit write is logged rather than thrown.
  * A hard failure here would reject an operation that is already persisted.
+ * Returns whether the event was stored, for callers whose operation must not
+ * stand without its audit event (they compensate themselves).
  */
 export async function recordAuditEvent(
   client: SupabaseClient<Database>,
@@ -26,7 +28,7 @@ export async function recordAuditEvent(
     action: string
     metadata?: Record<string, unknown>
   },
-): Promise<void> {
+): Promise<boolean> {
   const { error } = await client.from("audit_events").insert({
     actor_id: event.actorId,
     case_id: event.caseId ?? null,
@@ -34,4 +36,5 @@ export async function recordAuditEvent(
     metadata: event.metadata ?? {},
   })
   if (error) console.error(`[audit] failed to record ${event.action}: ${error.message}`)
+  return !error
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
+import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { authorizeWelcomeDeskCase } from "@/lib/welcome-desk/server-access"
 import { PAYROLL_HANDOFF_FACT_KEY, payrollHandoffIdempotencyKey } from "@/lib/welcome-desk/payroll"
@@ -111,17 +112,17 @@ export async function POST(request: Request) {
 
   // The audit event is part of the handoff, not best-effort: if it cannot be
   // written, the handoff record is removed again and the request fails.
-  // `audit_events` binds (case_id, actor_id) to the case owner, so an admin who
-  // is not the owner is recorded as `metadata.actorUserId` with actor_id null;
-  // the before-insert trigger still links the event to the case organization.
+  // `audit_events` binds (case_id, actor_id) to the case owner and requires an
+  // actor, so an admin who is not the owner is recorded with the real actor and
+  // the case in metadata (case_id null). The owner's own handoff keeps case_id.
   const stepSnapshot = summary.steps.map((step) => ({ key: step.key, status: step.status, dueDate: step.dueDate }))
-  const audit = await admin.from("audit_events").insert({
-    actor_id: user.id === caseRecord.owner_id ? user.id : null,
-    case_id: caseId,
+  const audited = await recordAuditEvent(admin, {
+    actorId: user.id,
+    caseId: user.id === caseRecord.owner_id ? caseId : null,
     action: "welcome_desk.payroll_handoff",
-    metadata: { actorUserId: user.id, organizationId: caseRecord.organization_id, handedOffAt, steps: stepSnapshot, automated: false },
+    metadata: { caseId, caseOwnerId: caseRecord.owner_id, organizationId: caseRecord.organization_id, handedOffAt, steps: stepSnapshot, automated: false },
   })
-  if (audit.error) {
+  if (!audited) {
     await admin
       .from("extracted_facts")
       .delete()

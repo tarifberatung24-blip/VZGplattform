@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
   handoff: [] as Array<{ value: string; created_at: string }>,
   insertError: null as null | { code: string; message: string },
+  audit: vi.fn(async () => true),
   auditError: null as null | { code: string; message: string },
   deletes: [] as Array<{ table: string; filters: unknown[][] }>,
   adminAvailable: true,
@@ -79,6 +80,7 @@ const client = {
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }))
 vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => (state.adminAvailable ? { from: (table: string) => builder(table) } : null) }))
+vi.mock("@/lib/office/supabase/record-audit-event", () => ({ recordAuditEvent: state.audit }))
 vi.mock("@/lib/welcome-desk/notifications", () => ({
   dispatchWelcomeDeskNotification: state.notify,
   listOrgAdminRecipients: async () => [OWNER, ADMIN],
@@ -125,6 +127,8 @@ describe("payroll handoff route", () => {
     state.handoff = []
     state.insertError = null
     state.auditError = null
+    state.audit.mockReset()
+    state.audit.mockResolvedValue(true)
     state.deletes = []
     state.adminAvailable = true
     state.inserts = []
@@ -168,15 +172,14 @@ describe("payroll handoff route", () => {
       value: ADMIN,
       idempotency_key: `welcome-desk-payroll-handoff:${CASE}`,
     })
-    const audit = state.inserts.find((row) => row.table === "audit_events")?.value
-    // The acting admin is not the case owner: actor_id stays null (the audit FK
-    // binds case + owner) and the real actor is kept in metadata.
-    expect(audit).toMatchObject({
-      actor_id: null,
-      case_id: CASE,
+    // The acting admin is not the case owner: the real actor is recorded and the
+    // case travels in metadata, because the audit FK binds case_id to the owner.
+    expect(state.audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      actorId: ADMIN,
+      caseId: null,
       action: "welcome_desk.payroll_handoff",
-      metadata: expect.objectContaining({ actorUserId: ADMIN, automated: false, organizationId: ORG }),
-    })
+      metadata: expect.objectContaining({ caseId: CASE, caseOwnerId: OWNER, automated: false, organizationId: ORG }),
+    }))
     expect(state.notify).toHaveBeenCalledWith(expect.objectContaining({
       organizationId: ORG,
       kind: "onboarding_status",
@@ -193,7 +196,7 @@ describe("payroll handoff route", () => {
     expect(body.code).toBe("WELCOME_DESK_PAYROLL_NOT_READY")
     expect(body.readiness.missing).toEqual(["sv_nummer"])
     expect(state.inserts).toHaveLength(0)
-    expect(state.inserts.some((row) => row.table === "audit_events")).toBe(false)
+    expect(state.audit).not.toHaveBeenCalled()
     expect(state.notify).not.toHaveBeenCalled()
   })
 
@@ -207,7 +210,7 @@ describe("payroll handoff route", () => {
     state.insertError = { code: "23505", message: "duplicate key value violates unique constraint" }
     const race = await post({ caseId: CASE })
     expect(race.status).toBe(409)
-    expect(state.inserts.some((row) => row.table === "audit_events")).toBe(false)
+    expect(state.audit).not.toHaveBeenCalled()
     expect(state.notify).not.toHaveBeenCalled()
   })
 
@@ -236,7 +239,7 @@ describe("payroll handoff route", () => {
   it("fails closed without the service role", async () => {
     state.adminAvailable = false
     expect((await post({ caseId: CASE })).status).toBe(503)
-    expect(state.inserts.some((row) => row.table === "audit_events")).toBe(false)
+    expect(state.audit).not.toHaveBeenCalled()
   })
 
   it("degrades when the due-date columns are not migrated yet", async () => {
@@ -263,11 +266,11 @@ describe("payroll handoff route", () => {
     state.userId = OWNER
     state.role = "owner"
     expect((await post({ caseId: CASE })).status).toBe(201)
-    expect(state.inserts.find((row) => row.table === "audit_events")?.value).toMatchObject({ actor_id: OWNER })
+    expect(state.audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ actorId: OWNER, caseId: CASE }))
   })
 
   it("rolls the handoff back when the audit event cannot be written", async () => {
-    state.auditError = { code: "23503", message: "violates foreign key constraint" }
+    state.audit.mockResolvedValue(false)
     const response = await post({ caseId: CASE })
     expect(response.status).toBe(503)
     expect((await response.json()).code).toBe("WELCOME_DESK_PAYROLL_AUDIT_FAILED")

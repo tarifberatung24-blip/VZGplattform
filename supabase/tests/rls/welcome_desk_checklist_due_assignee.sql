@@ -132,9 +132,8 @@ $$;
 
 reset role;
 
--- The server (service role) records the handoff, and the audit event for an
--- admin who is not the case owner is stored with actor_id null (the compound
--- case/owner FK only binds the case owner) and still linked to the case and org.
+-- The server (service role) records the handoff once, and the audit event is
+-- storable both for a non-owner admin and for the case owner.
 set local role service_role;
 
 do $$
@@ -153,12 +152,25 @@ begin
   exception when unique_violation then null;
   end;
 
+  -- Admin is not the case owner: real actor, case in metadata (case_id null).
   insert into public.audit_events (actor_id, case_id, action, metadata)
-  values (null, 'a5300000-0000-4000-8000-000000000001', 'welcome_desk.payroll_handoff',
-          '{"actorUserId":"a5100000-0000-4000-8000-000000000002","automated":false}'::jsonb)
+  values ('a5100000-0000-4000-8000-000000000002', null, 'welcome_desk.payroll_handoff',
+          '{"caseId":"a5300000-0000-4000-8000-000000000001","automated":false}'::jsonb);
+  if not exists (
+    select 1 from public.audit_events
+    where action = 'welcome_desk.payroll_handoff'
+      and actor_id = 'a5100000-0000-4000-8000-000000000002'
+      and metadata->>'caseId' = 'a5300000-0000-4000-8000-000000000001'
+  ) then
+    raise exception 'RLS_TEST_FAILED: handoff audit event by a non-owner admin must be stored';
+  end if;
+
+  -- Owner hands off: the event stays linked to the case and organization.
+  insert into public.audit_events (actor_id, case_id, action, metadata)
+  values ('a5100000-0000-4000-8000-000000000001', 'a5300000-0000-4000-8000-000000000001', 'welcome_desk.payroll_handoff', '{"automated":false}'::jsonb)
   returning organization_id into v_org;
   if v_org is distinct from 'a5200000-0000-4000-8000-000000000001'::uuid then
-    raise exception 'RLS_TEST_FAILED: handoff audit event must be linked to the case organization';
+    raise exception 'RLS_TEST_FAILED: owner handoff audit event must be linked to the case organization';
   end if;
 end;
 $$;
