@@ -4,10 +4,11 @@ This document describes the owner-side configuration required by the production 
 The workflow files reference these environments and secrets, but this document does not
 create GitHub Environments or prove that their protection rules are active.
 
-Do not merge the production workflow changes until the automated-writer identity is separate,
-the main ruleset is active, and all required environments/secrets below are configured and
-tested. Do not add production environment secrets while collaborators or agents can still
-push workflow changes directly to main.
+Do not merge the production workflow changes until the main ruleset is active and all required
+environments/secrets below are configured and tested. The owner's interactive Codespaces
+accounts keep their existing Write permissions but must follow the branch/PR rules. A separate
+GitHub App identity is needed only for a future fully unattended/headless writer. Do not add
+production environment secrets while direct pushes to main are still possible.
 
 ## 1. Create the environments
 
@@ -81,8 +82,8 @@ These secrets are used only by scheduled/manual operational workflows on `main`.
 The existing workflow files use repository-level secrets. The revised workflows reference
 only the environment secret names above.
 
-Only after the dedicated agent identity is in use, CODEOWNERS and the required CI check are
-merged, and the active main ruleset blocks direct pushes:
+Only after CODEOWNERS and the required CI check are merged, the active main ruleset blocks
+direct pushes, and the production Environments are protected:
 
 1. Rotate the database credentials that were previously available as repository-level
    secrets. Treat them as exposed to every repository writer and every workflow that could
