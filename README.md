@@ -15,6 +15,16 @@ Implementation maturity varies by module. The [Build Ledger](docs/HORIZON_BUILD_
 
 HORIZON provides information, analysis support, and document preparation. It is not a tax adviser, lawyer, insurer, insurance broker, credit decision-maker, or government authority.
 
+## Start Here — Project Control Center
+
+Before changing infrastructure, integrations, dashboard routes or production workflows, use the fast agent index:
+
+- **[00 — PROJECT CONTROL CENTER](00_PROJECT_CONTROL_CENTER.md)** — infrastructure, secrets index, repository paths and agent entry point.
+- **[GrokBot Dashboard Roadmap](docs/GROKBOT_DASHBOARD_ROADMAP_BG.md)** — exact build scope for the platform Admin Dashboard.
+- **[GrokBot First Fix Paths](docs/GROKBOT_FIRST_FIX_PATHS_BG.md)** — prioritized defects, exact source paths and current status.
+
+The platform Admin Dashboard (`/{locale}/admin`) is separate from the employer Welcome Desk dashboard (`/{locale}/welcome-desk/standort`) and the customer dashboard (`/{locale}/dashboard`). Do not create a duplicate surface.
+
 ## Current capabilities
 
 - **Bulgarian and German interface** with locale-aware routes (`/bg/...` and `/de/...`); Bulgarian is the default locale.
