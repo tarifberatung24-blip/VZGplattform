@@ -71,6 +71,7 @@ export function GlobalHeader() {
       ? {
           home: "Startseite",
           serviceCenter: "Leistungen",
+          assistant: "Kundenassistent",
           pricing: "Preise",
           contact: "Kontakt",
           login: "Anmelden",
@@ -82,6 +83,7 @@ export function GlobalHeader() {
       : {
           home: "Начало",
           serviceCenter: "Услуги",
+          assistant: "Клиентски асистент",
           pricing: "Цени",
           contact: "Контакт",
           login: "Вход",
@@ -104,6 +106,7 @@ export function GlobalHeader() {
 
   const navLinks: { href: string; labelKey: keyof typeof labels }[] = [
     { href: "/service-center", labelKey: "serviceCenter" },
+    { href: "/customer-assistant", labelKey: "assistant" },
     { href: "/pricing", labelKey: "pricing" },
     { href: "/contact", labelKey: "contact" },
   ]

@@ -18,6 +18,7 @@ const publicPaths = [
   "/welcome-desk",
   "/vollmacht",
   "/pricing",
+  "/customer-assistant",
   "/contact",
   "/anfrage",
   "/zayavka",
