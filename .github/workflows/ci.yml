@@ -162,6 +162,11 @@ jobs:
             psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_checklist_due_assignee.sql
             echo "Validated welcome_desk_checklist due_date/assignee guard."
           fi
+          if [ -f "supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql" ] && \
+             [ -f "supabase/migrations/20261209090000_welcome_desk_consent_and_trail_integrity.sql" ]; then
+            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql
+            echo "Validated welcome_desk consent and Decision Trail integrity guards."
+          fi
 
   dependency_review:
     name: Review dependency changes
