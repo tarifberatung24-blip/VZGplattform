@@ -31,3 +31,14 @@ This repository is in rapid-build mode until the owner changes this instruction.
 ## Reporting
 - Report: what changed, where, whether it is deployed, and the one next action only when one is genuinely required.
 - Never claim a feature, migration, test, or deployment succeeded unless it was verified.
+
+
+## Fast-start map for GrokBot and code agents
+
+For dashboard work or the current Welcome Desk defect list, start with these repository files in order:
+
+1. `00_PROJECT_CONTROL_CENTER.md`
+2. `docs/GROKBOT_DASHBOARD_ROADMAP_BG.md`
+3. `docs/GROKBOT_FIRST_FIX_PATHS_BG.md`
+
+Use the listed paths first; do not scan the whole repository or reopen unrelated research/audit documents. The files are navigation aids, not extra approval gates. Recheck a finding against current code before editing it. Findings marked **CODE FIXED** must not be reimplemented without a reproduced regression. Keep runtime tenant/auth/data boundaries and secret storage intact; do not expose credentials. Production data changes and SQL migrations still require the owner's explicit instruction.
