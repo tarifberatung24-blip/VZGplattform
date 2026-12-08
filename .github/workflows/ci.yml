@@ -167,6 +167,11 @@ jobs:
             psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql
             echo "Validated welcome_desk consent and Decision Trail integrity guards."
           fi
+          if [ -f "supabase/tests/rls/welcome_desk_first_organization_race.sql" ] && \
+             [ -f "supabase/migrations/20261209090000_welcome_desk_consent_and_trail_integrity.sql" ]; then
+            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_first_organization_race.sql
+            echo "Validated welcome_desk first-organization concurrency guard."
+          fi
 
   dependency_review:
     name: Review dependency changes
