@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { checkRateLimit } from "@/lib/rate-limit"
 import {
   canonicalGermanLegalNotice,
-  fallbackMissingDocumentGuidance,
+  parseWorkerGuidanceMissing,
   translateWorkerGuidance,
   type WorkerGuidanceLanguage,
 } from "@/lib/welcome-desk/translation"
@@ -27,11 +27,13 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url)
   const lang = toLang(url.searchParams.get("lang"))
-  const missing = (url.searchParams.get("missing") ?? "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean)
-    .slice(0, 10)
+  // Only canonical paper-form / checklist document keys are accepted; free text
+  // is rejected before anything can be forwarded to the translation provider.
+  const parsed = parseWorkerGuidanceMissing(url.searchParams.get("missing"))
+  if (!parsed.ok) {
+    return NextResponse.json({ code: "WELCOME_DESK_GUIDANCE_MISSING_INVALID" }, { status: 400, headers: { "Cache-Control": "no-store" } })
+  }
+  const missing = parsed.keys
 
   const guidance = await translateWorkerGuidance(lang, missing)
   return NextResponse.json(
