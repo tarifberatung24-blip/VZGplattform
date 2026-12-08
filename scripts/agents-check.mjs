@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url"
 export const PROJECT_REF = "mteguzgbiuexmdcrqajj"
 export const REQUIRED_FEATURES = "database,docs"
 export const CONFIG_PATHS = [".mcp.json", ".vscode/mcp.json"]
+export const CANONICAL_SKILLS_ROOT = ".agents/skills"
+export const SKILL_MIRRORS = [".claude/skills", ".clinerules/skills"]
 
 export function validateMcpDocument(document, filePath = "<config>") {
   const errors = []
@@ -68,6 +70,83 @@ export function validateMcpDocument(document, filePath = "<config>") {
   return errors
 }
 
+
+
+/** List every regular file below a directory using slash-normalized paths. */
+export function collectRelativeFiles(directory) {
+  const result = []
+  function walk(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const absolute = path.join(current, entry.name)
+      if (entry.isDirectory()) {
+        walk(absolute)
+      } else if (entry.isFile()) {
+        result.push(path.relative(directory, absolute).split(path.sep).join("/"))
+      } else {
+        throw new Error("unsupported non-file entry in skills tree: " + absolute)
+      }
+    }
+  }
+  walk(directory)
+  return result.sort()
+}
+
+/** Require every generated agent adapter to be byte-identical to the canonical skill tree. */
+export function validateSkillMirrors(root = process.cwd()) {
+  const errors = []
+  const canonical = path.join(root, CANONICAL_SKILLS_ROOT)
+  if (!fs.existsSync(canonical)) {
+    return [CANONICAL_SKILLS_ROOT + ": canonical skill tree is missing"]
+  }
+
+  let canonicalFiles
+  try {
+    canonicalFiles = collectRelativeFiles(canonical)
+  } catch (error) {
+    return [CANONICAL_SKILLS_ROOT + ": " + error.message]
+  }
+
+  const skillCount = canonicalFiles.filter((file) => path.posix.basename(file) === "SKILL.md").length
+  if (skillCount === 0) errors.push(CANONICAL_SKILLS_ROOT + ": no SKILL.md files found")
+
+  for (const mirrorRoot of SKILL_MIRRORS) {
+    const mirror = path.join(root, mirrorRoot)
+    if (!fs.existsSync(mirror)) {
+      errors.push(mirrorRoot + ": generated mirror is missing; run pnpm agents:sync")
+      continue
+    }
+
+    let mirrorFiles
+    try {
+      mirrorFiles = collectRelativeFiles(mirror)
+    } catch (error) {
+      errors.push(mirrorRoot + ": " + error.message)
+      continue
+    }
+
+    const canonicalSet = new Set(canonicalFiles)
+    const mirrorSet = new Set(mirrorFiles)
+    for (const file of canonicalFiles) {
+      if (!mirrorSet.has(file)) {
+        errors.push(mirrorRoot + ": missing " + file + "; run pnpm agents:sync")
+        continue
+      }
+      const source = fs.readFileSync(path.join(canonical, file))
+      const target = fs.readFileSync(path.join(mirror, file))
+      if (!source.equals(target)) {
+        errors.push(mirrorRoot + ": byte mismatch for " + file + "; run pnpm agents:sync")
+      }
+    }
+    for (const file of mirrorFiles) {
+      if (!canonicalSet.has(file)) {
+        errors.push(mirrorRoot + ": extra file " + file + "; remove it or run pnpm agents:sync")
+      }
+    }
+  }
+
+  return errors
+}
+
 export function validateAgentConfigs(root = process.cwd()) {
   const errors = []
   for (const relativePath of CONFIG_PATHS) {
@@ -93,6 +172,7 @@ export function validateAgentConfigs(root = process.cwd()) {
     if (ignored) errors.push(".gitignore: .agents/ must not be ignored; canonical agent skills must be committable")
   }
 
+  errors.push(...validateSkillMirrors(root))
   return errors
 }
 
@@ -104,6 +184,6 @@ if (isDirect) {
     console.error(`Agent configuration governance failed with ${errors.length} error(s).`)
     process.exitCode = 1
   } else {
-    console.log("Agent configuration governance passed: 2 MCP configs, scoped read-only Supabase, pinned MCP dependencies, and committable .agents/.")
+    console.log("Agent governance passed: 2 scoped read-only MCP configs and exact Claude/Cline mirrors of the canonical .agents/skills tree.")
   }
 }

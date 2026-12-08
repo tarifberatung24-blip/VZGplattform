@@ -36,7 +36,8 @@
     "ops:radar": "node ops-console/src/cli.mjs radar",
     "ops:check": "node ops-console/src/cli.mjs check",
     "ops:test": "node --test ops-console/test/*.test.mjs",
-    "agents:check": "node scripts/agents-check.mjs"
+    "agents:check": "node scripts/agents-check.mjs",
+    "agents:sync": "node scripts/agents-sync.mjs"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.37",

@@ -2,7 +2,7 @@
 /**
  * Agent Skills conformance checker for VZGplattform.
  *
- * The project-local skills under `.openhands/skills/` follow the open Agent
+ * The project-local skills under `.agents/skills/` follow the open Agent
  * Skills format (https://agentskills.io/specification): a directory per skill
  * with a `SKILL.md` whose YAML frontmatter carries `name` and `description`.
  * A client only reads `name` and `description` at startup, so a malformed
@@ -27,7 +27,7 @@ import path from "node:path"
 import process from "node:process"
 
 export const SKILLS_SPEC_URL = "https://agentskills.io/specification"
-export const DEFAULT_SKILL_ROOTS = [".openhands/skills"]
+export const DEFAULT_SKILL_ROOTS = [".agents/skills"]
 
 const MAX_NAME_LENGTH = 64
 const MAX_DESCRIPTION_LENGTH = 1024
