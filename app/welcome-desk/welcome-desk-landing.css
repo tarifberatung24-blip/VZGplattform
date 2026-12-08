@@ -1,0 +1,427 @@
+/* Scoped glass landing styles for the public Welcome Desk page only. */
+
+.welcome-desk-landing {
+  /* The landing page intentionally uses a light, self-contained palette in both
+     HORIZON themes. This prevents dark-theme foreground tokens from being
+     rendered over the light glass canvas. */
+  color-scheme: light;
+  --foreground: #102a43;
+  --muted-foreground: #475569;
+  --primary: #003f88;
+  --primary-foreground: #ffffff;
+  --background: #f6f9fc;
+  --card: #ffffff;
+  --card-foreground: #102a43;
+  --border: rgb(0 63 136 / 0.18);
+  --ring: #003f88;
+  --wd-primary: #003f88;
+  --wd-primary-soft: rgb(0 63 136 / 0.12);
+  --wd-primary-glow: rgb(0 63 136 / 0.22);
+  --wd-surface: rgb(255 255 255 / 0.74);
+  --wd-surface-solid: #ffffff;
+  --wd-border: rgb(0 63 136 / 0.14);
+  --wd-border-strong: rgb(0 63 136 / 0.28);
+  --wd-rim: inset 0 1px 0 rgb(255 255 255 / 0.65);
+  --wd-shadow: 0 24px 48px -32px rgb(0 32 72 / 0.28);
+  --wd-blur: blur(16px);
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--foreground);
+  background:
+    radial-gradient(56rem 28rem at 8% -4%, rgb(0 63 136 / 0.08), transparent 62%),
+    radial-gradient(48rem 24rem at 92% 4%, rgb(59 91 255 / 0.06), transparent 58%),
+    linear-gradient(180deg, #f6f9fc 0%, #f1f5f9 48%, #eef2f7 100%);
+}
+
+.welcome-desk-landing::before {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: "";
+  opacity: 0.35;
+  background-image:
+    linear-gradient(rgb(0 63 136 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(0 63 136 / 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+}
+
+.welcome-desk-landing > .wd-page-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-desk-landing .wd-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  transition: color 0.2s ease;
+}
+
+.welcome-desk-landing .wd-back-link:hover {
+  color: var(--foreground);
+}
+
+.welcome-desk-landing .wd-back-link:focus-visible {
+  outline: 3px solid var(--wd-primary-glow);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.welcome-desk-landing .wd-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.welcome-desk-landing .wd-eyebrow::before {
+  width: 32px;
+  height: 1px;
+  content: "";
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.welcome-desk-landing .wd-glass-panel,
+.welcome-desk-landing .wd-glass-card {
+  border: 1px solid var(--wd-border);
+  border-radius: 16px;
+  background: var(--wd-surface);
+  box-shadow: var(--wd-rim), var(--wd-shadow);
+  -webkit-backdrop-filter: var(--wd-blur);
+  backdrop-filter: var(--wd-blur);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    translate 0.25s ease;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .welcome-desk-landing .wd-glass-panel,
+  .welcome-desk-landing .wd-glass-card,
+  .welcome-desk-landing .wd-corner-panel,
+  .welcome-desk-landing .wd-glass-table-wrap,
+  .welcome-desk-landing .wd-glass-note {
+    background: var(--wd-surface-solid);
+  }
+}
+
+.welcome-desk-landing .wd-glass-card:hover,
+.welcome-desk-landing .wd-glass-card:focus-within {
+  border-color: var(--wd-border-strong);
+  box-shadow:
+    var(--wd-rim),
+    0 28px 56px -32px rgb(0 32 72 / 0.32),
+    0 0 0 1px rgb(0 63 136 / 0.06);
+}
+
+.welcome-desk-landing .wd-hero-shell {
+  position: relative;
+  margin-top: 32px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .welcome-desk-landing .wd-hero-shell {
+    padding: 64px 48px;
+  }
+}
+
+.welcome-desk-landing .wd-hero-orb {
+  pointer-events: none;
+  position: absolute;
+  border-radius: 9999px;
+  content: "";
+}
+
+.welcome-desk-landing .wd-hero-orb--a {
+  top: 12%;
+  right: 6%;
+  width: 96px;
+  height: 96px;
+  background: rgb(0 63 136 / 0.08);
+}
+
+.welcome-desk-landing .wd-hero-orb--b {
+  bottom: 18%;
+  left: 8%;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgb(0 63 136 / 0.12);
+  background: rgb(255 255 255 / 0.45);
+}
+
+.welcome-desk-landing .wd-hero-body {
+  position: relative;
+  z-index: 1;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.welcome-desk-landing .wd-cta-band {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+@media (min-width: 640px) {
+  .welcome-desk-landing .wd-cta-band {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.welcome-desk-landing .wd-cta-primary {
+  box-shadow: 0 16px 32px -20px rgb(0 63 136 / 0.55);
+}
+
+.welcome-desk-landing .wd-cta-primary:active {
+  translate: 0 1px;
+}
+
+.welcome-desk-landing .wd-cta-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .welcome-desk-landing .wd-cta-secondary {
+    flex-direction: row;
+    gap: 8px;
+  }
+}
+
+.welcome-desk-landing .wd-glass-btn {
+  border-color: var(--wd-border-strong) !important;
+  background: rgb(255 255 255 / 0.55) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--wd-rim);
+}
+
+.welcome-desk-landing .wd-glass-btn:hover {
+  border-color: var(--wd-primary) !important;
+  background: rgb(255 255 255 / 0.82) !important;
+}
+
+.welcome-desk-landing .wd-glass-btn:active {
+  translate: 0 1px;
+}
+
+/* Keep a clearly visible keyboard indicator independent of component shadows. */
+.welcome-desk-landing a:focus-visible,
+.welcome-desk-landing .wd-cta-primary:focus-visible,
+.welcome-desk-landing .wd-glass-btn:focus-visible {
+  outline: 3px solid #003f88;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.welcome-desk-landing .wd-icon-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--wd-border);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: var(--wd-rim);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.welcome-desk-landing .wd-section {
+  margin-top: 96px;
+}
+
+.welcome-desk-landing .wd-section-heading {
+  max-width: 36rem;
+}
+
+.welcome-desk-landing .wd-corner-panel {
+  position: relative;
+  padding: 32px;
+  border: 1px solid var(--wd-border-strong);
+  border-radius: 16px;
+  background: var(--wd-surface);
+  box-shadow: var(--wd-rim), 0 32px 64px -40px rgb(0 63 136 / 0.35);
+  -webkit-backdrop-filter: var(--wd-blur);
+  backdrop-filter: var(--wd-blur);
+}
+
+@media (min-width: 768px) {
+  .welcome-desk-landing .wd-corner-panel {
+    padding: 48px;
+  }
+}
+
+.welcome-desk-landing .wd-corner-panel .wd-corner {
+  pointer-events: none;
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-color: var(--primary);
+  opacity: 0.55;
+}
+
+.welcome-desk-landing .wd-corner--tl {
+  top: 0;
+  left: 0;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  border-top-left-radius: 16px;
+}
+
+.welcome-desk-landing .wd-corner--br {
+  right: 0;
+  bottom: 0;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  border-bottom-right-radius: 16px;
+}
+
+.welcome-desk-landing .wd-pilot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--wd-border);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.65);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.welcome-desk-landing .wd-process {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .welcome-desk-landing .wd-process {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .welcome-desk-landing .wd-process {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.welcome-desk-landing .wd-process-step {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.welcome-desk-landing .wd-process-index {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid var(--wd-border);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.7);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--primary);
+}
+
+.welcome-desk-landing .wd-process-line {
+  pointer-events: none;
+  position: absolute;
+  top: 56px;
+  bottom: 0;
+  left: 43px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--wd-border-strong), transparent);
+}
+
+@media (min-width: 768px) {
+  .welcome-desk-landing .wd-process-line {
+    display: none;
+  }
+}
+
+.welcome-desk-landing .wd-glass-table-wrap {
+  overflow: hidden;
+  margin-top: 32px;
+  border: 1px solid var(--wd-border);
+  border-radius: 12px;
+  background: var(--wd-surface);
+  -webkit-backdrop-filter: var(--wd-blur);
+  backdrop-filter: var(--wd-blur);
+  box-shadow: var(--wd-rim), var(--wd-shadow);
+}
+
+.welcome-desk-landing .wd-glass-note {
+  margin-top: 64px;
+  padding: 24px;
+  border: 1px solid var(--wd-border);
+  border-left: 3px solid var(--primary);
+  border-radius: 12px;
+  background: rgb(0 63 136 / 0.04);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.welcome-desk-landing .wd-boundary-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.welcome-desk-landing .wd-legal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-desk-landing .wd-glass-card,
+  .welcome-desk-landing .wd-glass-panel,
+  .welcome-desk-landing .wd-glass-btn,
+  .welcome-desk-landing .wd-cta-primary,
+  .welcome-desk-landing .wd-back-link {
+    transition: none;
+  }
+
+  .welcome-desk-landing .wd-glass-btn:active,
+  .welcome-desk-landing .wd-cta-primary:active {
+    translate: none;
+  }
+}

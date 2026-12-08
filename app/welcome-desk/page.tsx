@@ -6,11 +6,11 @@ import {
   ClipboardCheck,
   Database,
   FileCheck2,
+  Gauge,
   Lock,
   MessageCircleQuestion,
-  Gauge,
-  Sparkles,
   ShieldAlert,
+  Sparkles,
   UserCheck,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ import { localizedPath } from "@/lib/i18n/routing"
 import { requestLocale } from "@/lib/i18n/server-locale"
 import { publicPageMetadata } from "@/lib/seo/public-pages"
 import { welcomeDeskCopy, type WelcomeDeskCopy } from "@/lib/welcome-desk/copy"
+import "./welcome-desk-landing.css"
 
 /**
  * The public EU-Workforce Welcome Desk page.
@@ -44,11 +45,11 @@ const dataIcons = [Database, Sparkles, Lock, UserCheck] as const
 
 function SectionHeading({ title, intro, id }: { title: string; intro: string; id: string }) {
   return (
-    <header className="max-w-2xl">
+    <header className="wd-section-heading">
       <h2 id={id} className="text-2xl font-bold tracking-tight sm:text-3xl">
         <BrandText text={title} />
       </h2>
-      <p className="mt-3 text-pretty leading-7 text-muted-foreground">
+      <p className="mt-4 text-pretty leading-7 text-muted-foreground">
         <BrandText text={intro} />
       </p>
     </header>
@@ -60,46 +61,54 @@ export default async function WelcomeDeskPage() {
   const copy: WelcomeDeskCopy = welcomeDeskCopy[locale]
 
   return (
-    <main className="min-h-screen bg-background pb-20 pt-24 text-foreground md:pt-28">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <Link href={localizedPath("/", locale)} className="text-sm text-muted-foreground hover:text-foreground">
+    <main className="welcome-desk-landing pb-24 pt-24 text-foreground md:pt-28">
+      <div className="wd-page-inner mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <Link href={localizedPath("/", locale)} className="wd-back-link">
           {copy.back}
         </Link>
 
-        <header className="mx-auto mt-8 max-w-3xl text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-            <BrandText text={copy.eyebrow} official />
-          </p>
-          <h1 className="mt-2 text-balance text-3xl font-black tracking-[-0.03em] sm:text-5xl">
-            <BrandText text={copy.title} />
-          </h1>
-          <p className="mt-4 text-pretty leading-8 text-muted-foreground">
-            <BrandText text={copy.intro} />
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg">
-              <Link href={localizedPath("/contact", locale)}>
-                {copy.ctaPrimary}
-                <ArrowRight className="ml-1 size-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href={localizedPath("/service-center", locale)}>{copy.ctaSecondary}</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href={localizedPath("/welcome-desk/standort", locale)}>{copy.ctaSite}</Link>
-            </Button>
+        <header className="wd-hero-shell wd-glass-panel">
+          <span className="wd-hero-orb wd-hero-orb--a" aria-hidden="true" />
+          <span className="wd-hero-orb wd-hero-orb--b" aria-hidden="true" />
+          <div className="wd-hero-body">
+            <p className="wd-eyebrow mx-auto w-fit">
+              <BrandText text={copy.eyebrow} official />
+            </p>
+            <h1 className="mt-4 text-balance text-3xl font-black tracking-[-0.03em] sm:text-5xl">
+              <BrandText text={copy.title} />
+            </h1>
+            <p className="mt-4 text-pretty text-base leading-8 text-muted-foreground sm:text-lg">
+              <BrandText text={copy.intro} />
+            </p>
+            <div className="wd-cta-band">
+              <Button asChild size="lg" className="wd-cta-primary min-h-11 w-full sm:w-auto">
+                <Link href={localizedPath("/contact", locale)}>
+                  {copy.ctaPrimary}
+                  <ArrowRight className="ml-1 size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+              <div className="wd-cta-secondary w-full sm:w-auto">
+                <Button asChild size="lg" variant="outline" className="wd-glass-btn min-h-11 w-full sm:w-auto">
+                  <Link href={localizedPath("/service-center", locale)}>{copy.ctaSecondary}</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="wd-glass-btn min-h-11 w-full sm:w-auto">
+                  <Link href={localizedPath("/welcome-desk/standort", locale)}>{copy.ctaSite}</Link>
+                </Button>
+              </div>
+            </div>
           </div>
         </header>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-audience">
+        <section className="wd-section" aria-labelledby="welcome-desk-audience">
           <SectionHeading id="welcome-desk-audience" title={copy.audience.title} intro={copy.audience.intro} />
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {copy.audience.items.map((item, index) => {
               const Icon = audienceIcons[index] ?? Building2
               return (
-                <article key={item.title} className="paper flex h-full flex-col gap-3 p-6">
-                  <Icon className="size-5 text-primary" aria-hidden="true" />
+                <article key={item.title} className="wd-glass-card flex h-full flex-col gap-4 p-6">
+                  <span className="wd-icon-well" aria-hidden="true">
+                    <Icon className="size-5 text-primary" />
+                  </span>
                   <h3 className="text-base font-bold">
                     <BrandText text={item.title} />
                   </h3>
@@ -112,14 +121,16 @@ export default async function WelcomeDeskPage() {
           </div>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-included">
+        <section className="wd-section" aria-labelledby="welcome-desk-included">
           <SectionHeading id="welcome-desk-included" title={copy.included.title} intro={copy.included.intro} />
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {copy.included.items.map((item, index) => {
               const Icon = includedIcons[index] ?? Check
               return (
-                <article key={item.title} className="paper flex h-full items-start gap-4 p-6">
-                  <Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <article key={item.title} className="wd-glass-card flex h-full items-start gap-4 p-6">
+                  <span className="wd-icon-well shrink-0" aria-hidden="true">
+                    <Icon className="size-5 text-primary" />
+                  </span>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold">
                       <BrandText text={item.title} />
@@ -134,12 +145,15 @@ export default async function WelcomeDeskPage() {
           </div>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-process">
+        <section className="wd-section" aria-labelledby="welcome-desk-process">
           <SectionHeading id="welcome-desk-process" title={copy.process.title} intro={copy.process.intro} />
-          <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="wd-process">
             {copy.process.steps.map((step, index) => (
-              <li key={step} className="paper flex items-start gap-3 p-5">
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <li key={step} className="wd-glass-card wd-process-step">
+                {index < copy.process.steps.length - 1 ? (
+                  <span className="wd-process-line" aria-hidden="true" />
+                ) : null}
+                <span className="wd-process-index">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="text-sm leading-6">
@@ -150,28 +164,30 @@ export default async function WelcomeDeskPage() {
           </ol>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-pilot">
-          <div className="paper grid gap-8 p-8 md:grid-cols-2 md:p-10">
+        <section className="wd-section" aria-labelledby="welcome-desk-pilot">
+          <div className="wd-corner-panel grid gap-8 md:grid-cols-2">
+            <span className="wd-corner wd-corner--tl" aria-hidden="true" />
+            <span className="wd-corner wd-corner--br" aria-hidden="true" />
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground">
+              <span className="wd-pilot-badge">
                 <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
                 {copy.pilot.badge}
               </span>
               <h2 id="welcome-desk-pilot" className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
                 <BrandText text={copy.pilot.title} />
               </h2>
-              <p className="mt-3 leading-7 text-muted-foreground">
+              <p className="mt-4 leading-7 text-muted-foreground">
                 <BrandText text={copy.pilot.intro} />
               </p>
-              <p className="mt-6 flex items-baseline gap-2">
-                <span className="text-4xl font-black tracking-tight">{copy.pilot.price}</span>
+              <p className="mt-8 flex flex-wrap items-baseline gap-2">
+                <span className="text-4xl font-black tracking-tight text-primary">{copy.pilot.price}</span>
                 <span className="text-sm text-muted-foreground">{copy.pilot.unit}</span>
               </p>
               <p className="mt-4 text-xs leading-5 text-muted-foreground">
                 <BrandText text={copy.pilot.note} />
               </p>
             </div>
-            <ul className="flex flex-col gap-3 self-center">
+            <ul className="flex flex-col gap-4 self-center">
               {copy.pilot.bullets.map((bullet) => (
                 <li key={bullet} className="flex items-start gap-3 text-sm leading-6">
                   <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -184,14 +200,16 @@ export default async function WelcomeDeskPage() {
           </div>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-data">
+        <section className="wd-section" aria-labelledby="welcome-desk-data">
           <SectionHeading id="welcome-desk-data" title={copy.data.title} intro={copy.data.intro} />
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {copy.data.items.map((item, index) => {
               const Icon = dataIcons[index] ?? Lock
               return (
-                <article key={item.title} className="paper flex h-full flex-col gap-3 p-6">
-                  <Icon className="size-5 text-primary" aria-hidden="true" />
+                <article key={item.title} className="wd-glass-card flex h-full flex-col gap-4 p-6">
+                  <span className="wd-icon-well" aria-hidden="true">
+                    <Icon className="size-5 text-primary" />
+                  </span>
                   <h3 className="text-base font-bold">
                     <BrandText text={item.title} />
                   </h3>
@@ -204,17 +222,17 @@ export default async function WelcomeDeskPage() {
           </div>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-metrics">
+        <section className="wd-section" aria-labelledby="welcome-desk-metrics">
           <SectionHeading id="welcome-desk-metrics" title={copy.metrics.title} intro={copy.metrics.intro} />
-          <div className="mt-8 overflow-hidden rounded-sm border border-border">
+          <div className="wd-glass-table-wrap">
             <table className="w-full border-collapse text-left text-sm">
               <tbody>
                 {copy.metrics.items.map((item) => (
-                  <tr key={item.label} className="border-b border-border last:border-b-0">
-                    <th scope="row" className="w-1/2 px-4 py-3 font-medium">
+                  <tr key={item.label} className="border-b border-border/60 last:border-b-0">
+                    <th scope="row" className="w-1/2 px-4 py-4 font-medium sm:px-6">
                       <BrandText text={item.label} />
                     </th>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="px-4 py-4 text-muted-foreground sm:px-6">
                       <BrandText text={item.measure} />
                     </td>
                   </tr>
@@ -224,11 +242,11 @@ export default async function WelcomeDeskPage() {
           </div>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-boundaries">
+        <section className="wd-section" aria-labelledby="welcome-desk-boundaries">
           <SectionHeading id="welcome-desk-boundaries" title={copy.boundaries.title} intro={copy.boundaries.intro} />
-          <ul className="mt-8 grid gap-3 md:grid-cols-2">
+          <ul className="mt-8 grid gap-4 md:grid-cols-2">
             {copy.boundaries.items.map((item) => (
-              <li key={item} className="paper flex items-start gap-3 p-5 text-sm leading-6">
+              <li key={item} className="wd-glass-card wd-boundary-item text-sm leading-6">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
                 <span>
                   <BrandText text={item} />
@@ -238,11 +256,11 @@ export default async function WelcomeDeskPage() {
           </ul>
         </section>
 
-        <section className="mt-20" aria-labelledby="welcome-desk-legal">
+        <section className="wd-section" aria-labelledby="welcome-desk-legal">
           <SectionHeading id="welcome-desk-legal" title={copy.legal.title} intro={copy.legal.intro} />
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {copy.legal.items.map((item) => (
-              <article key={item.title} className="paper flex flex-col gap-2 p-6">
+              <article key={item.title} className="wd-glass-card wd-legal-card">
                 <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-primary">{item.title}</h3>
                 <p className="text-sm leading-6 text-muted-foreground">
                   <BrandText text={item.body} />
@@ -252,15 +270,15 @@ export default async function WelcomeDeskPage() {
           </div>
         </section>
 
-        <aside className="paper paper-note mt-16 p-6 text-sm leading-6">
+        <aside className="wd-glass-note text-sm leading-6">
           <BrandText text={copy.notice} official />
         </aside>
 
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg">
+        <div className="mt-16 flex justify-center">
+          <Button asChild size="lg" className="wd-cta-primary min-h-11 w-full max-w-md sm:w-auto">
             <Link href={localizedPath("/contact", locale)}>
               {copy.ctaPrimary}
-              <ArrowRight className="ml-1 size-4" />
+              <ArrowRight className="ml-1 size-4" aria-hidden="true" />
             </Link>
           </Button>
         </div>
