@@ -153,7 +153,7 @@ export default async function WelcomeDeskPage() {
                 {index < copy.process.steps.length - 1 ? (
                   <span className="wd-process-line" aria-hidden="true" />
                 ) : null}
-                <span className="wd-process-index" aria-hidden="true">
+                <span className="wd-process-index">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="text-sm leading-6">
