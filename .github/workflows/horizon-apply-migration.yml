@@ -183,21 +183,15 @@ jobs:
             exit 1
           fi
 
-          existing_name="$(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -At \
-            -c "SELECT name FROM supabase_migrations.schema_migrations WHERE version = '$VERSION'")"
-          if [ -n "$existing_name" ]; then
-            if [ "$existing_name" = "$NAME" ]; then
-              echo "Migration $MIGRATION is already present in the production ledger; no change needed."
-              exit 0
-            fi
-            echo "::error::Ledger version $VERSION already exists with a different name."
-            exit 1
-          fi
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -At -F $'\t' \
+            -c "SET default_transaction_read_only = on; SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version;" \
+            > "$RUNNER_TEMP/production-migration-ledger.tsv"
 
-          latest_applied="$(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -At \
-            -c "SELECT COALESCE(MAX(version), '') FROM supabase_migrations.schema_migrations")"
-          if [ -n "$latest_applied" ] && [[ ! "$VERSION" > "$latest_applied" ]]; then
-            echo "::error::Migration $VERSION is not newer than the latest applied version $latest_applied. Manual reconciliation is required."
+          plan_json="$(node scripts/ci/plan-pending-migrations.mjs \
+            --ledger-file "$RUNNER_TEMP/production-migration-ledger.tsv" --json)"
+          first_pending="$(jq -r '.pendingFiles[0] // empty' <<< "$plan_json")"
+          if [ "$first_pending" != "$MIGRATION" ]; then
+            echo "::error::Manual apply is restricted to the earliest pending migration. First pending: $first_pending; requested: $MIGRATION."
             exit 1
           fi
 

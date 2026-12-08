@@ -4,8 +4,10 @@ This document describes the owner-side configuration required by the production 
 The workflow files reference these environments and secrets, but this document does not
 create GitHub Environments or prove that their protection rules are active.
 
-Do not merge the production workflow changes until all required environments and secrets
-below have been configured and tested.
+Do not merge the production workflow changes until the automated-writer identity is separate,
+the main ruleset is active, and all required environments/secrets below are configured and
+tested. Do not add production environment secrets while collaborators or agents can still
+push workflow changes directly to main.
 
 ## 1. Create the environments
 
@@ -79,7 +81,8 @@ These secrets are used only by scheduled/manual operational workflows on `main`.
 The existing workflow files use repository-level secrets. The revised workflows reference
 only the environment secret names above.
 
-After the environments and new credentials have been configured and validated:
+Only after the dedicated agent identity is in use, CODEOWNERS and the required CI check are
+merged, and the active main ruleset blocks direct pushes:
 
 1. Rotate the database credentials that were previously available as repository-level
    secrets. Treat them as exposed to every repository writer and every workflow that could
@@ -97,16 +100,39 @@ Do not paste secret values into issues, pull requests, workflow summaries, logs,
 
 ## 4. Safe rollout order
 
-1. Configure environments and secrets.
-2. Verify branch restrictions and reviewer settings in the GitHub UI.
-3. Keep the migration workflow PR in Draft until this setup is complete.
-4. Run the backup workflow manually and verify the encrypted artifact can be downloaded
-   and restored in a disposable database.
-5. Run `HORIZON migration ledger audit` and inspect the exact pending list. This workflow
-   is read-only and does not apply schema changes.
-6. Only after owner review, merge the workflow PR. Do not run `apply=true` as part of setup.
-7. For an actual production migration, require a fresh backup and the `production-db`
-   approval gate. Verify the ledger and expected schema objects afterwards.
+This order is security-critical. Environments restricted to `main` are not a substitute
+for a protected `main`: before the ruleset is active, an existing write collaborator could
+still push workflow code directly to main and use an unreviewed workflow to request secrets.
+
+1. Create a dedicated non-admin machine identity for automated writers. Use an appropriately
+   scoped classic PAT for local CLI writers (no `workflow` scope) or a GitHub App installation
+   token for hosted writers. Never give an agent the owner's credentials or ruleset bypass.
+2. Merge PR #267 after its review. Verify both Supabase MCP configs remain scoped and read-only.
+3. Merge PR #269 after its review. Confirm the GitHub Actions check named
+   **Required PR and CI gates** passes on a normal PR and a migration PR.
+4. Activate the `main` ruleset described in
+   `docs/agents/GITHUB-RULESET-SETUP.md`: one owner Code Owner approval, the single
+   required CI check, no direct pushes, no agent bypass, and Admin `pull_request` bypass only.
+   Confirm that automated writers use the separate identity and that the owner does not push
+   fixups into agent-owned branches.
+5. Create the four environments above with deployment branch `main`. Set the
+   `production-db` reviewer to the owner, Prevent self-review OFF, and administrator bypass OFF.
+6. Create and validate separate least-privilege database roles: ledger read-only, backup read-only,
+   and production schema writer. Add the environment secrets only after the ruleset is active.
+7. Rotate the former repository-level database credentials, validate the new backup artifact and
+   read-only ledger connection, then remove old repository-level secrets after all replacement
+   workflows are confirmed.
+8. Only now merge PR #268. Keep its automatic apply job pending owner approval. Review the
+   migration plan and backup artifact before approving the `production-db` job. The read-only
+   workflow `HORIZON migration ledger audit` can be run manually after merge to inspect the full
+   repository/ledger comparison.
+9. Verify the migration ledger and expected schema objects after the approved apply. Never use
+   Supabase MCP or Dashboard SQL for this migration; the workflow records the exact canonical
+   version/name in the same transaction.
+
+For a manual one-file apply, the workflow first validates on disposable PostgreSQL, takes an
+encrypted backup, then checks the full ledger and allows only the earliest pending migration.
+`apply=false` does not request production approval.
 
 ## 5. Boundaries
 
