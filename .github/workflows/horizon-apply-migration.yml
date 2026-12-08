@@ -1,36 +1,17 @@
 name: HORIZON Apply Migration
 
-# Manual fallback: validate and optionally apply one explicitly named migration.
-# The normal production path is "HORIZON migrate after CI", which runs only after
-# successful main CI, a full disposable-PostgreSQL replay and an encrypted backup.
-# Use this workflow for an operator-controlled one-file apply or a dry run.
-#
-# Two steps, in this order, so a broken file is caught before it can touch
-# production:
-#
-#   1. Validate — the migration is applied to a throwaway PostgreSQL service in
-#      this job, on top of the minimal Supabase-like harness (roles, `auth`,
-#      `storage` schemas) and every migration that sorts before it, so its
-#      dependencies exist (scripts/ci/migration-dry-run.sh). A file that does not
-#      apply cleanly fails here and never reaches step 2.
-#   2. Apply — only when `apply` is true. Runs the same file against the production
-#      database over the Supavisor pooler. Wrapped in a single transaction, so a
-#      failure leaves the database unchanged.
-#
-# Required secret for step 2: `SUPABASE_DB_URL` — the pooler connection string
-# (`postgresql://postgres.<ref>:<password>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`).
-# When it is not set, step 2 is skipped with a notice rather than failing, so the
-# validation still runs and the run is honest about what it did not do.
-
+# Validate on disposable PostgreSQL first. When apply=true, take an encrypted
+# backup in production-backup, then request approval only for the production-db
+# apply job. Launch from main; the Environments also restrict deployments to main.
 on:
   workflow_dispatch:
     inputs:
       migration:
-        description: "Migration file name under supabase/migrations (e.g. 20261111120000_horizon_connector_credentials.sql)"
+        description: "Migration file name under supabase/migrations"
         required: true
         type: string
       apply:
-        description: "Apply to production after validation (leave unchecked for a dry run)"
+        description: "Apply to production after validation and backup"
         required: false
         type: boolean
         default: false
@@ -43,10 +24,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  migrate:
-    name: Validate and apply one migration
+  validate:
+    name: Validate selected migration on disposable PostgreSQL
     runs-on: ubuntu-24.04
-
     services:
       postgres:
         image: postgres:17
@@ -60,25 +40,25 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Locate the migration
-        id: locate
+      - name: Validate migration filename and locate file
         env:
           MIGRATION: ${{ inputs.migration }}
         run: |
-          # Reject anything that is not a plain file name in supabase/migrations.
-          # This input reaches a shell command, so it must not be able to walk out
-          # of the directory or name a file elsewhere in the checkout.
-          case "$MIGRATION" in
-            */*|*..*|"") echo "::error::migration must be a bare file name"; exit 1 ;;
-          esac
+          set -euo pipefail
+          if [[ ! "$MIGRATION" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]; then
+            echo "::error::migration must be a bare YYYYMMDDHHMMSS_snake_case.sql filename"
+            exit 1
+          fi
           FILE="supabase/migrations/$MIGRATION"
-          if [ ! -f "$FILE" ]; then echo "::error::$FILE not found"; exit 1; fi
-          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          if [ ! -f "$FILE" ]; then
+            echo "::error::$FILE not found"
+            exit 1
+          fi
+          echo "Selected migration: $MIGRATION"
 
       - name: Validate against a throwaway PostgreSQL
         env:
@@ -87,52 +67,157 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: migrate_validation
           MIGRATION: ${{ inputs.migration }}
-        run: |
-          # Replays the harness and every earlier migration first, so a file that
-          # depends on objects production already has (e.g. public.cases) is
-          # validated in the same context it will meet in production. Then the
-          # target is applied twice: the second apply proves it is idempotent,
-          # which is what makes a re-run after a partial failure safe.
-          scripts/ci/migration-dry-run.sh "$MIGRATION"
+        run: scripts/ci/migration-dry-run.sh "$MIGRATION"
 
-      - name: Apply to production
-        if: ${{ inputs.apply }}
+      - name: Validation summary
         env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          MIGRATION: ${{ inputs.migration }}
+          APPLY_REQUESTED: ${{ inputs.apply }}
+        run: |
+          {
+            echo "### Migration validation"
+            echo ""
+            echo "- File: $MIGRATION"
+            echo "- Disposable PostgreSQL validation: passed"
+            if [ "$APPLY_REQUESTED" = "true" ]; then
+              echo "- Production apply: requested; backup and protected approval are next"
+            else
+              echo "- Production apply: not requested"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  backup:
+    name: Encrypted production backup before manual apply
+    needs: validate
+    if: ${{ inputs.apply }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production-backup
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
+          sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
+          key_file="$(mktemp)"
+          curl -fsSL -o "$key_file" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          sudo gpg --batch --yes --no-tty --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg "$key_file"
+          rm -f "$key_file"
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          pg_dump --version
+          pg_restore --version
+
+      - name: Require backup environment secrets
+        env:
+          VZG_DB_USER: ${{ secrets.PRODUCTION_BACKUP_DB_USER }}
+          VZG_DB_PASSWORD: ${{ secrets.PRODUCTION_BACKUP_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.PRODUCTION_BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VZG_DB_PASSWORD" ] || [ -z "$BACKUP_GPG_PASSPHRASE" ]; then
+            echo "::error::Production backup environment is missing required secrets."
+            exit 1
+          fi
+
+      - name: Backup, verify, and encrypt
+        env:
+          VZG_DB_USER: ${{ secrets.PRODUCTION_BACKUP_DB_USER }}
+          VZG_DB_PASSWORD: ${{ secrets.PRODUCTION_BACKUP_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.PRODUCTION_BACKUP_GPG_PASSPHRASE }}
+          BACKUP_OUT_DIR: ${{ runner.temp }}/vzg-backup
+        run: scripts/ci/horizon-backup-dry-run.sh backup
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vzg-plattform-pg-dump-gpg
+          path: ${{ runner.temp }}/vzg-backup/*.dump.gpg
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0
+
+  apply:
+    name: Owner-approved selected migration apply
+    needs: [validate, backup]
+    if: ${{ inputs.apply && needs.backup.result == 'success' }}
+    runs-on: ubuntu-24.04
+    environment: production-db
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install PostgreSQL client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+          psql --version
+
+      - name: Apply selected migration with canonical ledger guard
+        env:
+          DB_URL: ${{ secrets.PRODUCTION_DB_URL }}
           MIGRATION: ${{ inputs.migration }}
         run: |
           set -euo pipefail
           if [ -z "$DB_URL" ]; then
-            echo "::notice::SUPABASE_DB_URL is not set; production was NOT changed."
-            exit 0
-          fi
-          VERSION="${MIGRATION%%_*}"
-          NAME="${MIGRATION#*_}"
-          NAME="${NAME%.sql}"
-          if [[ ! "$VERSION" =~ ^[0-9]{14}$ || ! "$NAME" =~ ^[a-z0-9_]+$ ]]; then
-            echo "::error::migration filename must be YYYYMMDDHHMMSS_snake_case.sql"
+            echo "::error::PRODUCTION_DB_URL is missing from the protected production-db environment. Production was not changed."
             exit 1
           fi
-          # Keep the DDL and its canonical migration-ledger entry atomic.
-          # A same-version/different-name row is treated as an error.
-          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \$assert\$;"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction \
-            -f "${{ steps.locate.outputs.file }}" \
-            -c "$LEDGER_SQL"
-          echo "Applied $MIGRATION to production and recorded its canonical version."
-
-      - name: Summary
-        env:
-          APPLIED: ${{ inputs.apply }}
-        run: |
-          if [ "$APPLIED" = "true" ]; then
-            OUTCOME="requested (see the Apply step for whether SUPABASE_DB_URL was set)"
-          else
-            OUTCOME="no (dry run)"
+          if [[ ! "$MIGRATION" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]; then
+            echo "::error::Invalid migration filename."
+            exit 1
           fi
+          VERSION="$${MIGRATION%%_*}"
+          NAME="$${MIGRATION#*_}"
+          NAME="$${NAME%.sql}"
+          FILE="supabase/migrations/$MIGRATION"
+          if [ ! -f "$FILE" ]; then
+            echo "::error::$FILE not found in this commit."
+            exit 1
+          fi
+
+          existing_name="$(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -At \
+            -c "SELECT name FROM supabase_migrations.schema_migrations WHERE version = '$VERSION'")"
+          if [ -n "$existing_name" ]; then
+            if [ "$existing_name" = "$NAME" ]; then
+              echo "Migration $MIGRATION is already present in the production ledger; no change needed."
+              exit 0
+            fi
+            echo "::error::Ledger version $VERSION already exists with a different name."
+            exit 1
+          fi
+
+          latest_applied="$(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -At \
+            -c "SELECT COALESCE(MAX(version), '') FROM supabase_migrations.schema_migrations")"
+          if [ -n "$latest_applied" ] && [[ ! "$VERSION" > "$latest_applied" ]]; then
+            echo "::error::Migration $VERSION is not newer than the latest applied version $latest_applied. Manual reconciliation is required."
+            exit 1
+          fi
+
+          GUARD_SQL="DO \$guard\$ BEGIN IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION') THEN RAISE EXCEPTION 'migration version % was applied while waiting for the advisory lock', '$VERSION'; END IF; IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version >= '$VERSION') THEN RAISE EXCEPTION 'migration version % is no longer newer than the applied ledger', '$VERSION'; END IF; END \$guard\$;"
+          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \$assert\$;"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 --single-transaction \
+            -c "SELECT pg_advisory_xact_lock(hashtextextended('horizon-migrations:mteguzgbiuexmdcrqajj', 0));" \
+            -c "$GUARD_SQL" \
+            -f "$FILE" \
+            -c "$LEDGER_SQL"
+          echo "Applied $MIGRATION and recorded the matching ledger row."
+
+      - name: Apply summary
+        env:
+          MIGRATION: ${{ inputs.migration }}
+        run: |
           {
-            echo "### Migration ${{ inputs.migration }}"
+            echo "### Production migration applied"
             echo ""
-            echo "- Validated on a throwaway PostgreSQL: **yes**"
-            echo "- Applied to production: **$OUTCOME**"
+            echo "- Migration: $MIGRATION"
+            echo "- Pre-apply encrypted backup: completed"
+            echo "- Ledger guard and transactional apply: completed"
           } >> "$GITHUB_STEP_SUMMARY"

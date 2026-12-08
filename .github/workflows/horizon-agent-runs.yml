@@ -12,9 +12,9 @@ name: horizon-agent-runs
 # so the schedule consumes nothing that was not already approved. Remove the
 # `schedule:` block to return to manual-only operation.
 #
-# Needs two repository secrets:
-#   HORIZON_BASE_URL           e.g. https://vzgplattform.onrender.com
-#   the worker secret, either AGENT_RUNS_WORKER_SECRET or NOTIFICATIONS_CRON_SECRET
+# Uses the production-ops environment secrets:
+#   PRODUCTION_OPS_HORIZON_BASE_URL           e.g. https://vzgplattform.onrender.com
+#   PRODUCTION_OPS_AGENT_RUNS_WORKER_SECRET or PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET
 #                              the same value as that Render environment variable
 # The worker accepts either secret (see readWorkerSecrets in the dispatch route), so
 # an installation that already runs the notifications cron needs no new secret.
@@ -40,13 +40,14 @@ concurrency:
 jobs:
   dispatch:
     runs-on: ubuntu-latest
+    environment: production-ops
     timeout-minutes: 5
     steps:
       - name: Call /api/horizon/agent-runs/dispatch
         env:
-          BASE_URL: ${{ secrets.HORIZON_BASE_URL }}
-          WORKER_SECRET: ${{ secrets.AGENT_RUNS_WORKER_SECRET }}
-          CRON_SECRET: ${{ secrets.NOTIFICATIONS_CRON_SECRET }}
+          BASE_URL: ${{ secrets.PRODUCTION_OPS_HORIZON_BASE_URL }}
+          WORKER_SECRET: ${{ secrets.PRODUCTION_OPS_AGENT_RUNS_WORKER_SECRET }}
+          CRON_SECRET: ${{ secrets.PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET }}
         run: |
           # The route accepts either secret, so an installation that already runs
           # the notifications cron needs no new secret. Prefer the dedicated one.

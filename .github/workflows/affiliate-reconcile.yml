@@ -2,9 +2,8 @@ name: affiliate-reconcile
 
 # Daily Awin reconciliation: stores the transactions Awin reports and ties them
 # to HORIZON clicks, so declined switches never count as savings.
-# Uses the same repository secrets as the notifications run: HORIZON_BASE_URL and
-# NOTIFICATIONS_CRON_SECRET. AWIN_PUBLISHER_ID and AWIN_API_TOKEN live only in
-# Render. Without the secrets the job does nothing.
+# Uses production-ops environment secrets: PRODUCTION_OPS_HORIZON_BASE_URL and
+# PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET. AWIN_PUBLISHER_ID and AWIN_API_TOKEN live only in Render.
 
 on:
   schedule:
@@ -26,12 +25,13 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    environment: production-ops
     timeout-minutes: 10
     steps:
       - name: Call /api/affiliate/reconcile
         env:
-          BASE_URL: ${{ secrets.HORIZON_BASE_URL }}
-          CRON_SECRET: ${{ secrets.NOTIFICATIONS_CRON_SECRET }}
+          BASE_URL: ${{ secrets.PRODUCTION_OPS_HORIZON_BASE_URL }}
+          CRON_SECRET: ${{ secrets.PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET }}
           DAYS: ${{ github.event.inputs.days || '31' }}
         run: |
           if [ -z "$BASE_URL" ] || [ -z "$CRON_SECRET" ]; then

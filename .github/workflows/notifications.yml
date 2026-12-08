@@ -2,7 +2,7 @@ name: notifications
 
 # Daily HORIZON notifications run: writes due reports and deadline reminders for
 # every user and e-mails the fresh ones (when SMTP is configured in Render).
-# Needs two repository secrets: HORIZON_BASE_URL (for example
+# Uses the production-ops environment secrets: PRODUCTION_OPS_HORIZON_BASE_URL (for example
 # https://vzgplattform.onrender.com) and NOTIFICATIONS_CRON_SECRET (the same
 # value as the Render environment variable). Without them the job does nothing.
 
@@ -21,12 +21,13 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    environment: production-ops
     timeout-minutes: 10
     steps:
       - name: Call /api/notifications/run
         env:
-          BASE_URL: ${{ secrets.HORIZON_BASE_URL }}
-          CRON_SECRET: ${{ secrets.NOTIFICATIONS_CRON_SECRET }}
+          BASE_URL: ${{ secrets.PRODUCTION_OPS_HORIZON_BASE_URL }}
+          CRON_SECRET: ${{ secrets.PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET }}
         run: |
           if [ -z "$BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
             echo "::notice::HORIZON_BASE_URL or NOTIFICATIONS_CRON_SECRET not set; skipping."
