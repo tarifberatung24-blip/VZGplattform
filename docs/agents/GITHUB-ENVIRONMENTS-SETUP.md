@@ -52,8 +52,11 @@ DML, role-management, or other project access.
 
 Use a dedicated backup identity with the minimum permissions required for the existing
 `pg_dump` backup. The username and password are passed to the backup script as
-`VZG_DB_USER` and `VZG_DB_PASSWORD`. Validate that the role can create a consistent,
-restorable backup before removing the previous credential.
+`VZG_DB_USER` and `VZG_DB_PASSWORD`. Before the first run, verify the session-pooler host and
+pooler index (`aws-0-eu-central-1.pooler.supabase.com:5432`) against Supabase Dashboard →
+Connect; the script documents index 0 as an assumption, not a confirmed production endpoint.
+Validate that the role can create a consistent, restorable backup before removing the previous
+credential.
 
 ### `production-db`
 
@@ -101,9 +104,10 @@ Do not paste secret values into issues, pull requests, workflow summaries, logs,
 
 ## 4. Safe rollout order
 
-1. Create a dedicated non-admin machine identity for automated writers. Move all automated
-   writers away from owner credentials. Review existing collaborators and remove unnecessary
-   machine Write access only after the replacement identity has been tested.
+1. Preserve the owner's existing personal Codespaces accounts and their confirmed Write
+   permissions. They must create branches and PRs and must not have ruleset bypass. For future
+   fully unattended/headless writers, use a repository-scoped GitHub App identity instead of
+   the owner's personal credentials. This is not a prerequisite for interactive Codespaces work.
 2. Enable the Dependency Graph and repository security features. Set the Actions variable
    `HORIZON_DEPENDENCY_REVIEW_ENABLED=true`, then rerun PR #269 and verify that
    `Review dependency changes` succeeds instead of being skipped.
