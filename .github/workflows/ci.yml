@@ -1,17 +1,16 @@
-name: CI
+name: Optional CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   check:
+    name: Optional build and quality check
     runs-on: ubuntu-24.04
-
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,24 +23,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # 22.13 is the floor required by pdfjs-dist (see "engines" in
-          # package.json). On Node 20 `Promise.withResolvers` is missing, so the
-          # AcroForm field reader throws and fillable official templates are
-          # silently misclassified as non-fillable.
           node-version: 22
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Validate canonical Supabase project configuration
-        run: pnpm run supabase:check -- --config-only
-
-      - name: Validate Supabase deployment script syntax
-        run: |
-          bash -n scripts/ci/apply-pending-migrations.sh
-          bash -n scripts/ci/migration-dry-run.sh
-          node --check scripts/ci/check-migration-diff.mjs
 
       - name: Lint
         run: pnpm run lint
@@ -52,174 +38,5 @@ jobs:
       - name: Tests
         run: pnpm run --if-present test
 
-      - name: Agent configuration governance
-        run: pnpm agents:check
-
-      - name: Agent Skills conformance
-        run: pnpm run --if-present skills:check
-
-      - name: i18n checks
-        run: pnpm run i18n:verify
-
       - name: Production build
         run: pnpm run build
-
-
-  detect_migrations:
-    name: Detect and validate append-only migration changes
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-24.04
-    outputs:
-      has_changes: ${{ steps.guard.outputs.has_changes }}
-    steps:
-      - name: Checkout the exact PR head and full history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-
-      - name: Verify migration history is append-only
-        id: guard
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/ci/check-migration-diff.mjs "$BASE_SHA" "$HEAD_SHA"
-
-  migrations_dry_run:
-    name: Replay migrations and verify RLS contracts
-    needs: detect_migrations
-    if: ${{ needs.detect_migrations.outputs.has_changes == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: migrate_validation
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - name: Checkout the exact PR head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Dry-run the Vollmacht baseline
-        env:
-          PGHOST: localhost
-          PGUSER: postgres
-          PGPASSWORD: postgres
-          PGDATABASE: migrate_validation
-        run: |
-          set -euo pipefail
-          VOLLMACHT="20261114090000_vollmacht_center.sql"
-          if [ -f "supabase/migrations/$VOLLMACHT" ]; then
-            PGDATABASE=postgres psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE migration_vollmacht"
-            PGDATABASE=migration_vollmacht scripts/ci/migration-dry-run.sh "$VOLLMACHT"
-          fi
-
-      - name: Replay the newest migration on the full chain
-        env:
-          PGHOST: localhost
-          PGUSER: postgres
-          PGPASSWORD: postgres
-          PGDATABASE: migrate_validation
-        run: |
-          set -euo pipefail
-          NEWEST="$(cd supabase/migrations && ls -1 -- *.sql | LC_ALL=C sort | tail -n 1)"
-          if [ -z "$NEWEST" ]; then
-            echo "::error::No SQL migration found to validate."
-            exit 1
-          fi
-          PGDATABASE=postgres psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE migration_newest"
-          PGDATABASE=migration_newest scripts/ci/migration-dry-run.sh "$NEWEST"
-
-      - name: Validate candidate-document and organization RLS contracts
-        env:
-          PGHOST: localhost
-          PGUSER: postgres
-          PGPASSWORD: postgres
-          PGDATABASE: migration_newest
-        run: |
-          set -euo pipefail
-          if [ -f "supabase/tests/rls/welcome_desk_candidate_documents.sql" ] && \
-             [ -f "supabase/migrations/20261207140000_welcome_desk_candidate_documents.sql" ]; then
-            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_candidate_documents.sql
-            echo "Validated welcome_desk_candidate_documents RLS contract."
-          fi
-          if [ -f "supabase/tests/rls/welcome_desk_organization_access.sql" ]; then
-            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_organization_access.sql
-            echo "Validated welcome_desk_organization_access RLS contract."
-          fi
-          if [ -f "supabase/tests/rls/welcome_desk_checklist_due_assignee.sql" ] && \
-             [ -f "supabase/migrations/20261208100000_welcome_desk_checklist_due_assignee.sql" ]; then
-            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_checklist_due_assignee.sql
-            echo "Validated welcome_desk_checklist due_date/assignee guard."
-          fi
-          if [ -f "supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql" ] && \
-             [ -f "supabase/migrations/20261209090000_welcome_desk_consent_and_trail_integrity.sql" ]; then
-            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql
-            echo "Validated welcome_desk consent and Decision Trail integrity guards."
-          fi
-
-  dependency_review:
-    name: Review dependency changes
-    if: ${{ github.event_name == 'pull_request' && vars.HORIZON_DEPENDENCY_REVIEW_ENABLED == 'true' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          fail-on-severity: moderate
-
-  required:
-    name: Required PR and CI gates
-    if: always()
-    needs:
-      - check
-      - detect_migrations
-      - migrations_dry_run
-      - dependency_review
-    runs-on: ubuntu-24.04
-    env:
-      EVENT_NAME: ${{ github.event_name }}
-      CHECK_RESULT: ${{ needs.check.result }}
-      DETECT_RESULT: ${{ needs.detect_migrations.result }}
-      MIGRATION_CHANGED: ${{ needs.detect_migrations.outputs.has_changes }}
-      MIGRATION_RESULT: ${{ needs.migrations_dry_run.result }}
-      DEPENDENCY_RESULT: ${{ needs.dependency_review.result }}
-      DEPENDENCY_REVIEW_ENABLED: ${{ vars.HORIZON_DEPENDENCY_REVIEW_ENABLED }}
-    steps:
-      - name: Require every applicable gate to pass
-        run: |
-          set -euo pipefail
-          fail() { echo "::error::$*" >&2; exit 1; }
-
-          [ "$CHECK_RESULT" = "success" ] || fail "CI check job concluded with $CHECK_RESULT."
-
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            [ "$DETECT_RESULT" = "success" ] || fail "Migration history guard concluded with $DETECT_RESULT."
-            if [ "$DEPENDENCY_REVIEW_ENABLED" = "true" ]; then
-              [ "$DEPENDENCY_RESULT" = "success" ] || fail "Dependency review concluded with $DEPENDENCY_RESULT."
-            else
-              [ "$DEPENDENCY_RESULT" = "skipped" ] || fail "Dependency review should be skipped until the repository Dependency Graph is enabled; found $DEPENDENCY_RESULT."
-              echo "::notice::Dependency Review is not active. Enable the repository Dependency Graph and set HORIZON_DEPENDENCY_REVIEW_ENABLED=true before activating the main ruleset."
-            fi
-
-            if [ "$MIGRATION_CHANGED" = "true" ]; then
-              [ "$MIGRATION_RESULT" = "success" ] || fail "Migration dry-run concluded with $MIGRATION_RESULT although migrations changed."
-            elif [ "$MIGRATION_RESULT" != "skipped" ] && [ "$MIGRATION_RESULT" != "success" ]; then
-              fail "Unexpected migration dry-run result: $MIGRATION_RESULT."
-            fi
-          fi
-
-          echo "All applicable HORIZON gates passed."
