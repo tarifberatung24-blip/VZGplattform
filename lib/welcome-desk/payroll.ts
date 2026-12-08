@@ -25,8 +25,9 @@ const NOT_APPLICABLE_ALLOWED: ReadonlySet<ChecklistStepKey> = new Set(["anmeldun
 /** Fact key for the one-time handoff record on `public.extracted_facts`. */
 export const PAYROLL_HANDOFF_FACT_KEY = "welcome_desk_payroll_handoff"
 
+/** Case ids are normalized to lower case so `ABC…` and `abc…` share one key. */
 export function payrollHandoffIdempotencyKey(caseId: string): string {
-  return `welcome-desk-payroll-handoff:${caseId}`
+  return `welcome-desk-payroll-handoff:${caseId.toLowerCase()}`
 }
 
 export type PayrollReadiness = {

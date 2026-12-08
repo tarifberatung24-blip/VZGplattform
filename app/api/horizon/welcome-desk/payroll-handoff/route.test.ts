@@ -278,4 +278,11 @@ describe("payroll handoff route", () => {
     expect(removed?.filters).toEqual([["owner_id", OWNER], ["idempotency_key", `welcome-desk-payroll-handoff:${CASE}`]])
     expect(state.notify).not.toHaveBeenCalled()
   })
+
+  it("uses one canonical idempotency key regardless of UUID case", async () => {
+    const response = await post({ caseId: CASE.toUpperCase() })
+    expect(response.status).toBe(201)
+    const fact = state.inserts.find((row) => row.table === "extracted_facts")?.value
+    expect(fact).toMatchObject({ case_id: CASE, idempotency_key: `welcome-desk-payroll-handoff:${CASE}` })
+  })
 })

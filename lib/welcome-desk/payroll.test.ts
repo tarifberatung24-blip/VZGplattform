@@ -94,4 +94,5 @@ describe("parseChecklistMetaPatch", () => {
 
 it("derives a stable per-case idempotency key", () => {
   expect(payrollHandoffIdempotencyKey("abc")).toBe("welcome-desk-payroll-handoff:abc")
+  expect(payrollHandoffIdempotencyKey("ABC")).toBe(payrollHandoffIdempotencyKey("abc"))
 })

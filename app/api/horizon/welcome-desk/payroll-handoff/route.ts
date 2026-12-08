@@ -39,8 +39,9 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
-  const caseId = new URL(request.url).searchParams.get("caseId")
-  if (!caseId || !UUID.test(caseId)) return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
+  const rawCaseId = new URL(request.url).searchParams.get("caseId")
+  if (!rawCaseId || !UUID.test(rawCaseId)) return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
+  const caseId = rawCaseId.toLowerCase()
 
   const result = await loadPayrollSummary(supabase, user.id, caseId)
   if (result.kind === "unavailable") return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
@@ -64,7 +65,9 @@ export async function POST(request: Request) {
   if (typeof body?.caseId !== "string" || !UUID.test(body.caseId)) {
     return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
   }
-  const caseId = body.caseId
+  // Canonical lower-case id: the idempotency key, fact, audit and notification
+  // must not differ between `ABC…` and `abc…` for the same case.
+  const caseId = body.caseId.toLowerCase()
 
   const authorization = await authorizeWelcomeDeskCase(supabase, user.id, caseId, "payroll_handoff")
   if (authorization.kind === "unavailable") return NextResponse.json({ code: "WELCOME_DESK_ACCESS_UNAVAILABLE" }, { status: 503 })
