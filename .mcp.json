@@ -2,7 +2,7 @@
   "mcpServers": {
     "supabase": {
       "type": "http",
-      "url": "https://mcp.supabase.com/mcp?project_ref=mteguzgbiuexmdcrqajj&read_only=true"
+      "url": "https://mcp.supabase.com/mcp?project_ref=mteguzgbiuexmdcrqajj&read_only=true&features=database,docs"
     },
     "graft": {
       "command": "graft",
@@ -15,7 +15,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@playwright/mcp@latest",
+        "@playwright/mcp@0.0.86",
         "--browser",
         "chromium"
       ],

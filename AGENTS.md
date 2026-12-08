@@ -94,8 +94,9 @@ The detailed implementation gates and required PR evidence are in the two docume
 2. Check before pushing: `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, and `pnpm i18n:verify` when copy
    changes. A check that was not run is reported as not run.
 3. Commit by file name, push the branch, open the PR, wait for CI.
-4. When CI is green and the owner asked for the change to go live, squash-merge it. That request is the
-   approval. A schema change (migration), a new or changed RLS policy, a new environment variable and a
+4. When CI is green, do not merge on your own. The owner must explicitly approve the PR and request its
+   merge. The request to implement a change is not approval to merge it. A schema change (migration), a
+   new or changed RLS policy, a new environment variable and a
    production infrastructure change each need an approval of their own that names them — but that
    approval gates **only the production step** (running the migration, setting the variable), never the
    work itself. Do the whole job up to that line: write and commit the migration, prove it on a
@@ -112,6 +113,8 @@ The detailed implementation gates and required PR evidence are in the two docume
 ## Hard stops
 
 - Never read or print `.env*`, tokens, keys or customer data.
+- Automated writers must use a dedicated non-admin identity, never the owner's credentials. An agent may prepare a branch and PR with its authorized identity, but must not merge, bypass reviews, or access production credentials.
+- Never give an agent production database credentials through MCP. Both committed Supabase MCP configurations must remain project-scoped and `read_only=true`; production writes use the owner-approved GitHub Environment workflow only.
 - No `git add .`, `git reset --hard`, `git clean`, force-push, or stash of someone else's work. Preserve
   pre-existing dirty changes; do not commit unrelated work.
 - Do not weaken security or safety rules. Regulated statements keep their exact substance: HORIZON is not

@@ -21,9 +21,7 @@ node_modules
 # Tesseract language data downloaded at runtime by tesseract.js
 *.traineddata
 
-# Local agent skill installs (project-local, not vendored)
-.agents/
-.claude/skills/
+# Local agent skill installs (project-local, not vendored).claude/skills/
 agent/skills/
 skills-lock.json
 
