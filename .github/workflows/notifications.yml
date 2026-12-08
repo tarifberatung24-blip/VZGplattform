@@ -2,9 +2,9 @@ name: notifications
 
 # Daily HORIZON notifications run: writes due reports and deadline reminders for
 # every user and e-mails the fresh ones (when SMTP is configured in Render).
-# Uses the production-ops environment secrets: PRODUCTION_OPS_HORIZON_BASE_URL (for example
-# https://vzgplattform.onrender.com) and NOTIFICATIONS_CRON_SECRET (the same
-# value as the Render environment variable). Without them the job does nothing.
+# Uses the production-ops environment secrets:
+# PRODUCTION_OPS_HORIZON_BASE_URL and PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET.
+# Without them the job does nothing.
 
 on:
   schedule:
