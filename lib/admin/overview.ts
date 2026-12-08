@@ -2,99 +2,108 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
+import { tallyStatuses } from "./overview-tally"
 
 const WINDOW_DAYS = 30
 const DAY_MS = 86_400_000
+/** Safety cap for the auth user walk (USERS_PAGE_SIZE × MAX_USER_PAGES users). */
+const USERS_PAGE_SIZE = 1000
+const MAX_USER_PAGES = 20
 
+/**
+ * Overview KPIs. A `null` value means the source could not be read — it is shown as
+ * "unavailable", never silently converted into a zero.
+ */
 export type OverviewCounts = {
-  users: number
-  newUsers: number
-  cases: number
-  casesWithOwner: number
-  casesByStatus: Record<string, number>
-  agentRuns: number
-  agentRunsByStatus: Record<string, number>
-  awaitingApproval: number
-  errors: number
-  consentsGranted: number
+  users: number | null
+  newUsers: number | null
+  cases: number | null
+  casesWithOwner: number | null
+  casesByStatus: Record<string, number> | null
+  agentRuns: number | null
+  agentRunsByStatus: Record<string, number> | null
+  awaitingApproval: number | null
+  errors: number | null
+  consentsGranted: number | null
 }
 
-export type OverviewResult = { counts: OverviewCounts | null; error: string | null }
+export type OverviewSource = "users" | "cases" | "agent_runs" | "product_events" | "user_consents"
 
-const EMPTY: OverviewCounts = {
-  users: 0,
-  newUsers: 0,
-  cases: 0,
-  casesWithOwner: 0,
-  casesByStatus: {},
-  agentRuns: 0,
-  agentRunsByStatus: {},
-  awaitingApproval: 0,
-  errors: 0,
-  consentsGranted: 0,
+export type OverviewResult = {
+  counts: OverviewCounts | null
+  /** Human-readable summary of failed sources, or null when every source loaded. */
+  error: string | null
+  failedSources: OverviewSource[]
+  /** ISO timestamp of when the numbers were read. */
+  generatedAt: string
+}
+
+type AuthUser = { created_at: string }
+type UsersPage = { data: { users: AuthUser[] } | null; error: { message: string } | null }
+
+async function listAllUsers(
+  listUsers: (args: { page: number; perPage: number }) => Promise<UsersPage>,
+): Promise<{ users: AuthUser[] | null; error: string | null }> {
+  const users: AuthUser[] = []
+  for (let page = 1; page <= MAX_USER_PAGES; page += 1) {
+    const { data, error } = await listUsers({ page, perPage: USERS_PAGE_SIZE })
+    if (error) return { users: null, error: error.message }
+    const batch = data?.users ?? []
+    users.push(...batch)
+    if (batch.length < USERS_PAGE_SIZE) break
+  }
+  return { users, error: null }
 }
 
 /**
  * The Overview KPI loader.
  *
- * Every number is a count read through the service-role client, because RLS is
+ * Every number is read through the service-role client on the server, because RLS is
  * strictly owner-scoped and a global view is the whole point of an admin console.
  * No row content is read: statuses and owner ids only, tallied here.
  */
 export async function loadOverview(admin: AdminIdentity, now = new Date()): Promise<OverviewResult> {
+  const generatedAt = now.toISOString()
   const db = createJourneyDb()
-  if (!db) return { counts: null, error: null }
+  if (!db) return { counts: null, error: null, failedSources: [], generatedAt }
 
-  const since = new Date(now.getTime() - WINDOW_DAYS * DAY_MS).toISOString()
+  const sinceMs = now.getTime() - WINDOW_DAYS * DAY_MS
+  const since = new Date(sinceMs).toISOString()
   const [usersResult, casesResult, runsResult, errorsResult, consentsResult] = await Promise.all([
-    db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-    db.from("cases").select("owner_id,horizon_status"),
-    db.from("agent_runs").select("status"),
+    listAllUsers((args) => db.auth.admin.listUsers(args) as unknown as Promise<UsersPage>),
+    db.from("cases").select("owner_id,horizon_status", { count: "exact" }).range(0, 9999),
+    db.from("agent_runs").select("status", { count: "exact" }).range(0, 9999),
     db.from("product_events").select("id", { count: "exact", head: true }).eq("event", "client_error").gte("created_at", since),
-    db.from("user_consents").select("purpose,granted").eq("granted", true),
+    db.from("user_consents").select("id", { count: "exact", head: true }).eq("granted", true),
   ])
 
-  const users = usersResult.data?.users ?? []
-  const newUsers = users.filter((user) => Date.parse(user.created_at) >= now.getTime() - WINDOW_DAYS * DAY_MS).length
+  const failures: Array<[OverviewSource, string]> = []
+  if (usersResult.error) failures.push(["users", usersResult.error])
+  if (casesResult.error) failures.push(["cases", casesResult.error.message])
+  if (runsResult.error) failures.push(["agent_runs", runsResult.error.message])
+  if (errorsResult.error) failures.push(["product_events", errorsResult.error.message])
+  if (consentsResult.error) failures.push(["user_consents", consentsResult.error.message])
 
-  const casesByStatus: Record<string, number> = {}
-  const owners = new Set<string>()
-  for (const row of casesResult.data ?? []) {
-    const key = row.horizon_status ?? "unset"
-    casesByStatus[key] = (casesByStatus[key] ?? 0) + 1
-    if (row.owner_id) owners.add(row.owner_id)
-  }
+  const users = usersResult.users
+  const cases = casesResult.error
+    ? null
+    : tallyStatuses(casesResult.data ?? [], (row) => row.horizon_status ?? "unset", (row) => row.owner_id)
+  const runs = runsResult.error ? null : tallyStatuses(runsResult.data ?? [], (row) => row.status ?? "unknown")
 
-  const agentRunsByStatus: Record<string, number> = {}
-  let awaitingApproval = 0
-  for (const row of runsResult.data ?? []) {
-    const key = row.status ?? "unknown"
-    agentRunsByStatus[key] = (agentRunsByStatus[key] ?? 0) + 1
-    if (key === "awaiting_approval" || key === "paused") awaitingApproval += 1
-  }
-
-  await recordAdminAudit(db, admin, "admin.view_overview", { users: users.length })
-
-  const error =
-    usersResult.error?.message ??
-    casesResult.error?.message ??
-    runsResult.error?.message ??
-    errorsResult.error?.message ??
-    consentsResult.error?.message ??
-    null
+  await recordAdminAudit(db, admin, "admin.view_overview", { users: users?.length ?? null })
 
   const counts: OverviewCounts = {
-    ...EMPTY,
-    users: users.length,
-    newUsers,
-    cases: (casesResult.data ?? []).length,
-    casesWithOwner: owners.size,
-    casesByStatus,
-    agentRuns: (runsResult.data ?? []).length,
-    agentRunsByStatus,
-    awaitingApproval,
-    errors: errorsResult.count ?? 0,
-    consentsGranted: (consentsResult.data ?? []).length,
+    users: users ? users.length : null,
+    newUsers: users ? users.filter((user) => Date.parse(user.created_at) >= sinceMs).length : null,
+    cases: cases ? (casesResult.count ?? cases.total) : null,
+    casesWithOwner: cases ? cases.owners : null,
+    casesByStatus: cases ? cases.byStatus : null,
+    agentRuns: runs ? (runsResult.count ?? runs.total) : null,
+    agentRunsByStatus: runs ? runs.byStatus : null,
+    awaitingApproval: runs ? (runs.byStatus.awaiting_approval ?? 0) + (runs.byStatus.paused ?? 0) : null,
+    errors: errorsResult.error ? null : (errorsResult.count ?? null),
+    consentsGranted: consentsResult.error ? null : (consentsResult.count ?? null),
   }
-  return { counts, error }
+  const error = failures.length ? failures.map(([source, message]) => `${source}: ${message}`).join("; ") : null
+  return { counts, error, failedSources: failures.map(([source]) => source), generatedAt }
 }
