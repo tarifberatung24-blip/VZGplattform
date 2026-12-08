@@ -188,7 +188,7 @@ PY
       echo "- Host (session pooler, assumed index 0): \`${PGHOST}:${PGPORT}\`"
       echo "- pg_dump format: custom (\`-Fc\`), verified with \`pg_restore --list\`"
       echo "- TOC entries: ${entries}"
-      echo "- Encrypted artifact: \`$(basename "$encrypted")\` (gpg AES256, 7-day retention)"
+      echo "- Encrypted artifact: \`$(basename "$encrypted")\` (gpg AES256, 14-day retention)"
       echo "- Unencrypted dump: shredded on the runner; not uploaded"
     } >>"$GITHUB_STEP_SUMMARY"
   fi
