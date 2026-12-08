@@ -174,9 +174,9 @@ jobs:
             echo "::error::Invalid migration filename."
             exit 1
           fi
-          VERSION="$${MIGRATION%%_*}"
-          NAME="$${MIGRATION#*_}"
-          NAME="$${NAME%.sql}"
+          VERSION="${MIGRATION%%_*}"
+          NAME="${MIGRATION#*_}"
+          NAME="${NAME%.sql}"
           FILE="supabase/migrations/$MIGRATION"
           if [ ! -f "$FILE" ]; then
             echo "::error::$FILE not found in this commit."
