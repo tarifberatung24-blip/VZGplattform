@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   if (token) {
     const invite = await openInvite(token)
     if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
-    const rate = checkRateLimit(`welcome-desk-messages:worker:${invite.caseId}`, { limit: 180, windowMs: 10 * 60_000 })
+    const rate = checkRateLimit(`welcome-desk-messages:worker-read:${invite.caseId}`, { limit: 180, windowMs: 10 * 60_000 })
     if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
     const admin = createAdminClient()
     if (!admin) return NextResponse.json({ code: "SITE_MESSAGES_UNAVAILABLE" }, { status: 503 })
@@ -171,7 +171,7 @@ export async function POST(request: Request) {
   if (token) {
     const invite = await openInvite(token)
     if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
-    const rate = checkRateLimit(`welcome-desk-messages:worker:${invite.caseId}`, { limit: 60, windowMs: 10 * 60_000 })
+    const rate = checkRateLimit(`welcome-desk-messages:worker-write:${invite.caseId}`, { limit: 60, windowMs: 10 * 60_000 })
     if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
     ownerId = invite.ownerId
     caseId = invite.caseId

@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation"
+import { CreateOrganizationPanel } from "@/components/welcome-desk/create-organization-panel"
 import { StandortPanel } from "@/components/welcome-desk/standort-panel"
 import { isLocale, type Locale } from "@/lib/i18n/dictionaries"
 import { createClient } from "@/lib/supabase/server"
@@ -18,7 +19,12 @@ export default async function StandortPage({ params }: { params: Promise<{ local
   if (!user) redirect(localizedLoginPath(locale, `/${locale}/welcome-desk/standort`))
   const memberships = await loadWelcomeDeskMemberships(supabase, user.id)
   if (memberships === null) throw new Error("Welcome Desk organization access could not be verified")
-  if (!memberships.some((membership) => isWelcomeDeskStaffRole(membership.role))) notFound()
+  if (!memberships.some((membership) => isWelcomeDeskStaffRole(membership.role))) {
+    // A signed-in employer with no company yet creates it here and becomes its owner.
+    // Anyone who already belongs to an organization (e.g. as a worker) keeps the 404.
+    if (memberships.length === 0) return <CreateOrganizationPanel locale={locale} />
+    notFound()
+  }
 
   return <StandortPanel locale={locale} />
 }
