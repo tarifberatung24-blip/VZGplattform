@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -56,6 +57,36 @@ function SectionHeading({ title, intro, id }: { title: string; intro: string; id
   )
 }
 
+/*
+  From Uiverse.io by SachinKumar666 - https://uiverse.io/SachinKumar666/new-donkey-55
+  MIT License, Copyright (c) SachinKumar666 (Sachin Kumar)
+*/
+function WdUiverseCard({
+  children,
+  className,
+  visual,
+}: {
+  children: ReactNode
+  className?: string
+  visual?: React.ReactNode
+}) {
+  const classes = ["wd-uiverse-card", className].filter(Boolean).join(" ")
+  return (
+    <article className={classes} tabIndex={0}>
+      <div className="wd-uiverse-card__shine" aria-hidden="true" />
+      <div className="wd-uiverse-card__glow" aria-hidden="true" />
+      <div className="wd-uiverse-card__content">
+        {visual ? (
+          <div className="wd-uiverse-card__visual" aria-hidden="true">
+            {visual}
+          </div>
+        ) : null}
+        {children}
+      </div>
+    </article>
+  )
+}
+
 export default async function WelcomeDeskPage() {
   const locale = await requestLocale()
   const copy: WelcomeDeskCopy = welcomeDeskCopy[locale]
@@ -105,17 +136,20 @@ export default async function WelcomeDeskPage() {
             {copy.audience.items.map((item, index) => {
               const Icon = audienceIcons[index] ?? Building2
               return (
-                <article key={item.title} className="wd-glass-card flex h-full flex-col gap-4 p-6">
-                  <span className="wd-icon-well" aria-hidden="true">
-                    <Icon className="size-5 text-primary" />
-                  </span>
-                  <h3 className="text-base font-bold">
-                    <BrandText text={item.title} />
-                  </h3>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    <BrandText text={item.body} />
-                  </p>
-                </article>
+                <WdUiverseCard
+                  key={item.title}
+                  className="h-full"
+                  visual={<Icon className="size-5 text-primary" />}
+                >
+                  <div className="wd-uiverse-card__text">
+                    <h3 className="wd-uiverse-card__title text-base">
+                      <BrandText text={item.title} />
+                    </h3>
+                    <p className="wd-uiverse-card__description">
+                      <BrandText text={item.body} />
+                    </p>
+                  </div>
+                </WdUiverseCard>
               )
             })}
           </div>
@@ -127,19 +161,20 @@ export default async function WelcomeDeskPage() {
             {copy.included.items.map((item, index) => {
               const Icon = includedIcons[index] ?? Check
               return (
-                <article key={item.title} className="wd-glass-card flex h-full items-start gap-4 p-6">
-                  <span className="wd-icon-well shrink-0" aria-hidden="true">
-                    <Icon className="size-5 text-primary" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-base font-bold">
+                <WdUiverseCard
+                  key={item.title}
+                  className="wd-uiverse-card--row h-full"
+                  visual={<Icon className="size-5 text-primary" />}
+                >
+                  <div className="wd-uiverse-card__text min-w-0">
+                    <h3 className="wd-uiverse-card__title text-base">
                       <BrandText text={item.title} />
                     </h3>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    <p className="wd-uiverse-card__description">
                       <BrandText text={item.body} />
                     </p>
                   </div>
-                </article>
+                </WdUiverseCard>
               )
             })}
           </div>
@@ -149,16 +184,22 @@ export default async function WelcomeDeskPage() {
           <SectionHeading id="welcome-desk-process" title={copy.process.title} intro={copy.process.intro} />
           <ol className="wd-process">
             {copy.process.steps.map((step, index) => (
-              <li key={step} className="wd-glass-card wd-process-step">
+              <li key={step} className="wd-process-item">
                 {index < copy.process.steps.length - 1 ? (
                   <span className="wd-process-line" aria-hidden="true" />
                 ) : null}
-                <span className="wd-process-index">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="text-sm leading-6">
-                  <BrandText text={step} />
-                </span>
+                <WdUiverseCard
+                  className="wd-uiverse-card--process h-full"
+                  visual={
+                    <span className="wd-process-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  }
+                >
+                  <p className="wd-uiverse-card__description wd-uiverse-card__description--step">
+                    <BrandText text={step} />
+                  </p>
+                </WdUiverseCard>
               </li>
             ))}
           </ol>
@@ -206,17 +247,20 @@ export default async function WelcomeDeskPage() {
             {copy.data.items.map((item, index) => {
               const Icon = dataIcons[index] ?? Lock
               return (
-                <article key={item.title} className="wd-glass-card flex h-full flex-col gap-4 p-6">
-                  <span className="wd-icon-well" aria-hidden="true">
-                    <Icon className="size-5 text-primary" />
-                  </span>
-                  <h3 className="text-base font-bold">
-                    <BrandText text={item.title} />
-                  </h3>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    <BrandText text={item.body} />
-                  </p>
-                </article>
+                <WdUiverseCard
+                  key={item.title}
+                  className="h-full"
+                  visual={<Icon className="size-5 text-primary" />}
+                >
+                  <div className="wd-uiverse-card__text">
+                    <h3 className="wd-uiverse-card__title text-base">
+                      <BrandText text={item.title} />
+                    </h3>
+                    <p className="wd-uiverse-card__description">
+                      <BrandText text={item.body} />
+                    </p>
+                  </div>
+                </WdUiverseCard>
               )
             })}
           </div>
@@ -246,11 +290,15 @@ export default async function WelcomeDeskPage() {
           <SectionHeading id="welcome-desk-boundaries" title={copy.boundaries.title} intro={copy.boundaries.intro} />
           <ul className="mt-8 grid gap-4 md:grid-cols-2">
             {copy.boundaries.items.map((item) => (
-              <li key={item} className="wd-glass-card wd-boundary-item text-sm leading-6">
-                <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
-                <span>
-                  <BrandText text={item} />
-                </span>
+              <li key={item}>
+                <WdUiverseCard
+                  className="wd-uiverse-card--row h-full"
+                  visual={<ShieldAlert className="size-4 text-destructive" />}
+                >
+                  <p className="wd-uiverse-card__description text-sm leading-6">
+                    <BrandText text={item} />
+                  </p>
+                </WdUiverseCard>
               </li>
             ))}
           </ul>
@@ -260,12 +308,16 @@ export default async function WelcomeDeskPage() {
           <SectionHeading id="welcome-desk-legal" title={copy.legal.title} intro={copy.legal.intro} />
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {copy.legal.items.map((item) => (
-              <article key={item.title} className="wd-glass-card wd-legal-card">
-                <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-primary">{item.title}</h3>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  <BrandText text={item.body} />
-                </p>
-              </article>
+              <WdUiverseCard key={item.title} className="h-full" visual={<span className="wd-uiverse-card__visual-mark" />}>
+                <div className="wd-uiverse-card__text">
+                  <h3 className="wd-uiverse-card__title text-sm font-bold uppercase tracking-[0.08em] text-primary">
+                    {item.title}
+                  </h3>
+                  <p className="wd-uiverse-card__description text-sm leading-6">
+                    <BrandText text={item.body} />
+                  </p>
+                </div>
+              </WdUiverseCard>
             ))}
           </div>
         </section>
