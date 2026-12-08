@@ -16,6 +16,6 @@ export default async function AdminOverviewPage({ params }: Props) {
   if (locale !== "bg" && locale !== "de") notFound()
   const admin = await getAdmin()
   if (!admin) notFound()
-  const { counts, error } = await loadOverview(admin)
-  return <OverviewView locale={toAdminLocale(locale)} counts={counts} error={error} />
+  const { counts, error, generatedAt } = await loadOverview(admin)
+  return <OverviewView locale={toAdminLocale(locale)} counts={counts} error={error} generatedAt={generatedAt} />
 }
