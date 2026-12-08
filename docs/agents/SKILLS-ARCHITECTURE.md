@@ -10,11 +10,16 @@ recreate legacy or Copilot-only copies such as `.openhands/skills/` or `.github/
 
 ## Generated compatibility mirrors
 
-Some agent runtimes use their own documented discovery locations. HORIZON keeps generated,
-byte-identical mirrors for those locations:
+The repository uses native Agent Skills locations rather than relying on prompt-only copies:
 
-- `.claude/skills/`
-- `.clinerules/skills/`
+- `.agents/skills/` — shared project location supported by GitHub Copilot and OpenAI Codex; OpenHands project skills also use this path.
+- `.claude/skills/` — native Claude Code project skills and an additional GitHub Copilot-compatible location.
+- `.clinerules/skills/` — supported Cline project skill location.
+
+HORIZON keeps the latter two as generated, byte-identical mirrors. A runtime may need a new
+session after a skills update because discovery is generally performed at session start. The
+first acceptance test for each runtime must confirm that the skill appears in its customization
+or slash-command UI and that a targeted test actually loads the expected instructions.
 
 Edit only `.agents/skills/`, then run:
 
