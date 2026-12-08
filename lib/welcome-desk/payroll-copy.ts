@@ -1,0 +1,78 @@
+/**
+ * Copy for the payroll handoff (manager sheet and printable summary).
+ * Staff-facing, so Bulgarian and German only, like `siteCopy`.
+ */
+export const payrollCopy = {
+  bg: {
+    section: "Предаване към заплати",
+    ready: "Готово за заплати",
+    notReady: "Още не е готово",
+    missingLead: "Липсват:",
+    dueDate: "Срок",
+    assignee: "Отговорник",
+    unassigned: "Без отговорник",
+    overdue: "Просрочено",
+    handOff: "Предай към заплати",
+    handingOff: "Предава се…",
+    handedOff: "Предадено към заплати",
+    handedOffBy: "Предаде",
+    handedOffAt: "На",
+    onlyAdmins: "Само собственик или администратор може да предаде.",
+    privateCase: "Предаването изисква случай на агенция.",
+    print: "Печатно резюме",
+    metaPending: "Срокове и отговорници ще са налични след миграцията.",
+    loadFailed: "Данните за заплати не се заредиха.",
+    saveFailed: "Промяната не беше запазена.",
+    staffFallback: "Служител",
+    printTitle: "Резюме за предаване към заплати",
+    printWorker: "Работник",
+    printSite: "Обект",
+    printStep: "Стъпка",
+    printStatus: "Статус",
+    printUpdated: "Обновено",
+    printPapers: "Документи",
+    printNotHandedOff: "Още не е предадено.",
+    printNoIdentifiers: "HORIZON не съхранява данъчен номер, осигурителен номер или IBAN. Стойностите се въвеждат директно в системата за заплати.",
+    printButton: "Печат",
+    back: "Назад",
+  },
+  de: {
+    section: "Übergabe an die Lohnabrechnung",
+    ready: "Bereit für die Lohnabrechnung",
+    notReady: "Noch nicht bereit",
+    missingLead: "Es fehlt:",
+    dueDate: "Fällig",
+    assignee: "Zuständig",
+    unassigned: "Niemand zugewiesen",
+    overdue: "Überfällig",
+    handOff: "An Lohnabrechnung übergeben",
+    handingOff: "Wird übergeben…",
+    handedOff: "An die Lohnabrechnung übergeben",
+    handedOffBy: "Übergeben von",
+    handedOffAt: "Am",
+    onlyAdmins: "Nur Inhaber oder Admin können übergeben.",
+    privateCase: "Die Übergabe braucht einen Agentur-Fall.",
+    print: "Druckansicht",
+    metaPending: "Fristen und Zuständige sind nach der Migration verfügbar.",
+    loadFailed: "Lohndaten konnten nicht geladen werden.",
+    saveFailed: "Änderung wurde nicht gespeichert.",
+    staffFallback: "Mitarbeitende Person",
+    printTitle: "Übergabe an die Lohnabrechnung",
+    printWorker: "Arbeitskraft",
+    printSite: "Standort",
+    printStep: "Schritt",
+    printStatus: "Status",
+    printUpdated: "Aktualisiert",
+    printPapers: "Unterlagen",
+    printNotHandedOff: "Noch nicht übergeben.",
+    printNoIdentifiers: "HORIZON speichert keine Steuer-ID, SV-Nummer oder IBAN. Die Werte werden direkt im Lohnprogramm erfasst.",
+    printButton: "Drucken",
+    back: "Zurück",
+  },
+} as const
+
+export type PayrollCopy = (typeof payrollCopy)[keyof typeof payrollCopy]
+
+export function payrollCopyFor(locale: string): PayrollCopy {
+  return locale === "bg" ? payrollCopy.bg : payrollCopy.de
+}

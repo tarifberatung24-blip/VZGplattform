@@ -78,3 +78,12 @@ describe("Welcome Desk organization access", () => {
     })).toBe(false)
   })
 })
+
+describe("payroll_handoff action", () => {
+  it("is limited to owner and admin", () => {
+    expect(mayPerformWelcomeDeskAction("owner", "payroll_handoff")).toBe(true)
+    expect(mayPerformWelcomeDeskAction("admin", "payroll_handoff")).toBe(true)
+    expect(mayPerformWelcomeDeskAction("member", "payroll_handoff")).toBe(false)
+    expect(mayPerformWelcomeDeskAction("worker", "payroll_handoff")).toBe(false)
+  })
+})

@@ -5,7 +5,8 @@ export function isWelcomeDeskTitle(title: unknown): boolean {
 }
 
 export type WelcomeDeskOrganizationRole = "owner" | "admin" | "member" | "worker"
-export type WelcomeDeskAction = "case" | "hiring"
+/** `payroll_handoff` is the human release of a payroll-ready case (owner/admin only). */
+export type WelcomeDeskAction = "case" | "hiring" | "payroll_handoff"
 
 export type WelcomeDeskMembership = {
   organizationId: string

@@ -74,3 +74,10 @@ jobs:
               -f supabase/tests/rls/welcome_desk_organization_access.sql
             echo "Validated welcome_desk_organization_access RLS contract in disposable PostgreSQL."
           fi
+
+          if [ -f "supabase/tests/rls/welcome_desk_checklist_due_assignee.sql" ] && \
+             [ -f "supabase/migrations/20261208100000_welcome_desk_checklist_due_assignee.sql" ]; then
+            PGDATABASE=migration_newest psql -X -q -v ON_ERROR_STOP=1 \
+              -f supabase/tests/rls/welcome_desk_checklist_due_assignee.sql
+            echo "Validated welcome_desk_checklist due_date/assignee guard in disposable PostgreSQL."
+          fi

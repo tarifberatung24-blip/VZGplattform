@@ -15,6 +15,7 @@ import {
   type ManagerCopy,
   type SiteCase,
 } from "./types"
+import { PayrollSection } from "./payroll-section"
 
 export function ManagerCaseSheet({
   copy,
@@ -127,6 +128,12 @@ export function ManagerCaseSheet({
                   ))}
                 </div>
               </section>
+
+              <PayrollSection
+                caseId={selectedCase.id}
+                locale={locale}
+                refreshKey={selectedCase.checklist.map((step) => step.status).join(",")}
+              />
 
               <section>
                 <h2 className="mb-3 text-sm font-semibold text-slate-900">{copy.documents}</h2>
