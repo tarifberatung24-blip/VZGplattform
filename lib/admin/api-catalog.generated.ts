@@ -77,6 +77,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/welcome-desk/invite/[token]/documents", methods: ["POST"], summary: "Worker upload through the case document intake." },
   { path: "/api/horizon/welcome-desk/messages", methods: ["GET", "POST"], summary: "" },
   { path: "/api/horizon/welcome-desk/onboarding", methods: ["POST"], summary: "The single server-side Candidate → Onboarding transition." },
+  { path: "/api/horizon/welcome-desk/payroll-handoff", methods: ["GET", "POST"], summary: "Human payroll handoff for one Welcome Desk case." },
   { path: "/api/inkasso/cases", methods: ["GET", "POST"], summary: "" },
   { path: "/api/inkasso/cases/[id]", methods: ["GET", "DELETE"], summary: "" },
   { path: "/api/inkasso/cases/[id]/drafts", methods: ["POST", "PUT"], summary: "Produces the letters the evaluation calls for." },
