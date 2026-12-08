@@ -63,6 +63,14 @@ VZGplattform е кодовата база на **HORIZON by VZG** — B2B + B2C 
 - Row-level output is not committed to Git. The repository stores only aggregate findings; the executable SQL returns technical UUIDs and membership evidence without customer names, contacts, message text or documents.
 - Production sync workflow #47934121520 verified 79 repository migrations through `20261207154000`, uploaded the encrypted backup and received HTTP 200 from `/api/health`. Render's `Horizon` service is live on `main` commit `c47aa217efeb9dd1b3b0fa0ae930bfbdf5c18542`.
 
+## Welcome Desk payroll handoff (2026-12-08, PR open — not merged, migration not applied)
+
+- **Checklist due date + assignee (A):** additive migration `20261208100000_welcome_desk_checklist_due_assignee.sql` adds nullable `due_date` and `assignee_id` to the existing `welcome_desk_checklist_items`. A security-definer trigger allows only owner/admin/member of the case organization (or the owner of a private case) as assignee; workers are never assignable. Rollback in `supabase/rollback/`; disposable-DB test `supabase/tests/rls/welcome_desk_checklist_due_assignee.sql` runs in *Migrations dry run*. **Not applied to Production** — needs separate owner approval via *HORIZON Apply Migration*. Until then the UI shows a "after migration" hint and PATCH returns `WELCOME_DESK_STEP_META_UNAVAILABLE`.
+- **Payroll-ready (B):** pure `lib/welcome-desk/payroll.ts`. Ready when Steuer-ID, SV-Nummer, Krankenkasse and Bankkonto are `done` and Anmeldung is `done` or `not_applicable`; Kindergeld never gates. Overdue = due date before today (Europe/Berlin) and not done / not applicable. No automation follows from it.
+- **Human handoff + audit (C):** `GET/POST /api/horizon/welcome-desk/payroll-handoff`. Owner/admin only (`payroll_handoff` action), organization cases only, ready cases only. One-time record on existing `extracted_facts` (`welcome_desk_payroll_handoff`, unique `idempotency_key`), `audit_events` entry `welcome_desk.payroll_handoff`, in-app notification to org owners/admins. No Steuer-ID, SV-Nummer or IBAN values are read or stored.
+- **Printable summary (D):** `/[locale]/welcome-desk/standort/handoff/[caseId]` — server-rendered, same case authorization, print CSS.
+- No new tables, roles, Stripe, DATEV API, ATS, OCR acceptance or self-service workspace registration. The first customer is provisioned through the owner-approved concierge process.
+
 ## Legacy modules / Стари модули
 
 `scripts/check-arch.mjs` lists these `LEGACY_MAX_LINES` exceptions; refactor them incrementally below the 500-line limit:

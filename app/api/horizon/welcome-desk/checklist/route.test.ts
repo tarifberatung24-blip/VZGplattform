@@ -51,6 +51,7 @@ const getUser = vi.fn()
 const createCase = vi.fn()
 const client = { auth: { getUser }, from: (table: string) => builder(table) }
 
+vi.mock("server-only", () => ({}))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }))
 vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => null }))
 vi.mock("@/lib/horizon/case", () => ({ createCaseEngine: async () => ({ repository: { createCase }, userId: USER, configured: true }) }))
@@ -225,5 +226,56 @@ describe("welcome desk checklist endpoint", () => {
   it("rejects an unknown step key or status", async () => {
     expect((await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "bogus", status: "done" }))).status).toBe(400)
     expect((await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", status: "bogus" }))).status).toBe(400)
+  })
+
+  it("sets a due date and an assignee without touching status or note", async () => {
+    const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", dueDate: "2027-01-15", assigneeId: USER }))
+    expect(response.status).toBe(200)
+    const update = calls.find((call) => call.method === "update")?.args[0] as Record<string, unknown>
+    expect(update).toEqual({ due_date: "2027-01-15", assignee_id: USER, updated_by: USER })
+    expect(update).not.toHaveProperty("status")
+    expect(update).not.toHaveProperty("note")
+  })
+
+  it("clears a due date and an assignee with null", async () => {
+    const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", dueDate: null, assigneeId: null }))
+    expect(response.status).toBe(200)
+    const update = calls.find((call) => call.method === "update")?.args[0] as Record<string, unknown>
+    expect(update).toEqual({ due_date: null, assignee_id: null, updated_by: USER })
+  })
+
+  it("rejects an invalid due date or assignee before any write", async () => {
+    for (const body of [
+      { dueDate: "2027-02-30" },
+      { dueDate: "next week" },
+      { assigneeId: "not-a-uuid" },
+    ]) {
+      calls.length = 0
+      const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", ...body }))
+      expect(response.status).toBe(400)
+      expect((await response.json()).code).toBe("WELCOME_DESK_STEP_META_INVALID")
+      expect(calls.some((call) => call.method === "update")).toBe(false)
+    }
+  })
+
+  it("rejects an assignee who is not staff of the case", async () => {
+    const stranger = "99999999-9999-4999-8999-999999999999"
+    const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", assigneeId: stranger }))
+    expect(response.status).toBe(400)
+    expect((await response.json()).code).toBe("WELCOME_DESK_ASSIGNEE_INVALID")
+    expect(calls.some((call) => call.method === "update")).toBe(false)
+  })
+
+  it("rejects a body with neither status nor due date/assignee", async () => {
+    expect((await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung" }))).status).toBe(400)
+  })
+
+  it("reports the due-date columns as unavailable before the migration is applied", async () => {
+    handler = ({ table }) => (table === "welcome_desk_checklist_items" && calls.some((call) => call.method === "update")
+      ? { error: { code: "PGRST204", message: "Could not find the 'due_date' column of 'welcome_desk_checklist_items'" } }
+      : { data: [], error: null })
+    const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", dueDate: "2027-01-15" }))
+    expect(response.status).toBe(503)
+    expect((await response.json()).code).toBe("WELCOME_DESK_STEP_META_UNAVAILABLE")
   })
 })

@@ -22,6 +22,8 @@ import {
   stepNeedsArt9,
 } from "@/lib/welcome-desk/pilot"
 import { issueCaseInvite } from "@/lib/welcome-desk/invite"
+import { parseChecklistMetaPatch } from "@/lib/welcome-desk/payroll"
+import { columnMissing, listAssignableStaff } from "@/lib/welcome-desk/payroll-server"
 
 export const runtime = "nodejs"
 
@@ -33,7 +35,8 @@ export const runtime = "nodejs"
  *           engine) and its fresh six-step checklist.
  * - `GET`   returns one case's checklist, always normalized to the full six
  *           steps in canonical order, with a progress summary.
- * - `PATCH` moves one step's status (and optional note).
+ * - `PATCH` moves one step's status (and optional note), and/or sets its due
+ *           date and responsible staff member (`dueDate`, `assigneeId`).
  *
  * Existing private cases stay owner-scoped. Shared agency cases are authorized
  * through organization membership and the checklist table's case-based RLS.
@@ -261,13 +264,18 @@ export async function PATCH(request: Request) {
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
-  const body = (await request.json().catch(() => null)) as
-    | { caseId?: unknown; stepKey?: unknown; status?: unknown; note?: unknown }
-    | null
+  const raw = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  const body = raw && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as { caseId?: unknown; stepKey?: unknown; status?: unknown; note?: unknown })
+    : null
   if (typeof body?.caseId !== "string" || !UUID.test(body.caseId)) {
     return NextResponse.json({ code: "WELCOME_DESK_CASE_INVALID" }, { status: 400 })
   }
-  if (!isChecklistStepKey(body.stepKey) || !isChecklistStatus(body.status)) {
+  const meta = parseChecklistMetaPatch(raw as Record<string, unknown>)
+  if (meta === null) return NextResponse.json({ code: "WELCOME_DESK_STEP_META_INVALID" }, { status: 400 })
+  const hasMeta = "dueDate" in meta || "assigneeId" in meta
+  const hasStatus = body.status !== undefined
+  if (!isChecklistStepKey(body.stepKey) || (hasStatus && !isChecklistStatus(body.status)) || (!hasStatus && !hasMeta)) {
     return NextResponse.json({ code: "WELCOME_DESK_STEP_INVALID" }, { status: 400 })
   }
   const authorization = await authorizeWelcomeDeskCase(supabase, user.id, body.caseId)
@@ -279,7 +287,16 @@ export async function PATCH(request: Request) {
   }
   const note = typeof body.note === "string" ? body.note.slice(0, 500) : null
 
-  if (stepNeedsArt9(body.stepKey) && (body.status === "done" || body.status === "in_progress")) {
+  if (meta.assigneeId) {
+    // Only staff of the case organization (or the owner of a private case) may
+    // own a step. The database trigger enforces the same rule for direct writes.
+    const staff = await listAssignableStaff(supabase, authorization.caseRecord)
+    if (!staff.some((row) => row.userId === meta.assigneeId)) {
+      return NextResponse.json({ code: "WELCOME_DESK_ASSIGNEE_INVALID" }, { status: 400 })
+    }
+  }
+
+  if (hasStatus && stepNeedsArt9(body.stepKey) && (body.status === "done" || body.status === "in_progress")) {
     // The consent fact belongs to the case owner. A manager in the same
     // organization may not be that owner, so read through the service role,
     // scoped by the case id already authorized above. The DB trigger enforces
@@ -298,12 +315,19 @@ export async function PATCH(request: Request) {
 
   const { error } = await supabase
     .from("welcome_desk_checklist_items")
-    .update({ status: body.status, note, updated_by: user.id })
+    .update({
+      ...(hasStatus ? { status: body.status, note } : {}),
+      ...("dueDate" in meta ? { due_date: meta.dueDate } : {}),
+      ...("assigneeId" in meta ? { assignee_id: meta.assigneeId } : {}),
+      updated_by: user.id,
+    })
     .eq("owner_id", authorization.caseRecord.owner_id)
     .eq("case_id", body.caseId)
     .eq("step_key", body.stepKey)
   if (error) {
     if (unavailable(error)) return NextResponse.json({ available: false }, { status: 200 })
+    if (hasMeta && columnMissing(error)) return NextResponse.json({ code: "WELCOME_DESK_STEP_META_UNAVAILABLE" }, { status: 503 })
+    if (meta.assigneeId && error.code === "23514") return NextResponse.json({ code: "WELCOME_DESK_ASSIGNEE_INVALID" }, { status: 400 })
     return NextResponse.json({ code: "WELCOME_DESK_UPDATE_FAILED" }, { status: 503 })
   }
 
