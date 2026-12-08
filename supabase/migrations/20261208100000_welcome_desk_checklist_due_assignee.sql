@@ -1,6 +1,7 @@
 -- EU-Workforce Welcome Desk: per-step due date and responsible person.
 --
--- Additive and idempotent. Two nullable columns on the existing checklist table;
+-- Additive and idempotent. Two nullable columns on the existing checklist table
+-- and one integrity trigger on `extracted_facts` for the payroll handoff record;
 -- no new table, no change to existing rows, policies or grants. Existing RLS
 -- (owner + organization-shared update policies) already covers the new columns.
 --
@@ -73,3 +74,37 @@ drop trigger if exists welcome_desk_checklist_assignee_guard on public.welcome_d
 create trigger welcome_desk_checklist_assignee_guard
   before insert or update of assignee_id on public.welcome_desk_checklist_items
   for each row execute function private.welcome_desk_checklist_assignee_guard();
+
+-- Payroll handoff record integrity.
+--
+-- The handoff is stored as an `extracted_facts` row with key
+-- 'welcome_desk_payroll_handoff', written only by the server after it checked
+-- the owner/admin role and payroll readiness. The existing fact policies let a
+-- case owner write facts on their own case, and a case owner can be a plain HR
+-- operator (member). Without this guard they could forge, alter or delete a
+-- handoff through the Data API. Session roles (`anon`, `authenticated`) are
+-- therefore refused for this one key; the service role and migrations pass.
+-- SECURITY INVOKER on purpose: `current_user` must be the caller's role.
+create or replace function private.welcome_desk_payroll_handoff_fact_guard()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user in ('anon', 'authenticated')
+     and ((tg_op in ('INSERT', 'UPDATE') and new.key = 'welcome_desk_payroll_handoff')
+       or (tg_op in ('UPDATE', 'DELETE') and old.key = 'welcome_desk_payroll_handoff')) then
+    raise exception 'Welcome Desk payroll handoff is recorded by the server only'
+      using errcode = '42501';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$$;
+
+revoke all on function private.welcome_desk_payroll_handoff_fact_guard() from public, anon, authenticated;
+
+drop trigger if exists welcome_desk_payroll_handoff_fact_guard on public.extracted_facts;
+create trigger welcome_desk_payroll_handoff_fact_guard
+  before insert or update or delete on public.extracted_facts
+  for each row execute function private.welcome_desk_payroll_handoff_fact_guard();

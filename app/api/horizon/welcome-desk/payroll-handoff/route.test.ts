@@ -14,28 +14,44 @@ const state = vi.hoisted(() => ({
   rows: [] as Array<Record<string, unknown>>,
   handoff: [] as Array<{ value: string; created_at: string }>,
   insertError: null as null | { code: string; message: string },
+  auditError: null as null | { code: string; message: string },
+  deletes: [] as Array<{ table: string; filters: unknown[][] }>,
   adminAvailable: true,
   inserts: [] as Array<{ table: string; value: Record<string, unknown> }>,
-  audit: vi.fn(),
   notify: vi.fn(),
 }))
 
 function builder(table: string) {
-  let mode: "select" | "insert" = "select"
+  let mode: "select" | "insert" | "delete" = "select"
+  const filters: unknown[][] = []
   const chain: Record<string, unknown> = {}
   const self = () => chain
   Object.assign(chain, {
-    select: self, eq: self, in: self, limit: self,
+    select: self, in: self, limit: self,
+    eq: (...args: unknown[]) => {
+      filters.push(args)
+      return chain
+    },
+    delete: () => {
+      mode = "delete"
+      state.deletes.push({ table, filters })
+      return chain
+    },
     insert: (value: Record<string, unknown>) => {
       mode = "insert"
       state.inserts.push({ table, value })
       return chain
     },
-    maybeSingle: async () => ({ data: table === "cases" ? { institution: "Berlin Klinik", deadline: "2027-01-04" } : null, error: null }),
+    maybeSingle: async () => ({ data: table === "cases" ? { institution: "Berlin Klinik" } : null, error: null }),
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result()).then(resolve, reject),
   })
   function result() {
-    if (mode === "insert") return { data: null, error: table === "extracted_facts" ? state.insertError : null }
+    if (mode === "insert") {
+      if (table === "extracted_facts") return { data: null, error: state.insertError }
+      if (table === "audit_events") return { data: null, error: state.auditError }
+      return { data: null, error: null }
+    }
+    if (mode === "delete") return { data: null, error: null }
     if (table === "welcome_desk_checklist_items") return { data: state.rows, error: null }
     if (table === "organization_members") {
       return {
@@ -63,7 +79,6 @@ const client = {
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }))
 vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => (state.adminAvailable ? { from: (table: string) => builder(table) } : null) }))
-vi.mock("@/lib/office/supabase/record-audit-event", () => ({ recordAuditEvent: state.audit }))
 vi.mock("@/lib/welcome-desk/notifications", () => ({
   dispatchWelcomeDeskNotification: state.notify,
   listOrgAdminRecipients: async () => [OWNER, ADMIN],
@@ -109,9 +124,10 @@ describe("payroll handoff route", () => {
     state.rows = READY_ROWS.map((row) => ({ ...row }))
     state.handoff = []
     state.insertError = null
+    state.auditError = null
+    state.deletes = []
     state.adminAvailable = true
     state.inserts = []
-    state.audit.mockReset()
     state.notify.mockReset()
   })
 
@@ -133,7 +149,8 @@ describe("payroll handoff route", () => {
     expect(body.readiness.ready).toBe(true)
     expect(body.metaAvailable).toBe(true)
     expect(body.mayHandOff).toBe(true)
-    expect(body.startDate).toBe("2027-01-04")
+    expect(body.institution).toBe("Berlin Klinik")
+    expect(body).not.toHaveProperty("startDate")
     expect(body.staff.map((row: { userId: string }) => row.userId)).toEqual([OWNER, ADMIN, MEMBER])
     expect(body.staff.find((row: { userId: string }) => row.userId === ADMIN).displayName).toBe("Mara Admin")
     expect(JSON.stringify(body)).not.toMatch(/iban|steuer_id_value|sv_number_value/i)
@@ -151,12 +168,15 @@ describe("payroll handoff route", () => {
       value: ADMIN,
       idempotency_key: `welcome-desk-payroll-handoff:${CASE}`,
     })
-    expect(state.audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      actorId: ADMIN,
-      caseId: CASE,
+    const audit = state.inserts.find((row) => row.table === "audit_events")?.value
+    // The acting admin is not the case owner: actor_id stays null (the audit FK
+    // binds case + owner) and the real actor is kept in metadata.
+    expect(audit).toMatchObject({
+      actor_id: null,
+      case_id: CASE,
       action: "welcome_desk.payroll_handoff",
-      metadata: expect.objectContaining({ automated: false, organizationId: ORG }),
-    }))
+      metadata: expect.objectContaining({ actorUserId: ADMIN, automated: false, organizationId: ORG }),
+    })
     expect(state.notify).toHaveBeenCalledWith(expect.objectContaining({
       organizationId: ORG,
       kind: "onboarding_status",
@@ -173,7 +193,7 @@ describe("payroll handoff route", () => {
     expect(body.code).toBe("WELCOME_DESK_PAYROLL_NOT_READY")
     expect(body.readiness.missing).toEqual(["sv_nummer"])
     expect(state.inserts).toHaveLength(0)
-    expect(state.audit).not.toHaveBeenCalled()
+    expect(state.inserts.some((row) => row.table === "audit_events")).toBe(false)
     expect(state.notify).not.toHaveBeenCalled()
   })
 
@@ -187,7 +207,7 @@ describe("payroll handoff route", () => {
     state.insertError = { code: "23505", message: "duplicate key value violates unique constraint" }
     const race = await post({ caseId: CASE })
     expect(race.status).toBe(409)
-    expect(state.audit).not.toHaveBeenCalled()
+    expect(state.inserts.some((row) => row.table === "audit_events")).toBe(false)
     expect(state.notify).not.toHaveBeenCalled()
   })
 
@@ -216,7 +236,7 @@ describe("payroll handoff route", () => {
   it("fails closed without the service role", async () => {
     state.adminAvailable = false
     expect((await post({ caseId: CASE })).status).toBe(503)
-    expect(state.audit).not.toHaveBeenCalled()
+    expect(state.inserts.some((row) => row.table === "audit_events")).toBe(false)
   })
 
   it("degrades when the due-date columns are not migrated yet", async () => {
@@ -237,5 +257,22 @@ describe("payroll handoff route", () => {
     } finally {
       client.from = original
     }
+  })
+
+  it("records the owner as actor when the owner hands off", async () => {
+    state.userId = OWNER
+    state.role = "owner"
+    expect((await post({ caseId: CASE })).status).toBe(201)
+    expect(state.inserts.find((row) => row.table === "audit_events")?.value).toMatchObject({ actor_id: OWNER })
+  })
+
+  it("rolls the handoff back when the audit event cannot be written", async () => {
+    state.auditError = { code: "23503", message: "violates foreign key constraint" }
+    const response = await post({ caseId: CASE })
+    expect(response.status).toBe(503)
+    expect((await response.json()).code).toBe("WELCOME_DESK_PAYROLL_AUDIT_FAILED")
+    const removed = state.deletes.find((row) => row.table === "extracted_facts")
+    expect(removed?.filters).toEqual([["owner_id", OWNER], ["idempotency_key", `welcome-desk-payroll-handoff:${CASE}`]])
+    expect(state.notify).not.toHaveBeenCalled()
   })
 })

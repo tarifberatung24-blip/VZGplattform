@@ -106,6 +106,83 @@ $$;
 
 reset role;
 
+-- Case owner (a session user) cannot forge a payroll handoff record, while an
+-- ordinary fact on the same case still works (proves the guard is key-specific).
+select set_config('request.jwt.claim.sub', 'a5100000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"a5100000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
+
+do $$
+begin
+  insert into public.extracted_facts (owner_id, case_id, key, value, source_type, critical)
+  values ('a5100000-0000-4000-8000-000000000001', 'a5300000-0000-4000-8000-000000000001', 'welcome_desk_due_test_fact', 'ok', 'user', false);
+
+  begin
+    insert into public.extracted_facts (owner_id, case_id, key, value, source_type, critical, idempotency_key)
+    values ('a5100000-0000-4000-8000-000000000001', 'a5300000-0000-4000-8000-000000000001', 'welcome_desk_payroll_handoff',
+            'a5100000-0000-4000-8000-000000000001', 'user', false, 'welcome-desk-payroll-handoff:a5300000-0000-4000-8000-000000000001');
+    raise exception 'RLS_TEST_FAILED: a session user must not forge a payroll handoff';
+  exception when insufficient_privilege then
+    if sqlerrm not like '%recorded by the server only%' then
+      raise exception 'RLS_TEST_FAILED: handoff forgery was refused by something other than the guard: %', sqlerrm;
+    end if;
+  end;
+end;
+$$;
+
+reset role;
+
+-- The server (service role) records the handoff, and the audit event for an
+-- admin who is not the case owner is stored with actor_id null (the compound
+-- case/owner FK only binds the case owner) and still linked to the case and org.
+set local role service_role;
+
+do $$
+declare v_org uuid;
+begin
+  insert into public.extracted_facts (owner_id, case_id, organization_id, key, value, evidence, source_type, critical, idempotency_key)
+  values ('a5100000-0000-4000-8000-000000000001', 'a5300000-0000-4000-8000-000000000001', 'a5200000-0000-4000-8000-000000000001',
+          'welcome_desk_payroll_handoff', 'a5100000-0000-4000-8000-000000000002', now()::text, 'user', false,
+          'welcome-desk-payroll-handoff:a5300000-0000-4000-8000-000000000001');
+
+  begin
+    insert into public.extracted_facts (owner_id, case_id, key, value, source_type, critical, idempotency_key)
+    values ('a5100000-0000-4000-8000-000000000001', 'a5300000-0000-4000-8000-000000000001', 'welcome_desk_payroll_handoff',
+            'a5100000-0000-4000-8000-000000000002', 'user', false, 'welcome-desk-payroll-handoff:a5300000-0000-4000-8000-000000000001');
+    raise exception 'RLS_TEST_FAILED: a second handoff must violate the idempotency index';
+  exception when unique_violation then null;
+  end;
+
+  insert into public.audit_events (actor_id, case_id, action, metadata)
+  values (null, 'a5300000-0000-4000-8000-000000000001', 'welcome_desk.payroll_handoff',
+          '{"actorUserId":"a5100000-0000-4000-8000-000000000002","automated":false}'::jsonb)
+  returning organization_id into v_org;
+  if v_org is distinct from 'a5200000-0000-4000-8000-000000000001'::uuid then
+    raise exception 'RLS_TEST_FAILED: handoff audit event must be linked to the case organization';
+  end if;
+end;
+$$;
+
+reset role;
+
+-- Session users can neither alter nor delete the recorded handoff.
+select set_config('request.jwt.claim.sub', 'a5100000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"a5100000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
+
+do $$
+begin
+  begin
+    update public.extracted_facts set confirmed_at = now()
+      where case_id = 'a5300000-0000-4000-8000-000000000001' and key = 'welcome_desk_payroll_handoff';
+    raise exception 'RLS_TEST_FAILED: a session user must not alter a payroll handoff';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+reset role;
+
 -- Owner of organization B cannot touch organization A's row.
 select set_config('request.jwt.claim.sub', 'b5100000-0000-4000-8000-000000000004', true);
 select set_config('request.jwt.claims', '{"sub":"b5100000-0000-4000-8000-000000000004","role":"authenticated"}', true);

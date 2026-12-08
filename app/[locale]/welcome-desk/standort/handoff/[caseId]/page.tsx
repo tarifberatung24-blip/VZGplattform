@@ -57,8 +57,6 @@ export default async function PayrollHandoffPrintPage({ params }: { params: Prom
         <dd>{displayName(summary.title)}</dd>
         <dt className="text-slate-500">{copy.printSite}</dt>
         <dd>{summary.institution ?? "—"}</dd>
-        <dt className="text-slate-500">{copy.printStart}</dt>
-        <dd>{day(summary.startDate)}</dd>
         <dt className="text-slate-500">{copy.printStatus}</dt>
         <dd>{summary.handoff ? copy.handedOff : summary.readiness.ready ? copy.ready : copy.notReady}</dd>
         {summary.handoff ? (

@@ -30,4 +30,12 @@ describe("checklist due_date/assignee migration contract", () => {
     expect(rls).toContain("RLS_TEST_FAILED: worker must not be an assignee")
     expect(workflow).toContain("supabase/tests/rls/welcome_desk_checklist_due_assignee.sql")
   })
+
+  it("refuses the payroll handoff fact key for session roles", () => {
+    expect(migration).toMatch(/current_user in \('anon', 'authenticated'\)/)
+    expect(migration).toMatch(/before insert or update or delete on public\.extracted_facts/)
+    expect(migration).toMatch(/welcome_desk_payroll_handoff_fact_guard\(\)\s+returns trigger\s+language plpgsql\s+security invoker/)
+    expect(rollback).toContain("drop trigger if exists welcome_desk_payroll_handoff_fact_guard on public.extracted_facts")
+    expect(rls).toContain("RLS_TEST_FAILED: a session user must not forge a payroll handoff")
+  })
 })

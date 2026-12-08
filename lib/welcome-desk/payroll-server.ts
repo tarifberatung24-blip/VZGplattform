@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checklistStep, normalizeChecklistState, isChecklistStatus, type ChecklistStatus, type ChecklistStepKey } from "./checklist"
 import { isWelcomeDeskStaffRole, mayPerformWelcomeDeskAction, type WelcomeDeskCaseAccess } from "./access"
 import { authorizeWelcomeDeskCase, type WelcomeDeskSupabaseClient } from "./server-access"
-import { PAYROLL_HANDOFF_FACT_KEY, berlinToday, derivePayrollReadiness, isStepOverdue, type PayrollReadiness } from "./payroll"
+import { PAYROLL_HANDOFF_FACT_KEY, berlinToday, payrollHandoffIdempotencyKey, derivePayrollReadiness, isStepOverdue, type PayrollReadiness } from "./payroll"
 
 /**
  * Server reads for the payroll handoff: checklist with due date and assignee,
@@ -31,7 +31,6 @@ export type PayrollSummary = {
   caseId: string
   title: string
   institution: string | null
-  startDate: string | null
   organizationId: string | null
   /** False until the due-date/assignee migration is applied; the rest still works. */
   metaAvailable: boolean
@@ -104,6 +103,7 @@ export async function readPayrollHandoff(
     .eq("owner_id", caseRecord.owner_id)
     .eq("case_id", caseRecord.id)
     .eq("key", PAYROLL_HANDOFF_FACT_KEY)
+    .eq("idempotency_key", payrollHandoffIdempotencyKey(caseRecord.id))
     .limit(1)
   const row = (data ?? [])[0] as { value: string; created_at: string } | undefined
   if (!row) return null
@@ -127,7 +127,7 @@ export async function loadPayrollSummary(
   const caseRecord = authorization.caseRecord
 
   const [detail, checklist, staff, handoff] = await Promise.all([
-    supabase.from("cases").select("institution, deadline").eq("id", caseId).maybeSingle(),
+    supabase.from("cases").select("institution").eq("id", caseId).maybeSingle(),
     readChecklistRows(supabase, caseId),
     listAssignableStaff(supabase, caseRecord),
     readPayrollHandoff(supabase, caseRecord),
@@ -155,14 +155,13 @@ export async function loadPayrollSummary(
   })
 
   const names = new Map(staff.map((row) => [row.userId, row.displayName]))
-  const info = (detail.data ?? null) as { institution: string | null; deadline: string | null } | null
+  const info = (detail.data ?? null) as { institution: string | null } | null
   return {
     kind: "ok",
     summary: {
       caseId,
       title: caseRecord.title,
       institution: info?.institution ?? null,
-      startDate: info?.deadline ?? null,
       organizationId: caseRecord.organization_id,
       metaAvailable: checklist.metaAvailable,
       steps,

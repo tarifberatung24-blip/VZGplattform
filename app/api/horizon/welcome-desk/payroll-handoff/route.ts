@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
-import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { authorizeWelcomeDeskCase } from "@/lib/welcome-desk/server-access"
 import { PAYROLL_HANDOFF_FACT_KEY, payrollHandoffIdempotencyKey } from "@/lib/welcome-desk/payroll"
@@ -23,7 +22,10 @@ export const runtime = "nodejs"
  *   and when.
  *
  * The handoff is a row on the existing `extracted_facts` table with a unique
- * `(owner_id, idempotency_key)`, so a double click cannot hand off twice.
+ * `(owner_id, idempotency_key)`, so a double click cannot hand off twice. A
+ * database trigger refuses that fact key for session roles, so only this
+ * server path can create it. In-app notifications go to the Welcome Desk
+ * notification store, which has no inbox UI yet (same as review notifications).
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -107,13 +109,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "WELCOME_DESK_PAYROLL_HANDOFF_FAILED" }, { status: 503 })
   }
 
+  // The audit event is part of the handoff, not best-effort: if it cannot be
+  // written, the handoff record is removed again and the request fails.
+  // `audit_events` binds (case_id, actor_id) to the case owner, so an admin who
+  // is not the owner is recorded as `metadata.actorUserId` with actor_id null;
+  // the before-insert trigger still links the event to the case organization.
   const stepSnapshot = summary.steps.map((step) => ({ key: step.key, status: step.status, dueDate: step.dueDate }))
-  await recordAuditEvent(admin, {
-    actorId: user.id,
-    caseId,
+  const audit = await admin.from("audit_events").insert({
+    actor_id: user.id === caseRecord.owner_id ? user.id : null,
+    case_id: caseId,
     action: "welcome_desk.payroll_handoff",
-    metadata: { organizationId: caseRecord.organization_id, handedOffAt, steps: stepSnapshot, automated: false },
+    metadata: { actorUserId: user.id, organizationId: caseRecord.organization_id, handedOffAt, steps: stepSnapshot, automated: false },
   })
+  if (audit.error) {
+    await admin
+      .from("extracted_facts")
+      .delete()
+      .eq("owner_id", caseRecord.owner_id)
+      .eq("idempotency_key", payrollHandoffIdempotencyKey(caseId))
+    return NextResponse.json({ code: "WELCOME_DESK_PAYROLL_AUDIT_FAILED" }, { status: 503 })
+  }
 
   const recipients = await listOrgAdminRecipients(caseRecord.organization_id)
   await dispatchWelcomeDeskNotification({

@@ -38,6 +38,8 @@ function isKnownLocalizedPath(pathname: string) {
   if (segments[0] === "admin" && segments[1] === "users" && segments.length === 3) return true
   if (segments[0] === "guide" && (segments.length === 1 || segments.length === 2)) return true
   if (segments[0] === "welcome-desk" && segments[1] === "join" && segments.length === 3 && /^[A-Za-z0-9_-]{43}$/.test(segments[2] ?? "")) return true
+  // Printable payroll handoff summary; the page itself authorizes the case.
+  if (segments[0] === "welcome-desk" && segments[1] === "standort" && segments[2] === "handoff" && segments.length === 4 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segments[3] ?? "")) return true
   // A guide topic is checked against the slug list rather than the corpus, so an
   // unknown slug is rejected here. The page's own `notFound()` cannot do it: the root
   // layout reads cookies, so every response is already streaming by then and the

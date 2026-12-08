@@ -31,7 +31,7 @@ describe("localized workspace routes", () => {
     publishedPuckPageExistsMock.mockResolvedValue(null)
   })
 
-  it.each(["/bg/forum", "/de/forum", "/bg/admin/forum", "/de/welcome-desk/standort", "/bg/welcome-desk/join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"])("passes %s through the proxy", async (path) => {
+  it.each(["/bg/forum", "/de/forum", "/bg/admin/forum", "/de/welcome-desk/standort", "/bg/welcome-desk/join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "/de/welcome-desk/standort/handoff/44444444-4444-4444-8444-444444444444"])("passes %s through the proxy", async (path) => {
     const response = await proxy(new NextRequest(`https://horizon.test${path}`))
 
     expect(response.status).toBe(200)
@@ -101,5 +101,10 @@ describe("unknown public CMS pages", () => {
 
     expect(response.status).toBe(200)
     expect(updateSessionMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(["/de/welcome-desk/standort/handoff/not-a-uuid", "/bg/welcome-desk/standort/handoff/44444444-4444-4444-8444-444444444444/extra"])("answers %s with 404 before rendering", async (path) => {
+    const response = await proxy(new NextRequest(`https://horizon.test${path}`))
+    expect(response.status).toBe(404)
   })
 })
