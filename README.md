@@ -140,7 +140,7 @@ Public pages and `/api/health` can run without Supabase configuration. Protected
 | `pnpm ai:route "task"` | Route a task to the appropriate local/cloud model |
 | `pnpm security:zap` | Run the ZAP security scan helper |
 
-Run the same verification gates as CI before opening a pull request:
+Optional local checks. Run only what is relevant to the change; implementation does not wait on a full verification sequence. The complete check is available manually from GitHub Actions → Optional CI:
 
 ```bash
 pnpm lint
