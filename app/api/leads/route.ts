@@ -3,6 +3,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { locales } from "@/lib/office/locales"
 import { checkRateLimit, getRequestKey } from "@/lib/rate-limit"
+import { notifyOwnerOfLead } from "@/lib/leads/notify-owner"
 
 const leadSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -55,6 +56,9 @@ export async function POST(request: Request) {
       console.error("[leads] insert failed", error.message)
       return NextResponse.json({ code: "LEAD_STORE_FAILED" }, { status: 500 })
     }
+
+    // Best effort: the lead is already stored, so a mail problem never fails the request.
+    await notifyOwnerOfLead({ name, email, message, locale: resolvedLocale, origin: origin ?? request.headers.get("origin")?.slice(0, 500) ?? null })
 
     return NextResponse.json({ ok: true }, { status: 201 })
   } catch (error) {
