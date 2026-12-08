@@ -181,16 +181,16 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
   },
   "welcome-desk": {
     title: {
-      bg: "EU-Workforce Welcome Desk — онбординг на служители от BG/RO",
-      de: "EU-Workforce Welcome Desk – Onboarding für Mitarbeitende aus BG/RO",
+      bg: "Онбординг на служители в Германия | EU-Workforce Welcome Desk",
+      de: "Mitarbeiter-Onboarding in Deutschland | EU-Workforce Welcome Desk",
     },
     description: {
-      bg: "Безплатен B2B пилот за онбординг на нови служители от България и Румъния: един обект, до 15 души, 30 дни. Списъци и обяснения на BG/RO/DE, проверка на документи, канал за въпроси с ескалация към HR; данните се пазят криптирано в Supabase.",
-      de: "Kostenloser B2B-Pilot für das Onboarding neuer Mitarbeitender aus Bulgarien und Rumänien: ein Standort, bis zu 15 Personen, 30 Tage. Checklisten und Erklärungen in BG/RO/DE, Unterlagen-Check, Fragen-Kanal mit Eskalation an HR; die Daten liegen verschlüsselt in Supabase.",
+      bg: "B2B пилот за Personaldienstleister и работодатели: кандидатски документи с HR преглед, onboarding checklist и комуникация на BG/RO/DE. Един обект, до 15 души, 30 дни.",
+      de: "B2B-Pilot für Personaldienstleister und Arbeitgeber: Kandidatenunterlagen mit HR-Prüfung, Onboarding-Checkliste und Kommunikation in BG/RO/DE. Ein Standort, bis zu 15 Personen, 30 Tage.",
     },
     keywords: {
-      bg: ["онбординг служители Германия", "Zeitarbeit", "Bulgarien Rumänien", "Krankenkasse Anmeldung"],
-      de: ["Onboarding Mitarbeitende Deutschland", "Zeitarbeit", "Bulgarien Rumänien", "Krankenkasse Anmeldung"],
+      bg: ["онбординг служители Германия", "кандидатски документи", "Zeitarbeit", "работници България Румъния", "HR onboarding"],
+      de: ["Mitarbeiter-Onboarding Deutschland", "Kandidatenunterlagen", "Zeitarbeit", "Mitarbeitende Bulgarien Rumänien", "HR Onboarding"],
     },
   },
 }

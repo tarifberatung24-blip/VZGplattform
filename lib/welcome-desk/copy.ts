@@ -1,24 +1,18 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
 
 /**
- * Copy for the public EU-Workforce Welcome Desk page.
+ * Public EU-Workforce Welcome Desk copy.
  *
- * The page describes a B2B onboarding service for new employees from Bulgaria
- * and Romania (one location, up to 15 people, 30 days). The copy lives here, not
- * in the page component, because the repository's `i18n:hardcoded` scanner walks
- * `app/` and `components/` and only `lib/` is exempt — a bilingual page keeps its
- * strings beside the data it describes.
+ * The offer covers candidate-document intake and controlled onboarding for one
+ * German worksite, up to 15 people, over 30 days. Bulgarian and German are
+ * written independently.
  *
- * Two rules shape the wording, and they are not decoration:
- * - **The boundaries are part of the offer.** "Erklären" is administrative
- *   information, not Rechtsdienstleistung (RDG §2) or Steuerberatung (StBerG §2).
- *   The page states what the service does not do, and where it refers instead.
- * - **No promised outcome.** No guaranteed approval, no guaranteed saving, no
- *   automated decision. The pilot measures numbers; it does not promise them.
- *
- * Bulgarian and German are written independently, not translated word for word.
+ * Keep the operational boundaries visible:
+ * - Candidate documents are reviewed by HR; the platform does not rank or reject.
+ * - External AI processing of candidate-document content is disabled by default.
+ * - Organization membership and access roles must be verified before activation.
+ * - No legal/tax advice, guaranteed approval, or unsupported vendor integration.
  */
-
 export type WelcomeDeskCopy = {
   back: string
   eyebrow: string
@@ -54,247 +48,321 @@ export const welcomeDeskCopy: Record<Locale, WelcomeDeskCopy> = {
     eyebrow: "VZG CONSULT · B2B пилот",
     title: "EU-Workforce Welcome Desk",
     intro:
-      "Онбординг на нови служители от България и Румъния — един обект, до 15 души, 30 дни. Списъци за проверка и обяснения на български, румънски и немски, проверка на документите, канал за въпроси с ескалация към твоя HR и преглед на статуса.",
-    ctaPrimary: "Заяви пилотен разговор",
-    ctaSecondary: "Виж услугите",
-    ctaSite: "Моят обект",
+      "От кандидатските документи до първия работен ден — един проследим процес за служители от България и Румъния. HR подрежда и проверява документите, а служителите получават указания и канал за връзка на български, румънски и немски. Пилотът е за един обект, до 15 души и 30 дни.",
+    ctaPrimary: "Заяви пилот",
+    ctaSecondary: "Разгледай услугите",
+    ctaSite: "Вход за екипа",
     audience: {
       title: "За кого е подходящо",
       intro:
-        "За обекти, които наемат хора от България и Румъния и не могат сами да минават през институциите вместо тях.",
+        "За германски работодатели и Personaldienstleister, които наемат хора от България и Румъния и искат ясен контрол върху документите, задачите и статуса.",
       items: [
-        { title: "Zeitarbeit и Personaldienstleister", body: "Много нови назначения, малко време за институции и документи." },
-        { title: "Логистика и производство", body: "Пиков сезон, голяма текучост, езикова бариера." },
-        { title: "Грижи и Pflege", body: "Документи, преводи, кратки срокове, интеграция." },
-        { title: "Строителство", body: "Малък или никакъв HR, всичко минава през ръководителя на обекта." },
+        {
+          title: "Zeitarbeit и Personaldienstleister",
+          body: "Кандидатски документи, чести назначения и повтаряем процес по обекти.",
+        },
+        {
+          title: "Логистика и транспорт",
+          body: "Смени, няколко работни площадки и нужда от навременни документи.",
+        },
+        {
+          title: "Производство и занаяти",
+          body: "Регулярни назначения, координация с HR и проследяване на липсващи документи.",
+        },
+        {
+          title: "Почистване и хотелиерство",
+          body: "Много нови служители, езикови бариери и специфични документи преди старт.",
+        },
       ],
     },
     included: {
-      title: "Какво включва пилотът",
-      intro: "Пет неща, които поемаме, за да стигнат новите хора до първия си работен ден подготвени.",
+      title: "От кандидат до въвеждане",
+      intro:
+        "Кандидатските документи и onboarding стъпките остават в един работен процес с проверка от човек.",
       items: [
         {
-          title: "Welcome Pack",
-          body: "Списъци за проверка и обяснения на BG/RO/DE за всяко лице: Wohnsitzanmeldung, Steuer-ID, SV-Nummer, Krankenkasse, Bankkonto.",
+          title: "Кандидатски документи",
+          body: "CV, документ за самоличност, квалификации и трудови доказателства се подреждат по вид. HR може да качва, преглежда и потвърждава документите с бележка.",
         },
-        { title: "Проверка на документите", body: "Проверяваме пълнотата на документите и подготвяме срещите." },
-        { title: "Канал за въпроси", body: "Асистент на BG/RO/DE с ескалация към твоя HR в работно време." },
-        { title: "Преглед на статуса", body: "Статус на онбординга за всяко лице и седмичен отчет." },
-        { title: "Заключение", body: "Оценка с измерени стойности в края на пилота." },
+        {
+          title: "Welcome Pack и checklist",
+          body: "Персонални стъпки за адресна регистрация, Steuer-ID, SV-Nummer, Krankenkasse и банкова сметка.",
+        },
+        {
+          title: "Проверка преди старт",
+          body: "Виждаш статуса на документите и кой е потвърдил проверката. За приложимите сектори се показват и нужните хартиени доказателства.",
+        },
+        {
+          title: "Покана към служителя",
+          body: "Служителят получава индивидуална връзка, през която изпраща нужните документи и следи своите onboarding стъпки.",
+        },
+        {
+          title: "Комуникация и статус",
+          body: "Канал за въпроси на BG/RO/DE, ескалация към HR и общ преглед на напредъка по всеки случай.",
+        },
       ],
     },
     process: {
-      title: "Как минава всеки случай",
-      intro: "Един и същ ред, за да остане решението твое.",
+      title: "Как минава процесът",
+      intro: "HR запазва контрола върху проверките, решенията и следващите действия.",
       steps: [
-        "Разбираме какво пише в документа.",
-        "Проверяваме го спрямо ситуацията на лицето.",
-        "Обясняваме го разбираемо на BG/RO/DE, с източници.",
-        "Ти преглеждаш резултата.",
-        "Ти одобряваш всеки следващ ход.",
-        "Ескалацията към HR идва с ясен статус.",
+        "HR добавя кандидата и прикачва наличните документи.",
+        "Документите се подреждат по вид; извлечената информация остава за проверка.",
+        "HR преглежда оригиналите, потвърждава проверката и при нужда записва бележка.",
+        "При решение за назначаване кандидатът се свързва с onboarding case и checklist.",
+        "Служителят получава индивидуална връзка и изпраща липсващите документи.",
+        "HR следи статуса и потвърждава следващите стъпки.",
       ],
     },
     pilot: {
-      title: "Безплатен пилотен проект",
+      title: "Пилот за един обект",
       badge: "30 дни",
       price: "0 €",
-      unit: "безплатно, за 30 дни и един обект",
-      intro: "Един обект, до 15 нови служители от България и Румъния.",
+      unit: "за 30 дни · един обект",
+      intro: "Провери процеса с до 15 души от България и Румъния.",
       bullets: [
-        "Един обект, до 15 нови служители",
-        "30 дни, безплатно",
-        "Списъци за проверка и обяснения на BG/RO/DE",
-        "Проверка на документи и подготовка на срещи",
-        "Канал за въпроси с ескалация към HR",
-        "Седмичен отчет и заключителна оценка",
+        "Един обект, до 15 души",
+        "30 дни без такса",
+        "Кандидатски документи с преглед от HR",
+        "Onboarding checklist и Welcome Pack на BG/RO/DE",
+        "Индивидуални покани и канал за въпроси",
+        "Статус на документите и следа от проверките",
       ],
-      note: "Пилотът е безплатен. Цената на последващ абонамент се определя отделно и се потвърждава при сключване; нищо не се дължи за пилотните 30 дни.",
+      note:
+        "Пилотът е безплатен. Възможен последващ абонамент се договаря отделно; за 30-те пилотни дни не се дължи такса.",
     },
     data: {
-      title: "Данни и сигурност",
+      title: "Данни, достъп и контрол",
       intro:
-        "Пилотът включва събирането, обработването и съхраняването на данните на работниците на криптиран сървър в Supabase.",
+        "Преди старта потвърждаваме организацията, упълномощените роли, целите и сроковете за обработка. Пилотът започва след договорените правила и AVV.",
       items: [
         {
-          title: "Събиране",
-          body: "Данните се въвеждат чрез защитена връзка или качване; събираме само каквото е нужно за онбординга.",
+          title: "Само нужните данни",
+          body: "Събираме само данните и документите, необходими за конкретната кандидатска или onboarding стъпка.",
         },
         {
-          title: "Обработка",
-          body: "Обработваме данните, за да подготвим списъците, обясненията и проверката на документите; без автоматични решения.",
+          title: "Достъп по организация",
+          body: "Преди активиране потвърждаваме организацията и членството на всеки потребител. Достъпът се определя по роля; записи не се присвояват по име или локация.",
         },
         {
-          title: "Криптирано съхранение",
-          body: "Данните се съхраняват криптирано в Supabase; достъпът е ограничен по роли.",
+          title: "Частно хранилище",
+          body: "Кандидатските файлове се съхраняват в частно Supabase Storage хранилище. Оригиналният файл остава отделен от извлечения текст.",
         },
         {
-          title: "Твоят контрол",
-          body: "Ти одобряваш всеки следващ ход; достъпът и сроковете за съхранение се уреждат в AVV преди старта.",
+          title: "AI и човешки преглед",
+          body: "Външната AI обработка на съдържанието на кандидатски документи е изключена по подразбиране. HR проверява документите и взема решенията за подбор и следващите действия.",
         },
       ],
     },
     metrics: {
-      title: "Какво измерваме",
-      intro: "Пилотът не обещава числа; измерва ги.",
+      title: "Какво проследяваме",
+      intro:
+        "Сравняваме началното състояние с реално записаните документи, стъпки и запитвания — без предварителни обещания за резултат.",
       items: [
-        { label: "HR време за онбординг", measure: "сравнение с изходното ниво" },
-        { label: "Дни до пълни документи", measure: "от датата на започване" },
-        { label: "Дял напълно готови до ден 7", measure: "от статуса в таблото" },
-        { label: "Удовлетвореност на служителите", measure: "оценка 1–5" },
-        { label: "Дял на въпросите към HR", measure: "ескалирани запитвания" },
+        { label: "Време на HR за onboarding", measure: "сравнение с началната стойност" },
+        { label: "Липсващи документи", measure: "по човек и вид" },
+        { label: "Време до комплектоване", measure: "от поканата до потвърждението" },
+        { label: "Завършени checklist стъпки", measure: "статус по случай" },
+        { label: "Запитвания към HR", measure: "ескалирани съобщения" },
       ],
     },
     boundaries: {
       title: "Какво не правим",
-      intro: "Тези граници са част от услугата, не дребен шрифт.",
+      intro: "Тези граници са част от услугата и важат за всеки случай.",
       items: [
-        "Няма правна консултация (RDG §2): не изготвяме писма, Lohn или Kündigung.",
-        "Няма данъчна консултация (StBerG §2): без избор на Steuerklasse, Steuererklärung или заявления за Kindergeld.",
-        "Не обещаваме одобрение от Krankenkasse; даваме ориентация и посочваме източници.",
-        "Не вземаме решения за наемане, не уволняваме и не прекратяваме.",
-        "Не подаваме документи до институции без предварително съгласие.",
-        "За такива случаи насочваме към HR, Familienkasse, Lohnsteuerhilfeverein или Faire Mobilität, без възнаграждение (§9 StBerG).",
+        "Не даваме правна консултация (RDG §2), не изготвяме правни писма, Lohn или Kündigung.",
+        "Не даваме данъчна консултация (StBerG §2), не избираме Steuerklasse и не подаваме Steuererklärung или заявления за Kindergeld.",
+        "Не обещаваме приемане от Krankenkasse; даваме административна ориентация и посочваме източници.",
+        "Не класираме, отхвърляме или одобряваме кандидати автоматично. Решението за подбор остава при HR.",
+        "Не назначаваме, не уволняваме и не вземаме трудови решения вместо работодателя.",
+        "Не изпращаме документи до институции без предварително съгласие и потвърждение.",
+        "За правни, данъчни или специализирани въпроси насочваме към HR или подходящ квалифициран консултант.",
       ],
     },
     legal: {
       title: "Правна рамка",
-      intro: "Спазваме правилата, които важат за този тип услуга.",
+      intro: "Преди пилота уточняваме приложимите задължения и отговорностите на страните.",
       items: [
-        { title: "UWG §7", body: "Обаждане и LinkedIn само след проверка на изискванията; имейл само след изрично съгласие." },
-        { title: "AÜG §11 Abs. 2", body: "Помагаме с Merkblatt и Nachweis на майчин език, когато е приложимо." },
+        {
+          title: "UWG §7",
+          body: "Контактът по телефон и LinkedIn се извършва само след проверка на приложимите изисквания; имейл — след изрично съгласие.",
+        },
+        {
+          title: "AÜG §11 Abs. 2",
+          body: "Съдействаме с приложимите Merkblatt и Nachweis на разбираем език. Законовите задължения остават на работодателя.",
+        },
         {
           title: "DSGVO Art. 28, 9, 88",
-          body: "AVV с всеки клиент; данните се пазят криптирано в Supabase; данните за Krankenkasse искат изрично съгласие; BetrVG §87 при технически средства.",
+          body: "AVV се урежда преди старта. Данни за здравната каса се обработват само при валидно правно основание и необходимото отделно съгласие; само отметка не замества правното основание.",
         },
-        { title: "AI Act Art. 50", body: "Означаваме ясно, че асистентът работи с изкуствен интелект." },
+        {
+          title: "AI и човешки контрол",
+          body: "Обозначаваме взаимодействието с AI. Системата не взема решения за подбор, назначаване или отхвърляне на кандидати.",
+        },
       ],
     },
     notice:
-      "VZG CONSULT и Tarifberater24 предоставят административна помощ. HORIZON не е застраховател, не дава правен или данъчен съвет и не обещава цена, спестяване или одобрение. Няма автоматични решения; всяко действие минава през твоето одобрение.",
+      "VZG CONSULT и Tarifberater24 предоставят административна помощ. HORIZON не е застраховател и не дава правен или данъчен съвет. Не обещаваме цена, спестяване или одобрение. AI не взема решения за подбор; всяко съществено действие се потвърждава от отговорен човек.",
   },
   de: {
     back: "Zur Startseite",
     eyebrow: "VZG CONSULT · B2B-Pilot",
     title: "EU-Workforce Welcome Desk",
     intro:
-      "Onboarding neuer Mitarbeitender aus Bulgarien und Rumänien – ein Standort, bis zu 15 Personen, 30 Tage. Checklisten und Erklärungen in BG/RO/DE, Unterlagen-Check, ein Fragen-Kanal mit Eskalation an Ihr HR und eine Statusübersicht.",
-    ctaPrimary: "Pilotgespräch anfragen",
+      "Von den Kandidatenunterlagen bis zum ersten Arbeitstag: ein nachvollziehbarer Prozess für Mitarbeitende aus Bulgarien und Rumänien. HR ordnet und prüft die Unterlagen; Mitarbeitende erhalten Hinweise und einen Kontaktkanal auf Bulgarisch, Rumänisch und Deutsch. Der Pilot gilt für einen Standort, bis zu 15 Personen und 30 Tage.",
+    ctaPrimary: "Pilot anfragen",
     ctaSecondary: "Leistungen ansehen",
-    ctaSite: "Mein Standort",
+    ctaSite: "Team-Login",
     audience: {
       title: "Für wen",
       intro:
-        "Für Standorte, die Mitarbeitende aus Bulgarien und Rumänien einstellen und die Behördenwege nicht selbst übernehmen können.",
+        "Für Arbeitgeber und Personaldienstleister in Deutschland, die Menschen aus Bulgarien und Rumänien einstellen und Unterlagen, Aufgaben und Status klar steuern möchten.",
       items: [
-        { title: "Zeitarbeit und Personaldienstleister", body: "Viele Neuzugänge, wenig Zeit für Behörden und Unterlagen." },
-        { title: "Logistik und Produktion", body: "Peak-Saison, hohe Fluktuation, Sprachbarriere." },
-        { title: "Pflege", body: "Unterlagen, Übersetzungen, kurze Fristen, Integration." },
-        { title: "Bau", body: "Wenig oder kein HR; alles läuft über die Bauleitung." },
+        {
+          title: "Zeitarbeit und Personaldienstleister",
+          body: "Kandidatenunterlagen, häufige Einstellungen und ein wiederholbarer Ablauf an mehreren Standorten.",
+        },
+        {
+          title: "Logistik und Transport",
+          body: "Schichtbetrieb, mehrere Einsatzorte und rechtzeitig benötigte Unterlagen.",
+        },
+        {
+          title: "Produktion und Handwerk",
+          body: "Regelmäßige Einstellungen, HR-Abstimmung und Übersicht über fehlende Unterlagen.",
+        },
+        {
+          title: "Gebäudereinigung und Gastgewerbe",
+          body: "Viele Neueinstellungen, Sprachbarrieren und branchenspezifische Unterlagen vor dem Start.",
+        },
       ],
     },
     included: {
-      title: "Was der Pilot enthält",
-      intro: "Fünf Leistungen, damit neue Mitarbeitende zum ersten Arbeitstag vorbereitet sind.",
+      title: "Vom Kandidaten zum Onboarding",
+      intro:
+        "Kandidatenunterlagen und Onboarding-Schritte bleiben in einem nachvollziehbaren Ablauf mit menschlicher Prüfung.",
       items: [
         {
-          title: "Welcome Pack",
-          body: "Checklisten und Erklärungen in BG/RO/DE je Person: Wohnsitzanmeldung, Steuer-ID, SV-Nummer, Krankenkasse, Bankkonto.",
+          title: "Kandidatenunterlagen",
+          body: "Lebenslauf, Identitätsnachweis, Qualifikationen und Beschäftigungsnachweise werden nach Typ geordnet. HR kann Dokumente hochladen, ansehen und mit einer Prüfnotiz bestätigen.",
         },
-        { title: "Unterlagen-Check", body: "Vollständigkeitsprüfung der Dokumente und Terminvorbereitung." },
-        { title: "Fragen-Kanal", body: "Assistent in BG/RO/DE mit Eskalation an Ihr HR zu Geschäftszeiten." },
-        { title: "Statusübersicht", body: "Onboarding-Status je Person und ein Wochenreport." },
-        { title: "Abschluss", body: "Auswertung mit Messwerten am Ende des Piloten." },
+        {
+          title: "Welcome Pack und Checkliste",
+          body: "Persönliche Schritte zu Wohnsitzanmeldung, Steuer-ID, SV-Nummer, Krankenkasse und Bankkonto.",
+        },
+        {
+          title: "Prüfung vor Arbeitsbeginn",
+          body: "Sie sehen den Dokumentenstatus und wer die Prüfung bestätigt hat. Für einschlägige Branchen werden auch die erforderlichen Papiernachweise angezeigt.",
+        },
+        {
+          title: "Einladung für Mitarbeitende",
+          body: "Mitarbeitende erhalten einen persönlichen Link, über den sie benötigte Unterlagen einreichen und ihre Onboarding-Schritte verfolgen.",
+        },
+        {
+          title: "Kommunikation und Status",
+          body: "Fragenkanal in BG/RO/DE, Eskalation an HR und eine gemeinsame Statusübersicht pro Vorgang.",
+        },
       ],
     },
     process: {
-      title: "Wie jeder Fall abläuft",
-      intro: "Derselbe Ablauf, damit die Entscheidung bei Ihnen bleibt.",
+      title: "So läuft der Prozess",
+      intro: "HR behält die Kontrolle über Prüfungen, Entscheidungen und nächste Schritte.",
       steps: [
-        "Wir verstehen, was im Dokument steht.",
-        "Wir prüfen es gegen die Situation der Person.",
-        "Wir erklären es verständlich in BG/RO/DE, mit Quellen.",
-        "Sie prüfen das Ergebnis.",
-        "Sie bestätigen jeden nächsten Schritt.",
-        "Die Eskalation an HR kommt mit klarem Status.",
+        "HR legt den Kandidaten an und fügt die vorhandenen Unterlagen hinzu.",
+        "Die Dokumente werden nach Typ geordnet; extrahierte Informationen bleiben prüfpflichtig.",
+        "HR prüft die Originale, bestätigt die Prüfung und hinterlegt bei Bedarf eine Notiz.",
+        "Nach einer Einstellungsentscheidung wird der Kandidat mit einem Onboarding-Fall und einer Checkliste verknüpft.",
+        "Mitarbeitende erhalten einen persönlichen Link und reichen fehlende Unterlagen ein.",
+        "HR verfolgt den Status und bestätigt die nächsten Schritte.",
       ],
     },
     pilot: {
-      title: "Kostenloser Pilot",
+      title: "Pilot für einen Standort",
       badge: "30 Tage",
       price: "0 €",
-      unit: "kostenlos, für 30 Tage und einen Standort",
-      intro: "Ein Standort, bis zu 15 neue Mitarbeitende aus Bulgarien und Rumänien.",
+      unit: "für 30 Tage · ein Standort",
+      intro: "Testen Sie den Ablauf mit bis zu 15 Personen aus Bulgarien und Rumänien.",
       bullets: [
-        "Ein Standort, bis zu 15 neue Mitarbeitende",
-        "30 Tage, kostenlos",
-        "Checklisten und Erklärungen in BG/RO/DE",
-        "Unterlagen-Check und Terminvorbereitung",
-        "Fragen-Kanal mit Eskalation an HR",
-        "Wochenreport und Abschlussauswertung",
+        "Ein Standort, bis zu 15 Personen",
+        "30 Tage ohne Gebühr",
+        "Kandidatenunterlagen mit HR-Prüfung",
+        "Onboarding-Checkliste und Welcome Pack in BG/RO/DE",
+        "Persönliche Einladungen und Fragenkanal",
+        "Dokumentenstatus und nachvollziehbare Prüfungen",
       ],
-      note: "Der Pilot ist kostenlos. Der Preis eines späteren Abos wird separat genannt und bei Vertragsabschluss bestätigt; für die 30 Pilot-Tage fällt nichts an.",
+      note:
+        "Der Pilot ist kostenlos. Ein mögliches Folgeabo wird separat vereinbart; für die 30 Pilottage fällt keine Gebühr an.",
     },
     data: {
-      title: "Daten und Sicherheit",
+      title: "Daten, Zugriff und Kontrolle",
       intro:
-        "Der Pilot umfasst das Erheben, Verarbeiten und Speichern der Daten der Mitarbeitenden auf einem verschlüsselten Server in Supabase.",
+        "Vor dem Start bestätigen wir Organisation, berechtigte Rollen, Verarbeitungszwecke und Speicherfristen. Der Pilot beginnt erst nach Vereinbarung der Regeln und des AVV.",
       items: [
         {
-          title: "Erheben",
-          body: "Die Daten kommen über eine geschützte Verbindung oder einen Upload; wir erheben nur, was für das Onboarding nötig ist.",
+          title: "Nur erforderliche Daten",
+          body: "Wir erheben nur Daten und Dokumente, die für den jeweiligen Kandidaten- oder Onboarding-Schritt nötig sind.",
         },
         {
-          title: "Verarbeiten",
-          body: "Wir verarbeiten die Daten, um Checklisten, Erklärungen und den Unterlagen-Check vorzubereiten; ohne automatisierte Entscheidungen.",
+          title: "Zugriff nach Organisation",
+          body: "Vor der Aktivierung prüfen wir die Organisation und die Mitgliedschaft jedes Nutzers. Der Zugriff richtet sich nach der Rolle; Datensätze werden nicht anhand von Namen oder Standort zugeordnet.",
         },
         {
-          title: "Verschlüsselte Speicherung",
-          body: "Die Daten werden verschlüsselt in Supabase gespeichert; der Zugriff ist nach Rollen begrenzt.",
+          title: "Privater Speicher",
+          body: "Kandidatenunterlagen werden in einem privaten Supabase-Storage-Bucket gespeichert. Die Originaldatei bleibt vom extrahierten Text getrennt.",
         },
         {
-          title: "Ihre Kontrolle",
-          body: "Sie bestätigen jeden nächsten Schritt; Zugriff und Speicherfristen werden vor dem Start in einem AVV geregelt.",
+          title: "KI und menschliche Prüfung",
+          body: "Eine externe KI-Verarbeitung von Kandidatenunterlagen ist standardmäßig deaktiviert. HR prüft die Dokumente und trifft die Entscheidungen zu Auswahl und nächsten Schritten.",
         },
       ],
     },
     metrics: {
-      title: "Was wir messen",
-      intro: "Der Pilot verspricht keine Zahlen; er misst sie.",
+      title: "Was wir verfolgen",
+      intro:
+        "Wir vergleichen den Ausgangszustand mit tatsächlich erfassten Dokumenten, Schritten und Anfragen — ohne vorab ein Ergebnis zu versprechen.",
       items: [
-        { label: "HR-Zeit pro Onboarding", measure: "Vergleich mit der Baseline" },
-        { label: "Tage bis Unterlagen vollständig", measure: "ab Beginn" },
-        { label: "Anteil vollständig bis Tag 7", measure: "aus dem Dashboard" },
-        { label: "Zufriedenheit der Mitarbeitenden", measure: "Bewertung 1–5" },
-        { label: "Eskalationsquote an HR", measure: "weitergeleitete Anfragen" },
+        { label: "HR-Zeit pro Onboarding", measure: "Vergleich mit dem Ausgangswert" },
+        { label: "Fehlende Unterlagen", measure: "je Person und Dokumenttyp" },
+        { label: "Zeit bis zur Vollständigkeit", measure: "von der Einladung bis zur Bestätigung" },
+        { label: "Abgeschlossene Checklistenpunkte", measure: "Status je Vorgang" },
+        { label: "Anfragen an HR", measure: "eskalierte Nachrichten" },
       ],
     },
     boundaries: {
       title: "Was wir nicht tun",
-      intro: "Diese Grenzen gehören zur Leistung, nicht ins Kleingedruckte.",
+      intro: "Diese Grenzen sind Teil der Leistung und gelten für jeden Vorgang.",
       items: [
-        "Keine Rechtsberatung (RDG §2): kein Entwerfen von Schreiben, kein Lohn, keine Kündigung.",
-        "Keine Steuerberatung (StBerG §2): keine Steuerklasse, keine Steuererklärung, keine Kindergeld-Anträge.",
-        "Keine Zusage der Krankenkasse; wir geben Orientierung und nennen Quellen.",
-        "Keine Personalentscheidungen: keine Einstellung, keine Ablehnung, keine Kündigung.",
-        "Keine Übermittlung an Behörden ohne vorherige Zustimmung.",
-        "Für solche Fälle verweisen wir an HR, Familienkasse, Lohnsteuerhilfeverein oder Faire Mobilität, ohne Vergütung (§9 StBerG).",
+        "Keine Rechtsberatung (RDG §2), keine rechtlichen Schreiben, keine Lohnabrechnung und keine Kündigungen.",
+        "Keine Steuerberatung (StBerG §2), keine Steuerklassenwahl, keine Steuererklärung und keine Kindergeld-Anträge.",
+        "Keine Zusage der Krankenkasse; wir geben administrative Orientierung und nennen Quellen.",
+        "Keine automatische Bewertung, Rangfolge, Ablehnung oder Freigabe von Kandidaten. Die Auswahlentscheidung bleibt bei HR.",
+        "Wir stellen niemanden ein, kündigen niemanden und treffen keine Personalentscheidung anstelle des Arbeitgebers.",
+        "Keine Übermittlung an Behörden ohne vorherige Zustimmung und Bestätigung.",
+        "Bei rechtlichen, steuerlichen oder spezialisierten Fragen verweisen wir an HR oder qualifizierte Fachberatung.",
       ],
     },
     legal: {
       title: "Rechtlicher Rahmen",
-      intro: "Wir halten die Regeln ein, die für diese Leistung gelten.",
+      intro: "Vor dem Pilot klären wir die einschlägigen Pflichten und Verantwortlichkeiten.",
       items: [
-        { title: "UWG §7", body: "Telefon und LinkedIn nur nach Prüfung der Voraussetzungen; E-Mail nur mit ausdrücklicher Einwilligung." },
-        { title: "AÜG §11 Abs. 2", body: "Wir unterstützen mit Merkblatt und Nachweis in der Muttersprache, soweit einschlägig." },
+        {
+          title: "UWG §7",
+          body: "Telefon- und LinkedIn-Kontakt nur nach Prüfung der geltenden Voraussetzungen; E-Mail nur mit ausdrücklicher Einwilligung.",
+        },
+        {
+          title: "AÜG §11 Abs. 2",
+          body: "Wir unterstützen mit einschlägigen Merkblättern und Nachweisen in verständlicher Sprache. Die gesetzlichen Pflichten bleiben beim Arbeitgeber.",
+        },
         {
           title: "DSGVO Art. 28, 9, 88",
-          body: "AVV mit jedem Kunden; die Daten liegen verschlüsselt in Supabase; Krankenkassendaten nur mit ausdrücklicher Einwilligung; BetrVG §87 bei technischen Einrichtungen.",
+          body: "Der AVV wird vor dem Start geregelt. Krankenkassendaten verarbeiten wir nur bei geeigneter Rechtsgrundlage und erforderlicher gesonderter Einwilligung; eine Checkbox ersetzt die Rechtsgrundlage nicht.",
         },
-        { title: "AI Act Art. 50", body: "Wir kennzeichnen klar, dass der Assistent mit KI arbeitet." },
+        {
+          title: "KI und menschliche Kontrolle",
+          body: "Wir kennzeichnen die Interaktion mit KI. Das System trifft keine Auswahl-, Einstellungs- oder Ablehnungsentscheidungen.",
+        },
       ],
     },
     notice:
-      "VZG CONSULT und Tarifberater24 leisten administrative Unterstützung. HORIZON ist kein Versicherer, gibt keine Rechts- oder Steuerberatung und verspricht weder Preis, Ersparnis noch Genehmigung. Es gibt keine automatisierten Entscheidungen; jeder Schritt läuft über Ihre Bestätigung.",
+      "VZG CONSULT und Tarifberater24 leisten administrative Unterstützung. HORIZON ist kein Versicherer und bietet keine Rechts- oder Steuerberatung. Wir versprechen weder Preis, Ersparnis noch Genehmigung. KI trifft keine Auswahlentscheidungen; wesentliche Aktionen werden von einer verantwortlichen Person bestätigt.",
   },
 }
