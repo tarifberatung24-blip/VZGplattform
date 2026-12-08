@@ -40,14 +40,16 @@ set -euo pipefail
 #     the in-repo apply-workflow comment.
 #
 # Connection is made with libpq environment variables and PGPASSWORD, never
-# with a URI on a command line and never by writing a DSN file. The password
+# with a URI on a command line and never by writing a DSN file. VZG_DB_USER may
+# select a dedicated least-privilege backup/dry-run role; otherwise the legacy
+# postgres.<project-ref> username is used. The password
 # therefore needs no percent-encoding for the live connection.
 # ---------------------------------------------------------------------------
 
 readonly PROJECT_REF="mteguzgbiuexmdcrqajj"
 readonly PGHOST="aws-0-eu-central-1.pooler.supabase.com"
 readonly PGPORT="5432"
-readonly PGUSER="postgres.${PROJECT_REF}"
+readonly PGUSER="${VZG_DB_USER:-postgres.${PROJECT_REF}}"
 readonly PGDATABASE="postgres"
 readonly PGSSLMODE="require"
 readonly PGCONNECT_TIMEOUT="30"
@@ -81,6 +83,7 @@ cleanup() {
     rm -f "$DRY_RUN_SQL"
   fi
   unset PGPASSWORD || true
+  unset VZG_DB_USER || true
 }
 
 assert_pg17() {
@@ -185,7 +188,7 @@ PY
       echo "- Host (session pooler, assumed index 0): \`${PGHOST}:${PGPORT}\`"
       echo "- pg_dump format: custom (\`-Fc\`), verified with \`pg_restore --list\`"
       echo "- TOC entries: ${entries}"
-      echo "- Encrypted artifact: \`$(basename "$encrypted")\` (gpg AES256, 7-day retention)"
+      echo "- Encrypted artifact: \`$(basename "$encrypted")\` (gpg AES256, 14-day retention)"
       echo "- Unencrypted dump: shredded on the runner; not uploaded"
     } >>"$GITHUB_STEP_SUMMARY"
   fi
