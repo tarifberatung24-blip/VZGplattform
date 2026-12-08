@@ -104,8 +104,7 @@ after the CI required check and main ruleset are working.
 
 The code PRs pin direct workflow actions to full 40-character commit SHAs.
 
-After PR #268 and PR #269 have merged and every remaining workflow `uses:` line has been
-verified:
+After PR #274 has merged and every remaining workflow `uses:` line has been verified:
 
 - In **Settings → Actions → General**, require actions to be pinned to a full-length commit
   SHA.
@@ -119,36 +118,34 @@ Do not enable SHA pin enforcement while a remaining workflow uses a tag such as 
 `@v4`, `@main`, or `@latest`. That would break scheduled, backup, Steward, or migration
 workflows.
 
-## 4. Activation order
+## 4. Current activation order
 
-1. Keep the owner-controlled interactive accounts as confirmed by the owner; do not revoke
-   their existing Write permissions. Ensure all of them create branches and PRs and cannot
-   bypass the ruleset. If a truly unattended writer is introduced later, isolate it behind a
-   repository-scoped GitHub App installation identity.
-2. Enable Dependency Graph, verify security settings, and set
-   `HORIZON_DEPENDENCY_REVIEW_ENABLED=true`. Confirm Dependency Review passes on PR #269.
-3. Create and activate the bootstrap `main` ruleset using the existing GitHub Actions check
-   named `check`. The current main commit has a successful run of this check. Use Admin
-   bypass **For pull requests only** so owner-authored bootstrap PRs can be merged without
-   allowing direct pushes or agent bypass.
-4. Merge PR #267 after manual owner review. Verify both Supabase MCP configs remain scoped
-   and read-only.
-5. After #267 merges, retarget PR #269 and PR #270 to `main`, refresh them as needed, and
-   rerun CI. Merge #269 only when CI, Dependency Review, migration guard, and
-   `Required PR and CI gates` all pass. The owner uses Admin pull-request-only bypass because
-   the current PR author is the owner account and cannot approve their own PR.
-6. Replace the bootstrap required check `check` with the final required status check
-   `Required PR and CI gates`. Confirm the check passes on main.
-7. Merge PR #270 after retargeting it to main and confirming the final required check passes.
-8. Create the Environments and least-privilege credentials exactly as documented in
-   `docs/agents/GITHUB-ENVIRONMENTS-SETUP.md`. Add no production secrets until the main
-   ruleset is active and direct pushes to main are blocked.
-9. Only then merge PR #268 and run its read-only migration ledger audit. Review the pending
-   list and encrypted backup before approving any production schema apply.
-10. Enable the SHA-only Actions policy only after the remaining migration workflow in PR #268
-    has merged and all workflow actions are SHA-pinned.
+The repository integration now has three merged layers:
 
-The repository should remain public while relying on GitHub Free features. GitHub documents
-that rulesets are available for public repositories on Free, while environment required-reviewer
-protection on Free is limited to public repositories. Re-check feature availability before
-changing repository visibility or GitHub plan.
+1. PR #267 — scoped, read-only MCP configuration and agent-config governance.
+2. PR #272 — unified CI, Dependency Review, append-only migration guard, CODEOWNERS, and the `Required PR and CI gates` aggregator.
+3. PR #273 — canonical `.agents/skills/` with byte-identical Claude and Cline mirrors plus sync and conformance checks.
+
+The original PRs #269 and #270 were superseded by #272 and #273. The original #268 was superseded by the current Draft PR #274.
+
+The repository Dependency Graph is enabled and `HORIZON_DEPENDENCY_REVIEW_ENABLED=true` is set. Dependency Review has succeeded on the skills PR and the current production-workflow PR. Automatic dependency submission remains OFF; it is not required for this Node.js/pnpm stack.
+
+The active `HORIZON-main-protection` ruleset has been verified, but its latest read-back still showed an empty required-status-check list, zero required approvals, and Code Owner review disabled. Finish the settings under `docs/agents/GITHUB-RULESET-SETUP.md` before treating the ruleset as a complete CI/review gate.
+
+### Current rollout
+
+1. Preserve the owner's existing interactive Codespaces accounts and their confirmed permissions. Do not remove or downgrade them. Secondary accounts must not have Admin or ruleset bypass.
+2. In the active `HORIZON-main-protection` ruleset, add the final required check `Required PR and CI gates`, require up-to-date branches, and enable the intended review/Code Owner requirements.
+3. PRs #267, #272, and #273 are merged into `main`. The current main CI run and the merged skills PR's full CI gate succeeded.
+4. PR #274 is the replacement for the old #268 and remains Draft. Its rebased head passed lint, typecheck, unit/integration tests, agent governance, Agent Skills conformance, i18n, production build, Dependency Review, migration history guard, and the unified required gate.
+5. Create and protect the four production Environments and three least-privilege database identities exactly as documented in `docs/agents/GITHUB-ENVIRONMENTS-SETUP.md`. Do not paste credentials into chat or repository files.
+6. Only after Environment protections and credentials are validated, mark PR #274 ready and merge it. Run the read-only migration ledger audit first; review the migration plan and encrypted backup before approving any production schema apply.
+7. Enable the SHA-only Actions policy only after PR #274 is merged and every remaining workflow `uses:` line has been verified as a full 40-character commit SHA. Never activate enforcement while a workflow still uses a moving tag.
+
+## 5. Verification boundaries
+
+- Repository CI and migration validation run on the pull-request commit; they do not prove the live production migration ledger.
+- The production read-only audit has not yet been run.
+- No production backup has been taken by these PRs.
+- No production SQL migration has been applied by this integration.
+- The migration `20261208100000_welcome_desk_checklist_due_assignee.sql` is not claimed to be present or absent in production until the read-only audit confirms it.
