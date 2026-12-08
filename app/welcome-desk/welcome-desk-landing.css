@@ -93,8 +93,7 @@
   opacity: 0.55;
 }
 
-.welcome-desk-landing .wd-glass-panel,
-.welcome-desk-landing .wd-glass-card {
+.welcome-desk-landing .wd-glass-panel {
   border: 1px solid var(--wd-border);
   border-radius: 16px;
   background: var(--wd-surface);
@@ -109,21 +108,12 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .welcome-desk-landing .wd-glass-panel,
-  .welcome-desk-landing .wd-glass-card,
+  .welcome-desk-landing .wd-uiverse-card,
   .welcome-desk-landing .wd-corner-panel,
   .welcome-desk-landing .wd-glass-table-wrap,
   .welcome-desk-landing .wd-glass-note {
     background: var(--wd-surface-solid);
   }
-}
-
-.welcome-desk-landing .wd-glass-card:hover,
-.welcome-desk-landing .wd-glass-card:focus-within {
-  border-color: var(--wd-border-strong);
-  box-shadow:
-    var(--wd-rim),
-    0 28px 56px -32px rgb(0 32 72 / 0.32),
-    0 0 0 1px rgb(0 63 136 / 0.06);
 }
 
 .welcome-desk-landing .wd-hero-shell {
@@ -256,6 +246,206 @@
   max-width: 36rem;
 }
 
+/*
+  From Uiverse.io by SachinKumar666 - https://uiverse.io/SachinKumar666/new-donkey-55
+  MIT License, Copyright (c) SachinKumar666 (Sachin Kumar)
+*/
+.welcome-desk-landing .wd-uiverse-card {
+  --wd-uiverse-card-bg: var(--wd-surface-solid);
+  --wd-uiverse-card-accent: var(--wd-primary);
+  --wd-uiverse-card-text: var(--foreground);
+  --wd-uiverse-card-shadow: 0 10px 15px -3px rgb(0 32 72 / 0.06);
+  position: relative;
+  height: 100%;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--wd-uiverse-card-bg);
+  box-shadow: var(--wd-uiverse-card-shadow);
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.welcome-desk-landing .wd-uiverse-card:focus-visible {
+  outline: 3px solid var(--wd-primary-glow);
+  outline-offset: 3px;
+}
+
+.welcome-desk-landing .wd-uiverse-card__shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    rgb(255 255 255 / 0) 40%,
+    rgb(255 255 255 / 0.8) 50%,
+    rgb(255 255 255 / 0) 60%
+  );
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.welcome-desk-landing .wd-uiverse-card__glow {
+  position: absolute;
+  inset: -10px;
+  background: radial-gradient(circle at 50% 0%, var(--wd-primary-glow) 0%, rgb(0 63 136 / 0) 70%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.welcome-desk-landing .wd-uiverse-card__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.welcome-desk-landing .wd-uiverse-card--row .wd-uiverse-card__content {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.welcome-desk-landing .wd-uiverse-card__visual {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: clamp(48px, 14vw, 72px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(
+    45deg,
+    var(--wd-primary),
+    color-mix(in srgb, var(--wd-primary) 72%, #5a7ab8)
+  );
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.welcome-desk-landing .wd-uiverse-card--row .wd-uiverse-card__visual {
+  width: 48px;
+  min-height: 48px;
+}
+
+.welcome-desk-landing .wd-uiverse-card--process .wd-uiverse-card__visual {
+  min-height: 40px;
+}
+
+.welcome-desk-landing .wd-uiverse-card__visual::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  opacity: 0.45;
+  background:
+    radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.12) 0%, transparent 30%),
+    repeating-linear-gradient(
+      45deg,
+      rgb(0 63 136 / 0.08) 0,
+      rgb(0 63 136 / 0.08) 2px,
+      transparent 2px,
+      transparent 4px
+    );
+}
+
+.welcome-desk-landing .wd-uiverse-card__visual .wd-process-index {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: rgb(255 255 255 / 0.85);
+}
+
+.welcome-desk-landing .wd-uiverse-card__visual-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 48px;
+}
+
+.welcome-desk-landing .wd-uiverse-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.welcome-desk-landing .wd-uiverse-card__title {
+  margin: 0;
+  color: var(--wd-uiverse-card-text);
+  font-weight: 700;
+  line-height: 1.35;
+  transition: all 0.3s ease;
+}
+
+.welcome-desk-landing .wd-uiverse-card__description {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  opacity: 0.85;
+  transition: all 0.3s ease;
+}
+
+.welcome-desk-landing .wd-uiverse-card__description--step {
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+
+.welcome-desk-landing .wd-uiverse-card:hover,
+.welcome-desk-landing .wd-uiverse-card:focus-within {
+  border-color: rgb(0 63 136 / 0.22);
+  box-shadow:
+    0 20px 25px -5px rgb(0 32 72 / 0.08),
+    0 10px 10px -5px rgb(0 32 72 / 0.04);
+  transform: translateY(-10px);
+}
+
+.welcome-desk-landing .wd-uiverse-card:hover .wd-uiverse-card__shine,
+.welcome-desk-landing .wd-uiverse-card:focus-within .wd-uiverse-card__shine {
+  opacity: 1;
+  animation: wd-uiverse-card-shine 3s infinite;
+}
+
+.welcome-desk-landing .wd-uiverse-card:hover .wd-uiverse-card__glow,
+.welcome-desk-landing .wd-uiverse-card:focus-within .wd-uiverse-card__glow {
+  opacity: 1;
+}
+
+.welcome-desk-landing .wd-uiverse-card:hover .wd-uiverse-card__visual,
+.welcome-desk-landing .wd-uiverse-card:focus-within .wd-uiverse-card__visual {
+  box-shadow: 0 10px 15px -3px rgb(0 32 72 / 0.1);
+  transform: translateY(-4px) scale(1.03);
+}
+
+.welcome-desk-landing .wd-uiverse-card:hover .wd-uiverse-card__title,
+.welcome-desk-landing .wd-uiverse-card:focus-within .wd-uiverse-card__title {
+  color: var(--wd-uiverse-card-accent);
+  transform: translateX(2px);
+}
+
+.welcome-desk-landing .wd-uiverse-card:hover .wd-uiverse-card__description,
+.welcome-desk-landing .wd-uiverse-card:focus-within .wd-uiverse-card__description {
+  opacity: 1;
+  color: var(--wd-uiverse-card-accent);
+  transform: translateX(2px);
+}
+
+.welcome-desk-landing .wd-uiverse-card:active {
+  transform: translateY(-5px) scale(0.98);
+}
+
+@keyframes wd-uiverse-card-shine {
+  0% {
+    background-position: -100% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 .welcome-desk-landing .wd-corner-panel {
   position: relative;
   padding: 32px;
@@ -313,6 +503,7 @@
   backdrop-filter: blur(10px);
 }
 
+
 .welcome-desk-landing .wd-process {
   position: relative;
   display: grid;
@@ -335,12 +526,9 @@
   }
 }
 
-.welcome-desk-landing .wd-process-step {
+.welcome-desk-landing .wd-process-item {
   position: relative;
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  padding: 24px;
+  list-style: none;
 }
 
 .welcome-desk-landing .wd-process-index {
@@ -397,31 +585,35 @@
   backdrop-filter: blur(12px);
 }
 
-.welcome-desk-landing .wd-boundary-item {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 24px;
-}
-
-.welcome-desk-landing .wd-legal-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 24px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .welcome-desk-landing .wd-glass-card,
   .welcome-desk-landing .wd-glass-panel,
   .welcome-desk-landing .wd-glass-btn,
   .welcome-desk-landing .wd-cta-primary,
-  .welcome-desk-landing .wd-back-link {
+  .welcome-desk-landing .wd-back-link,
+  .welcome-desk-landing .wd-uiverse-card,
+  .welcome-desk-landing .wd-uiverse-card__visual,
+  .welcome-desk-landing .wd-uiverse-card__title,
+  .welcome-desk-landing .wd-uiverse-card__description {
     transition: none;
+    animation: none;
+    transform: none;
   }
 
   .welcome-desk-landing .wd-glass-btn:active,
-  .welcome-desk-landing .wd-cta-primary:active {
+  .welcome-desk-landing .wd-cta-primary:active,
+  .welcome-desk-landing .wd-uiverse-card:active {
     translate: none;
+    transform: none;
+  }
+
+  .welcome-desk-landing .wd-uiverse-card:hover,
+  .welcome-desk-landing .wd-uiverse-card:focus-within {
+    transform: none;
+  }
+
+  .welcome-desk-landing .wd-uiverse-card:hover .wd-uiverse-card__shine,
+  .welcome-desk-landing .wd-uiverse-card:focus-within .wd-uiverse-card__shine {
+    opacity: 0;
+    animation: none;
   }
 }
