@@ -194,3 +194,25 @@ export const publicPageMeta: Readonly<Record<string, PublicPageMeta>> = {
     },
   },
 }
+
+export function publicPageMetaFor(path: string): PublicPageMeta | undefined {
+  return publicPageMeta[path]
+}
+
+/**
+ * Metadata for a public page, with a locale-correct title that does not include
+ * the brand. The locale layout's title template appends "· HORIZON by VZG".
+ */
+export function publicPageMetadata(path: string, locale: string): Metadata {
+  const key = path.replace(/^\//, "")
+  const meta = publicPageMetaFor(key)
+  if (!meta) return {}
+  const resolved = isLocale(locale) ? locale : defaultLocale
+  return pageMetadata({
+    path: path.startsWith("/") ? path : `/${path}`,
+    locale: resolved,
+    title: meta.title[resolved],
+    description: meta.description[resolved],
+    keywords: meta.keywords?.[resolved],
+  })
+}
