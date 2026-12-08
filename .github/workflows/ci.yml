@@ -48,6 +48,9 @@ jobs:
       - name: Tests
         run: pnpm run --if-present test
 
+      - name: Agent configuration governance
+        run: pnpm run agents:check
+
       - name: Agent Skills conformance
         run: pnpm run --if-present skills:check
 
