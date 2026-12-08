@@ -125,8 +125,8 @@ jobs:
             exit 1
           fi
 
-          GUARD_SQL="DO \\$guard\\$ BEGIN IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION') THEN RAISE EXCEPTION 'migration version % was applied while waiting for the advisory lock', '$VERSION'; END IF; IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version >= '$VERSION') THEN RAISE EXCEPTION 'migration version % is no longer newer than the applied ledger', '$VERSION'; END IF; END \\$guard\\$;"
-          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \\$assert\\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \\$assert\\$;"
+          GUARD_SQL="DO \$guard\$ BEGIN IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION') THEN RAISE EXCEPTION 'migration version % was applied while waiting for the advisory lock', '$VERSION'; END IF; IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version >= '$VERSION') THEN RAISE EXCEPTION 'migration version % is no longer newer than the applied ledger', '$VERSION'; END IF; END \$guard\$;"
+          LEDGER_SQL="INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('$VERSION', '$NAME') ON CONFLICT (version) DO NOTHING; DO \$assert\$ BEGIN IF NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$VERSION' AND name = '$NAME') THEN RAISE EXCEPTION 'migration ledger conflict for version %', '$VERSION'; END IF; END \$assert\$;"
 
           psql -X -v ON_ERROR_STOP=1 --single-transaction \
             -c "SELECT pg_advisory_xact_lock(hashtextextended('horizon-migrations:mteguzgbiuexmdcrqajj', 0));" \
