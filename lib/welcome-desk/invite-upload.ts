@@ -133,15 +133,31 @@ export async function saveInvitedDocument(input: {
   }
 
   if (stepNeedsArt9(input.step)) {
-    await admin.from("extracted_facts").insert({
-      owner_id: invite.ownerId,
-      case_id: invite.caseId,
-      key: WELCOME_DESK_ART9_FACT,
-      value: `${ART9_CONSENT_VERSION}|${new Date().toISOString()}`,
-      source_type: "user",
-      critical: false,
-      evidence: ART9_CONSENT_VERSION,
+    // The only writer of the Art. 9 consent: this RPC sets the worker-origin
+    // marker that the database guard requires. A direct insert is refused.
+    const consent = await admin.rpc("welcome_desk_record_worker_art9_consent", {
+      p_owner_id: invite.ownerId,
+      p_case_id: invite.caseId,
+      p_value: `${ART9_CONSENT_VERSION}|${new Date().toISOString()}`,
+      p_evidence: ART9_CONSENT_VERSION,
     })
+    if (consent.error) {
+      // Deploy-order safety: before migration 20261209090000 the RPC does not
+      // exist yet (PostgREST PGRST202 / Postgres 42883). Fall back to the previous
+      // direct insert, which that migration's guard would refuse once applied.
+      const missingRpc = consent.error.code === "PGRST202" || consent.error.code === "42883"
+      if (!missingRpc) return { ok: false, error: "UPLOAD_FAILED" }
+      const legacy = await admin.from("extracted_facts").insert({
+        owner_id: invite.ownerId,
+        case_id: invite.caseId,
+        key: WELCOME_DESK_ART9_FACT,
+        value: `${ART9_CONSENT_VERSION}|${new Date().toISOString()}`,
+        source_type: "user",
+        critical: false,
+        evidence: ART9_CONSENT_VERSION,
+      })
+      if (legacy.error) return { ok: false, error: "UPLOAD_FAILED" }
+    }
   }
 
   await admin.from("audit_events").insert({

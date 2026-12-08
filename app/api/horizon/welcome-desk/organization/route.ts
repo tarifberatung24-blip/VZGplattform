@@ -9,8 +9,10 @@ export const runtime = "nodejs"
 
 /**
  * First-run company creation for an employer who has no organization yet.
- * Calls the existing `create_organization` RPC with the caller's own session, so
- * the database makes the caller the first owner atomically. No service role.
+ * Calls `welcome_desk_create_first_organization` with the caller's own session.
+ * That SECURITY DEFINER RPC takes a per-user transaction advisory lock and
+ * re-checks membership inside it, so two concurrent requests (two tabs) cannot
+ * create two companies. No service role.
  */
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -33,10 +35,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "ORGANIZATION_ALREADY_EXISTS" }, { status: 409 })
   }
 
-  const { data, error } = await supabase.rpc("create_organization", { p_name: name })
-  if (error || typeof data !== "string") {
-    console.error("[welcome-desk] create_organization failed", error?.code ?? "no-id")
+  const { data, error } = await supabase.rpc("welcome_desk_create_first_organization", { p_name: name })
+  const row = (Array.isArray(data) ? data[0] : data) as { organization_id?: unknown; created?: unknown } | null | undefined
+  if (error || typeof row?.organization_id !== "string") {
+    console.error("[welcome-desk] welcome_desk_create_first_organization failed", error?.code ?? "no-id")
     return NextResponse.json({ code: "ORGANIZATION_CREATE_FAILED" }, { status: 503 })
   }
-  return NextResponse.json({ ok: true, organizationId: data }, { status: 201, headers: { "Cache-Control": "no-store" } })
+  // A concurrent request already created the company: report it as already existing.
+  if (row.created === false) {
+    return NextResponse.json({ code: "ORGANIZATION_ALREADY_EXISTS", organizationId: row.organization_id }, { status: 409 })
+  }
+  return NextResponse.json({ ok: true, organizationId: row.organization_id }, { status: 201, headers: { "Cache-Control": "no-store" } })
 }
