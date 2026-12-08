@@ -1,6 +1,19 @@
 /* Scoped glass landing styles for the public Welcome Desk page only. */
 
 .welcome-desk-landing {
+  /* The landing page intentionally uses a light, self-contained palette in both
+     HORIZON themes. This prevents dark-theme foreground tokens from being
+     rendered over the light glass canvas. */
+  color-scheme: light;
+  --foreground: #102a43;
+  --muted-foreground: #475569;
+  --primary: #003f88;
+  --primary-foreground: #ffffff;
+  --background: #f6f9fc;
+  --card: #ffffff;
+  --card-foreground: #102a43;
+  --border: rgb(0 63 136 / 0.18);
+  --ring: #003f88;
   --wd-primary: #003f88;
   --wd-primary-soft: rgb(0 63 136 / 0.12);
   --wd-primary-glow: rgb(0 63 136 / 0.22);
@@ -210,6 +223,15 @@
 
 .welcome-desk-landing .wd-glass-btn:active {
   translate: 0 1px;
+}
+
+/* Keep a clearly visible keyboard indicator independent of component shadows. */
+.welcome-desk-landing a:focus-visible,
+.welcome-desk-landing .wd-cta-primary:focus-visible,
+.welcome-desk-landing .wd-glass-btn:focus-visible {
+  outline: 3px solid #003f88;
+  outline-offset: 3px;
+  box-shadow: none;
 }
 
 .welcome-desk-landing .wd-icon-well {
