@@ -119,7 +119,7 @@ The detailed implementation gates and required PR evidence are in the two docume
 ## Hard stops
 
 - Never read or print `.env*`, tokens, keys or customer data.
-- Automated writers must use a dedicated non-admin identity, never the owner's credentials. An agent may prepare a branch and PR with its authorized identity, but must not merge, bypass reviews, or access production credentials.
+- The owner's interactive GitHub accounts and Codespaces sessions may use their own authenticated identities; all must follow the same branch/PR rules and none except the primary owner may bypass the ruleset. Truly unattended/headless writers must use a separate repository-scoped GitHub App identity, never the owner's personal credentials. Agents may prepare branches and PRs but must not merge, bypass reviews, or access production credentials.
 - Never give an agent production database credentials through MCP. Both committed Supabase MCP configurations must remain project-scoped and `read_only=true`; production writes use the owner-approved GitHub Environment workflow only.
 - No `git add .`, `git reset --hard`, `git clean`, force-push, or stash of someone else's work. Preserve
   pre-existing dirty changes; do not commit unrelated work.
