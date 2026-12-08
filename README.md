@@ -176,10 +176,15 @@ Migrations live in `supabase/migrations`. The canonical project is
 [`supabase/project.json`](supabase/project.json). Do not edit production tables manually or disable
 Row Level Security as a shortcut.
 
-Schema, RLS, grants, and migrations require explicit owner approval and are applied through a
-reviewed migration file — never through an agent tool. Some recent request-id and artifact-idempotency
-changes include prepared migrations and compatibility behavior; a merged code change alone must not
-be treated as proof that a production migration has been applied. See
+Schema, RLS, grants, and migrations are versioned in `supabase/migrations`. Routine development
+does not require a separate security review, pull request, CI wait, or GitHub Environment approval.
+Production migrations are started manually from Actions → HORIZON Apply Migration: select the migration
+file and set `apply=true` to apply it after disposable-PostgreSQL validation. The workflow reuses the
+existing repository secret `VZG_DB_PASSWORD`; duplicate Environment secrets and backup approval stages
+are not required. Keep authentication, tenant isolation, RLS, private storage, and server-side secrets
+enabled for real user data. Some recent request-id and artifact-idempotency changes include prepared
+migrations and compatibility behavior; a merged code change alone must not be treated as proof that a
+production migration has been applied. See
 [`docs/SUPABASE_MIGRATION_HISTORY_REPAIR.md`](docs/SUPABASE_MIGRATION_HISTORY_REPAIR.md) and
 [`SUPABASE_CONSOLIDATION_PLAN.md`](SUPABASE_CONSOLIDATION_PLAN.md).
 
@@ -188,13 +193,15 @@ The repository also contains prepared SQL and RLS tests under `supabase/prepared
 
 ## Deployment
 
-The production service is deployed from the GitHub `main` branch to Render. A normal deployment flow is:
+The production service is deployed automatically from GitHub `main` to Render. The normal fast-shipping
+flow is:
 
-1. Run the local verification commands.
-2. Commit a focused change to a branch and open a pull request; wait for CI.
-3. Merge once CI is green and the owner has approved the change.
-4. Wait for Render to finish the automatic deployment.
-5. Verify the health endpoint and the relevant localized route.
+1. Commit and push the focused change to `main`.
+2. Render builds and deploys automatically.
+3. Verify the health endpoint and the relevant localized route.
+
+GitHub CI is optional and can be started manually from Actions → Optional CI. It is not a prerequisite
+for implementation or deployment.
 
 Production checks:
 
