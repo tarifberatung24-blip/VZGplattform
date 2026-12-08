@@ -21,7 +21,7 @@ node_modules
 # Tesseract language data downloaded at runtime by tesseract.js
 *.traineddata
 
-# Local agent skill installs (project-local, not vendored).claude/skills/
+# Local agent installer metadata; canonical skills and generated adapters are versioned.
 agent/skills/
 skills-lock.json
 
@@ -41,4 +41,7 @@ steward-reports/
 # HORIZON Ops Console: local snapshots are generated, never committed.
 ops-console/data/
 ops-console/.env*
-.claude/
+# Keep local Claude Code settings ignored while allowing the generated skill mirror.
+.claude/*
+!.claude/skills/
+!.claude/skills/**

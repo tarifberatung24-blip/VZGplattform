@@ -47,6 +47,12 @@ This section is retained as a compatibility anchor for the optional context load
 - GitHub `main` is the single source of truth. Render deploys it to production a few minutes after a merge.
 - Load only the documentation relevant to the task. A phase declaration or context-loader run is optional and must not block owner-authorized work.
 
+## Canonical agent skills
+
+- The only editable skill source is `.agents/skills/`. Never create duplicate skills under `.openhands/skills/` or `.github/skills/`.
+- After editing canonical skills, run `pnpm agents:sync`; commit the generated mirrors in `.claude/skills/` and `.clinerules/skills/` in the same PR.
+- `pnpm skills:check` validates the canonical Agent Skills format; `pnpm agents:check` validates exact mirror parity and the repository MCP safety rules.
+
 ## Modules and local commands
 
 - Before code search or refactoring, inspect `docs/CODEBASE-MAP.md` and `public/code-map/graph.json` for module locations and dependency direction; run `pnpm map:build` if either is missing or stale.
