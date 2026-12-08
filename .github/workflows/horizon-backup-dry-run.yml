@@ -1,100 +1,29 @@
 name: HORIZON backup and dry run
 
-# Production backup, plus an optional transactional dry-run. This workflow never
-# applies (commits) a migration. It is not triggered by push or pull_request.
-#
-# Triggers:
-#   - workflow_dispatch: backup, then the dry-run (ROLLBACK). Run it at a quiet
-#     hour. The dry-run opens a write transaction on production and can hold
-#     locks until it rolls back; lock_timeout is 5s and statement_timeout is
-#     120s so a blocked or long statement fails fast.
-#   - schedule: backup only, every day at 00:00 UTC. That is 02:00 Europe/Sofia
-#     in winter (EET, UTC+2) and 03:00 during summer time (EEST, UTC+3). GitHub
-#     cron does not follow daylight saving. The dry-run is skipped, so a missing
-#     table cannot turn a good backup red.
-#
-# The dry-run safety scan uses perl (preinstalled as perl-base on ubuntu-24.04)
-# to strip dollar-quoted function bodies, -- line comments and /* */ block
-# comments, then scan each statement (split on ';') for transaction-control.
-#
-# Order:
-#   1. pg_dump 17 custom-format dump of the canonical project, verified with
-#      pg_restore --list, then gpg AES256 encryption, then upload as an
-#      artifact (14-day retention). The unencrypted dump never leaves the runner.
-#   2. Manual runs only. Snapshot fingerprints of public.organizations,
-#      public.organization_members, supabase_migrations.schema_migrations, and
-#      public-schema object counts (tables, policies, functions, triggers).
-#      Apply repo migrations whose version is not in the ledger inside one
-#      transaction, issue an explicit ROLLBACK, and fail if the fingerprints
-#      changed. Scheduled runs stop after the encrypted artifact is uploaded.
-#
-# Secrets (set on the repo; never printed):
-#   - VZG_DB_PASSWORD — database password only (not a URI). The job builds
-#     the connection from this password and the project ref below, using libpq
-#     env vars and PGPASSWORD (no URI file is written).
-#   - BACKUP_GPG_PASSPHRASE — symmetric passphrase for the artifact.
-#
-# This backup-only workflow deliberately does not read or set SUPABASE_DB_URL.
-# The automatic post-CI migration workflow and the manual one-migration workflow
-# may use that optional Postgres URL. This backup flow uses VZG_DB_PASSWORD only.
-#
-# Connection (session-mode shared pooler, IPv4):
-#   postgresql://postgres.<ref>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres
-#   user: postgres.mteguzgbiuexmdcrqajj
-#   sslmode=require
-#   The password is supplied via PGPASSWORD, never placed on a command line.
-#
-# Sources for the host/user/port, and the remaining assumption, are listed in
-# scripts/ci/horizon-backup-dry-run.sh and in the pull request body.
-#
-# The existing "Migrations dry run" workflow (.github/workflows/migrations-dry-run.yml)
-# is left unchanged: it replays migrations into a throwaway GitHub Actions
-# Postgres and must not be pointed at production.
-
+# Scheduled runs perform a backup only (no human approval required).
+# Manual runs perform the backup first, then wait for owner approval before
+# opening a transactional production dry-run that always ends in ROLLBACK.
 on:
   workflow_dispatch:
   schedule:
-    # 00:00 UTC daily. See the header for the Sofia clock.
     - cron: "0 0 * * *"
 
 permissions:
   contents: read
-  # upload-artifact v4+ authenticates with ACTIONS_RUNTIME_TOKEN, so this
-  # job does not need actions: write.
 
 concurrency:
   group: horizon-production-db
   cancel-in-progress: false
 
 jobs:
-  backup-and-dry-run:
+  backup:
     name: Encrypted production backup
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-
+    environment: production-backup
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Require backup secrets
-        env:
-          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
-          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
-        run: |
-          set -euo pipefail
-          missing=0
-          if [ -z "${VZG_DB_PASSWORD}" ]; then
-            echo "::error::VZG_DB_PASSWORD is not set. Add it as a repository Actions secret. The value is not printed."
-            missing=1
-          fi
-          if [ -z "${BACKUP_GPG_PASSPHRASE}" ]; then
-            echo "::error::BACKUP_GPG_PASSPHRASE is not set. Add it as a repository Actions secret. The value is not printed."
-            missing=1
-          fi
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
-          echo "Backup secrets are present. Values are not printed."
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install PostgreSQL 17 client
         run: |
@@ -113,16 +42,29 @@ jobs:
           pg_dump --version
           pg_restore --version
 
-      - name: Backup, verify, and encrypt
-        id: backup
+      - name: Require backup environment secrets
         env:
-          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
-          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          VZG_DB_USER: ${{ secrets.PRODUCTION_BACKUP_DB_USER }}
+          VZG_DB_PASSWORD: ${{ secrets.PRODUCTION_BACKUP_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.PRODUCTION_BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VZG_DB_PASSWORD" ] || [ -z "$BACKUP_GPG_PASSPHRASE" ]; then
+            echo "::error::Production backup environment is missing required secrets."
+            exit 1
+          fi
+          echo "Backup credentials are present; values are not printed."
+
+      - name: Backup, verify, and encrypt
+        env:
+          VZG_DB_USER: ${{ secrets.PRODUCTION_BACKUP_DB_USER }}
+          VZG_DB_PASSWORD: ${{ secrets.PRODUCTION_BACKUP_DB_PASSWORD }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.PRODUCTION_BACKUP_GPG_PASSPHRASE }}
           BACKUP_OUT_DIR: ${{ runner.temp }}/vzg-backup
         run: scripts/ci/horizon-backup-dry-run.sh backup
 
       - name: Upload encrypted backup
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: vzg-plattform-pg-dump-gpg
           path: ${{ runner.temp }}/vzg-backup/*.dump.gpg
@@ -130,8 +72,54 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-      - name: Dry run pending migrations (single transaction + ROLLBACK)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Backup summary
+        run: |
+          {
+            echo "### Encrypted production backup"
+            echo ""
+            echo "- PostgreSQL 17 custom-format dump: created and verified"
+            echo "- AES256 encrypted artifact: uploaded"
+            echo "- Retention: 14 days"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  dry-run:
+    name: Owner-approved production schema dry-run
+    needs: backup
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    environment: production-db
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install PostgreSQL client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+          psql --version
+
+      - name: Require production database password
         env:
-          VZG_DB_PASSWORD: ${{ secrets.VZG_DB_PASSWORD }}
+          VZG_DB_USER: ${{ secrets.PRODUCTION_DB_USER }}
+          VZG_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+        run: |
+          if [ -z "$VZG_DB_PASSWORD" ]; then
+            echo "::error::PRODUCTION_DB_PASSWORD is missing from the protected production-db environment."
+            exit 1
+          fi
+
+      - name: Dry run pending migrations (transaction + ROLLBACK)
+        env:
+          VZG_DB_USER: ${{ secrets.PRODUCTION_DB_USER }}
+          VZG_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
         run: scripts/ci/horizon-backup-dry-run.sh dry-run
+
+      - name: Dry-run summary
+        run: |
+          {
+            echo "### Production migration dry-run"
+            echo ""
+            echo "- Encrypted backup: completed before dry-run"
+            echo "- Production schema transaction: rolled back"
+          } >> "$GITHUB_STEP_SUMMARY"
