@@ -73,6 +73,8 @@ const BG = {
   kpiDocuments: "Документи",
   casesByStatus: "Случаи по статус",
   runsByStatus: "Agent runs по статус",
+  kpiUnavailable: "Няма данни — източникът не е достъпен",
+  lastUpdated: "Обновено",
   // Logs
   logsTitle: "Журнал",
   logsSubtitle: "Админ действия и събития от продукта. Най-новите първи.",
@@ -345,6 +347,8 @@ const DE: typeof BG = {
   kpiDocuments: "Dokumente",
   casesByStatus: "Vorgänge nach Status",
   runsByStatus: "Agent-Läufe nach Status",
+  kpiUnavailable: "Keine Daten — Quelle nicht verfügbar",
+  lastUpdated: "Aktualisiert",
   logsTitle: "Protokoll",
   logsSubtitle: "Admin-Aktionen und Produktereignisse. Neueste zuerst.",
   logsAudit: "Admin-Aktionen",
