@@ -2,6 +2,18 @@
 
 This repository is in rapid-build mode until the owner changes this instruction.
 
+## Canonical build map and phase governance
+
+- `docs/HORIZON_CONSTITUTION.md` is the authoritative product and architecture source.
+- `docs/HORIZON_MASTER_MAP.md` is a supporting architecture map, not an implementation gate.
+- `docs/HORIZON_BUILD_LEDGER.md` is a status reference, not a mandatory phase sequence or merge gate.
+- `AGENTS.md` governs day-to-day repository execution and follows the owner's current Fast-Shipping instruction.
+- Phase IDs P0–P17 are historical/navigation references unless the owner explicitly assigns a phase. They do not prevent work on another requested feature.
+- Do not require a separate architecture review, Code Owner review, full-suite CI, or a new approval workflow for ordinary code and documentation changes.
+- Use only the checks relevant to the specific change. The manually triggered Optional CI is available when useful; it is not an automatic merge requirement.
+- Preserve live authentication, tenant/data isolation, secret storage, worker consent provenance, and explicit user approval for external or destructive production actions. These are runtime correctness boundaries, not process gates.
+- Never claim unrun tests, live checks, migrations, or deployments succeeded. Report what actually ran and what remains unverified.
+
 ## Priority
 - Build a working, monetizable HORIZON product first. Do not spend the owner's time on optional hardening, process ceremony, or architecture paperwork.
 - The owner's explicit task is authorization to implement it. Do not ask for repeated approval or repeat completed setup steps.
