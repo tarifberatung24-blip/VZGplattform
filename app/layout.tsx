@@ -1,7 +1,4 @@
 import type { Metadata, Viewport } from "next"
-import { NextIntlClientProvider } from "next-intl"
-import bgMessages from "@/messages/bg.json"
-import deMessages from "@/messages/de.json"
 import { Geist, Geist_Mono, Inter } from "next/font/google"
 import { cookies, headers } from "next/headers"
 import { Suspense } from "react"
@@ -96,7 +93,6 @@ export default async function RootLayout({
   const requestPath = requestHeaders.get("x-pathname") ?? ""
   // Set by proxy.ts with the Content-Security-Policy; inline scripts must carry it.
   const nonce = requestHeaders.get("x-nonce") ?? undefined
-  const publicMessages = initialLocale === "de" ? deMessages : bgMessages
   const bareChrome = isAdminPath(requestPath)
   // The admin entry point is offered only to an admin and only inside the workspace
   // shell, so a public page never pays for the extra auth lookup.
@@ -131,9 +127,7 @@ export default async function RootLayout({
                 <JourneyTracker />
                 <CookieNotice />
                 <ImpactTracking />
-                <NextIntlClientProvider locale={initialLocale} messages={publicMessages}>
-                  <GlobalFooter />
-                </NextIntlClientProvider>
+                <GlobalFooter />
                 <Toaster />
               </>
             )}
