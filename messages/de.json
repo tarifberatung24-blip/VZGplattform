@@ -874,7 +874,7 @@
             "Der Auftragnehmer unterstützt den Auftraggeber unter Berücksichtigung der Art der Verarbeitung nach Möglichkeit bei Anfragen betroffener Personen sowie bei den Pflichten aus Art. 32 bis 36 DSGVO.",
             "Der Auftragnehmer informiert den Auftraggeber unverzüglich, nachdem ihm eine Verletzung des Schutzes personenbezogener Daten im Auftragsbereich bekannt geworden ist, und stellt die verfügbaren Informationen zur Verfügung.",
             "Der Auftragnehmer stellt dem Auftraggeber die zur Überprüfung der Pflichten aus Art. 28 DSGVO erforderlichen Informationen zur Verfügung und ermöglicht Prüfungen nach Ziffer 11.",
-            "Der Auftragnehmer verarbeitet die Daten nicht für eigene Werbe-, Profilbildungs- oder Trainingszwecke."
+            "Der Auftragnehmer verarbeitet die Auftragsdaten nicht für eigene Werbe- oder Profilbildungszwecke. Eine Nutzung durch aktive KI-Unterauftragsverarbeiter zum Modelltraining oder zur Modellverbesserung ist anhand ihrer Vertragsbedingungen zu prüfen; der bestätigte Status und die vertragliche Grundlage sind hier einzutragen: [BITTE AUSFÜLLEN]."
           ]
         },
         {
@@ -889,7 +889,7 @@
         {
           "title": "7. Technische und organisatorische Maßnahmen",
           "paragraphs": [
-            "Die zum Zeitpunkt der Unterzeichnung tatsächlich implementierten Maßnahmen sind in Anlage 2 zu dokumentieren. Die Maßnahmen müssen insbesondere Vertraulichkeit, Integrität, Verfügbarkeit, Belastbarkeit, Wiederherstellbarkeit und regelmäßige Überprüfung gewährleisten. Eine Beschreibung nur geplanter oder nicht verifizierter Maßnahmen genügt nicht.",
+            "Die zum Zeitpunkt der Unterzeichnung tatsächlich implementierten Maßnahmen sind in Anlage 2 zu dokumentieren. Die Maßnahmen müssen insbesondere Vertraulichkeit, Integrität, Verfügbarkeit, Belastbarkeit, Wiederherstellbarkeit und regelmäßige Überprüfung gewährleisten. Eine Beschreibung nur geplanter oder nicht verifizierter Maßnahmen genügt nicht. Vorankündigungsfrist und Frist für einen begründeten Widerspruch: [BITTE AUSFÜLLEN].",
             "Anlage 2 ist vom Auftragnehmer mit dem aktuellen TOM-Nachweis, Hosting- und Zugriffskonzept, Backup-/Wiederherstellungsprozess, Verschlüsselung, Berechtigungsmodell, Protokollierung und Verfahren zur Schwachstellenbehandlung auszufüllen und dem Auftraggeber bereitzustellen: [BITTE AUSFÜLLEN]."
           ]
         },
