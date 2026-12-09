@@ -64,7 +64,7 @@ export default function ContactForm({ locale }: { locale: string }) {
           <Textarea
             name="message"
             required
-            maxLength={5000}
+            maxLength={4000}
             rows={5}
             className="min-h-28 resize-none py-3"
             placeholder={locale === "bg" ? "Напишете съобщение..." : "Schreiben Sie Ihre Nachricht..."}
