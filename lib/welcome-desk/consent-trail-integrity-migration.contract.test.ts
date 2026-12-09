@@ -26,7 +26,7 @@ describe("Art. 9 consent and Decision Trail integrity migration contract", () =>
     expect(migration).not.toMatch(/actor_id is null or/)
   })
 
-  it("ships a rollback and a CI-wired RLS test", () => {
+  it("ships a rollback and an RLS test in the manually triggered Optional CI workflow", () => {
     expect(rollback).toContain("drop trigger if exists welcome_desk_art9_consent_fact_guard")
     expect(rollback).toContain("drop trigger if exists welcome_desk_candidate_agent_event_actor_guard")
     expect(rls.trim().endsWith("rollback;")).toBe(true)
