@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useTranslations } from "next-intl"
+import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { isAdminPath, isKintexWorkspacePath, isSelfChromedPath } from "@/lib/kintex-navigation"
 import { usePathname } from "next/navigation"
@@ -10,7 +10,7 @@ import { cookieNoticeCopy } from "@/components/horizon/cookie-notice-copy"
 import { openCookieSettings } from "@/lib/cookies/consent"
 
 export function GlobalFooter() {
-  const legal = useTranslations("legal.footer")
+  const { t } = useLanguage()
   const pathname = usePathname() ?? "/"
   // Authenticated workspace routes render the HORIZON shell (see WorkspaceShell).
   // The public Layer 0 footer must not appear inside the operational workspace, nor
@@ -23,10 +23,10 @@ export function GlobalFooter() {
     { href: "/welcome-desk", label: "Welcome Desk" },
     { href: "/forum", label: "Forum" },
     { href: "/security", label: isDe ? "Sicherheit" : "Сигурност" },
-    { href: "/impressum", label: legal("impressum") },
-    { href: "/datenschutz", label: legal("datenschutz") },
-    { href: "/avv", label: legal("avv") },
-    { href: "/subprocessors", label: legal("subprocessors") },
+    { href: "/impressum", label: t.legal.footer.impressum },
+    { href: "/datenschutz", label: t.legal.footer.datenschutz },
+    { href: "/avv", label: t.legal.footer.avv },
+    { href: "/subprocessors", label: t.legal.footer.subprocessors },
     { href: "/agb", label: isDe ? "AGB" : "ОУ" },
     { href: "/widerruf", label: isDe ? "Widerruf" : "Отказ" },
   ]
