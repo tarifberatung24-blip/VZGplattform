@@ -691,8 +691,9 @@
       ],
       "sections": [
         {
-          "title": "Anbieter und Produkt",
+          "title": "Angaben gemäß § 5 DDG – Anbieter und Produkt",
           "paragraphs": [
+            "Die folgenden Angaben dienen der Anbieterkennzeichnung nach § 5 DDG. Alle mit [BITTE AUSFÜLLEN] markierten Angaben müssen vor Freischaltung vollständig ergänzt und mit den tatsächlichen Register-, Steuer- und Unternehmensdaten abgeglichen werden.",
             "HORIZON by VZG ist das digitale Produkt. VZG CONSULT ist die Expertenmarke. Tarifberater24 ist die im Projekt geführte Geschäftsbezeichnung; die genaue rechtliche Anbieteridentität und Rechtsform müssen vor Veröffentlichung ergänzt und bestätigt werden.",
             "Die Plattform stellt digitale Informations-, Dokumenten- und Verwaltungsfunktionen bereit. Sie ist keine Behörde und ersetzt keine individuelle Rechts-, Steuer- oder sonstige reglementierte Fachberatung."
           ]
@@ -742,7 +743,7 @@
         {
           "title": "4. Kontakt- und Lead-Formular",
           "paragraphs": [
-            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Daten werden in der Supabase-Datenbank in der Tabelle für Leads gespeichert, damit die Anfrage bearbeitet werden kann. Die Eingaben sind technisch begrenzt; die Nachricht darf höchstens 4.000 Zeichen enthalten.",
+            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Daten werden in der Supabase-Datenbank in der Tabelle für Leads gespeichert, damit die Anfrage bearbeitet werden kann. Die Eingaben sind technisch begrenzt; die Nachricht darf höchstens 4.000 Zeichen enthalten. Zur Begrenzung automatisierter oder missbräuchlicher Anfragen wird außerdem die Client-IP-Adresse aus vertrauenswürdigen Proxy-Headern für einen Rate-Limit-Schlüssel verwendet. Wenn die persistente Rate-Limit-Funktion aktiv ist, wird dieser Schlüssel in der Supabase-Tabelle rate_limit_buckets gespeichert; die Bereinigung entfernt Einträge, deren Zeitfenster älter als einen Tag ist, bei einer stichprobenartigen Bereinigung. Wenn die Datenbankfunktion nicht verfügbar ist, wird die Begrenzung im Arbeitsspeicher des Servers durchgeführt.",
             "Die Anwendung kann zusätzlich eine E-Mail-Benachrichtigung an die vom Betreiber konfigurierte Empfängeradresse versenden. Dies geschieht nur, wenn LEAD_NOTIFY_EMAIL und die vollständige SMTP-Konfiguration HORIZON_SMTP_* vorhanden sind. Ist kein SMTP-Dienst konfiguriert, wird keine solche Benachrichtigung versandt; die Speicherung des Leads ist davon getrennt.",
             "Nicht belegte oder nicht dokumentierte Aufbewahrungsfristen werden hier nicht behauptet. Aufbewahrungsdauer für nicht weiterverfolgte Anfragen: [BITTE AUSFÜLLEN: verbindliche Frist und Löschroutine]."
           ]
@@ -783,7 +784,7 @@
         {
           "title": "9. Betriebsprotokolle und Nutzungsereignisse",
           "paragraphs": [
-            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Nach dem implementierten Code werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen an diesen Journey-Endpunkt gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
+            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Der Anwendungscode übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen an diesen Journey-Endpunkt gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
             "Render hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Render verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
           ]
         },
