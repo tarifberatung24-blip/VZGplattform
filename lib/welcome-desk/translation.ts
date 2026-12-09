@@ -47,7 +47,7 @@ function env(name: string): string {
   return (process.env[name] ?? "").trim()
 }
 
-function resolveAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
+export function resolveAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
   // Canonical contract (Constitution 7.1).
   const baseUrl = env("AI_BASE_URL").replace(/\/+$/, "")
   const apiKey = env("AI_API_KEY")
