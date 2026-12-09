@@ -28,7 +28,14 @@ export type InviteView = {
   art9OnFile: boolean
 }
 
-export type InviteFailure = "NOT_FOUND" | "STORAGE_NOT_CONFIGURED" | "ART9_CONSENT_REQUIRED" | CaseDocumentFailureCode
+export type InviteFailure = "NOT_FOUND" | "STORAGE_NOT_CONFIGURED" | "ART9_CONSENT_REQUIRED" | "UPLOAD_LIMIT_REACHED" | CaseDocumentFailureCode
+
+/**
+ * Upper bound of documents on one case reachable through a worker link (audit L5).
+ * A full onboarding needs roughly a dozen files; the cap stops a leaked link from
+ * filling storage while leaving room for re-uploads.
+ */
+export const MAX_DOCUMENTS_PER_INVITED_CASE = 60
 
 /**
  * Resolves a worker invite. The token is the secret; the database stores only
@@ -104,6 +111,13 @@ export async function saveInvitedDocument(input: {
   const admin = createAdminClient()
   if (!admin) return { ok: false, error: "STORAGE_NOT_CONFIGURED" }
 
+  const existing = await admin
+    .from("source_documents")
+    .select("id", { count: "exact", head: true })
+    .eq("case_id", invite.caseId)
+  if (existing.error) return { ok: false, error: "UPLOAD_FAILED" }
+  if ((existing.count ?? 0) >= MAX_DOCUMENTS_PER_INVITED_CASE) return { ok: false, error: "UPLOAD_LIMIT_REACHED" }
+
   const documentId = randomUUID()
   const path = caseDocumentStoragePath({
     ownerId: invite.ownerId,
@@ -133,7 +147,8 @@ export async function saveInvitedDocument(input: {
     return { ok: false, error: "UPLOAD_FAILED" }
   }
 
-  if (stepNeedsArt9(input.step)) {
+  // One Art. 9 consent fact per case (audit L5): a repeat upload does not add another row.
+  if (stepNeedsArt9(input.step) && !invite.art9OnFile) {
     await admin.from("extracted_facts").insert({
       owner_id: invite.ownerId,
       case_id: invite.caseId,

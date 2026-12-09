@@ -114,8 +114,9 @@ export async function issueCaseInvite(
   const tableMissing = isMissingTable(stored.error)
   if (stored.error && !tableMissing) return null
 
-  const mirrored = await mirrorInviteFact(client, input, invite.hash, issuedAt)
-  if (tableMissing && !mirrored) return null
+  // The fact bridge is written only while the invite table is absent (audit L12);
+  // once the table exists it is the single source and nothing is mirrored.
+  if (tableMissing && !(await mirrorInviteFact(client, input, invite.hash, issuedAt))) return null
 
   return {
     token: invite.token,
@@ -188,6 +189,36 @@ export async function caseInviteExists(
 }
 
 /**
+ * `expires_at` is the single source of expiry (audit L12): it is what revocation
+ * moves, so honouring only `issued_at` would keep a revoked link alive. A row
+ * without `expires_at` falls back to issuance time plus the TTL.
+ */
+export function isStoredInviteExpired(row: { issued_at: string | null; expires_at?: string | null }, now = Date.now()): boolean {
+  if (row.expires_at) {
+    const expires = Date.parse(row.expires_at)
+    return Number.isNaN(expires) || now >= expires
+  }
+  return isInviteExpired(row.issued_at, now)
+}
+
+/**
+ * Revokes the worker link of a case at once (audit L3) by moving `expires_at` to
+ * now. The row is kept so the audit trail still shows that a link existed; issuing
+ * a new invite later replaces it with a fresh hash and TTL.
+ */
+export async function revokeCaseInvite(
+  client: InviteDb,
+  input: { caseId: string; now?: Date },
+): Promise<boolean> {
+  const revoked = await client
+    .from("welcome_desk_invites")
+    .update({ expires_at: (input.now ?? new Date()).toISOString() })
+    .eq("case_id", input.caseId)
+    .select("case_id")
+  return !revoked.error
+}
+
+/**
  * Resolves a token to its case owner, enforcing expiry. The table is preferred;
  * the fact bridge is read only when the new table is absent, or when the table
  * has no row for the token's case yet (pre-migration links).
@@ -202,7 +233,7 @@ export async function findCaseInvite(
 
   const stored = await client
     .from("welcome_desk_invites")
-    .select("case_id, owner_id, issued_at")
+    .select("case_id, owner_id, issued_at, expires_at")
     .eq("token_hash", hash)
     .maybeSingle()
   if (stored.error && !isMissingTable(stored.error)) return null
@@ -210,7 +241,7 @@ export async function findCaseInvite(
   if (!stored.error) {
     if (stored.data) {
       if (!stored.data.case_id || !stored.data.owner_id) return null
-      if (isInviteExpired(stored.data.issued_at, now)) return null
+      if (isStoredInviteExpired(stored.data, now)) return null
       return { caseId: stored.data.case_id, ownerId: stored.data.owner_id }
     }
     return legacyInvite(client, hash, now, true)
