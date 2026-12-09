@@ -17,17 +17,17 @@ export function AnalyticsView({ locale, data }: { locale: AdminLocale; data: Ana
       {data.error ? <p role="alert" className="paper paper-note paper-note-danger mt-4 p-3 text-sm text-destructive">{`${copy.partial} ${data.error}`}</p> : null}
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label={copy.analyticsUsers} value={data.uniqueUsers} />
-        <KpiCard label={copy.logsEvent} value={data.total} />
-        <KpiCard label={copy.logsModule} value={Object.keys(data.byModule).length} />
-        <KpiCard label={copy.logsCode} value={Object.keys(data.errorsByCode).length} tone={Object.keys(data.errorsByCode).length > 0 ? "warn" : "neutral"} />
+        <KpiCard label={copy.analyticsUsers} value={data.uniqueUsers ?? "—"} hint={data.uniqueUsers === null ? copy.kpiUnavailable : undefined} />
+        <KpiCard label={copy.logsEvent} value={data.total ?? "—"} hint={data.total === null ? copy.kpiUnavailable : data.truncated ? copy.truncatedHint : undefined} />
+        <KpiCard label={copy.logsModule} value={data.total === null ? "—" : Object.keys(data.byModule).length} />
+        <KpiCard label={copy.logsCode} value={data.total === null ? "—" : Object.keys(data.errorsByCode).length} tone={Object.keys(data.errorsByCode).length > 0 ? "warn" : "neutral"} />
       </div>
 
       <div className="mt-5 grid gap-3 lg:grid-cols-2">
-        <StatusBreakdown title={copy.analyticsEvents} data={data.eventsByKind} empty={copy.analyticsEmpty} />
-        <StatusBreakdown title={copy.analyticsModules} data={data.byModule} empty={copy.analyticsEmpty} />
-        <StatusBreakdown title={copy.analyticsErrors} data={data.errorsByCode} empty={copy.analyticsEmpty} />
-        <StatusBreakdown title={copy.analyticsDaily} data={data.byDay} empty={copy.analyticsEmpty} />
+        <StatusBreakdown title={copy.analyticsEvents} data={data.eventsByKind} empty={data.total === null ? copy.kpiUnavailable : copy.analyticsEmpty} />
+        <StatusBreakdown title={copy.analyticsModules} data={data.byModule} empty={data.total === null ? copy.kpiUnavailable : copy.analyticsEmpty} />
+        <StatusBreakdown title={copy.analyticsErrors} data={data.errorsByCode} empty={data.total === null ? copy.kpiUnavailable : copy.analyticsEmpty} />
+        <StatusBreakdown title={copy.analyticsDaily} data={data.byDay} empty={data.total === null ? copy.kpiUnavailable : copy.analyticsEmpty} />
       </div>
     </div>
   )

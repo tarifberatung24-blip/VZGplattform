@@ -24,7 +24,7 @@ export function CommercialView({ locale, data }: { locale: AdminLocale; data: Co
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <KpiCard label={copy.commercialTiers} value={data.tiers.length} />
         <KpiCard label={copy.commercialEntitlements} value={data.entitlementKeys.length} />
-        <KpiCard label={copy.commercialSubscriptions} value={data.subscriptionCount} hint={copy.commercialNoSubscriptions} />
+        <KpiCard label={copy.commercialSubscriptions} value={data.subscriptionCount ?? "—"} hint={copy.commercialNoSubscriptions} />
       </div>
 
       {data.tiers.map((tier) => (

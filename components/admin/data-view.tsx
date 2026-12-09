@@ -12,6 +12,7 @@ export function DataView({
   data: DataResult
 }) {
   const copy = adminCopy(locale)
+  const truncatedHint = data.truncated ? copy.truncatedHint : undefined
   return (
     <div className="px-4 py-6 sm:px-6">
       <header className="border-b border-border pb-5">
@@ -23,15 +24,15 @@ export function DataView({
       {data.error ? <p role="alert" className="paper paper-note paper-note-danger mt-4 p-3 text-sm text-destructive">{`${copy.partial} ${data.error}`}</p> : null}
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label={copy.kpiCases} value={data.casesTotal} />
-        <KpiCard label={copy.kpiDocuments} value={data.documentsTotal} />
-        <KpiCard label={copy.dataModule} value={Object.keys(data.casesByModule).length} />
-        <KpiCard label={copy.dataStatus} value={Object.keys(data.documentsByStatus).length} />
+        <KpiCard label={copy.kpiCases} value={data.casesTotal ?? "—"} hint={data.casesTotal === null ? copy.kpiUnavailable : truncatedHint} />
+        <KpiCard label={copy.kpiDocuments} value={data.documentsTotal ?? "—"} hint={data.documentsTotal === null ? copy.kpiUnavailable : truncatedHint} />
+        <KpiCard label={copy.dataModule} value={data.casesByModule ? Object.keys(data.casesByModule).length : "—"} />
+        <KpiCard label={copy.dataStatus} value={data.documentsByStatus ? Object.keys(data.documentsByStatus).length : "—"} />
       </div>
 
       <div className="mt-5 grid gap-3 lg:grid-cols-2">
-        <StatusBreakdown title={copy.dataCases} data={data.casesByModule} empty={copy.noData} />
-        <StatusBreakdown title={copy.dataDocuments} data={data.documentsByStatus} empty={copy.noData} />
+        <StatusBreakdown title={copy.dataCases} data={data.casesByModule ?? {}} empty={data.casesByModule ? copy.noData : copy.kpiUnavailable} />
+        <StatusBreakdown title={copy.dataDocuments} data={data.documentsByStatus ?? {}} empty={data.documentsByStatus ? copy.noData : copy.kpiUnavailable} />
       </div>
     </div>
   )
