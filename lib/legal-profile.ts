@@ -14,37 +14,26 @@ type LegalProfile = {
   supervisoryAuthority: string
 }
 
-const publicDefaults = {
-  businessName: "Tarifberater24",
-  legalForm: "Einzelunternehmen",
-  representative: "Svetlozar Gitsov",
-  street: "Hospitalstraße 30",
-  postalCode: "66798",
-  city: "Wallerfangen",
-  country: "Deutschland",
-  email: "tarifberatung24@gmail.com",
-  phone: "+49 157 50171967",
-} as const
-
-function value(name: string, fallback = "") {
-  return process.env[name]?.trim() || fallback
+function value(name: string) {
+  return process.env[name]?.trim() || ""
 }
 
 /**
- * Public business details for the legal pages. These values are intentionally
- * separate from application secrets and must be supplied in Vercel before a
- * commercial launch or affiliate application.
+ * Public business details are read only from explicitly configured Render
+ * environment variables. There are deliberately no fallback identity, address,
+ * representative or contact values: unverified details must never be published
+ * as legal information or structured data.
  */
 export const legalProfile: LegalProfile = {
-  businessName: value("LEGAL_BUSINESS_NAME", publicDefaults.businessName),
-  legalForm: value("LEGAL_FORM", publicDefaults.legalForm),
-  representative: value("LEGAL_REPRESENTATIVE", publicDefaults.representative),
-  street: value("LEGAL_STREET", publicDefaults.street),
-  postalCode: value("LEGAL_POSTAL_CODE", publicDefaults.postalCode),
-  city: value("LEGAL_CITY", publicDefaults.city),
-  country: value("LEGAL_COUNTRY", publicDefaults.country),
-  email: value("LEGAL_EMAIL", publicDefaults.email),
-  phone: value("LEGAL_PHONE", publicDefaults.phone),
+  businessName: value("LEGAL_BUSINESS_NAME"),
+  legalForm: value("LEGAL_FORM"),
+  representative: value("LEGAL_REPRESENTATIVE"),
+  street: value("LEGAL_STREET"),
+  postalCode: value("LEGAL_POSTAL_CODE"),
+  city: value("LEGAL_CITY"),
+  country: value("LEGAL_COUNTRY"),
+  email: value("LEGAL_EMAIL"),
+  phone: value("LEGAL_PHONE"),
   vatId: value("LEGAL_VAT_ID"),
   registerCourt: value("LEGAL_REGISTER_COURT"),
   registerNumber: value("LEGAL_REGISTER_NUMBER"),
@@ -52,15 +41,22 @@ export const legalProfile: LegalProfile = {
 }
 
 export const legalProfileMissing = [
-  !legalProfile.businessName && "Unternehmensname / Name des Einzelunternehmens",
+  !legalProfile.businessName && "vollständiger Unternehmensname / Name des Einzelunternehmens",
+  !legalProfile.legalForm && "Rechtsform",
   !legalProfile.representative && "vertretungsberechtigte Person",
   !legalProfile.street && "Straße und Hausnummer",
   !legalProfile.postalCode && "Postleitzahl",
   !legalProfile.city && "Ort",
+  !legalProfile.country && "Land",
   !legalProfile.email && "Kontakt-E-Mail",
 ].filter(Boolean) as string[]
 
 export function legalAddress() {
-  return [legalProfile.businessName, legalProfile.representative, legalProfile.street, [legalProfile.postalCode, legalProfile.city].filter(Boolean).join(" "), legalProfile.country]
-    .filter(Boolean)
+  return [
+    legalProfile.businessName,
+    legalProfile.representative,
+    legalProfile.street,
+    [legalProfile.postalCode, legalProfile.city].filter(Boolean).join(" "),
+    legalProfile.country,
+  ].filter(Boolean)
 }
