@@ -1,4 +1,4 @@
-import { absoluteUrl, canonicalUrl, SITE_NAME, SITE_PUBLISHER, SITE_URL } from "./site"
+import { absoluteUrl, canonicalUrl, SITE_NAME, SITE_URL } from "./site"
 
 /**
  * Schema.org JSON-LD builders.
@@ -29,7 +29,7 @@ export function organizationJsonLd(legal: {
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": `${SITE_URL}/#organization`,
-    name: SITE_PUBLISHER,
+    name: legal.businessName,
     alternateName: SITE_NAME,
     url: SITE_URL,
     ...(legal.email ? { email: legal.email } : {}),
@@ -39,14 +39,14 @@ export function organizationJsonLd(legal: {
       ...(legal.street ? { streetAddress: legal.street } : {}),
       ...(legal.postalCode ? { postalCode: legal.postalCode } : {}),
       ...(legal.city ? { addressLocality: legal.city } : {}),
-      ...(legal.country ? { addressCountry: "DE" } : {}),
+      ...(legal.country ? { addressCountry: legal.country } : {}),
     },
     ...(legal.representative ? { founder: { "@type": "Person", name: legal.representative } } : {}),
   }
 }
 
 /** The site itself, with the search action a browser can offer. */
-export function webSiteJsonLd(locale: string): JsonLd {
+export function webSiteJsonLd(locale: string, includePublisher = true): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -54,7 +54,7 @@ export function webSiteJsonLd(locale: string): JsonLd {
     name: SITE_NAME,
     url: canonicalUrl("/", locale),
     inLanguage: locale === "de" ? "de-DE" : "bg-BG",
-    publisher: { "@id": `${SITE_URL}/#organization` },
+    ...(includePublisher ? { publisher: { "@id": `${SITE_URL}/#organization` } } : {}),
     potentialAction: {
       "@type": "SearchAction",
       target: { "@type": "EntryPoint", urlTemplate: `${canonicalUrl("/", locale)}?q={search_term_string}` },
