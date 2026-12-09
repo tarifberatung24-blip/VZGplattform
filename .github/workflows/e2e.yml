@@ -1,0 +1,61 @@
+name: E2E Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      E2E_BASE_URL:
+        description: 'E2E base URL (default: http://localhost:3000)'
+        default: 'http://localhost:3000'
+        required: false
+      E2E_USER_EMAIL:
+        description: 'User email for authentication'
+        default: 'e2e-test@vzg-test.com'
+        required: false
+      E2E_USER_PASSWORD:
+        description: 'User password for authentication'
+        default: 'testpassword123'
+        required: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      E2E_BASE_URL: ${{ github.event.inputs.E2E_BASE_URL || 'http://localhost:3000' }}
+      E2E_USER_EMAIL: ${{ github.event.inputs.E2E_USER_EMAIL || 'e2e-test@vzg-test.com' }}
+      E2E_USER_PASSWORD: ${{ github.event.inputs.E2E_USER_PASSWORD || 'testpassword123' }}
+      # Ensure Bulgarian locale for tests
+      NEXT_PUBLIC_LOCALE: 'bg'
+
+    steps:
+      - name: ⦿ Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ⦿ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: ⦿ Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: ⦿ Build application
+        run: pnpm build
+
+      - name: ⦿ Run Playwright E2E tests
+        run: pnpm exec playwright test
+        env:
+          E2E_BASE_URL: ${{ env.E2E_BASE_URL }}
+          E2E_USER_EMAIL: ${{ env.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ env.E2E_USER_PASSWORD }}
+          NEXT_PUBLIC_LOCALE: bg
+
+      - name: ⦿ Upload Playwright test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30

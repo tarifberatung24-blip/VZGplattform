@@ -1,0 +1,22 @@
+P0/P1 фиксове (branch docs/workforce-metaview-rippling-handoff, commit 3bdae99, pushнат в origin)
+- P0 migration (supabase/migrations/20261207140000_welcome_desk_candidate_documents.sql): добавен guard UNIQUE (id, organization_id) за public.welcome_desk_hiring_candidates преди composite FK (candidate_id, organization_id); добавена и corrective миграция 20261207154000_welcome_desk_candidate_documents_guard_fix.sql (идемпотентна, NOT APPLIED).
+- P1 guard trigger: private.welcome_desk_candidate_document_guard() вече не прави early RETURN NEW при непроверен paper signature; блокира processing_status='ready' без paper_signed + human_verified_by + human_verified_at, и блокира непълна verification комбинация.
+- P1 RLS negative tests (supabase/tests/rls/welcome_desk_candidate_documents.sql): cross-tenant insert очаква insufficient_privilege (SQLSTATE 42501); guard test очаква check_violation (SQLSTATE 23514); добавен positive кейс за non-ready unverified paper signature upload.
+- P1 storage/content verification: PATCH mark_uploaded/verify/extract в app/api/horizon/welcome-desk/candidates/[id]/documents/[documentId]/route.ts верифицира реален Storage обект (MIME/size/SHA-256) преди uploaded/ready/extract; при mismatch -> 409 + failed. lib/welcome-desk/candidate-document-extraction.ts приема реални contentBytes (без filename-only compliance event), извлича content excerpt, записва content-verified provenance/mode; deterministic fallback при липсващ AI env.
+- P1 terminal decision + atomic onboarding: decision route (.../agent-events/[eventId]/decision/route.ts) enforcing single terminal decision per review request; противоположно approve/reject -> 409 CANDIDATE_AGENT_EVENT_CONFLICT (pre-check + decision-neutral idempotency key race guard). Onboarding (app/api/horizon/welcome-desk/onboarding/route.ts) използва conditional link .is("onboarding_case_id", null) и връща already_onboarded при concurrent winner; case dedup остава по service_request_id unique index/fact recovery.
+
+Проверки (точни)
+- pnpm typecheck — PASS.
+- pnpm i18n:verify — PASS (536 keys parity, 0 empty; copy:lint 1083 files).
+- pnpm harness — PASS (exit 0).
+- Vitest: 270 test files passed, 1 skipped (271 files); 2,643 tests passed, 8 skipped (2,651 tests).
+- Node tests: 199 passed, 0 failed.
+- Нови/обновени regression tests: lib/welcome-desk/candidate-documents-migration.contract.test.ts, lib/welcome-desk/decision-route.integration.test.ts, lib/welcome-desk/onboarding-route.integration.test.ts, lib/welcome-desk/candidate-document-extraction*.test.ts, app/api/horizon/welcome-desk/onboarding/route.test.ts.
+
+Не е изпълнено / блокери
+- pnpm lint / pnpm build — NOT RUN.
+- Disposable-DB RLS/SQL execution за migration/test файловете — NOT RUN (няма disposable Supabase DB тук).
+- Production migrations — PRODUCTION_UNVERIFIED / NOT APPLIED (само след отделно owner одобрение).
+
+Следваща стъпка
+- Пусни SQL миграциите/ RLS тестове в disposable Supabase DB (вкл. 20261207140000, 20261207154000 и supabase/tests/rls/welcome_desk_candidate_documents.sql), после owner-approved apply + CI/PR review за #256.
