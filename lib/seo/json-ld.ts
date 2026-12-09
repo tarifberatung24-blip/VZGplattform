@@ -46,7 +46,7 @@ export function organizationJsonLd(legal: {
 }
 
 /** The site itself, with the search action a browser can offer. */
-export function webSiteJsonLd(locale: string, includePublisher = true): JsonLd {
+export function webSiteJsonLd(locale: string, includePublisher = false): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -90,7 +90,6 @@ export function webPageJsonLd(input: {
     description: input.description,
     inLanguage: input.locale === "de" ? "de-DE" : "bg-BG",
     isPartOf: { "@id": `${SITE_URL}/#website` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
     ...(related.length ? { relatedLink: related } : {}),
   }
 }
@@ -103,7 +102,6 @@ export function serviceJsonLd(input: { path: string; locale: string; name: strin
     name: input.name,
     description: input.description,
     url: canonicalUrl(input.path, input.locale),
-    provider: { "@id": `${SITE_URL}/#organization` },
     areaServed: { "@type": "Country", name: "Deutschland" },
   }
 }
