@@ -76,7 +76,7 @@ jobs:
             echo "::error::No SQL migration found to validate."
             exit 1
           fi
-          createdb migration_newest
+          psql -X -q -v ON_ERROR_STOP=1 -c "CREATE DATABASE migration_newest;"
           PGDATABASE=migration_newest scripts/ci/migration-dry-run.sh "$NEWEST"
 
       - name: Run Welcome Desk RLS integration contracts
