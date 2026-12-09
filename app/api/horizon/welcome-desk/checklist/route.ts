@@ -316,7 +316,8 @@ export async function PATCH(request: Request) {
   const { error } = await supabase
     .from("welcome_desk_checklist_items")
     .update({
-      ...(hasStatus ? { status: body.status, note } : {}),
+      // A status change without a `note` field keeps the existing note (audit L1).
+      ...(hasStatus ? { status: body.status, ...(typeof body.note === "string" ? { note } : {}) } : {}),
       ...("dueDate" in meta ? { due_date: meta.dueDate } : {}),
       ...("assigneeId" in meta ? { assignee_id: meta.assigneeId } : {}),
       updated_by: user.id,
