@@ -23,7 +23,7 @@ function duration(row: AgentRunRow, locale: AdminLocale): string {
   return locale === "de" ? `${minutes} min` : `${minutes} мин`
 }
 
-/** Agent runs: status, attempts, duration and step counts. Never objective text content beyond the stored label. */
+/** Agent runs: status, attempts, duration and step counts. Operational metadata only: the free-text objective is not shown. */
 export function AgentsView({ locale, runs, error, notConfigured }: { locale: AdminLocale; runs: AgentRunRow[]; error: string | null; notConfigured: boolean }) {
   const copy = adminCopy(locale)
   return (
@@ -44,7 +44,7 @@ export function AgentsView({ locale, runs, error, notConfigured }: { locale: Adm
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="px-3 py-2 font-semibold">{copy.logsWhen}</th>
-                <th className="px-3 py-2 font-semibold">{copy.agentsObjective}</th>
+                <th className="px-3 py-2 font-semibold">{copy.agentsRef}</th>
                 <th className="px-3 py-2 font-semibold">{copy.agentsLead}</th>
                 <th className="px-3 py-2 font-semibold">{copy.agentsStatus}</th>
                 <th className="px-3 py-2 font-semibold">{copy.agentsAttempts}</th>
@@ -57,7 +57,7 @@ export function AgentsView({ locale, runs, error, notConfigured }: { locale: Adm
               {runs.map((row) => (
                 <tr key={row.id} className="border-b border-border/60 last:border-0">
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums text-muted-foreground">{formatDateTime(row.createdAt, locale)}</td>
-                  <td className="max-w-[16rem] truncate px-3 py-2 font-medium" title={row.objective ?? undefined}>{row.objective ?? "—"}</td>
+                  <td className="px-3 py-2 font-mono text-xs" title={row.id}>{row.id.slice(0, 8)}</td>
                   <td className="px-3 py-2 text-muted-foreground">{row.leadAgent ?? "—"}</td>
                   <td className="px-3 py-2">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[row.status] ?? "bg-muted text-muted-foreground"}`}>{row.status}</span>

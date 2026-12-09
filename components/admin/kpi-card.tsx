@@ -15,19 +15,29 @@ export function KpiCard({
   value,
   hint,
   tone = "neutral",
+  href,
 }: {
   label: string
   value: ReactNode
   hint?: string
   tone?: KpiTone
+  /** Drill-down screen for this number. */
+  href?: string
 }) {
-  return (
-    <div className="paper relative overflow-hidden p-5">
+  const body = (
+    <>
       <span className="bar-brand absolute inset-x-5 top-0 h-px opacity-70" aria-hidden="true" />
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
       <p className={`mt-3 text-4xl font-light tabular-nums tracking-tight ${TONE[tone]}`}>{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
-    </div>
+    </>
+  )
+  return href ? (
+    <a href={href} className="paper relative block overflow-hidden p-5 transition-colors hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      {body}
+    </a>
+  ) : (
+    <div className="paper relative overflow-hidden p-5">{body}</div>
   )
 }
 

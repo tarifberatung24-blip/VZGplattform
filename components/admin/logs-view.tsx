@@ -7,7 +7,7 @@ function shortId(id: string | null): string {
   return id ? id.slice(0, 8) : "—"
 }
 
-type Filters = { from?: string; to?: string; action?: string; page?: number }
+type Filters = { from?: string; to?: string; action?: string; module?: string; severity?: string; page?: number }
 
 /**
  * Two tables: admin actions and product events. Newest first, ids shortened, no
@@ -45,6 +45,8 @@ export function LogsView({
     if (filters.from) params.set("from", filters.from)
     if (filters.to) params.set("to", filters.to)
     if (filters.action) params.set("action", filters.action)
+    if (filters.module) params.set("module", filters.module)
+    if (filters.severity) params.set("severity", filters.severity)
     if (next > 1) params.set("page", String(next))
     const s = params.toString()
     return s ? `${base}?${s}` : base
@@ -73,9 +75,23 @@ export function LogsView({
           {copy.filterAction}
           <input type="text" name="action" defaultValue={filters.action ?? ""} placeholder="admin.view_" className="rounded-sm border border-border bg-background px-2 py-1.5 text-sm text-foreground" />
         </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          {copy.logsModule}
+          <input type="text" name="module" defaultValue={filters.module ?? ""} placeholder="welcome-desk" className="rounded-sm border border-border bg-background px-2 py-1.5 text-sm text-foreground" />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          {copy.filterSeverity}
+          <select name="severity" defaultValue={filters.severity ?? ""} className="rounded-sm border border-border bg-background px-2 py-1.5 text-sm text-foreground">
+            <option value="">{copy.filterSeverityAll}</option>
+            <option value="error">{copy.filterSeverityError}</option>
+            <option value="info">{copy.filterSeverityInfo}</option>
+          </select>
+        </label>
         <button type="submit" className="rounded-sm bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">{copy.filterApply}</button>
         <a href={base} className="text-sm font-medium text-muted-foreground hover:text-foreground">{copy.filterClear}</a>
       </form>
+
+      {filters.module || filters.severity ? <p className="mt-3 text-xs text-muted-foreground">{copy.filterScopedHint}</p> : null}
 
       <section className="mt-6">
         <div className="flex items-baseline justify-between gap-3">
