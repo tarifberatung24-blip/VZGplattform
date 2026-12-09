@@ -27,6 +27,8 @@ const publicPaths = [
   "/kindergeld",
   "/za-nas",
   "/datenschutz",
+  "/avv",
+  "/subprocessors",
   "/agb",
   "/impressum",
   "/widerruf",
