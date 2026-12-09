@@ -309,6 +309,8 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
   try {
     const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
       method: "POST",
+      // Never follow a redirect with the bearer key and document excerpt attached (audit M3).
+      redirect: "error",
       headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
       body: JSON.stringify({
         model: cfg.model,

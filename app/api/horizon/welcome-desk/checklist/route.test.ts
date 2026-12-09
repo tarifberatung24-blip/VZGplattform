@@ -237,6 +237,14 @@ describe("welcome desk checklist endpoint", () => {
     expect(update).not.toHaveProperty("note")
   })
 
+  it("keeps the existing note when only the status changes", async () => {
+    const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", status: "done" }))
+    expect(response.status).toBe(200)
+    const update = calls.find((call) => call.method === "update")?.args[0] as Record<string, unknown>
+    expect(update).toHaveProperty("status", "done")
+    expect(update).not.toHaveProperty("note")
+  })
+
   it("clears a due date and an assignee with null", async () => {
     const response = await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", dueDate: null, assigneeId: null }))
     expect(response.status).toBe(200)
