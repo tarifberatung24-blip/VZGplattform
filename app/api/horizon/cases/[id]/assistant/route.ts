@@ -75,24 +75,31 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ code: "CASE_NOT_FOUND" }, { status: 404 })
   }
 
-  const lastUser = [...parsed.data.messages].reverse().find((message) => message.role === "user")?.content ?? ""
-  const gate = gateWelcomeDeskQuestion({
-    title: context.data.title,
-    question: lastUser,
-    language: context.data.conversationLocale,
-  })
-  if (gate.apply && !gate.allow) {
-    return new Response(gate.text, {
+  // Every user turn is classified, not only the last one: an out-of-scope request
+  // placed in an earlier turn must not reach the model through the history (audit M2).
+  const userTurns = parsed.data.messages.filter((message) => message.role === "user")
+  const gates = userTurns.map((message) => gateWelcomeDeskQuestion({
+    title: context.data?.title ?? "",
+    question: message.content,
+    language: context.data?.conversationLocale,
+  }))
+  const gate = gates.at(-1) ?? gateWelcomeDeskQuestion({ title: context.data.title, question: "", language: context.data.conversationLocale })
+  const refused = gates.find((candidate) => candidate.apply && !candidate.allow)
+  if (refused && refused.apply && !refused.allow) {
+    return new Response(refused.text, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-store",
-        "x-horizon-disclosure-lang": gate.language,
-        "x-horizon-scope": gate.outcome,
+        "x-horizon-disclosure-lang": refused.language,
+        "x-horizon-scope": refused.outcome,
       },
     })
   }
+  // In the scoped (Welcome Desk) assistant, client-supplied assistant turns are not
+  // trusted: they could carry injected "answers". Only the user's own turns are forwarded.
+  const forwarded = gate.apply ? userTurns : parsed.data.messages
 
-  const system = gate.apply
+  const system = gate.apply && gate.allow
     ? `${buildCaseAssistantSystemPrompt(context.data)}\n\n${gate.disclosure}\nThema: ${gate.topic}. Erklaere nur das Verwaltungsverfahren. Keine Rechtsberatung, keine Steuerberatung, keine Auswahl und keine Berechnung.`
     : buildCaseAssistantSystemPrompt(context.data)
 
@@ -100,7 +107,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const result = await streamHorizonAssistant({
       system,
-      messages: parsed.data.messages,
+      messages: forwarded,
       signal: request.signal,
     })
 
