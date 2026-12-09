@@ -10,6 +10,7 @@ import { ManagerTopbar } from "./manager/topbar"
 import { ManagerOverview } from "./manager/overview"
 import { ManagerPeople } from "./manager/people"
 import { ManagerHiring } from "./manager/hiring"
+import { NotificationsInbox } from "./manager/notifications-inbox"
 import { ManagerLive } from "./manager/live"
 import { ManagerCaseSheet } from "./manager/case-sheet"
 import { ManagerCandidateDialog, ManagerEmployeeDialog } from "./manager/dialogs"
@@ -597,6 +598,8 @@ export function StandortPanel({ locale }: { locale: string }) {
               onOpenDocuments={(candidate) => void candidateDocs.openDialog(candidate)}
             />
           ) : (
+            <div className="space-y-4">
+              <NotificationsInbox locale={locale} />
             <ManagerLive
               copy={copy}
               locale={locale}
@@ -617,6 +620,7 @@ export function StandortPanel({ locale }: { locale: string }) {
                 setLiveOriginalVisible((current) => ({ ...current, [messageId]: !current[messageId] }))
               }
             />
+            </div>
           )}
         </main>
       </div>
