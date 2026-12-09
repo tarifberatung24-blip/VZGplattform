@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET } from "./route"
+import { clearWorkerGuidanceCache } from "@/lib/welcome-desk/guidance-cache"
 
 /**
  * The guidance endpoint is public (worker join page). Only canonical paper-form
@@ -19,6 +20,7 @@ describe("GET /api/horizon/welcome-desk/guidance", () => {
   }
 
   beforeEach(() => {
+    clearWorkerGuidanceCache()
     vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")
@@ -70,5 +72,11 @@ describe("GET /api/horizon/welcome-desk/guidance", () => {
     const response = await GET(request(`?lang=EN&missing=${many}`))
     expect(response.status).toBe(400)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("reuses one provider answer per (language, keys) (audit L2)", async () => {
+    await GET(request("?lang=PL&missing=id_document"))
+    await GET(request("?lang=PL&missing=id_document"))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

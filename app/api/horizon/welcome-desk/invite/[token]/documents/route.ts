@@ -26,6 +26,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (result.ok) return NextResponse.json({ ok: true }, { status: 201 })
   const status = result.error === "NOT_FOUND" ? 404
     : result.error === "ART9_CONSENT_REQUIRED" ? 409
+    : result.error === "UPLOAD_LIMIT_REACHED" ? 409
     : result.error === "STORAGE_NOT_CONFIGURED" ? 503
     : result.error === "UPLOAD_FAILED" ? 502
     : 400
