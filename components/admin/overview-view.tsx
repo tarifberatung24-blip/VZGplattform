@@ -40,11 +40,11 @@ export function OverviewView({
   }
 
   // A null value means the source failed to load: show "—" and say so, never a fake zero.
-  const kpi = (label: string, value: number | null, opts: { hint?: string; tone?: "neutral" | "good" | "warn" | "danger" } = {}) =>
+  const kpi = (label: string, value: number | null, opts: { hint?: string; tone?: "neutral" | "good" | "warn" | "danger"; href?: string } = {}) =>
     value === null ? (
-      <KpiCard label={label} value="—" hint={copy.kpiUnavailable} tone="neutral" />
+      <KpiCard label={label} value="—" hint={copy.kpiUnavailable} tone="neutral" href={opts.href} />
     ) : (
-      <KpiCard label={label} value={value} hint={opts.hint} tone={opts.tone} />
+      <KpiCard label={label} value={value} hint={opts.hint} tone={opts.tone} href={opts.href} />
     )
 
   return (
@@ -59,16 +59,16 @@ export function OverviewView({
       {error ? <p role="alert" className="paper paper-note paper-note-danger mt-4 p-3 text-sm text-destructive">{`${copy.partial} ${error}`}</p> : null}
 
       <div className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-        {kpi(copy.kpiUsers, counts.users)}
-        {kpi(copy.kpiNewUsers, counts.newUsers)}
+        {kpi(copy.kpiUsers, counts.users, { href: `/${locale}/admin/users` })}
+        {kpi(copy.kpiNewUsers, counts.newUsers, { href: `/${locale}/admin/users` })}
         {kpi(copy.kpiCases, counts.cases, {
           hint: counts.casesWithOwner === null ? undefined : `${counts.casesWithOwner} ${copy.kpiCasesWithOwner.toLowerCase()}`,
         })}
-        {kpi(copy.kpiAgentRuns, counts.agentRuns)}
-        {kpi(copy.kpiAwaiting, counts.awaitingApproval, { tone: counts.awaitingApproval ? "warn" : "neutral" })}
-        {kpi(copy.kpiErrors, counts.errors, { tone: counts.errors ? "danger" : "good" })}
+        {kpi(copy.kpiAgentRuns, counts.agentRuns, { href: `/${locale}/admin/agents` })}
+        {kpi(copy.kpiAwaiting, counts.awaitingApproval, { tone: counts.awaitingApproval ? "warn" : "neutral", href: `/${locale}/admin/agents` })}
+        {kpi(copy.kpiErrors, counts.errors, { tone: counts.errors ? "danger" : "good", href: `/${locale}/admin/logs?severity=error` })}
         {kpi(copy.kpiConsents, counts.consentsGranted, { tone: "good" })}
-        {kpi(copy.kpiCasesWithOwner, counts.casesWithOwner)}
+        {kpi(copy.kpiCasesWithOwner, counts.casesWithOwner, { href: `/${locale}/admin/users` })}
       </div>
 
       <div className="mt-5 grid gap-3 lg:grid-cols-2">

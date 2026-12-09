@@ -2,7 +2,7 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
-import { normalizePage, toIsoBound } from "./log-filters"
+import { joinSourceErrors, normalizeModule, normalizePage, normalizeSeverity, severityEvent, toIsoBound } from "./log-filters"
 
 export const LOG_PAGE_SIZE = 50
 
@@ -31,6 +31,10 @@ export type LogFilters = {
   to?: string
   /** Free-text filter against the action (audit) or the event name (product). */
   action?: string
+  /** Product-event module (exact match). Admin audit rows have no module and are hidden while it is set. */
+  module?: string
+  /** `error` | `info` — product-event severity. Admin audit rows are hidden while it is set. */
+  severity?: string
   page?: number
 }
 
@@ -57,6 +61,10 @@ export async function loadLogs(admin: AdminIdentity, filters: LogFilters = {}): 
   const from = toIsoBound(filters.from, false)
   const to = toIsoBound(filters.to, true)
   const text = filters.action?.trim()
+  const moduleFilter = normalizeModule(filters.module)
+  const severity = normalizeSeverity(filters.severity)
+  // Audit rows carry neither module nor severity, so those filters scope the view to product events.
+  const auditApplies = !moduleFilter && !severity
 
   const db = createJourneyDb()
   if (!db) {
@@ -79,9 +87,12 @@ export async function loadLogs(admin: AdminIdentity, filters: LogFilters = {}): 
   if (from) eventsQuery = eventsQuery.gte("created_at", from)
   if (to) eventsQuery = eventsQuery.lte("created_at", to)
   if (text) eventsQuery = eventsQuery.ilike("event", `%${text}%`)
+  if (moduleFilter) eventsQuery = eventsQuery.eq("module", moduleFilter)
+  if (severity) eventsQuery = eventsQuery.eq("event", severityEvent(severity))
   eventsQuery = eventsQuery.range(offset, offset + LOG_PAGE_SIZE - 1)
 
-  const [auditResult, eventsResult] = await Promise.all([auditQuery, eventsQuery])
+  const empty = { data: [] as never[], count: 0, error: null }
+  const [auditResult, eventsResult] = await Promise.all([auditApplies ? auditQuery : Promise.resolve(empty), eventsQuery])
 
   await recordAdminAudit(db, admin, "admin.view_logs", {
     audit: (auditResult.data ?? []).length,
@@ -113,7 +124,7 @@ export async function loadLogs(admin: AdminIdentity, filters: LogFilters = {}): 
     eventsTotal: eventsResult.count ?? events.length,
     page,
     pageSize: LOG_PAGE_SIZE,
-    error: auditResult.error?.message ?? eventsResult.error?.message ?? null,
+    error: joinSourceErrors({ audit_events: auditResult.error, product_events: eventsResult.error }),
     notConfigured: false,
   }
 }

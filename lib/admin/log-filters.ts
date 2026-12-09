@@ -14,3 +14,29 @@ export function toIsoBound(value: string | undefined, endOfDay: boolean): string
 export function normalizePage(value: number | undefined): number {
   return Number.isFinite(value) && (value ?? 0) > 0 ? Math.floor(value as number) : 1
 }
+
+/** A product-event module filter matching the `product_events.module` check constraint, or null. */
+export function normalizeModule(value: string | undefined): string | null {
+  const v = value?.trim().toLowerCase()
+  return v && /^[a-z][a-z-]{0,39}$/.test(v) ? v : null
+}
+
+export type LogSeverity = "error" | "info"
+
+/**
+ * Severity of a product event. `product_events.event` is constrained to
+ * `page_view` | `client_error`, so severity maps 1:1 onto the event name.
+ */
+export function normalizeSeverity(value: string | undefined): LogSeverity | null {
+  return value === "error" || value === "info" ? value : null
+}
+
+export function severityEvent(severity: LogSeverity): string {
+  return severity === "error" ? "client_error" : "page_view"
+}
+
+/** Join every failed source as `source: message`, or null when all loaded. */
+export function joinSourceErrors(errors: Record<string, { message: string } | null | undefined>): string | null {
+  const parts = Object.entries(errors).flatMap(([source, err]) => (err ? [`${source}: ${err.message}`] : []))
+  return parts.length ? parts.join("; ") : null
+}

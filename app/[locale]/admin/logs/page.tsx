@@ -11,7 +11,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 type Props = {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ from?: string; to?: string; action?: string; page?: string }>
+  searchParams: Promise<{ from?: string; to?: string; action?: string; module?: string; severity?: string; page?: string }>
 }
 
 export default async function AdminLogsPage({ params, searchParams }: Props) {
@@ -21,7 +21,7 @@ export default async function AdminLogsPage({ params, searchParams }: Props) {
   if (!admin) notFound()
   const sp = await searchParams
   const page = Number.parseInt(sp.page ?? "1", 10)
-  const result = await loadLogs(admin, { from: sp.from, to: sp.to, action: sp.action, page: Number.isFinite(page) ? page : 1 })
+  const result = await loadLogs(admin, { from: sp.from, to: sp.to, action: sp.action, module: sp.module, severity: sp.severity, page: Number.isFinite(page) ? page : 1 })
   return (
     <LogsView
       locale={toAdminLocale(locale)}
@@ -31,7 +31,7 @@ export default async function AdminLogsPage({ params, searchParams }: Props) {
       eventsTotal={result.eventsTotal}
       page={result.page}
       pageSize={result.pageSize}
-      filters={{ from: sp.from, to: sp.to, action: sp.action }}
+      filters={{ from: sp.from, to: sp.to, action: sp.action, module: sp.module, severity: sp.severity }}
       error={result.error}
       notConfigured={result.notConfigured}
     />
