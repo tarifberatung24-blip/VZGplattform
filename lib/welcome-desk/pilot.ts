@@ -3,12 +3,12 @@ import type { WorkerLanguage } from "./checklist"
 import { isWorkerLanguage } from "./checklist"
 import { classifyWorkerQuestion, mayAnswerSubstantively, workerDisclosure, type ScopeDecision } from "./scope-guard"
 import {
-  isWelcomeDeskTitle,
   resolveWelcomeDeskOrganization,
   type WelcomeDeskMembership,
 } from "./access"
 
 export { isWelcomeDeskTitle, WELCOME_DESK_TITLE_PREFIX } from "./access"
+import { isWelcomeDeskScope } from "./case-module"
 
 export const WELCOME_DESK_FACT = "welcome_desk"
 export const WELCOME_DESK_INVITE_FACT = "welcome_desk_invite_sha256"
@@ -105,10 +105,12 @@ function refusalText(decision: ScopeDecision, language: WorkerLanguage): string 
  */
 export function gateWelcomeDeskQuestion(input: {
   title: unknown
+  /** `cases.module` when the column exists; the title prefix decides otherwise (audit L8). */
+  module?: string | null
   question: string
   language: unknown
 }): WelcomeDeskGate {
-  if (!isWelcomeDeskTitle(input.title)) return { apply: false }
+  if (!isWelcomeDeskScope({ title: input.title, module: input.module })) return { apply: false }
   const language = workerLanguageOf(input.language)
   const decision = classifyWorkerQuestion(input.question)
   const disclosure = workerDisclosure(language)

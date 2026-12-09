@@ -32,6 +32,8 @@ export type CaseContext = {
   institution: string | null
   deadline: string | null
   conversationLocale: string
+  /** `cases.module` scope marker; undefined before migration 20261209171000 (audit L8). Not sent to the model. */
+  scopeModule?: string | null
   /** Authoritative output language for anything sent to an authority. */
   outputLocale: "de"
   confirmedFacts: CaseContextFact[]
@@ -97,6 +99,7 @@ export function buildCaseContext(input: {
     institution: input.case.institution,
     deadline: input.case.deadline,
     conversationLocale: input.case.conversationLocale,
+    scopeModule: input.case.scopeModule,
     outputLocale: OUTPUT_LOCALE,
     confirmedFacts,
     unconfirmedFacts,

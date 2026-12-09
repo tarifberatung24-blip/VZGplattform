@@ -80,10 +80,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const userTurns = parsed.data.messages.filter((message) => message.role === "user")
   const gates = userTurns.map((message) => gateWelcomeDeskQuestion({
     title: context.data?.title ?? "",
+    module: context.data?.scopeModule,
     question: message.content,
     language: context.data?.conversationLocale,
   }))
-  const gate = gates.at(-1) ?? gateWelcomeDeskQuestion({ title: context.data.title, question: "", language: context.data.conversationLocale })
+  const gate = gates.at(-1) ?? gateWelcomeDeskQuestion({ title: context.data.title, module: context.data.scopeModule, question: "", language: context.data.conversationLocale })
   const refused = gates.find((candidate) => candidate.apply && !candidate.allow)
   if (refused && refused.apply && !refused.allow) {
     return new Response(refused.text, {

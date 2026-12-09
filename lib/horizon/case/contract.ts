@@ -59,6 +59,8 @@ export type Case = {
    * Null on every private case, and on deployments where the column is not applied yet.
    */
   organizationId?: string | null
+  /** `cases.module` scope marker (migration 20261209171000); absent before it is applied. */
+  scopeModule?: string | null
 }
 
 export type CaseSourceDocument = {
