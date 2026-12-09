@@ -1,16 +1,8 @@
 import { KpiCard, StatusBreakdown } from "./kpi-card"
 import { adminCopy } from "@/lib/admin/ui-copy"
 import type { AdminLocale } from "@/lib/admin/locale"
+import { formatAdminTimestamp } from "@/lib/admin/format-timestamp"
 import type { OverviewCounts } from "@/lib/admin/overview"
-
-function formatTimestamp(iso: string, locale: AdminLocale): string {
-  return new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", {
-    dateStyle: "medium",
-    timeStyle: "medium",
-    timeZone: "Europe/Berlin",
-    timeZoneName: "short",
-  }).format(new Date(iso))
-}
 
 /** The Overview: platform-wide counts. No content, no personal data — numbers only. */
 export function OverviewView({
@@ -27,7 +19,7 @@ export function OverviewView({
   const copy = adminCopy(locale)
   const updated = (
     <p className="mt-2 text-xs text-muted-foreground">
-      {copy.lastUpdated}: <time dateTime={generatedAt}>{formatTimestamp(generatedAt, locale)}</time>
+      {copy.lastUpdated}: <time dateTime={generatedAt}>{formatAdminTimestamp(generatedAt, locale)}</time>
     </p>
   )
   if (!counts) {
