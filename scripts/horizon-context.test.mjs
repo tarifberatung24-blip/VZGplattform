@@ -222,6 +222,14 @@ test("governance points at the canonical sources", () => {
   }
 })
 
+test("ordinary code merges are not blocked by historical phase approval metadata", () => {
+  const context = buildContext("P5")
+  assert.match(context.OWNER_APPROVAL_REQUIREMENTS, /No separate owner approval is required before merging ordinary code/)
+  assert.match(context.OWNER_APPROVAL_REQUIREMENTS, /production migrations/)
+  assert.doesNotMatch(context.OWNER_APPROVAL_REQUIREMENTS, /approval is required before merge/i)
+  assert.match(context.OUT_OF_SCOPE, /are in scope for an owner-assigned task/)
+})
+
 test("the JSON index holds mappings only, not phase requirements", () => {
   const raw = readFileSync(resolve(REPO_ROOT, "docs/HORIZON_CONTEXT_INDEX.json"), "utf8")
   const leakage = [
