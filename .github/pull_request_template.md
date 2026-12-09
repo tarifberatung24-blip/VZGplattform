@@ -1,30 +1,15 @@
-## Scope
-<!-- What changes and why? Keep this PR focused. -->
+# Change summary
 
-## HORIZON invariants
-- [ ] Relevant Constitution section / INV identifiers:
-- [ ] No invariant, tenant boundary, approval boundary, or compliance guard was weakened.
+Describe the user-visible result and the exact files changed.
 
-## Evidence and acceptance
-- [ ] Acceptance criteria:
-- [ ] Files/modules affected:
-- [ ] User-visible behaviour verified:
+# Validation
 
-## Checks
-- [ ] Typecheck
-- [ ] Lint
-- [ ] Tests (include exact command and result)
-- [ ] Migration/RLS dry-run (when applicable)
-- [ ] Build
-- [ ] Security / tenant-isolation review (when applicable)
+List only the relevant commands/checks that were actually run, with their real result. Do not require a full test suite for unrelated changes.
 
-## Production and data
-- [ ] No production database, secrets, environment, or infrastructure changes.
-- [ ] If a production action is required, exact workflow / environment / approval is stated:
-- [ ] Migration file(s) and whether they have been applied are explicitly identified:
+# Runtime / production
 
-## Handoff
-- Status: PASS / BLOCKED / PARTIAL
-- Not run and why:
-- Remaining risks:
-- Next action:
+State whether a live runtime check or production change occurred. Never report an unrun check as passed.
+
+# Remaining work
+
+List only concrete issues that prevent the requested feature from working. Do not add Code Owner review, architecture review, or optional CI as default next steps.
