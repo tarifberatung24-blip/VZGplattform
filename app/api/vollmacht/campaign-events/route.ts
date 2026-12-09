@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { checkRateLimit, getRequestKey } from "@/lib/rate-limit"
+import { getRequestKey } from "@/lib/rate-limit"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { campaignAttributionFromParams } from "@/lib/horizon/vollmacht/campaign-attribution"
 import { writeVollmachtCampaignEvent } from "@/lib/horizon/vollmacht/campaign-events"
 
@@ -17,7 +18,7 @@ const eventSchema = z.object({
 }).strict()
 
 export async function POST(request: Request) {
-  const rate = checkRateLimit(getRequestKey(request, "vollmacht-campaign"), { limit: 30, windowMs: 60_000 })
+  const rate = await checkRateLimitDurable(getRequestKey(request, "vollmacht-campaign"), { limit: 30, windowMs: 60_000 })
   if (!rate.allowed) return NextResponse.json({ code: "RATE_LIMITED" }, { status: 429 })
   const parsed = eventSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ code: "INVALID_CAMPAIGN_EVENT" }, { status: 400 })

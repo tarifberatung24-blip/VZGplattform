@@ -4,7 +4,8 @@ import { serviceRequestKinds } from "../../../lib/service-request"
 import { getHorizonServiceRequest, isHorizonServiceRequestKind } from "../../../lib/horizon/service-requests/catalog"
 import { createCaseEngine } from "../../../lib/horizon/case"
 import { provisionHorizonServiceCase } from "../../../lib/horizon/service-requests/case-provisioning"
-import { checkRateLimit, getRequestKey } from "../../../lib/rate-limit"
+import { getRequestKey } from "../../../lib/rate-limit"
+import { checkRateLimitDurable } from "../../../lib/rate-limit-durable"
 import { findServiceRequestLink, linkServiceRequestCase, markServiceRequestForward, persistServiceRequest } from "../../../lib/affiliate/analytics"
 import { createAffiliateAnalyticsClient } from "../../../lib/affiliate/analytics-client"
 
@@ -44,7 +45,7 @@ function addMinutes(date: Date, minutes: number) {
 }
 
 export async function POST(request: Request) {
-  const rate = checkRateLimit(getRequestKey(request, "service-request"), { limit: 5, windowMs: 10 * 60_000 })
+  const rate = await checkRateLimitDurable(getRequestKey(request, "service-request"), { limit: 5, windowMs: 10 * 60_000 })
   if (!rate.allowed) {
     return NextResponse.json({ code: "RATE_LIMITED", retryAfter: rate.retryAfter }, { status: 429, headers: { "Retry-After": String(rate.retryAfter) } })
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/rate-limit"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { cachedWorkerGuidance } from "@/lib/welcome-desk/guidance-cache"
 import {
   canonicalGermanLegalNotice,
@@ -20,7 +21,7 @@ function toLang(value: string | null): WorkerGuidanceLanguage {
 
 export async function GET(request: Request) {
   const ip = getClientIp(request)
-  const rate = checkRateLimit(`welcome-desk-guidance:${ip}`, { limit: 60, windowMs: 10 * 60_000 })
+  const rate = await checkRateLimitDurable(`welcome-desk-guidance:${ip}`, { limit: 60, windowMs: 10 * 60_000 })
   if (!rate.allowed) {
     return NextResponse.json({ code: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfter) } })
   }
