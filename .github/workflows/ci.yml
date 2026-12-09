@@ -40,3 +40,56 @@ jobs:
 
       - name: Production build
         run: pnpm run build
+
+  database_contracts:
+    name: Optional disposable PostgreSQL and Welcome Desk RLS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Replay all migrations on disposable PostgreSQL
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: |
+          set -euo pipefail
+          NEWEST="$(cd supabase/migrations && ls -1 -- *.sql | LC_ALL=C sort | tail -n 1)"
+          if [ -z "$NEWEST" ]; then
+            echo "::error::No SQL migration found to validate."
+            exit 1
+          fi
+          createdb migration_newest
+          PGDATABASE=migration_newest scripts/ci/migration-dry-run.sh "$NEWEST"
+
+      - name: Run Welcome Desk RLS integration contracts
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: migration_newest
+        run: |
+          set -euo pipefail
+          psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_candidate_documents.sql
+          psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_organization_access.sql
+          psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_checklist_due_assignee.sql
+          psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql
+          echo "All Welcome Desk RLS integration contracts passed."
