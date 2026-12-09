@@ -356,6 +356,22 @@ export function StandortPanel({ locale }: { locale: string }) {
     }, 2000)
   }
 
+  /** Revokes the worker link at once (audit L3). The staff confirms in the case sheet first. */
+  async function revokeInvite(caseId: string): Promise<boolean> {
+    setError(null)
+    const response = await fetch("/api/horizon/welcome-desk/invite", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ caseId }),
+    }).catch(() => null)
+    if (!response?.ok) {
+      setError(copy.failed)
+      return false
+    }
+    setInvitePaths((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== caseId)))
+    return true
+  }
+
   async function createCandidate() {
     setCandidatePending(true)
     setError(null)
@@ -685,6 +701,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         onClose={() => setSelectedCaseId(null)}
         onCopyInvite={(caseId) => void copyInvite(caseId, false)}
         onNewLink={(caseId) => void copyInvite(caseId, true)}
+        onRevokeLink={revokeInvite}
         onSetStatus={(caseId, stepKey, status) => void setStatus(caseId, stepKey, status)}
       />
     </div>

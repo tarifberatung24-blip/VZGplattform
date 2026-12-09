@@ -1,7 +1,9 @@
 "use client"
 
-import { Check, Download, ExternalLink, Link2, RefreshCw, X } from "lucide-react"
+import { useState } from "react"
+import { Check, Download, ExternalLink, Link2, RefreshCw, Unlink, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { stepShortLabel } from "@/lib/welcome-desk/pilot-copy"
@@ -29,6 +31,7 @@ export function ManagerCaseSheet({
   onClose,
   onCopyInvite,
   onNewLink,
+  onRevokeLink,
   onSetStatus,
 }: {
   copy: ManagerCopy
@@ -42,11 +45,24 @@ export function ManagerCaseSheet({
   onClose: () => void
   onCopyInvite: (caseId: string) => void
   onNewLink: (caseId: string) => void
+  onRevokeLink: (caseId: string) => Promise<boolean>
   onSetStatus: (caseId: string, stepKey: string, status: ChecklistStatus) => void
 }) {
   const lang = locale === "bg" ? "bg" : "de"
   const shortLabels = stepShortLabel[lang] ?? stepShortLabel.de
   const progress = selectedCase ? caseProgress(selectedCase.checklist) : null
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const [revoking, setRevoking] = useState(false)
+  const [revokedId, setRevokedId] = useState<string | null>(null)
+
+  async function revoke() {
+    if (!selectedCase) return
+    setRevoking(true)
+    const ok = await onRevokeLink(selectedCase.id)
+    setRevoking(false)
+    setConfirmRevoke(false)
+    if (ok) setRevokedId(selectedCase.id)
+  }
 
   return (
     <Sheet open={Boolean(selectedCase)} onOpenChange={(open) => { if (!open) onClose() }}>
@@ -86,7 +102,7 @@ export function ManagerCaseSheet({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => onCopyInvite(selectedCase.id)}
+                  onClick={() => { setRevokedId(null); onCopyInvite(selectedCase.id) }}
                   className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                 >
                   {copiedId === selectedCase.id ? (
@@ -100,13 +116,41 @@ export function ManagerCaseSheet({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => onNewLink(selectedCase.id)}
+                  onClick={() => { setRevokedId(null); onNewLink(selectedCase.id) }}
                   className="text-slate-500 hover:text-slate-900"
                 >
                   <RefreshCw className="size-4" aria-hidden="true" />
                   {copy.newLink}
                 </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmRevoke(true)}
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                >
+                  <Unlink className="size-4" aria-hidden="true" />
+                  {copy.revokeLink}
+                </Button>
+                {revokedId === selectedCase.id ? (
+                  <span role="status" className="self-center text-xs text-emerald-700">{copy.revoked}</span>
+                ) : null}
               </div>
+
+              <Dialog open={confirmRevoke} onOpenChange={(open) => { if (!revoking) setConfirmRevoke(open) }}>
+                <DialogContent showCloseButton={false} className="sm:max-w-sm">
+                  <DialogTitle>{copy.revokeTitle}</DialogTitle>
+                  <DialogDescription>{copy.revokeBody}</DialogDescription>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={revoking} onClick={() => setConfirmRevoke(false)}>
+                      {copy.revokeCancel}
+                    </Button>
+                    <Button type="button" variant="destructive" size="sm" disabled={revoking} onClick={() => void revoke()}>
+                      {copy.revokeConfirm}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
 
               <section>
                 <h2 className="mb-3 text-sm font-semibold text-slate-900">{copy.checklist}</h2>
