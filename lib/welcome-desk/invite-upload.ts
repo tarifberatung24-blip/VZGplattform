@@ -7,6 +7,7 @@ import {
   ART9_CONSENT_VERSION,
   WELCOME_DESK_ART9_FACT,
   art9ConsentGiven,
+  hashInviteToken,
   isInviteToken,
   isWelcomeDeskTitle,
   stepNeedsArt9,
@@ -144,12 +145,23 @@ export async function saveInvitedDocument(input: {
     })
   }
 
-  await admin.from("audit_events").insert({
+  // `actor_id` must reference a user, and the worker has no account, so the case owner
+  // stays the row's actor; the metadata names the real actor so the Decision Trail does
+  // not read as an HR upload (audit M7).
+  const audit = await admin.from("audit_events").insert({
     actor_id: invite.ownerId,
     case_id: invite.caseId,
     action: "document_intake_added",
-    metadata: { document_id: inserted.data.id, step: input.step, via: "welcome_desk_invite", sha256 },
+    metadata: {
+      document_id: inserted.data.id,
+      step: input.step,
+      via: "welcome_desk_invite",
+      actor_type: "worker_invite",
+      invite_token_hash: hashInviteToken(input.token),
+      sha256,
+    },
   })
+  if (audit.error) console.error("[welcome-desk] audit insert failed for worker upload", audit.error.code ?? audit.error.message)
 
   return { ok: true }
 }

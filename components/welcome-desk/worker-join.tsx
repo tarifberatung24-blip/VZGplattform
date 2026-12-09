@@ -68,7 +68,7 @@ export function WorkerJoin({
 
   const loadMessages = useCallback(async () => {
     try {
-      const response = await fetch(`/api/horizon/welcome-desk/messages?token=${encodeURIComponent(token)}`, { cache: "no-store" })
+      const response = await fetch("/api/horizon/welcome-desk/messages", { cache: "no-store", headers: { "x-welcome-desk-invite": token } })
       if (!response.ok) {
         setChatError(copy.connectionFailed)
         return

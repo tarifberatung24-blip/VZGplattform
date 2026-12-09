@@ -128,8 +128,13 @@ describe("Welcome Desk Live Ops messages API", () => {
 
   it("requires a valid invite token for worker reads", async () => {
     state.invite = null
-    const response = await GET(new Request(`http://localhost/api/horizon/welcome-desk/messages?token=${TOKEN}`))
+    const response = await GET(new Request("http://localhost/api/horizon/welcome-desk/messages", { headers: { "x-welcome-desk-invite": TOKEN } }))
     expect(response.status).toBe(404)
+  })
+
+  it("refuses an invite token in the query string", async () => {
+    const response = await GET(new Request(`http://localhost/api/horizon/welcome-desk/messages?token=${TOKEN}`))
+    expect(response.status).toBe(400)
   })
 
   it("stores one-tap worker pulses with owner, case and automatic German translation", async () => {
