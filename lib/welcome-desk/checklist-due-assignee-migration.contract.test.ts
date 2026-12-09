@@ -23,7 +23,7 @@ describe("checklist due_date/assignee migration contract", () => {
     expect(migration).toMatch(/before insert or update of assignee_id on public\.welcome_desk_checklist_items/)
   })
 
-  it("ships a rollback and a disposable-DB test wired into the required CI workflow", () => {
+  it("ships a rollback and a disposable-DB test in the manually triggered Optional CI workflow", () => {
     expect(rollback).toContain("drop column if exists assignee_id")
     expect(rollback).toContain("drop column if exists due_date")
     expect(rls.trim().endsWith("rollback;")).toBe(true)
