@@ -11,8 +11,6 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://vz
 
 export const SITE_NAME = "HORIZON by VZG"
 
-/** The legal entity behind the product, as named on the Impressum. */
-export const SITE_PUBLISHER = "Tarifberater24"
 
 /** Absolute URL for a site-relative path. */
 export function absoluteUrl(path: string): string {

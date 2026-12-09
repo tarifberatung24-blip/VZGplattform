@@ -70,7 +70,8 @@ export default async function VorlagePage({ params }: Props) {
             relatedPaths: guide ? [guidePath(guide.slug)] : undefined,
           }),
           serviceJsonLd({ path: vorlagePath(slug), locale, name: content.title, description: content.summary }),
-          organizationJsonLd(legalProfile),
+          // No Organization block until the legal entity is configured (LEGAL_* env).
+          ...(legalProfile.businessName ? [organizationJsonLd(legalProfile)] : []),
           faqJsonLd(content.faq),
           breadcrumbJsonLd(
             [

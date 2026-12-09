@@ -64,7 +64,8 @@ export default async function GuideTopicPage({ params }: Props) {
             // the two as one topic with a reading step and a doing step.
             relatedPaths: letter ? [vorlagePath(letter.slug)] : undefined,
           }),
-          organizationJsonLd(legalProfile),
+          // No Organization block until the legal entity is configured (LEGAL_* env).
+          ...(legalProfile.businessName ? [organizationJsonLd(legalProfile)] : []),
           faqJsonLd(content.faq),
           breadcrumbJsonLd(
             [

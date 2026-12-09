@@ -634,5 +634,401 @@
     "guidance": "So reichst du ein",
     "back": "Zurück",
     "editDraft": "Entwurf bearbeiten"
+  },
+  "legal": {
+    "draftNotice": "Entwurf – rechtliche Prüfung ausstehend",
+    "backToHome": "Zur Startseite",
+    "closingNotice": "Dieses Dokument ist ein Arbeitsentwurf. Es ersetzt keine rechtliche Prüfung und darf erst nach Prüfung, Vervollständigung und Freigabe veröffentlicht oder als Vertrag verwendet werden.",
+    "impressum": {
+      "title": "Impressum",
+      "metaDescription": "Anbieterkennzeichnung nach § 5 DDG für HORIZON by VZG.",
+      "description": "Anbieterkennzeichnung für HORIZON by VZG und VZGplattform.",
+      "fields": [
+        {
+          "label": "Anbieter / vollständiger bürgerlicher Name oder vollständige Firma",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "Geschäftsbezeichnung",
+          "value": "Tarifberater24 (rechtliche Zuordnung bitte bestätigen)"
+        },
+        {
+          "label": "Rechtsform",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "Vertretungsberechtigte Person / Inhaber",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "Ladungsfähige Anschrift (Straße, Hausnummer, PLZ, Ort, Land)",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "E-Mail-Adresse",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "Telefon (sofern angegeben)",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "Register und Registernummer (falls eingetragen)",
+          "value": "[BITTE AUSFÜLLEN – andernfalls „nicht eingetragen“ einsetzen]"
+        },
+        {
+          "label": "Registergericht (falls eingetragen)",
+          "value": "[BITTE AUSFÜLLEN]"
+        },
+        {
+          "label": "Umsatzsteuer-Identifikationsnummer nach § 27a UStG oder Wirtschafts-Identifikationsnummer (falls zugeteilt)",
+          "value": "[BITTE AUSFÜLLEN – falls keine Nummer zugeteilt wurde, Feld nach rechtlicher Prüfung entfernen]"
+        },
+        {
+          "label": "Zuständige Aufsichtsbehörde (nur soweit eine Erlaubnis- oder Aufsichtspflicht besteht)",
+          "value": "[BITTE AUSFÜLLEN – falls einschlägig]"
+        }
+      ],
+      "sections": [
+        {
+          "title": "Angaben gemäß § 5 DDG – Anbieter und Produkt",
+          "paragraphs": [
+            "Die folgenden Angaben dienen der Anbieterkennzeichnung nach § 5 DDG. Alle mit [BITTE AUSFÜLLEN] markierten Angaben müssen vor Freischaltung vollständig ergänzt und mit den tatsächlichen Register-, Steuer- und Unternehmensdaten abgeglichen werden.",
+            "HORIZON by VZG ist das digitale Produkt. VZG CONSULT ist die Expertenmarke. Tarifberater24 ist die im Projekt geführte Geschäftsbezeichnung; die genaue rechtliche Anbieteridentität und Rechtsform müssen vor Veröffentlichung ergänzt und bestätigt werden.",
+            "Die Plattform stellt digitale Informations-, Dokumenten- und Verwaltungsfunktionen bereit. Sie ist keine Behörde und ersetzt keine individuelle Rechts-, Steuer- oder sonstige reglementierte Fachberatung."
+          ]
+        },
+        {
+          "title": "Verantwortlichkeit für Inhalte",
+          "paragraphs": [
+            "Für den Inhalt dieser Website ist der oben einzutragende Anbieter verantwortlich. Bitte prüfen Sie vor Veröffentlichung, ob für einzelne redaktionelle oder journalistische Inhalte eine zusätzliche Verantwortlichkeitsangabe nach § 18 Abs. 2 MStV erforderlich ist."
+          ]
+        },
+        {
+          "title": "Online-Streitbeilegung und Verbraucherstreitbeilegung",
+          "paragraphs": [
+            "Bitte ergänzen Sie hier nach Prüfung, ob eine gesetzliche Informationspflicht zur Verbraucherstreitbeilegung besteht und ob der Anbieter an einem Streitbeilegungsverfahren teilnimmt. Keine Teilnahme oder fehlende Verpflichtung darf erst nach Prüfung erklärt werden.",
+            "[BITTE AUSFÜLLEN – Erklärung nach § 36 VSBG, falls anwendbar]"
+          ]
+        }
+      ]
+    },
+    "datenschutz": {
+      "title": "Datenschutzerklärung",
+      "metaDescription": "Informationen zur Verarbeitung personenbezogener Daten bei HORIZON by VZG.",
+      "description": "Diese Erklärung beschreibt die im aktuellen Anwendungscode erkennbaren Verarbeitungsvorgänge. Angaben zu tatsächlichen Einstellungen, Aufbewahrungsfristen und Verträgen müssen vor Veröffentlichung anhand der Produktionskonfiguration ergänzt werden.",
+      "sections": [
+        {
+          "title": "1. Verantwortlicher und Kontakt",
+          "paragraphs": [
+            "Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist: [BITTE AUSFÜLLEN: vollständiger rechtlicher Name / Firma, Rechtsform und ladungsfähige Anschrift]. Kontakt: [BITTE AUSFÜLLEN: Datenschutz-Kontakt-E-Mail]. Die Anbieterangaben finden Sie im Impressum.",
+            "Datenschutzbeauftragte oder Datenschutzbeauftragter: [BITTE AUSFÜLLEN – Kontaktdaten eintragen, falls eine Benennung gesetzlich erforderlich oder freiwillig erfolgt ist; andernfalls diesen Hinweis nach Prüfung entfernen]."
+          ]
+        },
+        {
+          "title": "2. Zwecke und Rechtsgrundlagen",
+          "paragraphs": [
+            "Wir verarbeiten personenbezogene Daten, soweit dies zur Bereitstellung eines Nutzerkontos, der angeforderten Funktionen, der Speicherung von Fällen und Dokumenten sowie zur Beantwortung von Kontakt- und Angebotsanfragen erforderlich ist. Soweit die Verarbeitung zur Durchführung vorvertraglicher Maßnahmen oder eines Vertrags mit Ihnen erforderlich ist, ist Art. 6 Abs. 1 lit. b DSGVO die mögliche Rechtsgrundlage.",
+            "Technische Betriebs-, Fehler- und Sicherheitsinformationen können zur Aufrechterhaltung, Fehleranalyse und zum Schutz des Dienstes auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeitet werden, soweit nach dokumentierter Interessenabwägung erforderlich. Optionale Partner- und Affiliate-Messung erfolgt nur nach Einwilligung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO und den Anforderungen des § 25 TDDDG.",
+            "Besondere Kategorien personenbezogener Daten werden nicht allgemein vorausgesetzt. Soweit ein konkret angeforderter Ablauf solche Daten verarbeitet, insbesondere Angaben mit Gesundheitsbezug, ist eine gesonderte Prüfung und gegebenenfalls eine ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO erforderlich."
+          ]
+        },
+        {
+          "title": "3. Konto, Authentifizierung und Falldaten",
+          "paragraphs": [
+            "Bei Registrierung und Anmeldung verarbeitet HORIZON Authentifizierungs- und Kontodaten sowie die vom Nutzer bereitgestellten Profil- und Falldaten. Supabase wird für Authentifizierung, PostgreSQL-Datenbank und private Dateispeicherung eingesetzt. Das konfigurierte Produktionsprojekt befindet sich in der Region eu-central-1 (Frankfurt, Deutschland).",
+            "Die Datenbank enthält unter anderem fallbezogene Inhalte, Statusangaben, Nachrichten, Aufgaben, Einwilligungsnachweise und technische Ereignisse. Zugriffe auf persönliche Fälle und Dokumente sind im Anwendungscode nutzer- und fallbezogen begrenzt. Die konkreten Datenfelder hängen von den tatsächlich verwendeten Funktionen ab."
+          ]
+        },
+        {
+          "title": "4. Kontakt- und Lead-Formular",
+          "paragraphs": [
+            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Daten werden in der Supabase-Datenbank in der Tabelle für Leads gespeichert, damit die Anfrage bearbeitet werden kann. Die Eingaben sind technisch begrenzt; die Nachricht darf höchstens 4.000 Zeichen enthalten. Zur Begrenzung automatisierter oder missbräuchlicher Anfragen wird außerdem die Client-IP-Adresse aus vertrauenswürdigen Proxy-Headern für einen Rate-Limit-Schlüssel verwendet. Wenn die persistente Rate-Limit-Funktion aktiv ist, wird dieser Schlüssel in der Supabase-Tabelle rate_limit_buckets gespeichert; die Bereinigung entfernt Einträge, deren Zeitfenster älter als einen Tag ist, bei einer stichprobenartigen Bereinigung. Wenn die Datenbankfunktion nicht verfügbar ist, wird die Begrenzung im Arbeitsspeicher des Servers durchgeführt.",
+            "Die Anwendung kann zusätzlich eine E-Mail-Benachrichtigung an die vom Betreiber konfigurierte Empfängeradresse versenden. Dies geschieht nur, wenn LEAD_NOTIFY_EMAIL und die vollständige SMTP-Konfiguration HORIZON_SMTP_* vorhanden sind. Ist kein SMTP-Dienst konfiguriert, wird keine solche Benachrichtigung versandt; die Speicherung des Leads ist davon getrennt.",
+            "Nicht belegte oder nicht dokumentierte Aufbewahrungsfristen werden hier nicht behauptet. Aufbewahrungsdauer für nicht weiterverfolgte Anfragen: [BITTE AUSFÜLLEN: verbindliche Frist und Löschroutine]."
+          ]
+        },
+        {
+          "title": "5. Chat und KI-gestützte Funktionen",
+          "paragraphs": [
+            "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist im Anwendungscode an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
+            "Der KI-Anbieter wird durch die aktive Serverkonfiguration bestimmt. Standardmäßig ist Groq vorgesehen; je nach Konfiguration können unter anderem OpenAI, Anthropic, OpenRouter, Cerebras oder ein selbst betriebener bzw. OpenAI-kompatibler Endpunkt verwendet werden. Zugangsdaten können aus serverseitigen Umgebungsvariablen oder einem verschlüsselten Anbieter-Credentialspeicher stammen. Eine Übermittlung an einen KI-Anbieter findet nur statt, wenn die betreffende Funktion aufgerufen wird und ein Anbieter tatsächlich konfiguriert und erreichbar ist.",
+            "Eine allgemeine automatische Übermittlung sämtlicher gespeicherter Dokumente an einen KI-Anbieter findet nicht allein durch das Hochladen statt. Bei einer ausdrücklich angeforderten KI-Analyse können die für diese Analyse ausgewählten Inhalte und der nötige Kontext an den dann aktiven Anbieter übermittelt werden. Der konkrete Anbieter, dessen Verarbeitungsland, Speicherfristen und Vertragsbedingungen müssen anhand der aktiven Produktionskonfiguration geprüft werden.",
+            "KI-Ausgaben dienen der Information und Vorbereitung. Rechtlich oder wirtschaftlich verbindliche Entscheidungen werden nicht allein durch das KI-System getroffen. Bitte prüfen Sie Ergebnisse und Originalunterlagen."
+          ]
+        },
+        {
+          "title": "6. Hochladen und Verarbeiten von Dokumenten",
+          "paragraphs": [
+            "Im authentifizierten Bereich können PDF-, JPEG- und PNG-Dateien zu einem eigenen Fall hochgeladen werden. Die Anwendung prüft Dateityp und Dateisignatur, speichert die Datei im privaten Supabase-Speicherbereich source-documents und verknüpft sie mit dem zugehörigen Fall und Nutzerkonto.",
+            "Für die technische Texterkennung verwendet der Anwendungscode PDF-Textauslesung und Tesseract-OCR für Bilddateien bzw. nicht textbasierte PDF-Seiten. Erkannter Text wird seitenbezogen in der Datenbank gespeichert. Diese lokale Extraktion ist von einer optionalen KI-Analyse zu unterscheiden und bedeutet nicht automatisch, dass der Dateiinhalt an einen externen KI-Anbieter gesendet wird.",
+            "Bei einem ausdrücklich angeforderten KI-Schritt können ausgewählte Dokumentinhalte an den aktiven KI-Anbieter übermittelt werden. Bitte laden Sie nur Dokumente hoch, die für die angeforderte Funktion erforderlich sind. Unnötige Angaben, insbesondere Gesundheitsdaten und andere besondere Kategorien personenbezogener Daten, sollten nicht hochgeladen werden.",
+            "Aufbewahrungsdauer für Originaldateien, extrahierten Text und Analyseergebnisse: [BITTE AUSFÜLLEN: verbindliche Aufbewahrungs- und Löschfristen, einschließlich Sicherungskopien]. Bis zur Festlegung einer Frist darf keine konkrete Löschzusage veröffentlicht werden."
+          ]
+        },
+        {
+          "title": "7. Besondere Kategorien und Einwilligungen",
+          "paragraphs": [
+            "Einzelne Welcome-Desk-Abläufe können Angaben mit Gesundheitsbezug betreffen, etwa bei der Bearbeitung eines Krankenkassen-Schritts. Der dafür vorgesehene Mitarbeiter-/Einladungsablauf verlangt eine gesonderte Einwilligung, bevor der entsprechende Einwilligungsnachweis gespeichert wird. Die Verarbeitung solcher Daten muss auf den konkreten Zweck beschränkt sein und gesondert nach Art. 9 DSGVO geprüft werden.",
+            "Die bloße Registrierung oder Nutzung anderer Plattformfunktionen bedeutet keine pauschale Einwilligung in die Verarbeitung besonderer Kategorien personenbezogener Daten."
+          ]
+        },
+        {
+          "title": "8. Cookies, lokale Speicherung und optionale Messung",
+          "paragraphs": [
+            "Die Anwendung nutzt technisch notwendige Speichertechnologien, damit Anmeldung, Sitzung und grundlegende Einstellungen funktionieren. Die Spracheinstellung wird in einem First-Party-Cookie namens finanzbg_locale mit einer Laufzeit von einem Jahr gespeichert. Die Antwort auf den Cookie-Hinweis wird im lokalen Browserspeicher unter horizon_cookie_notice gespeichert. Supabase Auth kann zusätzlich sitzungsbezogene Cookies setzen; deren konkrete Namen und Laufzeiten hängen von der aktiven SDK- und Sitzungskonfiguration ab.",
+            "Optionale Partner- und Affiliate-Messung durch Impact.com wird über eine eigene Einwilligungskategorie gesteuert. Das zugehörige Skript wird nach dem Anwendungscode erst geladen, wenn Sie dieser Kategorie zugestimmt haben. Ohne Einwilligung wird dieses Skript nicht geladen. Sie können Ihre Auswahl über die Cookie-Einstellungen ändern.",
+            "Der Zugriff auf Informationen in Endeinrichtungen richtet sich nach § 25 TDDDG. Soweit Informationen unbedingt erforderlich sind, um einen ausdrücklich gewünschten digitalen Dienst bereitzustellen, kann die gesetzliche Ausnahme greifen; optionale Messung wird nicht als unbedingt erforderlich behandelt."
+          ]
+        },
+        {
+          "title": "9. Betriebsprotokolle und Nutzungsereignisse",
+          "paragraphs": [
+            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Der Anwendungscode übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen an diesen Journey-Endpunkt gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
+            "Render hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Render verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
+          ]
+        },
+        {
+          "title": "10. Empfänger und Auftragsverarbeiter",
+          "paragraphs": [
+            "Für Hosting, Datenbank, Authentifizierung und Speicher werden insbesondere Render und Supabase eingesetzt. Ein SMTP-Dienst wird nur dann genutzt, wenn die entsprechenden SMTP-Einstellungen vorhanden sind. Der KI-Anbieter richtet sich nach der aktiven Konfiguration. Eine aktuelle Übersicht und die bekannten Übermittlungsbedingungen finden Sie unter Unterauftragsverarbeiter.",
+            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Render hostet die Anwendung in Frankfurt; die vertragliche Anbieterstruktur und mögliche internationale Verarbeitungen sind anhand des Render-DPA und der aktuellen Unterauftragnehmerliste zu prüfen.",
+            "SMTP-Anbieter: [BITTE AUSFÜLLEN: vollständige Anbieterfirma, Land/Verarbeitungsregion, DPA und Transfermechanismus]. Aktiver KI-Anbieter: [BITTE AUSFÜLLEN: tatsächlicher Provider laut Produktionskonfiguration, Vertragspartei, Land/Verarbeitungsregion und DPA]."
+          ]
+        },
+        {
+          "title": "11. Drittlandübermittlungen",
+          "paragraphs": [
+            "Je nach eingesetztem Dienst können personenbezogene Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet oder dorthin übermittelt werden. Für solche Übermittlungen müssen die jeweils anwendbaren Garantien nach Kapitel V DSGVO bestehen, zum Beispiel ein Angemessenheitsbeschluss, eine wirksame Zertifizierung im EU-US Data Privacy Framework im konkreten Anwendungsbereich oder Standardvertragsklauseln mit erforderlichen ergänzenden Maßnahmen.",
+            "Für Supabase und die jeweils aktivierten KI- bzw. E-Mail-Anbieter sind die einschlägigen Vertragsdokumente und Transfermechanismen je Anbieter und Konto zu prüfen. Eine pauschale Zusage, dass alle Daten ausschließlich in der EU verbleiben, wird nicht abgegeben."
+          ]
+        },
+        {
+          "title": "12. Speicherdauer und Löschung",
+          "paragraphs": [
+            "Personenbezogene Daten werden nur so lange gespeichert, wie dies für den jeweiligen Zweck erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen. Für Konto-, Fall-, Dokument-, Chat-, Lead-, Protokoll- und Sicherungsdaten sind die konkreten Fristen je Kategorie festzulegen und technisch umzusetzen.",
+            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]. Bitte ergänzen Sie auch, wie gelöschte Daten aus Sicherungskopien auslaufen."
+          ]
+        },
+        {
+          "title": "13. Ihre Rechte",
+          "paragraphs": [
+            "Sie haben nach Maßgabe der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Soweit eine Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, Widerspruch einlegen. Eine erteilte Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen.",
+            "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: [BITTE AUSFÜLLEN: für den Anbieter zuständige Landesdatenschutzbehörde und Kontaktadresse]. Anfragen richten Sie an: [BITTE AUSFÜLLEN: Datenschutz-Kontakt-E-Mail]."
+          ]
+        },
+        {
+          "title": "14. Änderungen dieser Erklärung",
+          "paragraphs": [
+            "Diese Datenschutzerklärung wird angepasst, wenn sich die eingesetzten Funktionen, Anbieter, Datenflüsse oder rechtlichen Anforderungen ändern. Vor jeder Veröffentlichung ist zu prüfen, ob alle beschriebenen Anbieter, Einstellungen, Rechtsgrundlagen und Aufbewahrungsfristen noch mit dem tatsächlichen Produktionsbetrieb übereinstimmen."
+          ]
+        }
+      ]
+    },
+    "avv": {
+      "title": "Auftragsverarbeitungsvertrag (AVV)",
+      "metaDescription": "Muster eines Auftragsverarbeitungsvertrags gemäß Art. 28 DSGVO für HORIZON BUSINESS.",
+      "description": "Muster für B2B-Kunden, die HORIZON zur Verarbeitung personenbezogener Daten im Auftrag einsetzen. Vor Nutzung müssen Parteien, Verarbeitung, Weisungen und technische Maßnahmen konkretisiert und unterzeichnet werden.",
+      "sections": [
+        {
+          "title": "0. Parteien und Anwendungsbereich",
+          "paragraphs": [
+            "Auftraggeber (Verantwortlicher): [BITTE AUSFÜLLEN: vollständige Firma, Rechtsform, Anschrift, vertretungsberechtigte Person und Datenschutzkontakt].",
+            "Auftragnehmer (Auftragsverarbeiter): [BITTE AUSFÜLLEN: vollständige rechtliche Firma, Rechtsform, Anschrift, vertretungsberechtigte Person und Datenschutzkontakt des HORIZON-Anbieters].",
+            "Dieser Vertrag gilt nur für die Verarbeitung personenbezogener Daten, die der Auftragnehmer für den Auftraggeber und auf dessen dokumentierte Weisung im Rahmen des konkret vereinbarten B2B-Dienstes verarbeitet. Soweit HORIZON Daten für eigene Zwecke verarbeitet, etwa für eigene Konten, Abrechnung, Sicherheit oder die Beantwortung eigener Anfragen, ist die jeweilige datenschutzrechtliche Rollenverteilung gesondert zu beurteilen; diese Verarbeitung wird nicht allein durch diesen AVV zur Auftragsverarbeitung."
+          ]
+        },
+        {
+          "title": "1. Gegenstand, Dauer, Art und Zweck",
+          "paragraphs": [
+            "Gegenstand ist die Bereitstellung und der Betrieb der vereinbarten HORIZON-Funktionen zur strukturierten Verwaltung von Unternehmens-, Personal-, Onboarding-, Dokumenten- und Kommunikationsvorgängen. Die Verarbeitung beginnt mit Inkrafttreten des Hauptvertrags bzw. der dokumentierten Aktivierung und endet mit dessen Beendigung sowie der Rückgabe oder Löschung der Daten gemäß Ziffer 12.",
+            "Konkrete Module, Nutzergruppen, Standorte, Schnittstellen, Zwecke und Verarbeitungszeiträume: [BITTE AUSFÜLLEN: Leistungsbeschreibung / Bestellformular als Anlage 1 beifügen]."
+          ]
+        },
+        {
+          "title": "2. Art der Verarbeitung und betroffene Personen",
+          "paragraphs": [
+            "Die Verarbeitung kann das Erheben, Erfassen, Ordnen, Speichern, Auslesen, Abfragen, Verwenden, Übermitteln innerhalb der vereinbarten Dienste, Einschränken und Löschen umfassen. Nicht vereinbarte Zwecke oder eigenständige Nutzung der Inhalte durch den Auftragnehmer sind ausgeschlossen.",
+            "Betroffene Personen (zutreffendes auswählen und ergänzen): Beschäftigte, Bewerberinnen und Bewerber, Ansprechpartner des Auftraggebers, eingesetzte Dienstleister sowie sonstige Personen: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "3. Datenkategorien",
+          "paragraphs": [
+            "Je nach freigeschaltetem Modul können verarbeitet werden: Stammdaten und Kontaktdaten, Beschäftigungs- und Einsatzdaten, Onboarding-Status, Identifikations- und Dokumentendaten, Kommunikationsinhalte, Sprachpräferenzen, technische Nutzungsdaten und Protokolldaten.",
+            "Besondere Kategorien personenbezogener Daten nach Art. 9 DSGVO, insbesondere Gesundheitsdaten, dürfen nur verarbeitet werden, wenn dies für den ausdrücklich vereinbarten Zweck erforderlich ist, der Auftraggeber eine dokumentierte Weisung erteilt hat und eine gültige Rechtsgrundlage einschließlich einer Ausnahme nach Art. 9 Abs. 2 DSGVO besteht. Umfang, Zweck, betroffene Personen und zusätzliche Schutzmaßnahmen: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "4. Weisungsrecht des Auftraggebers",
+          "paragraphs": [
+            "Der Auftragnehmer verarbeitet die Auftragsdaten ausschließlich auf dokumentierte Weisung des Auftraggebers, einschließlich etwaiger Übermittlungen in Drittländer, sofern keine gesetzliche Verpflichtung zur Verarbeitung besteht. In diesem Fall informiert der Auftragnehmer den Auftraggeber vor der Verarbeitung, soweit das betreffende Recht eine solche Mitteilung nicht aus wichtigen Gründen des öffentlichen Interesses verbietet.",
+            "Erste Weisung ist die vereinbarte Leistungsbeschreibung und dieser AVV. Weitere Weisungen sind in Textform an [BITTE AUSFÜLLEN: Weisungsadresse / Ansprechpartner] zu richten. Der Auftragnehmer weist den Auftraggeber darauf hin, wenn eine Weisung nach seiner Auffassung gegen Datenschutzrecht verstößt."
+          ]
+        },
+        {
+          "title": "5. Pflichten des Auftragnehmers",
+          "bullets": [
+            "Der Auftragnehmer stellt sicher, dass zur Verarbeitung befugte Personen zur Vertraulichkeit verpflichtet sind und nur im erforderlichen Umfang Zugriff erhalten.",
+            "Der Auftragnehmer setzt geeignete technische und organisatorische Maßnahmen gemäß Art. 32 DSGVO um und hält diese während der Vertragslaufzeit aufrecht.",
+            "Der Auftragnehmer unterstützt den Auftraggeber unter Berücksichtigung der Art der Verarbeitung nach Möglichkeit bei Anfragen betroffener Personen sowie bei den Pflichten aus Art. 32 bis 36 DSGVO.",
+            "Der Auftragnehmer informiert den Auftraggeber unverzüglich, nachdem ihm eine Verletzung des Schutzes personenbezogener Daten im Auftragsbereich bekannt geworden ist, und stellt die verfügbaren Informationen zur Verfügung.",
+            "Der Auftragnehmer stellt dem Auftraggeber die zur Überprüfung der Pflichten aus Art. 28 DSGVO erforderlichen Informationen zur Verfügung und ermöglicht Prüfungen nach Ziffer 11.",
+            "Der Auftragnehmer verarbeitet die Auftragsdaten nicht für eigene Werbe- oder Profilbildungszwecke. Eine Nutzung durch aktive KI-Unterauftragsverarbeiter zum Modelltraining oder zur Modellverbesserung ist anhand ihrer Vertragsbedingungen zu prüfen; der bestätigte Status und die vertragliche Grundlage sind hier einzutragen: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "6. Pflichten des Auftraggebers",
+          "bullets": [
+            "Der Auftraggeber ist für die Rechtmäßigkeit der Erhebung und Übermittlung der Auftragsdaten, die Information der betroffenen Personen und die Festlegung zulässiger Zwecke verantwortlich.",
+            "Der Auftraggeber stellt sicher, dass Weisungen dokumentiert, rechtmäßig und hinreichend bestimmt sind.",
+            "Der Auftraggeber entscheidet über Rechtsgrundlagen, erforderliche Einwilligungen, Datenminimierung, Aufbewahrungsfristen und die Freigabe besonderer Kategorien personenbezogener Daten.",
+            "Der Auftraggeber benennt eine Kontaktperson für Datenschutz- und Sicherheitsvorfälle: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "7. Technische und organisatorische Maßnahmen",
+          "paragraphs": [
+            "Die zum Zeitpunkt der Unterzeichnung tatsächlich implementierten Maßnahmen sind in Anlage 2 zu dokumentieren. Die Maßnahmen müssen insbesondere Vertraulichkeit, Integrität, Verfügbarkeit, Belastbarkeit, Wiederherstellbarkeit und regelmäßige Überprüfung gewährleisten. Eine Beschreibung nur geplanter oder nicht verifizierter Maßnahmen genügt nicht. Vorankündigungsfrist und Frist für einen begründeten Widerspruch: [BITTE AUSFÜLLEN].",
+            "Anlage 2 ist vom Auftragnehmer mit dem aktuellen TOM-Nachweis, Hosting- und Zugriffskonzept, Backup-/Wiederherstellungsprozess, Verschlüsselung, Berechtigungsmodell, Protokollierung und Verfahren zur Schwachstellenbehandlung auszufüllen und dem Auftraggeber bereitzustellen: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "8. Unterauftragsverarbeiter",
+          "paragraphs": [
+            "Der Auftraggeber erteilt eine allgemeine Genehmigung für den Einsatz der in Anlage 3 konkret bezeichneten Unterauftragsverarbeiter, soweit diese für die vereinbarte Leistung tatsächlich eingesetzt werden. Der Auftragnehmer informiert den Auftraggeber über beabsichtigte Änderungen der Unterauftragsverarbeiterliste in Textform und räumt eine angemessene Möglichkeit zum Widerspruch aus sachlichem datenschutzrechtlichem Grund ein.",
+            "Der Auftragnehmer verpflichtet Unterauftragsverarbeiter vertraglich zu mindestens gleichwertigen Datenschutzpflichten. Er bleibt gegenüber dem Auftraggeber für die Erfüllung der Pflichten seiner Unterauftragsverarbeiter verantwortlich.",
+            "Anlage 3 muss Anbieter, rechtliche Vertragspartei, Sitz/Land, Leistung, Datenzugriff, Verarbeitungsregion und Transfermechanismus enthalten. Der jeweils aktuelle Stand ist unter /subprocessors zu prüfen und als Vertragsanlage zu speichern."
+          ]
+        },
+        {
+          "title": "9. Drittlandübermittlungen",
+          "paragraphs": [
+            "Eine Übermittlung oder ein Zugriff aus einem Drittland erfolgt nur, wenn die Voraussetzungen des Kapitels V DSGVO erfüllt sind und der Auftraggeber darüber informiert wurde. Je nach Empfänger sind ein Angemessenheitsbeschluss, eine gültige Zertifizierung oder Standardvertragsklauseln einschließlich erforderlicher ergänzender Maßnahmen zu dokumentieren.",
+            "Konkret genehmigte Empfänger, Länder, Garantien und ergänzende Maßnahmen: [BITTE AUSFÜLLEN]. Ohne ausgefüllte und geprüfte Anlage 3 dürfen keine nicht genehmigten Drittlandübermittlungen für Auftragsdaten stattfinden."
+          ]
+        },
+        {
+          "title": "10. Unterstützung, Vorfälle und Datenschutz-Folgenabschätzung",
+          "paragraphs": [
+            "Der Auftragnehmer unterstützt den Auftraggeber im angemessenen Umfang bei der Bearbeitung von Betroffenenanfragen, Datenschutzverletzungen, Datenschutz-Folgenabschätzungen und vorherigen Konsultationen. Die Unterstützung richtet sich nach Art der Verarbeitung und den dem Auftragnehmer verfügbaren Informationen.",
+            "Meldeweg für Sicherheitsvorfälle (24/7 oder Geschäftszeiten), Eskalationskontakt und gewünschte Frist für erste Informationen: [BITTE AUSFÜLLEN]. Gesetzliche Meldepflichten des Verantwortlichen bleiben unberührt."
+          ]
+        },
+        {
+          "title": "11. Nachweise und Prüfungen",
+          "paragraphs": [
+            "Der Auftragnehmer stellt geeignete Nachweise zur Einhaltung seiner Pflichten bereit. Prüfungen können nach angemessener Vorankündigung, während üblicher Geschäftszeiten und unter Wahrung von Sicherheits- und Vertraulichkeitsinteressen durchgeführt werden. Vorhandene unabhängige Prüfberichte oder Zertifizierungen können berücksichtigt werden, ersetzen aber nicht automatisch jedes gesetzliche Prüfungsrecht.",
+            "Prüfintervall, Ansprechpartner, Kostenregelung und Verfahren bei begründetem Anlass: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "12. Rückgabe und Löschung",
+          "paragraphs": [
+            "Nach Ende der Auftragsverarbeitung gibt der Auftragnehmer nach Wahl des Auftraggebers alle Auftragsdaten zurück oder löscht sie, sofern keine gesetzliche Aufbewahrungspflicht entgegensteht. Produktivdaten, Exporte, temporäre Dateien und Sicherungskopien sind einzubeziehen; für Sicherungskopien ist eine nachvollziehbare Auslauf- und Löschfrist festzulegen.",
+            "Gewählte Option, Exportformat, Frist für Rückgabe, Produktivlöschung und Auslaufen von Backups: [BITTE AUSFÜLLEN]. Aufbewahrungspflichtige Daten werden gesperrt und nach Ablauf der Pflicht gelöscht."
+          ]
+        },
+        {
+          "title": "13. Schlussbestimmungen und Unterschriften",
+          "paragraphs": [
+            "Im Übrigen gelten der Hauptvertrag und dessen Haftungsregelungen, soweit dieser AVV keine spezielleren Datenschutzpflichten regelt. Änderungen und Ergänzungen dieses AVV bedürfen der Textform, soweit nicht gesetzlich eine strengere Form vorgeschrieben ist. Bei Widersprüchen gehen die Datenschutzbestimmungen dieses AVV vor.",
+            "Anwendbares Recht / Gerichtsstand, soweit wirksam vereinbar: [BITTE AUSFÜLLEN].",
+            "Ort, Datum Auftraggeber: [BITTE AUSFÜLLEN]    Name/Funktion/Unterschrift: [BITTE AUSFÜLLEN].",
+            "Ort, Datum Auftragnehmer: [BITTE AUSFÜLLEN]    Name/Funktion/Unterschrift: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "Anlage 1 – Beschreibung der Verarbeitung",
+          "bullets": [
+            "B2B-Produkt / aktive Module und konkrete Funktion: [BITTE AUSFÜLLEN].",
+            "Zweck und Gegenstand der Verarbeitung: [BITTE AUSFÜLLEN].",
+            "Dauer und Häufigkeit der Verarbeitung: [BITTE AUSFÜLLEN].",
+            "Betroffene Personen und Datenarten: [BITTE AUSFÜLLEN].",
+            "Besondere Kategorien und zusätzliche Garantien, falls einschlägig: [BITTE AUSFÜLLEN].",
+            "Verarbeitungsstandorte und Nutzergruppen: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "Anlage 2 – Technische und organisatorische Maßnahmen",
+          "bullets": [
+            "Zutritts-, Zugangs- und Zugriffskontrolle: [BITTE AUSFÜLLEN].",
+            "Verschlüsselung bei Übertragung und Speicherung: [BITTE AUSFÜLLEN und Nachweise beifügen].",
+            "Trennung von Mandanten und Kundendaten: [BITTE AUSFÜLLEN und testen].",
+            "Backup, Wiederherstellung und Verfügbarkeit: [BITTE AUSFÜLLEN].",
+            "Protokollierung, Incident Response und Meldeverfahren: [BITTE AUSFÜLLEN].",
+            "Löschung, Berechtigungsprüfung und regelmäßige Wirksamkeitskontrolle: [BITTE AUSFÜLLEN]."
+          ]
+        },
+        {
+          "title": "Anlage 3 – Genehmigte Unterauftragsverarbeiter",
+          "paragraphs": [
+            "Die bei Unterzeichnung gültige Liste ist aus der Seite /subprocessors zu übernehmen, auf den konkreten B2B-Vertrag zu begrenzen und um Vertragspartei, Land, Zweck, Datenzugriff und Transfermechanismus zu ergänzen. Unbestätigte Anbieter dürfen nicht als genehmigt gelten."
+          ]
+        }
+      ]
+    },
+    "subprocessors": {
+      "title": "Unterauftragsverarbeiter und Empfänger",
+      "metaDescription": "Übersicht der bei HORIZON by VZG eingesetzten technischen Dienstleister und möglichen Drittlandübermittlungen.",
+      "description": "Die folgende Liste unterscheidet den bekannten technischen Einsatz von Einstellungen, die je Kundenkonto oder Produktionskonfiguration bestätigt werden müssen. Die bloße Auflistung bedeutet keine pauschale Freigabe für jede Datenart.",
+      "table": {
+        "caption": "Bekannte Dienste und notwendige Prüfung vor produktiver B2B-Verarbeitung",
+        "headers": [
+          "Dienst / Vertragspartei",
+          "Land / Verarbeitungsregion",
+          "Zweck und Datenarten",
+          "Transfergrundlage / Status"
+        ],
+        "rows": [
+          [
+            "Supabase – Supabase Pte. Ltd.; ergänzend Supabase, Inc. für bestimmte Support-/Betriebsleistungen",
+            "Singapur (Hauptvertragspartei) und USA (bestimmte Support-/Betriebszugriffe); Produktionsdatenbank, Auth und Storage in eu-central-1, Frankfurt",
+            "Authentifizierung, PostgreSQL-Datenbank, private Dokumentenspeicherung und zugehörige technische Betriebsleistungen. Dokumente, Falldaten, Kontodaten und Authentifizierungsdaten je nach Nutzung.",
+            "Supabase-DPA; bei erforderlichen Drittlandübermittlungen Standardvertragsklauseln (Module 2 bzw. 3) und ergänzende Maßnahmen nach dem konkreten Datenfluss. Region Frankfurt bedeutet nicht, dass sämtliche Support-, Metadaten- oder CDN-Verarbeitung ausschließlich in der EU erfolgt."
+          ],
+          [
+            "Render – Render Services, Inc.",
+            "USA als Vertragspartei; Anwendungshosting in Frankfurt, Deutschland",
+            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Render kann im Rahmen seiner Plattform weitere Unterauftragnehmer einsetzen.",
+            "Render-DPA. Render nennt eine Zertifizierung nach dem EU-US Data Privacy Framework; Anwendbarkeit für den konkreten Empfänger und Datenfluss sowie ggf. Standardvertragsklauseln und ergänzende Maßnahmen vor Freigabe prüfen."
+          ],
+          [
+            "SMTP-Dienst – [BITTE AUSFÜLLEN: vollständiger Anbietername]",
+            "[BITTE AUSFÜLLEN: Sitz, Land und tatsächlicher Verarbeitungs-/Speicherort]",
+            "Optionale E-Mail-Benachrichtigung zu Leads und – abhängig von weiteren SMTP-Funktionen – sonstiger ausdrücklich ausgelöster E-Mail-Versand. Übermittelt werden Empfängeradresse, Absender, Betreff, Nachrichtentext und ggf. Anhänge.",
+            "Nur aktiv, wenn HORIZON_SMTP_HOST, HORIZON_SMTP_PORT, HORIZON_SMTP_USER, HORIZON_SMTP_PASSWORD und HORIZON_SMTP_FROM vollständig konfiguriert sind. DPA, Datenstandort und Transfermechanismus (Angemessenheitsbeschluss oder SCC nach Art. 46 DSGVO) vor Einsatz ergänzen."
+          ],
+          [
+            "KI-Dienst – Groq oder der tatsächlich aktivierte Anbieter [BITTE AUSFÜLLEN]",
+            "[BITTE AUSFÜLLEN: tatsächlicher Provider, Vertragspartei und Verarbeitungsland laut aktiver Produktionskonfiguration]",
+            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Der Code unterstützt Groq als Standard sowie weitere konfigurierbare Anbieter und lokale/OpenAI-kompatible Endpunkte.",
+            "Nur aktiv bei vorhandener Provider-Konfiguration und Credential. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
+          ],
+          [
+            "Impact.com – optionale Partner-/Affiliate-Messung",
+            "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
+            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird nach dem implementierten Cookie-Consent-Code erst nach Einwilligung in die Kategorie „Partner“ geladen.",
+            "Keine Aktivierung ohne Einwilligung. Rolle (Auftragsverarbeiter oder eigenständiger Verantwortlicher), DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Impact-Vertragsunterlagen zu bestimmen und hier zu ergänzen."
+          ]
+        ]
+      },
+      "sections": [
+        {
+          "title": "Hinweise zur Liste",
+          "paragraphs": [
+            "Supabase und Render sind im Anwendungscode bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der SMTP-Anbieter ist im Code nicht fest verdrahtet; der KI-Anbieter kann über Umgebungsvariablen oder einen verschlüsselten Anbieter-Credentialspeicher ausgewählt werden.",
+            "PDF-Textauslesung und OCR über Tesseract werden im Anwendungscode ausgeführt und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Eine gesonderte Cloud-KI-Analyse kann jedoch Inhalte an den dann aktivierten KI-Anbieter übertragen.",
+            "Vor einer B2B-Freigabe müssen die vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge und Transfergarantien anhand der tatsächlich abgeschlossenen Anbietervereinbarungen bestätigt werden. Änderungen der Liste sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "impressum": "Impressum",
+      "datenschutz": "Datenschutz",
+      "avv": "AVV",
+      "subprocessors": "Unterauftragsverarbeiter"
+    }
   }
 }

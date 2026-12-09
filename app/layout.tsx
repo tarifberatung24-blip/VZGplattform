@@ -21,8 +21,7 @@ import { getAdmin } from "@/lib/admin/access"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { SITE_URL } from "@/lib/seo/site"
 import { JsonLdScript } from "@/components/seo/json-ld-script"
-import { organizationJsonLd, webSiteJsonLd } from "@/lib/seo/json-ld"
-import { legalProfile } from "@/lib/legal-profile"
+import { webSiteJsonLd } from "@/lib/seo/json-ld"
 import "./globals.css"
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
@@ -111,7 +110,7 @@ export default async function RootLayout({
         {/* Publisher and site identity, on every page. Rendered here rather than per
             page because a crawler may land on any URL first, and the site-level facts
             (who publishes it, what it is) do not depend on which page that was. */}
-        <JsonLdScript data={[organizationJsonLd(legalProfile), webSiteJsonLd(initialLocale)]} />
+        <JsonLdScript data={webSiteJsonLd(initialLocale, false)} />
       </head>
       <body className="font-sans antialiased">
         <ThemeProvider nonce={nonce}>
