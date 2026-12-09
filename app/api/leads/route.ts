@@ -8,7 +8,7 @@ import { notifyOwnerOfLead } from "@/lib/leads/notify-owner"
 const leadSchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().min(1).email().max(180),
-  message: z.string().trim().min(1).max(5000),
+  message: z.string().trim().min(1).max(4000), // matches DB constraint leads_message_length
   locale: z.string().optional(),
   origin: z.string().trim().max(500).optional(),
 }).strict()

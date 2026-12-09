@@ -11,6 +11,8 @@ import { openInvite } from "@/lib/welcome-desk/invite-upload"
 import { translateSiteMessage } from "@/lib/welcome-desk/translation"
 import { workerCopy } from "@/lib/welcome-desk/pilot-copy"
 
+const INVITE_TOKEN_HEADER = "x-welcome-desk-invite"
+
 export const runtime = "nodejs"
 
 type SiteMessage = Database["public"]["Tables"]["welcome_desk_site_messages"]["Row"]
@@ -39,7 +41,10 @@ function unavailableResponse(error: { code?: string; message?: string } | null) 
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
-  const token = url.searchParams.get("token")
+  // The worker invite token travels in a header, never in the query string, so it
+  // does not end up in access logs, browser history or Referer headers.
+  const token = request.headers.get(INVITE_TOKEN_HEADER)
+  if (url.searchParams.has("token")) return NextResponse.json({ code: "WELCOME_DESK_TOKEN_IN_QUERY" }, { status: 400 })
   if (token) {
     const invite = await openInvite(token)
     if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })

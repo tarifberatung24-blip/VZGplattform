@@ -30,8 +30,12 @@ describe("public lead intake", () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ email: validLead.email, message: validLead.message }))
   })
 
+  it("accepts exactly the 4,000-character database limit", async () => {
+    expect((await POST(request({ ...validLead, message: "x".repeat(4000) }))).status).toBe(201)
+  })
+
   it("rejects oversized and unexpected fields", async () => {
-    const oversized = await POST(request({ ...validLead, message: "x".repeat(5001) }))
+    const oversized = await POST(request({ ...validLead, message: "x".repeat(4001) }))
     const unexpected = await POST(request({ ...validLead, role: "admin" }))
     expect(oversized.status).toBe(400)
     expect(unexpected.status).toBe(400)
