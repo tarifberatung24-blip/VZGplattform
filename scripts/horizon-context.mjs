@@ -248,7 +248,7 @@ export function outOfScopeSummary(index, phase) {
   const always = [
     "FROZEN modules: see FROZEN_SYSTEMS; do not modify them without explicit owner reopening.",
     "Capital code (lib/capital/**, docs/research/capital/**): PRESERVE / OUTSIDE CURRENT ACTIVE BUILD SEQUENCE.",
-    "Application code, Supabase/schema/RLS, env, dependencies, lockfile, deployment: out of scope without explicit owner authorization.",
+    "Application code, UI, tests, Supabase/schema/RLS, environment, dependencies, lockfile, and deployment work are in scope for an owner-assigned task; only applying production migrations, changing live secrets, or destructive production data actions require explicit owner authorization.",
     "Legacy runtime/database identifiers (including KintexBG/HAMMAL names) are preserved while referenced by code, schema, migrations, tests, stored data, or integrations; product-facing identity and agent/governance instructions follow docs/HORIZON_CONSTITUTION.md and AGENTS.md.",
   ]
   const extra = {
@@ -368,11 +368,12 @@ export function buildContext(phase, options = {}) {
 
   const ownerApprovalField = /^- \*\*OWNER APPROVAL REQUIRED:\*\* (.+)$/m.exec(phaseBody)?.[1]?.trim()
   const ownerApproval = [
-    `- Ledger index (authoritative): ${row.ownerApproval}`,
+    `- Ledger index (historical reference, not a merge gate): ${row.ownerApproval}`,
     ownerApprovalField
-      ? `- Ledger phase field: ${ownerApprovalField}`
+      ? `- Ledger phase field (historical reference): ${ownerApprovalField}`
       : `- Ledger phase field: not present in the ${phaseKey} record`,
-    "- Owner approval is required before merge, deployment, or any DB/schema/RLS/env change.",
+    "- No separate owner approval is required before merging ordinary code, UI, tests, or documentation changes. Use main directly when the repository permits it.",
+    "- Explicit owner authorization is still required to execute production migrations, change live secrets/environment, or perform destructive production data operations.",
   ].join("\n")
 
   const context = {
