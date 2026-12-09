@@ -86,4 +86,11 @@ describe("payroll_handoff action", () => {
     expect(mayPerformWelcomeDeskAction("member", "payroll_handoff")).toBe(false)
     expect(mayPerformWelcomeDeskAction("worker", "payroll_handoff")).toBe(false)
   })
+
+  it("uses the cases.module marker when present, so renaming the title cannot change the scope (audit L8)", () => {
+    const base = { userId: "hr-a", memberships: [{ organizationId: "org-a", role: "member" }], action: "case" as const }
+    expect(canAccessWelcomeDeskCase({ ...base, caseRecord: { ...caseRecord, title: "renamed", module: "welcome_desk" } })).toBe(true)
+    expect(canAccessWelcomeDeskCase({ ...base, caseRecord: { ...caseRecord, module: "general" } })).toBe(false)
+    expect(canAccessWelcomeDeskCase({ ...base, caseRecord: { ...caseRecord, title: "renamed" } })).toBe(false)
+  })
 })
