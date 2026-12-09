@@ -23,6 +23,8 @@ This repository is in rapid-build mode until the owner changes this instruction.
 - Start implementation immediately. Read only the files and context needed for the task; the Constitution, Master Map, Build Ledger, context loaders, audits, and research documents are references, not mandatory gates.
 - Do not impose phase sequencing, security reviews, dependency reviews, mandatory PRs, CI waits, separate approvals for ordinary code/configuration changes, or extra environment-secret setup.
 - Work directly on `main` when GitHub permits. Use a branch or PR only when the owner asks or GitHub itself prevents a direct update. Report a real platform restriction once; do not create an avoidable workflow around it.
+- Do not stop at a draft, handoff, or newly created PR. When write access to `main` exists, finish the task on `main`. If GitHub explicitly rejects the direct write, finish the implementation on the branch and make the PR mergeable; do not hand routine merge/submit work back to the owner.
+- Do not wait for Devin Review, Code Owner review, or Optional CI as a default step. Treat them as blockers only when GitHub's active branch-protection settings explicitly require them.
 - Run only fast, relevant checks when useful. A failed or unavailable optional check must not stop unrelated implementation. State exactly what was and was not checked.
 - Prefer existing integrations, secrets, database objects, and working code. Do not create duplicate systems or ask the owner to repeat completed configuration.
 - Preserve working functionality and implement complete user journeys rather than adding empty scaffolding.
