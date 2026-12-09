@@ -17,11 +17,11 @@ import { isWelcomeDeskStaffRole } from "@/lib/welcome-desk/access"
 import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import {
   WELCOME_DESK_ART9_FACT,
-  isWelcomeDeskTitle,
   resolveOrganizationShare,
   stepNeedsArt9,
 } from "@/lib/welcome-desk/pilot"
 import { issueCaseInvite } from "@/lib/welcome-desk/invite"
+import { WELCOME_DESK_MODULE, isWelcomeDeskScope, withModuleColumn } from "@/lib/welcome-desk/case-module"
 import { parseChecklistMetaPatch } from "@/lib/welcome-desk/payroll"
 import { columnMissing, listAssignableStaff } from "@/lib/welcome-desk/payroll-server"
 
@@ -161,6 +161,7 @@ type RawCase = {
   owner_id: string
   horizon_module: string | null
   organization_id?: string | null
+  module?: string | null
 }
 
 function toSiteCase(row: RawCase): SiteCase {
@@ -175,7 +176,7 @@ function toSiteCase(row: RawCase): SiteCase {
 }
 
 function isWelcomeDeskCaseRow(row: RawCase): boolean {
-  return row.horizon_module === "unterlagen_erklaeren" && isWelcomeDeskTitle(row.title)
+  return row.horizon_module === "unterlagen_erklaeren" && isWelcomeDeskScope(row)
 }
 
 /** Reads one case's checklist, or the employer's site when no case id is given. */
@@ -197,12 +198,17 @@ export async function GET(request: Request) {
       return NextResponse.json({ code: "WELCOME_DESK_AGENCY_ACCESS_REQUIRED" }, { status: 403 })
     }
     const organizationIds = staffMemberships.map((row) => row.organizationId)
-    const sharedCases = await supabase
-      .from("cases")
-      .select("id, title, institution, organization_id, conversation_locale, owner_id, horizon_module")
-      .in("organization_id", organizationIds)
-      .eq("horizon_module", "unterlagen_erklaeren")
-      .like("title", "Welcome Desk ·%")
+    const sharedCases = await withModuleColumn<RawCase[]>((hasModule) => {
+      const query = supabase
+        .from("cases")
+        .select(hasModule
+          ? "id, title, institution, organization_id, conversation_locale, owner_id, horizon_module, module"
+          : "id, title, institution, organization_id, conversation_locale, owner_id, horizon_module")
+        .in("organization_id", organizationIds)
+        .eq("horizon_module", "unterlagen_erklaeren")
+      // `cases.module` is the scope once it exists (audit L8); the title prefix only before that.
+      return (hasModule ? query.eq("module", WELCOME_DESK_MODULE) : query.like("title", "Welcome Desk ·%")) as unknown as PromiseLike<{ data: RawCase[] | null; error: { code?: string | null; message?: string | null } | null }>
+    })
     if (sharedCases.error) {
       return NextResponse.json({ code: "WELCOME_DESK_CHECKLIST_UNAVAILABLE" }, { status: 503 })
     }

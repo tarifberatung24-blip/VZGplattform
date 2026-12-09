@@ -9,11 +9,11 @@ import {
   art9ConsentGiven,
   hashInviteToken,
   isInviteToken,
-  isWelcomeDeskTitle,
   stepNeedsArt9,
   workerLanguageOf,
 } from "./pilot"
 import { findCaseInvite } from "./invite"
+import { isWelcomeDeskScope, withModuleColumn } from "./case-module"
 import { isChecklistStepKey, normalizeChecklistState, type ChecklistItemState, type ChecklistStepKey } from "./checklist"
 
 const BUCKET = "source-documents"
@@ -49,13 +49,15 @@ export async function openInvite(token: string): Promise<InviteView | null> {
   const invite = await findCaseInvite(admin, token)
   if (!invite) return null
 
-  const caseRow = await admin
-    .from("cases")
-    .select("id, owner_id, title, institution, conversation_locale")
-    .eq("id", invite.caseId)
-    .maybeSingle()
+  const caseRow = await withModuleColumn<{ id: string; owner_id: string; title: string; institution: string | null; conversation_locale: string | null; module?: string | null }>((hasModule) =>
+    admin
+      .from("cases")
+      .select(hasModule ? "id, owner_id, title, institution, conversation_locale, module" : "id, owner_id, title, institution, conversation_locale")
+      .eq("id", invite.caseId)
+      .maybeSingle() as unknown as PromiseLike<{ data: { id: string; owner_id: string; title: string; institution: string | null; conversation_locale: string | null; module?: string | null } | null; error: { code?: string | null; message?: string | null } | null }>,
+  )
   if (caseRow.error || !caseRow.data || caseRow.data.owner_id !== invite.ownerId) return null
-  if (!isWelcomeDeskTitle(caseRow.data.title)) return null
+  if (!isWelcomeDeskScope(caseRow.data)) return null
 
   const steps = await admin
     .from("welcome_desk_checklist_items")

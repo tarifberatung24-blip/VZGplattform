@@ -7,6 +7,7 @@ import {
   type WelcomeDeskCaseAccess,
   type WelcomeDeskMembership,
 } from "./access"
+import { withModuleColumn } from "./case-module"
 
 export type WelcomeDeskSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
@@ -37,11 +38,15 @@ export async function authorizeWelcomeDeskCase(
   caseId: string,
   action: WelcomeDeskAction = "case",
 ): Promise<WelcomeDeskCaseAuthorization> {
-  const { data, error } = await supabase
-    .from("cases")
-    .select("id, owner_id, title, conversation_locale, horizon_module, organization_id")
-    .eq("id", caseId)
-    .maybeSingle()
+  const { data, error } = await withModuleColumn<WelcomeDeskCaseAccess>((hasModule) =>
+    supabase
+      .from("cases")
+      .select(hasModule
+        ? "id, owner_id, title, conversation_locale, horizon_module, organization_id, module"
+        : "id, owner_id, title, conversation_locale, horizon_module, organization_id")
+      .eq("id", caseId)
+      .maybeSingle() as unknown as PromiseLike<{ data: WelcomeDeskCaseAccess | null; error: { code?: string | null; message?: string | null } | null }>,
+  )
   if (error) return { kind: "unavailable" }
   if (!data) return { kind: "not_found" }
 

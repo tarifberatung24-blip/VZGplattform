@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import type { Database } from "@/lib/office/supabase/database"
 import { type WorkerLanguage } from "@/lib/welcome-desk/checklist"
-import { isWelcomeDeskTitle, workerLanguageOf } from "@/lib/welcome-desk/pilot"
+import { workerLanguageOf } from "@/lib/welcome-desk/pilot"
+import { isWelcomeDeskScope, withModuleColumn } from "@/lib/welcome-desk/case-module"
 import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import { isWelcomeDeskStaffRole } from "@/lib/welcome-desk/access"
 import { openInvite } from "@/lib/welcome-desk/invite-upload"
@@ -12,6 +14,17 @@ import { translateSiteMessage } from "@/lib/welcome-desk/translation"
 import { workerCopy } from "@/lib/welcome-desk/pilot-copy"
 
 const INVITE_TOKEN_HEADER = "x-welcome-desk-invite"
+
+type MessageCase = {
+  id: string
+  title: string
+  institution: string | null
+  conversation_locale: string | null
+  organization_id: string | null
+  owner_id: string
+  horizon_module: string | null
+  module?: string | null
+}
 
 export const runtime = "nodejs"
 
@@ -48,6 +61,7 @@ export async function GET(request: Request) {
   if (token) {
     const invite = await openInvite(token)
     if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
+    // The worker read is a 3 s poll: kept in memory so it does not cost a database round trip each time.
     const rate = checkRateLimit(`welcome-desk-messages:worker-read:${invite.caseId}`, { limit: 180, windowMs: 10 * 60_000 })
     if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
     const admin = createAdminClient()
@@ -98,17 +112,21 @@ export async function GET(request: Request) {
   if (organizationIds.length === 0) {
     return NextResponse.json({ code: "WELCOME_DESK_AGENCY_ACCESS_REQUIRED" }, { status: 403 })
   }
-  const { data: cases, error: casesError } = await supabase
-    .from("cases")
-    .select("id, title, institution, conversation_locale, organization_id, owner_id, horizon_module")
-    .in("organization_id", organizationIds)
-    .eq("horizon_module", "unterlagen_erklaeren")
-    .order("created_at", { ascending: false })
-    .limit(200)
+  const { data: cases, error: casesError } = await withModuleColumn<MessageCase[]>((hasModule) =>
+    supabase
+      .from("cases")
+      .select(hasModule
+        ? "id, title, institution, conversation_locale, organization_id, owner_id, horizon_module, module"
+        : "id, title, institution, conversation_locale, organization_id, owner_id, horizon_module")
+      .in("organization_id", organizationIds)
+      .eq("horizon_module", "unterlagen_erklaeren")
+      .order("created_at", { ascending: false })
+      .limit(200) as unknown as PromiseLike<{ data: MessageCase[] | null; error: { code?: string | null; message?: string | null } | null }>,
+  )
   if (casesError) return NextResponse.json({ code: "WELCOME_DESK_CASES_UNAVAILABLE" }, { status: 503 })
   const workers = (cases ?? []).filter((item) =>
     item.horizon_module === "unterlagen_erklaeren" &&
-    isWelcomeDeskTitle(item.title),
+    isWelcomeDeskScope(item),
   )
   if (workers.length === 0) return NextResponse.json({ workers: [] }, { status: 200, headers: { "Cache-Control": "no-store" } })
 
@@ -176,7 +194,7 @@ export async function POST(request: Request) {
   if (token) {
     const invite = await openInvite(token)
     if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
-    const rate = checkRateLimit(`welcome-desk-messages:worker-write:${invite.caseId}`, { limit: 60, windowMs: 10 * 60_000 })
+    const rate = await checkRateLimitDurable(`welcome-desk-messages:worker-write:${invite.caseId}`, { limit: 60, windowMs: 10 * 60_000 })
     if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
     ownerId = invite.ownerId
     caseId = invite.caseId
@@ -191,7 +209,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
     managerClient = supabase
-    const rate = checkRateLimit(`welcome-desk-messages:manager:${user.id}`, { limit: 120, windowMs: 10 * 60_000 })
+    const rate = await checkRateLimitDurable(`welcome-desk-messages:manager:${user.id}`, { limit: 120, windowMs: 10 * 60_000 })
     if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
     const authorization = await authorizeWelcomeDeskCase(supabase, user.id, body.caseId)
     if (authorization.kind === "unavailable") {
