@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { isLocale } from "@/lib/i18n/dictionaries"
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/rate-limit"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { buildAssistantReply } from "@/lib/customer-assistant"
 
 export const runtime = "nodejs"
@@ -17,7 +18,7 @@ function requestKey(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const rate = checkRateLimit(`customer-assistant:${requestKey(request)}`, { limit: 20, windowMs: 10 * 60_000 })
+  const rate = await checkRateLimitDurable(`customer-assistant:${requestKey(request)}`, { limit: 20, windowMs: 10 * 60_000 })
   if (!rate.allowed) {
     return NextResponse.json({ code: "RATE_LIMITED", retryAfter: rate.retryAfter }, {
       status: 429,
