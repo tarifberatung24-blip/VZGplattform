@@ -2,6 +2,7 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
+import { joinSourceErrors } from "./log-filters"
 
 const LIMIT = 100
 
@@ -61,5 +62,5 @@ export async function loadAgentRuns(admin: AdminIdentity): Promise<AgentsResult>
     steps: stepCounts.get(run.id) ?? 0,
   }))
 
-  return { runs: rows, error: runsResult.error?.message ?? stepsResult.error?.message ?? null, notConfigured: false }
+  return { runs: rows, error: joinSourceErrors({ agent_runs: runsResult.error, agent_steps: stepsResult.error }), notConfigured: false }
 }
