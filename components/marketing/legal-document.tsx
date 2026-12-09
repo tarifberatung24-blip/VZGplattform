@@ -66,7 +66,7 @@ export async function LegalDocument({
             </p>
           </div>
           <Link
-            href={`/${locale}` }
+            href={`/${locale}`}
             className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
             {t("backToHome")}
