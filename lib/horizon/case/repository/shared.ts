@@ -68,6 +68,7 @@ export function mapCase(row: CaseRow): Case {
     deadline: row.deadline,
     createdAt: row.created_at,
     organizationId: row.organization_id ?? null,
+    scopeModule: (row as { module?: string | null }).module,
   }
 }
 

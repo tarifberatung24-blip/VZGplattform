@@ -2,7 +2,8 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { locales } from "@/lib/office/locales"
-import { checkRateLimit, getRequestKey } from "@/lib/rate-limit"
+import { getRequestKey } from "@/lib/rate-limit"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { notifyOwnerOfLead } from "@/lib/leads/notify-owner"
 
 const leadSchema = z.object({
@@ -15,7 +16,7 @@ const leadSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const rate = checkRateLimit(getRequestKey(request, "lead"), { limit: 5, windowMs: 10 * 60_000 })
+    const rate = await checkRateLimitDurable(getRequestKey(request, "lead"), { limit: 5, windowMs: 10 * 60_000 })
     if (!rate.allowed) {
       return NextResponse.json({ code: "LEAD_RATE_LIMITED", retryAfter: rate.retryAfter }, {
         status: 429,

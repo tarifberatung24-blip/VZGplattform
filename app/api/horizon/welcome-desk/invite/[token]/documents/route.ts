@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { checkRateLimit } from "@/lib/rate-limit"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { saveInvitedDocument } from "@/lib/welcome-desk/invite-upload"
 import { hashInviteToken, isInviteToken } from "@/lib/welcome-desk/pilot"
 
@@ -13,7 +13,7 @@ export const runtime = "nodejs"
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   if (!isInviteToken(token)) return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 })
-  const rate = checkRateLimit(`welcome-desk-upload:${hashInviteToken(token)}`, { limit: 20, windowMs: 10 * 60_000 })
+  const rate = await checkRateLimitDurable(`welcome-desk-upload:${hashInviteToken(token)}`, { limit: 20, windowMs: 10 * 60_000 })
   if (!rate.allowed) return NextResponse.json({ code: "WELCOME_DESK_RATE_LIMITED" }, { status: 429 })
 
   const form = await request.formData().catch(() => null)

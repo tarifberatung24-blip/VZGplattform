@@ -20,6 +20,8 @@ export type WelcomeDeskCaseAccess = {
   conversation_locale: string | null
   horizon_module: string | null
   organization_id: string | null
+  /** `cases.module` once migration 20261209171000 is applied; absent before that. */
+  module?: string | null
 }
 
 /** Organization roles map to Company Owner, HR Manager, and HR Operator; workers are excluded. */
@@ -59,10 +61,10 @@ export function canAccessWelcomeDeskCase(input: {
   action: WelcomeDeskAction
 }): boolean {
   const { caseRecord } = input
-  if (
-    caseRecord.horizon_module !== "unterlagen_erklaeren" ||
-    !isWelcomeDeskTitle(caseRecord.title)
-  ) {
+  const inScope = typeof caseRecord.module === "string"
+    ? caseRecord.module === "welcome_desk"
+    : isWelcomeDeskTitle(caseRecord.title)
+  if (caseRecord.horizon_module !== "unterlagen_erklaeren" || !inScope) {
     return false
   }
 
