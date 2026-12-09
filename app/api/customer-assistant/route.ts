@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { isLocale } from "@/lib/i18n/dictionaries"
-import { checkRateLimit } from "@/lib/rate-limit"
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 import { buildAssistantReply } from "@/lib/customer-assistant"
 
 export const runtime = "nodejs"
@@ -13,8 +13,7 @@ const requestSchema = z.object({
 }).strict()
 
 function requestKey(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-  return forwarded || request.headers.get("x-real-ip") || "anonymous"
+  return getClientIp(request)
 }
 
 export async function POST(request: Request) {

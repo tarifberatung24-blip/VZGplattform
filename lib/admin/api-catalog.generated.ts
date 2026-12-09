@@ -73,7 +73,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/welcome-desk/checklist/[caseId]/documents", methods: ["GET"], summary: "" },
   { path: "/api/horizon/welcome-desk/guidance", methods: ["GET"], summary: "" },
   { path: "/api/horizon/welcome-desk/hiring", methods: ["GET", "POST", "PATCH"], summary: "" },
-  { path: "/api/horizon/welcome-desk/invite", methods: ["POST"], summary: "Replaces the worker link for one case the caller owns." },
+  { path: "/api/horizon/welcome-desk/invite", methods: ["POST", "DELETE"], summary: "Replaces the worker link for one case the caller owns." },
   { path: "/api/horizon/welcome-desk/invite/[token]/documents", methods: ["POST"], summary: "Worker upload through the case document intake." },
   { path: "/api/horizon/welcome-desk/messages", methods: ["GET", "POST"], summary: "" },
   { path: "/api/horizon/welcome-desk/notifications", methods: ["GET", "PATCH"], summary: "A missing table (migration not yet applied) is reported as unavailable, never as \"no notifications\"." },

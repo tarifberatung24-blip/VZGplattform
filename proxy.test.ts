@@ -108,3 +108,29 @@ describe("unknown public CMS pages", () => {
     expect(response.status).toBe(404)
   })
 })
+
+describe("security headers and worker-language prefixes", () => {
+  beforeEach(() => {
+    updateSessionMock.mockReset()
+    updateSessionMock.mockResolvedValue(NextResponse.next())
+    publishedPuckPageExistsMock.mockReset()
+  })
+
+  it("sets a nonce Content-Security-Policy on localized pages", async () => {
+    const response = await proxy(new NextRequest("https://horizon.test/de/welcome-desk/standort"))
+    const csp = response.headers.get("content-security-policy") ?? ""
+    expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/)
+    const forwarded = updateSessionMock.mock.calls[0][0] as NextRequest
+    expect(csp).toContain(`'nonce-${forwarded.headers.get("x-nonce")}'`)
+  })
+
+  it.each([
+    ["/ro/welcome-desk", "/bg/welcome-desk"],
+    ["/pl/welcome-desk", "/bg/welcome-desk"],
+    ["/ro", "/bg"],
+  ])("redirects %s to %s instead of a nested 404 (audit L10)", async (path, target) => {
+    const response = await proxy(new NextRequest(`https://horizon.test${path}`))
+    expect(response.status).toBe(307)
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(target)
+  })
+})

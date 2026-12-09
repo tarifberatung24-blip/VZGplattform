@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
-import { checkRateLimit } from "@/lib/rate-limit"
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
+import { cachedWorkerGuidance } from "@/lib/welcome-desk/guidance-cache"
 import {
   canonicalGermanLegalNotice,
   parseWorkerGuidanceMissing,
-  translateWorkerGuidance,
   type WorkerGuidanceLanguage,
 } from "@/lib/welcome-desk/translation"
 
@@ -19,7 +19,7 @@ function toLang(value: string | null): WorkerGuidanceLanguage {
 }
 
 export async function GET(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  const ip = getClientIp(request)
   const rate = checkRateLimit(`welcome-desk-guidance:${ip}`, { limit: 60, windowMs: 10 * 60_000 })
   if (!rate.allowed) {
     return NextResponse.json({ code: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": String(rate.retryAfter) } })
@@ -35,7 +35,8 @@ export async function GET(request: Request) {
   }
   const missing = parsed.keys
 
-  const guidance = await translateWorkerGuidance(lang, missing)
+  // Cached per (language, keys): no personal data, so repeated calls cannot run up provider cost (audit L2).
+  const guidance = await cachedWorkerGuidance(lang, missing)
   return NextResponse.json(
     {
       guidance: guidance.text,

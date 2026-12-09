@@ -26,6 +26,9 @@ const localizedStaticPaths = new Set([
   "/ai-control-center",
 ])
 
+/** Worker languages offered inside the Welcome Desk, but not site locales. */
+const WORKER_LANGUAGE_PREFIXES = new Set(["ro", "pl", "uk", "en"])
+
 function isKnownLocalizedPath(pathname: string) {
   const [, locale, ...segments] = pathname.split("/")
   if (!isLocale(locale)) return true
@@ -149,7 +152,10 @@ export async function proxy(request: NextRequest) {
   const locale = request.cookies.get(LOCALE_COOKIE_KEY)?.value
   const resolvedLocale = isLocale(locale) ? locale : defaultLocale
   const url = request.nextUrl.clone()
-  url.pathname = `/${resolvedLocale}${pathname === "/" ? "" : pathname}`
+  // A worker-language prefix (`/ro/welcome-desk`) is not a site locale. Prefixing it
+  // again produced `/bg/ro/welcome-desk`, a 404 (audit L10); drop it instead.
+  const rest = WORKER_LANGUAGE_PREFIXES.has(segment) ? pathname.slice(segment.length + 1) || "/" : pathname
+  url.pathname = `/${resolvedLocale}${rest === "/" ? "" : rest}`
   return NextResponse.redirect(url)
 }
 

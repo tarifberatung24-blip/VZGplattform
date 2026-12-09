@@ -31,8 +31,19 @@ export function checkRateLimit(key: string, options: RateLimitOptions) {
   return { allowed: true, remaining: options.limit - current.count, retryAfter: 0 }
 }
 
+/**
+ * The client IP for rate limiting (audit L2). Render serves through Cloudflare, which
+ * sets `CF-Connecting-IP` (and `True-Client-IP`) to the real client and rejects a
+ * forged value. The leftmost `X-Forwarded-For` entry is client-controlled on Render,
+ * so it is only the last resort (local development without an edge proxy).
+ */
+export function getClientIp(request: Request): string {
+  const headers = request.headers
+  const trusted = headers.get("cf-connecting-ip")?.trim() || headers.get("true-client-ip")?.trim() || headers.get("x-real-ip")?.trim()
+  if (trusted) return trusted
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+}
+
 export function getRequestKey(request: Request, suffix: string) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-  const realIp = request.headers.get("x-real-ip")?.trim()
-  return `${suffix}:${forwarded || realIp || "unknown"}`
+  return `${suffix}:${getClientIp(request)}`
 }

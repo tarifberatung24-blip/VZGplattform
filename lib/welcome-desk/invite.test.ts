@@ -4,7 +4,9 @@ import {
   findCaseInvite,
   inviteExpiresAt,
   issueCaseInvite,
+  isStoredInviteExpired,
   parseInviteIssuedAt,
+  revokeCaseInvite,
   type FoundInvite,
   type IssuedInvite,
 } from "./invite"
@@ -203,5 +205,28 @@ describe("invite fact bridge before the migration", () => {
     const legacyToken = "M".repeat(43)
     seedFact(store, legacyToken, new Date().toISOString())
     expect(await findCaseInvite(store.client, legacyToken, Date.now())).not.toBeNull()
+  })
+})
+
+describe("expires_at is the single expiry source (audit L12) and revocation (audit L3)", () => {
+  it("honours expires_at over issued_at", () => {
+    const now = Date.parse("2026-12-01T00:00:00.000Z")
+    expect(isStoredInviteExpired({ issued_at: "2026-11-30T00:00:00.000Z", expires_at: "2026-11-30T12:00:00.000Z" }, now)).toBe(true)
+    expect(isStoredInviteExpired({ issued_at: "2026-11-30T00:00:00.000Z", expires_at: "2026-12-02T00:00:00.000Z" }, now)).toBe(false)
+    expect(isStoredInviteExpired({ issued_at: "2026-11-30T00:00:00.000Z", expires_at: null }, now)).toBe(false)
+  })
+
+  it("does not mirror the hash into extracted_facts once the table exists", async () => {
+    const store = makeStore()
+    await issueCaseInvite(store.client, { ownerId: OWNER, caseId: CASE })
+    expect(store.state.facts).toHaveLength(0)
+  })
+
+  it("a revoked link stops resolving at once", async () => {
+    const store = makeStore()
+    const issued = await issueCaseInvite(store.client, { ownerId: OWNER, caseId: CASE })
+    expect(await findCaseInvite(store.client, issued!.token)).toEqual({ caseId: CASE, ownerId: OWNER })
+    expect(await revokeCaseInvite(store.client, { caseId: CASE })).toBe(true)
+    expect(await findCaseInvite(store.client, issued!.token)).toBeNull()
   })
 })
