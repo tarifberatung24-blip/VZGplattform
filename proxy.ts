@@ -8,6 +8,7 @@ import { isGuideSlug } from "./lib/ratgeber/slugs"
 import { isVorlageSlug } from "./lib/horizon/vorlagen/slugs"
 import { isPuckSlug } from "./lib/puck/slugs"
 import { publishedPuckPageExists } from "./lib/puck/published-exists"
+import { buildCsp, createNonce, CSP_HEADER, NONCE_HEADER } from "./lib/security/csp"
 
 const localizedStaticPaths = new Set([
   "/", "/anspruch", "/kindergeld", "/za-nas", "/vertraege", "/documents", "/auth/login",
@@ -128,8 +129,15 @@ export async function proxy(request: NextRequest) {
     // The admin layout needs the path to decide whether to render its chrome: the
     // editor is a full-screen Puck surface and must not receive the admin rail.
     requestHeaders.set("x-pathname", pathname)
+    // Nonce-based CSP: Next.js reads the policy from the request headers and stamps the
+    // nonce on its own scripts; the layout passes it to next-themes' inline script.
+    const nonce = createNonce()
+    const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development" })
+    requestHeaders.set(NONCE_HEADER, nonce)
+    requestHeaders.set(CSP_HEADER, csp)
     const localizedRequest = new NextRequest(request, { headers: requestHeaders })
     const response = await updateSession(localizedRequest)
+    response.headers.set(CSP_HEADER, csp)
     response.cookies.set(LOCALE_COOKIE_KEY, segment, { path: "/", maxAge: 31536000, sameSite: "lax" })
     return response
   }

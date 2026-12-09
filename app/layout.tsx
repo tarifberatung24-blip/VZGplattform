@@ -92,6 +92,8 @@ export default async function RootLayout({
   // The admin console and the Puck editor render their own chrome; the public
   // marketing header, footer and tracking must not wrap them.
   const requestPath = requestHeaders.get("x-pathname") ?? ""
+  // Set by proxy.ts with the Content-Security-Policy; inline scripts must carry it.
+  const nonce = requestHeaders.get("x-nonce") ?? undefined
   const bareChrome = isAdminPath(requestPath)
   // The admin entry point is offered only to an admin and only inside the workspace
   // shell, so a public page never pays for the extra auth lookup.
@@ -112,7 +114,7 @@ export default async function RootLayout({
         <JsonLdScript data={[organizationJsonLd(legalProfile), webSiteJsonLd(initialLocale)]} />
       </head>
       <body className="font-sans antialiased">
-        <ThemeProvider>
+        <ThemeProvider nonce={nonce}>
           <LanguageProvider initialLocale={initialLocale}>
             {bareChrome ? (
               children

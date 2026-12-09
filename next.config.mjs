@@ -7,7 +7,7 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url))
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /** Baseline security response headers for every route (audit M4). No CSP yet: it needs a nonce rollout. */
+  /** Baseline security response headers for every route (audit M4). The nonce-based Content-Security-Policy is set per request in proxy.ts (lib/security/csp.ts). */
   async headers() {
     return [
       {
