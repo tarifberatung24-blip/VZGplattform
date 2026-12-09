@@ -6,6 +6,8 @@ import type { IntegrationResult } from "@/lib/admin/integrations"
 /** Provider and connector status. No tokens, no addresses — only names and states. */
 export function IntegrationsView({ locale, data }: { locale: AdminLocale; data: IntegrationResult }) {
   const copy = adminCopy(locale)
+  const providers = data.providers
+  const emails = data.emailConnections
   return (
     <div className="px-4 py-6 sm:px-6">
       <header className="border-b border-border pb-5">
@@ -17,16 +19,32 @@ export function IntegrationsView({ locale, data }: { locale: AdminLocale; data: 
       {data.error ? <p role="alert" className="paper paper-note paper-note-danger mt-4 p-3 text-sm text-destructive">{`${copy.partial} ${data.error}`}</p> : null}
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label={copy.integrationsProviders} value={data.providers.length} />
-        <KpiCard label={copy.integrationsEmails} value={data.emailTotal} />
-        <KpiCard label={copy.integrationsConnectors} value={data.emailConnections.length} />
-        <KpiCard label={copy.readOnly} value="—" />
+        <KpiCard label={copy.integrationsProviders} value={providers?.length ?? "—"} hint={providers ? undefined : copy.kpiUnavailable} />
+        <KpiCard label={copy.integrationsEmails} value={data.emailTotal ?? "—"} hint={data.emailTotal === null ? copy.kpiUnavailable : undefined} />
+        <KpiCard label={copy.integrationsConnectors} value={emails?.length ?? "—"} hint={emails ? undefined : copy.kpiUnavailable} />
+        <KpiCard label={copy.wdAiGuidance} value={data.ai.guidance === "provider" ? copy.wdAiState.enabled : copy.wdAiFallback} tone={data.ai.guidance === "provider" ? "good" : "warn"} hint={data.ai.providerHost ?? undefined} />
       </div>
 
       <section className="mt-8">
+        <h2 className="text-sm font-bold">{copy.wdAiTitle}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{copy.wdAiNote}</p>
+        <dl className="paper mt-3 divide-y divide-border/60 text-sm">
+          {([
+            [copy.wdAiMessages, data.ai.messages],
+            [copy.wdAiDocuments, data.ai.documentAi],
+          ] as const).map(([label, state]) => (
+            <div key={label} className="flex items-center justify-between gap-3 px-3 py-2">
+              <dt className="font-medium">{label}</dt>
+              <dd className={state === "enabled" ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>{copy.wdAiState[state]}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mt-8">
         <h2 className="text-sm font-bold">{copy.integrationsProviders}</h2>
-        {data.providers.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{copy.integrationsNone}</p>
+        {!providers || providers.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">{providers ? copy.integrationsNone : copy.kpiUnavailable}</p>
         ) : (
           <div className="paper mt-3 overflow-x-auto">
             <table className="w-full text-sm">
@@ -38,7 +56,7 @@ export function IntegrationsView({ locale, data }: { locale: AdminLocale; data: 
                 </tr>
               </thead>
               <tbody>
-                {data.providers.map((row) => (
+                {providers.map((row) => (
                   <tr key={row.key} className="border-b border-border/60 last:border-0">
                     <td className="px-3 py-2 font-medium">{row.name}</td>
                     <td className="px-3 py-2 text-muted-foreground">{row.availability}</td>
@@ -53,8 +71,8 @@ export function IntegrationsView({ locale, data }: { locale: AdminLocale; data: 
 
       <section className="mt-8">
         <h2 className="text-sm font-bold">{copy.integrationsEmails}</h2>
-        {data.emailConnections.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{copy.integrationsNone}</p>
+        {!emails || emails.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">{emails ? copy.integrationsNone : copy.kpiUnavailable}</p>
         ) : (
           <div className="paper mt-3 overflow-x-auto">
             <table className="w-full text-sm">
@@ -65,7 +83,7 @@ export function IntegrationsView({ locale, data }: { locale: AdminLocale; data: 
                 </tr>
               </thead>
               <tbody>
-                {data.emailConnections.map((row) => (
+                {emails.map((row) => (
                   <tr key={row.provider} className="border-b border-border/60 last:border-0">
                     <td className="px-3 py-2 font-medium">{row.provider}</td>
                     <td className="px-3 py-2 tabular-nums text-muted-foreground">{row.count}</td>

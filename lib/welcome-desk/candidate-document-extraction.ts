@@ -11,6 +11,7 @@ import { existsSync } from "node:fs"
 import { Buffer } from "node:buffer"
 import type { CandidateDocumentKind, CandidateDocumentMime } from "./candidate-documents"
 import { detectCandidateDocumentMime } from "./candidate-documents"
+import { redactIdentifiers } from "./redact-identifiers"
 
 export type ExtractedComplianceFields = {
   documentKind: CandidateDocumentKind
@@ -61,7 +62,7 @@ function env(name: string): string {
   return (process.env[name] ?? "").trim()
 }
 
-function resolveAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
+export function resolveDocumentAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
   // Candidate CV/identity data must not leave the configured environment unless
   // an operator explicitly enables this processor after privacy/vendor review.
   if (env("WELCOME_DESK_DOCUMENT_AI_ENABLED").toLowerCase() !== "true") return null
@@ -95,7 +96,6 @@ function resolveAiConfig(): { baseUrl: string; apiKey: string; model: string } |
   const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
   if (!allowedHosts.includes(hostname) || (protocol !== "https:" && !isLoopback)) return null
   return endpoint
-  return null
 }
 
 function toHex(bytes: ArrayBuffer): string {
@@ -303,7 +303,7 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
     extracted: deterministicExtraction(input, excerpt),
   })
 
-  const cfg = resolveAiConfig()
+  const cfg = resolveDocumentAiConfig()
   if (!cfg || !excerpt) return fallback()
 
   try {
@@ -331,7 +331,8 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
               mime: input.mime,
               size_bytes: input.sizeBytes,
               sha256: input.sha256,
-              content_excerpt: excerpt,
+              // ID, IBAN and MRZ numbers are masked before the excerpt leaves the platform (audit M3).
+              content_excerpt: redactIdentifiers(excerpt),
               content_verified: true,
             }),
           },

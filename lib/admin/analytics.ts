@@ -2,6 +2,7 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
+import { fetchAllRows } from "./paginate"
 
 const WINDOW_DAYS = 30
 const DAY_MS = 86_400_000
@@ -12,8 +13,11 @@ export type AnalyticsResult = {
   byModule: Record<string, number>
   errorsByCode: Record<string, number>
   byDay: Record<string, number>
-  uniqueUsers: number
-  total: number
+  uniqueUsers: number | null
+  /** `null` when the source failed, so the screen shows "no data" instead of 0. */
+  total: number | null
+  /** True when the window holds more than LIMIT events; totals are a lower bound. */
+  truncated: boolean
   error: string | null
   notConfigured: boolean
 }
@@ -26,16 +30,26 @@ export type AnalyticsResult = {
 export async function loadAnalytics(admin: AdminIdentity, now = new Date()): Promise<AnalyticsResult> {
   const db = createJourneyDb()
   if (!db) {
-    return { eventsByKind: {}, byModule: {}, errorsByCode: {}, byDay: {}, uniqueUsers: 0, total: 0, error: null, notConfigured: true }
+    return { eventsByKind: {}, byModule: {}, errorsByCode: {}, byDay: {}, uniqueUsers: null, total: null, truncated: false, error: null, notConfigured: true }
   }
 
   const since = new Date(now.getTime() - WINDOW_DAYS * DAY_MS).toISOString()
-  const { data, error } = await db
-    .from("product_events")
-    .select("user_id,event,module,code,created_at")
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(LIMIT)
+  const { rows: data, error, truncated } = await fetchAllRows<{
+    user_id: string | null
+    event: string
+    module: string
+    code: string | null
+    created_at: string
+  }>(
+    (from, to) =>
+      db
+        .from("product_events")
+        .select("user_id,event,module,code,created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .range(from, to),
+    LIMIT,
+  )
 
   const eventsByKind: Record<string, number> = {}
   const byModule: Record<string, number> = {}
@@ -61,9 +75,10 @@ export async function loadAnalytics(admin: AdminIdentity, now = new Date()): Pro
     byModule,
     errorsByCode,
     byDay,
-    uniqueUsers: users.size,
-    total: (data ?? []).length,
-    error: error?.message ?? null,
+    uniqueUsers: data ? users.size : null,
+    total: data ? data.length : null,
+    truncated,
+    error,
     notConfigured: false,
   }
 }

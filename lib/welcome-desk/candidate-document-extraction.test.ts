@@ -63,7 +63,7 @@ describe("candidate document extraction runner (WD-06)", () => {
   })
 
   it("uses the AI provider only after the explicit document-processing opt-in", async () => {
-    const bytes = await samplePdf("SchwarzArbG Ausweispflicht")
+    const bytes = await samplePdf("SchwarzArbG Ausweispflicht Ausweis L01X00T47 IBAN DE89370400440532013000")
     const sha256 = await sha256HexBytes(bytes)
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
     vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
@@ -95,6 +95,9 @@ describe("candidate document extraction runner (WD-06)", () => {
     const body = JSON.parse((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body as string)
     expect(body.messages[1].content).toContain("content_excerpt")
     expect(body.messages[1].content).not.toContain("file_name")
+    expect(body.messages[1].content).toContain("[DOC_NUMBER]")
+    expect(body.messages[1].content).not.toContain("L01X00T47")
+    expect(body.messages[1].content).not.toContain("DE89370400440532013000")
   })
 
   it("requires an exact allow-listed HTTPS host even when external AI is explicitly enabled", async () => {

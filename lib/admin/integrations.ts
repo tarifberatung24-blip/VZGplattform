@@ -2,6 +2,7 @@ import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
+import { welcomeDeskAiStatus, type WelcomeDeskAiStatus } from "@/lib/welcome-desk/ai-status"
 
 export type ProviderRow = {
   key: string
@@ -16,9 +17,12 @@ export type EmailConnectionSummary = {
 }
 
 export type IntegrationResult = {
-  providers: ProviderRow[]
-  emailConnections: EmailConnectionSummary[]
-  emailTotal: number
+  /** `null` when the source failed, so the screen shows "no data" instead of 0. */
+  providers: ProviderRow[] | null
+  emailConnections: EmailConnectionSummary[] | null
+  emailTotal: number | null
+  /** Welcome Desk AI processors (translation, document AI): state only, no secrets. */
+  ai: WelcomeDeskAiStatus
   error: string | null
   notConfigured: boolean
 }
@@ -30,7 +34,8 @@ export type IntegrationResult = {
  */
 export async function loadIntegrations(admin: AdminIdentity): Promise<IntegrationResult> {
   const db = createJourneyDb()
-  if (!db) return { providers: [], emailConnections: [], emailTotal: 0, error: null, notConfigured: true }
+  const ai = welcomeDeskAiStatus()
+  if (!db) return { providers: null, emailConnections: null, emailTotal: null, ai, error: null, notConfigured: true }
 
   const [providersResult, emailResult] = await Promise.all([
     db.from("provider_integrations").select("provider_key,display_name,availability,capability_status").order("display_name"),
@@ -45,15 +50,18 @@ export async function loadIntegrations(admin: AdminIdentity): Promise<Integratio
     emailConnections: (emailResult.data ?? []).length,
   })
 
+  const providersOk = !providersResult.error
+  const emailOk = !emailResult.error
   return {
-    providers: (providersResult.data ?? []).map((row) => ({
+    providers: !providersOk ? null : (providersResult.data ?? []).map((row) => ({
       key: row.provider_key,
       name: row.display_name,
       availability: row.availability,
       capabilityStatus: row.capability_status,
     })),
-    emailConnections: [...byProvider.entries()].map(([provider, count]) => ({ provider, count })).sort((a, b) => a.provider.localeCompare(b.provider)),
-    emailTotal: (emailResult.data ?? []).length,
+    emailConnections: !emailOk ? null : [...byProvider.entries()].map(([provider, count]) => ({ provider, count })).sort((a, b) => a.provider.localeCompare(b.provider)),
+    emailTotal: emailOk ? (emailResult.data ?? []).length : null,
+    ai,
     error: providersResult.error?.message ?? emailResult.error?.message ?? null,
     notConfigured: false,
   }
