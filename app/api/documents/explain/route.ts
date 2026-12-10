@@ -34,7 +34,10 @@ const DAILY = { limit: 20, windowMs: 24 * 60 * 60_000 }
 export async function POST(request: Request) {
   let body: { documentId?: unknown; locale?: unknown; refresh?: unknown }
   try {
-    body = await request.json()
+    const parsed: unknown = await request.json()
+    // `null`, a string, a number or an array is valid JSON but not a request object.
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ code: "LETTER_REQUEST_INVALID" }, 400)
+    body = parsed
   } catch {
     return json({ code: "LETTER_REQUEST_INVALID" }, 400)
   }
