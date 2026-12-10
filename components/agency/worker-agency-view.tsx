@@ -44,7 +44,7 @@ export function WorkerAgencyView({
     waiting: copy.letters.waiting,
     none: copy.letters.done,
   }
-  const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric" })
+  const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
 
   return (
     <div className={deskPage}>
