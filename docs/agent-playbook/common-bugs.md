@@ -46,3 +46,12 @@
   `Europe/Berlin` only for real timestamps. Test with a value near midnight.
 - **Example:** `components/agency/worker-agency-view.tsx` (`timeZone: "UTC"`),
   `lib/admin/format-timestamp.ts` (`Europe/Berlin` for timestamps).
+
+### `"error" in result` does not narrow a union of object literals (PR #296)
+- **Symptom:** `tsc` reported `NextResponse | undefined` for route handlers that returned
+  `auth.error` after `if ("error" in auth)`.
+- **Root cause:** TypeScript normalizes unions of object literals, adding `error?: undefined`
+  to the success branch, so the `in` check matches both branches.
+- **Rule:** return a discriminated result (`{ ok: false, response }` / `{ ok: true, ... }`) and
+  narrow with `if (!auth.ok)`.
+- **Example:** `authorize()` in `app/api/horizon/welcome-desk/members/route.ts`.
