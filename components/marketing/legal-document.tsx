@@ -58,13 +58,21 @@ export async function LegalDocument({
     { label: "E-Mail", value: legalProfile.email },
     { label: locale === "de" ? "USt-IdNr. gemäß § 27a UStG" : "ДДС номер съгласно § 27a UStG", value: legalProfile.vatId },
     { label: locale === "de" ? "Berufsbezeichnung" : "Професионално звание", value: legalProfile.occupation },
-    { label: locale === "de" ? "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV und technische Umsetzung" : "Отговорник за съдържанието по § 18, ал. 2 MStV и техническата реализация", value: `${legalProfile.responsibleContentName}, ${legalProfile.responsibleContentPhone}, ${legalAddress().join(", ")}` },
+    { label: locale === "de" ? "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV und technische Umsetzung" : "Отговорник за съдържанието по § 18, ал. 2 MStV и техническата реализация", value: locale === "de"
+      ? `${legalProfile.responsibleContentName}, Telefon ${legalProfile.responsibleContentPhone}, Anschrift wie oben`
+      : `${legalProfile.responsibleContentName}, телефон ${legalProfile.responsibleContentPhone}, адресът е посочен по-горе` },
   ]
+  const address = legalAddress().join(", ")
+  const profileSentence = locale === "de"
+    ? `${legalProfile.businessName}, vertreten durch ${legalProfile.representative}, ${address}; ${legalProfile.email}; Telefon ${legalProfile.phone}`
+    : `${legalProfile.businessName}, представляван от ${legalProfile.representative}, ${address}; ${legalProfile.email}; телефон ${legalProfile.phone}`
+  const fillPlaceholders = (text: string) => text
+    .replaceAll("{{LEGAL_PROFILE_CONTROLLER}}", profileSentence)
+    .replaceAll("{{LEGAL_PROFILE_CONTRACTOR}}", profileSentence)
   const publicSections = copy.sections?.map((section) => ({
     ...section,
-    paragraphs: section.paragraphs?.map((paragraph) => paragraph
-      .replaceAll("{{LEGAL_PROFILE_CONTROLLER}}", `${legalProfile.businessName}, vertreten durch ${legalProfile.representative}, ${legalAddress().join(", ")}; ${legalProfile.email}; Telefon ${legalProfile.phone}`)
-      .replaceAll("{{LEGAL_PROFILE_CONTRACTOR}}", `${legalProfile.businessName}, vertreten durch ${legalProfile.representative}, ${legalAddress().join(", ")}; ${legalProfile.email}; Telefon ${legalProfile.phone}`)),
+    paragraphs: section.paragraphs?.map(fillPlaceholders),
+    bullets: section.bullets?.map(fillPlaceholders),
   }))
 
   return (
