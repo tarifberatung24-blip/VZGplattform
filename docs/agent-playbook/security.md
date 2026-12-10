@@ -30,6 +30,19 @@
 - **Rule:** never offer "create your company/organization" to arbitrary users. Access to an
   agency/company workspace requires a membership row that someone authorized created.
 
+## Lesson: team management needs the caller's session plus an in-database role check (PR #296)
+- **Symptom:** after PR #294 nobody could add workers, so the "Agentur" tab could never appear;
+  the obvious shortcut (service-role client + `auth.admin` e-mail lookup) would bypass RLS.
+- **Root cause:** e-mails live in `auth.users`, which `authenticated` cannot read, and
+  `public.profiles` is own-row only, so an e-mail lookup needs a `SECURITY DEFINER` function.
+- **Rule:** never use the service role for user-initiated membership changes. Call the API with
+  the caller's own session, check owner/admin on the server *and* again inside any
+  `SECURITY DEFINER` function (`private.has_org_role`), return the same generic 403 to everyone
+  else, and keep removal on plain RLS + the last-owner trigger. If the function is not deployed
+  yet, map `PGRST202`/`42883` to a clear 503 instead of crashing.
+- **Example:** `app/api/horizon/welcome-desk/members/route.ts`, `lib/welcome-desk/members.ts`,
+  `supabase/migrations/20261211000000_organization_member_management.sql`.
+
 ## Checklist for auth-related changes
 1. Where is the decision made? It must be server-side.
 2. Can the user reach the data by calling the API or RPC directly?
