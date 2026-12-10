@@ -12,7 +12,7 @@
 - Reuse the existing organization and `public.cases` model. Do not build parallel user,
   tenant or case systems.
 
-## Lesson: self-service organization creation = tenant escalation (found 2026-12-11)
+## Lesson: self-service organization creation = tenant escalation (PR #294)
 - **Symptom:** in the dashboard, a user could choose "Agentur", type any company name and
   land in the EU-Workforce Welcome Desk as if they belonged to that company.
 - **Root cause:** `POST /api/horizon/welcome-desk/organization`
