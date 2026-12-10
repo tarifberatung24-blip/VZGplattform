@@ -45,3 +45,7 @@ ops-console/.env*
 .claude/*
 !.claude/skills/
 !.claude/skills/**
+
+# Playwright output
+/test-results/
+/playwright-report/
