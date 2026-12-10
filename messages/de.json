@@ -679,7 +679,7 @@
         {
           "title": "1. Verantwortlicher und Kontakt",
           "paragraphs": [
-            "Verantwortlicher im Sinne der DSGVO ist Tarifberater24, vertreten durch Svetlozar Gitsov, [BITTE AUSFÜLLEN: Straße und Hausnummer], 66798 Wallerfangen, Deutschland. Kontakt: tarifberatung24@gmail.com, Telefon +49 1525 5234853.",
+            "Verantwortlicher im Sinne der DSGVO ist {{LEGAL_PROFILE_CONTROLLER}}.",
             "Ein Datenschutzbeauftragter wird nur benannt, sofern hierfür eine gesetzliche Pflicht besteht."
           ]
         },
@@ -790,7 +790,7 @@
           "title": "0. Parteien und Anwendungsbereich",
           "paragraphs": [
             "Auftraggeber (Verantwortlicher): [BITTE AUSFÜLLEN: vollständige Firma, Rechtsform, Anschrift, vertretungsberechtigte Person und Datenschutzkontakt].",
-            "Auftragnehmer (Auftragsverarbeiter): Tarifberater24, vertreten durch Svetlozar Gitsov, [BITTE AUSFÜLLEN: Straße und Hausnummer], 66798 Wallerfangen, Deutschland; tarifberatung24@gmail.com; Telefon +49 1525 5234853.",
+            "Auftragnehmer (Auftragsverarbeiter): {{LEGAL_PROFILE_CONTRACTOR}}.",
             "Dieser Vertrag gilt nur für die Verarbeitung personenbezogener Daten, die der Auftragnehmer für den Auftraggeber und auf dessen dokumentierte Weisung im Rahmen des konkret vereinbarten B2B-Dienstes verarbeitet."
           ]
         },
