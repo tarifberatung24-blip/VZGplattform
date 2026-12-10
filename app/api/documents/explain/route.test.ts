@@ -131,6 +131,14 @@ describe("POST /api/documents/explain", () => {
     expect((await call({ documentId: DOC })).status).toBe(401)
   })
 
+  it("answers 400, not 500, for a JSON body that is not an object", async () => {
+    for (const body of [null, "text", 42, [DOC]]) {
+      const response = await call(body)
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ code: "LETTER_REQUEST_INVALID" })
+    }
+  })
+
   it("rate limits generation per user", async () => {
     state.rateAllowed = false
     const response = await call({ documentId: DOC, locale: "bg" })

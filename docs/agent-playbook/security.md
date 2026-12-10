@@ -43,6 +43,8 @@
 - **Example:** `app/api/horizon/welcome-desk/members/route.ts`, `lib/welcome-desk/members.ts`,
   `supabase/migrations/20261211000000_organization_member_management.sql`.
 
+Full model of roles and access: [tenant-and-agency-model.md](tenant-and-agency-model.md).
+
 ## Checklist for auth-related changes
 1. Where is the decision made? It must be server-side.
 2. Can the user reach the data by calling the API or RPC directly?
@@ -55,4 +57,4 @@
   new table; filter with `.eq("result->>kind", …)`.
 - Never log letter text: log `{ source, code }` only. Rate limit per user before calling the AI
   (`checkRateLimitDurable`), and return the stored result without a new AI call.
-- Example: `app/api/documents/explain/route.ts`, `lib/letters/`.
+- Example: `app/api/documents/explain/route.ts`, `lib/letters/`. All ten rules: [ai-features-letter-explainer.md](ai-features-letter-explainer.md).

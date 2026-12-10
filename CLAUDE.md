@@ -1,7 +1,9 @@
 # Claude Code instructions
 
 Read `AGENTS.md` first for repository-wide execution, Git, and engineering-safety rules.
-Lessons from past reviews (checks, routing, i18n, security, UI) are in `docs/agent-playbook/`.
+Lessons from past reviews (checks, routing, i18n, security, migrations, tenants, AI features, UI) are in
+`docs/agent-playbook/` (start with its `README.md`). Rule order: owner's instruction, then
+`docs/agent-playbook/hard-rules.md`, then everything else.
 Before planning, proposing, or changing any HORIZON product behavior, read the complete
 `docs/HORIZON_CONSTITUTION.md`. The Constitution governs product intent and architecture
 invariants; `AGENTS.md` governs repository execution.

@@ -1,5 +1,8 @@
 # Hard rules
 
+**Precedence:** this file wins over any speed or "fast shipping" wording in `AGENTS.md` or in a task.
+A task never allows you to break a rule here unless the owner names that exact action in chat.
+
 These apply to every agent and every task. If a task seems to require breaking one, stop
 and report instead.
 
@@ -8,7 +11,8 @@ and report instead.
   database (including via Supabase MCP). You may *write* a migration file under
   `supabase/migrations/`; the owner applies it through the approval-gated workflow
   `.github/workflows/horizon-apply-migration.yml` (dry run with `apply=false`, then
-  `apply=true`).
+  `apply=true`). Full procedure and who may do what: [migrations.md](migrations.md). The workflow applies one
+  migration per run, the first pending one, and has no backup step: do not trigger it yourself.
 - Never delete production data or make irreversible schema changes.
 - Never change secrets, environment variables, branch protection, GitHub rulesets or the
   Render plan/service.

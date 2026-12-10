@@ -13,7 +13,11 @@ below that matches your task.
 | [i18n.md](i18n.md) | Changing any user-visible text (de/bg). |
 | [testing.md](testing.md) | Writing or running tests; reporting results. |
 | [security.md](security.md) | Touching auth, organizations, memberships, roles, API routes. |
-| [common-bugs.md](common-bugs.md) | Before deleting exports, formatting dates, editing legal text, reporting numbers. |
+| [common-bugs.md](common-bugs.md) | Before deleting exports, formatting dates, editing legal text, reporting numbers. Also the list of mistakes weaker agents made. |
+| [feature-checklist.md](feature-checklist.md) | Building any feature end to end: plan, tests, checks, PR, merge, deploy check. |
+| [migrations.md](migrations.md) | A change needs a database migration, or you are asked to apply one. |
+| [tenant-and-agency-model.md](tenant-and-agency-model.md) | Organizations, workers, staff, the Agency tab, team management. |
+| [ai-features-letter-explainer.md](ai-features-letter-explainer.md) | Any feature where AI reads a user's document (schema, dates, storage, rate limit, logs). |
 | [ui-design.md](ui-design.md) | Building or redesigning dashboard / Welcome Desk screens. |
 
 Related repo knowledge (do not duplicate it here): `.agents/skills/` holds the canonical
