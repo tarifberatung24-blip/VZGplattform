@@ -2,6 +2,9 @@ import { redirect } from "next/navigation"
 import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
+import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
+import { loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
+import { AGENCY_VIEW, agencyViewDecision, resolveAgencyAccess } from "@/lib/welcome-desk/workspace-access"
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { readOnboardingStep } from "@/lib/onboarding/profile"
@@ -35,6 +38,18 @@ export default async function DashboardPage({
   const onboardingTarget = onboardingPath((await readOnboardingStep()).step, locale)
   if (onboardingTarget) redirect(onboardingTarget)
 
+  const params = searchParams ? await searchParams : {}
+
+  // The worker "Agency" view exists only for a worker an organization added.
+  // Checked here on the server with the caller's own session; the sidebar tab is
+  // only a convenience and never the gate.
+  let agencyOrganizationId: string | null = null
+  if (params.view === AGENCY_VIEW) {
+    const decision = agencyViewDecision(resolveAgencyAccess(await loadWelcomeDeskMemberships(supabase, user.id)), locale)
+    if (decision.kind === "redirect") redirect(decision.to)
+    agencyOrganizationId = decision.organizationId
+  }
+
   const householdId = await ensureHousehold(supabase)
   const engine = await createCaseEngine()
   const [profileResult, contractsResult, documentsResult, reviewDocumentsResult, deadlinesResult, casesResult, errorParam, energyResult, savingsResult] = await Promise.all([
@@ -52,6 +67,16 @@ export default async function DashboardPage({
 
   const yourValue = computeYourValue(contractsResult.data ?? [], savingsResult.error ? [] : ((savingsResult.data ?? []) as ValueSaving[]))
   const grundversorgung = findGrundversorgung((energyResult.data ?? []) as GrundversorgungInput[])
+
+  if (agencyOrganizationId) {
+    const { data: organization } = await supabase.from("organizations").select("name").eq("id", agencyOrganizationId).maybeSingle()
+    return <WorkerAgencyView
+      organizationName={typeof organization?.name === "string" ? organization.name : null}
+      contracts={contractsResult.data ?? []}
+      documents={documentsResult.data ?? []}
+      reviewCount={reviewDocumentsResult.count ?? 0}
+    />
+  }
 
   // "Mehr" is a view of the same page (?view=mehr) instead of a nested route, so the
   // proxy's route allow-list and auth/onboarding guards above apply unchanged.

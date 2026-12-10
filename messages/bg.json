@@ -959,5 +959,38 @@
       "avv": "ДОП (AVV)",
       "subprocessors": "Подизпълнители"
     }
+  },
+  "agency": {
+    "tabs": {
+      "personal": "Лично",
+      "agency": "Агенция"
+    },
+    "title": "Моята фирма",
+    "description": "Договори, писма, следваща стъпка.",
+    "actions": {
+      "contracts": "Договори",
+      "letters": "Писма",
+      "email": "Имейли",
+      "whatToDo": "Какво да правя?"
+    },
+    "contracts": {
+      "heading": "Моите договори",
+      "empty": "Още няма договори.",
+      "deadline": "Срок {date}"
+    },
+    "letters": {
+      "heading": "Писма",
+      "empty": "Още няма писма.",
+      "whatToDo": "Какво да правя?",
+      "review": "Провери",
+      "analyze": "Разчети",
+      "waiting": "Чете се",
+      "done": "Прочетено"
+    },
+    "noAccess": {
+      "title": "Нямате достъп",
+      "description": "Достъпът се дава от вашата фирма.",
+      "back": "Към таблото"
+    }
   }
 }
