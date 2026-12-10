@@ -47,3 +47,12 @@
 1. Where is the decision made? It must be server-side.
 2. Can the user reach the data by calling the API or RPC directly?
 3. Is there a test for the *denied* case (non-member, wrong role, anonymous)?
+
+## Pattern: AI on a user's own letter (letter explainer)
+- Read the document with the caller's session **and** `household_id = ensureHousehold()`; no
+  match → 403. Company staff are not in the worker's household, so they get 403 too.
+- Store AI results in `document_analysis_results` (RLS own-row) with a `kind` field instead of a
+  new table; filter with `.eq("result->>kind", …)`.
+- Never log letter text: log `{ source, code }` only. Rate limit per user before calling the AI
+  (`checkRateLimitDurable`), and return the stored result without a new AI call.
+- Example: `app/api/documents/explain/route.ts`, `lib/letters/`.
