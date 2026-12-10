@@ -15,7 +15,7 @@ Test users described the B2C dashboard as "very hard to use, too many confusing 
 | Route | File | Notes |
 |---|---|---|
 | `/{locale}/dashboard` | `app/dashboard/page.tsx`, re-exported by `app/[locale]/dashboard/page.tsx` | The consumer home. Server-loads profile, contracts, documents, deadlines, cases, savings. |
-| `/{locale}/dashboard/mehr` | **new** `app/dashboard/mehr/page.tsx` + `app/[locale]/dashboard/mehr/page.tsx` | Overflow page for everything that left the home screen. |
+| `/{locale}/dashboard?view=mehr` | `app/dashboard/page.tsx` (view switch) | Overflow view for everything that left the home screen. It is a view of the same page, not a nested route, because `proxy.ts` only serves allow-listed paths. |
 
 The authenticated chrome comes from `components/finance/workspace-shell.tsx` (`isKintexWorkspacePath` in `lib/kintex-navigation.ts` matches `/dashboard`). Navigation destinations come from `lib/navigation/horizon-nav.ts`.
 
@@ -61,14 +61,14 @@ dashboard and Mehr page use the same primitives.
 | Open cases list | **KEEP (simplified)** | One compact list, status badge + one next step, max 5 |
 | Documents upload / review | **KEEP** | "Dokumente" action card → `/documents` (review count shown) |
 | Help | **KEEP** | "Hilfe" action card → `/forum` |
-| Deadline / cancellation attention list | **MOVE** | `/dashboard/mehr` |
-| Document center with per-file next step | **MOVE** | `/dashboard/mehr` entry + `/documents` |
-| Value card (deadlines, savings, Grundversorgung) | **MOVE** | `/dashboard/mehr` |
-| All other workspace destinations (contracts, taxes, profile, security, SCHUFA, Inkasso, Vollmacht, email, forum) | **MOVE** | `/dashboard/mehr` link groups, backed by `navGroups` |
+| Deadline / cancellation attention list | **MOVE** | `/dashboard?view=mehr` |
+| Document center with per-file next step | **MOVE** | `/dashboard?view=mehr` entry + `/documents` |
+| Value card (deadlines, savings, Grundversorgung) | **MOVE** | `/dashboard?view=mehr` |
+| All other workspace destinations (contracts, taxes, profile, security, SCHUFA, Inkasso, Vollmacht, email, forum) | **MOVE** | `/dashboard?view=mehr` link groups, backed by `navGroups` |
 | Case tabs (processing / drafts / done) | **REMOVE** | Replaced by one ordered list; backend data unchanged |
 | Hero "explain letter / cancel contract / check SCHUFA" trio | **REMOVE** | Replaced by the four core actions; the destinations still exist |
 | Floating "write us" CTA | **REMOVE** | "Hilfe" card + Mehr page |
-| 21-word legal footer on the home screen | **MOVE** | Short disclaimer on `/dashboard/mehr` |
+| 21-word legal footer on the home screen | **MOVE** | Short disclaimer on `/dashboard?view=mehr` |
 | `dashboard-hero.tsx`, `floating-helper.tsx` | **REMOVE (files)** | No imports left; no backend or route removed |
 
 No API, table, route or backend feature was deleted.
@@ -84,13 +84,15 @@ state (two open cases, no review, no attention items) so the comparison is fair.
 
 | Page | Before | After | Change |
 |---|---:|---:|---:|
-| `/dashboard` (home) | ~236 | ~31 | **−87 %** |
-| `/dashboard` (empty state) | ~200 | ~19 | **−90 %** |
+| `/dashboard` (home, DE, 2 open cases, nothing else) | 108 | 24 | **−78 %** |
+| `/dashboard` (home, DE, with the old value card / attention list) | ~236 | ~31 | **−87 %** (estimate) |
+| `/dashboard` (empty state, DE) | 100 | 18 | **−82 %** |
+| `/dashboard` (empty state, BG) | 90 | 18 | **−80 %** |
 | `/documents` header | 10 | 5 | −50 % |
 | `/vertraege` header | 10 | 5 | −50 % |
-| `/dashboard/mehr` (new overflow page) | 0 | ~85 | new page; hosts the moved blocks |
+| `/dashboard?view=mehr` (new overflow page) | 0 | ~85 | new page; hosts the moved blocks |
 
-The measured >80 % cut is on the screen test users actually land on. The
+Measured by rendering the real component tree (static markup, word count, user data removed) on main vs this branch. The cut is on the screen test users actually land on. The
 overflow page is intentionally allowed to carry the secondary detail; it is
 never the first screen.
 
@@ -108,14 +110,14 @@ no internal names.
   derived from the canonical case status via `caseNextStep()` in
   `lib/one/personal-center.ts` (no guessed status).
 - Overflow page: `components/dashboard/dashboard-more.tsx` +
-  `app/dashboard/mehr/page.tsx`.
+  `app/dashboard/page.tsx` (`?view=mehr`).
 - `components/one/attention-list.tsx` and
   `components/dashboard/your-value-card.tsx` re-skinned to the desk language.
 - Messages: `dashboard` namespace replaced; `dashboardMore` added; removed
   unused dashboard keys. `de.json` and `bg.json` keep identical keys.
   Legal namespaces were not touched.
 - Redirects: no route moved, so no redirect needed. `/dashboard` and the new
-  `/dashboard/mehr` both exist. `/dashboard/mehr` uses the same auth and
+  `/dashboard?view=mehr` both exist. `/dashboard?view=mehr` uses the same auth and
   onboarding guards as `/dashboard`.
 
 ---
@@ -127,7 +129,7 @@ no internal names.
 | `npx tsc --noEmit` | pass |
 | `npx eslint .` | 0 errors (6 pre-existing warnings in unrelated files) |
 | `npx vitest run --exclude 'scripts/**' --exclude 'ops-console/**'` | 293 files / 2804 tests pass |
-| `npm run build` | pass, `/dashboard/mehr` emitted |
+| `npm run build` | pass |
 | `node scripts/i18n-check.mjs` | pass (686 keys, parity de/bg) |
 
 Raw `npx vitest run` also collects the `scripts/**` and `ops-console/**`

@@ -89,7 +89,7 @@ export function VzgDashboard({ firstName, allCases, claimRequestId, reviewCount 
 
         <DeskCard className="p-0">
           <Link
-            href={localizedPath("/dashboard/mehr", locale)}
+            href={`${localizedPath("/dashboard", locale)}?view=mehr`}
             className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
           >
             <span className="flex items-center gap-2">
