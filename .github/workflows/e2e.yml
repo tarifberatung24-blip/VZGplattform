@@ -1,0 +1,47 @@
+name: E2E (manual)
+
+# Manual only: never runs on push or pull_request, so it cannot block a merge.
+# The suite is read-only by default. It signs in only if the repository secrets
+# E2E_USER_EMAIL / E2E_USER_PASSWORD exist (a dedicated NON-admin test account),
+# and it writes a lead row only when "allow_writes" is ticked.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to test (read-only checks by default)
+        default: https://vzgplattform.onrender.com
+        required: true
+      allow_writes:
+        description: Also run tests that store data (creates a row in leads)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: ${{ inputs.base_url }}
+      E2E_ALLOW_WRITES: ${{ inputs.allow_writes && '1' || '0' }}
+      E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+      E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
