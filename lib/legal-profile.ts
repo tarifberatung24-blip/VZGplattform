@@ -1,5 +1,6 @@
-type LegalProfile = {
+export type LegalProfile = {
   businessName: string
+  /** Optional; kept for legacy consumers (old root /impressum and LegalPage). */
   legalForm: string
   representative: string
   street: string
@@ -12,51 +13,47 @@ type LegalProfile = {
   registerCourt: string
   registerNumber: string
   supervisoryAuthority: string
+  occupation: string
+  responsibleContentName: string
+  responsibleContentPhone: string
 }
 
-function value(name: string) {
-  return process.env[name]?.trim() || ""
+function value(name: string, fallback: string) {
+  return process.env[name]?.trim() || fallback
 }
 
-/**
- * Public business details are read only from explicitly configured Render
- * environment variables. There are deliberately no fallback identity, address,
- * representative or contact values: unverified details must never be published
- * as legal information or structured data.
- */
+/** Public legal identity. Explicit LEGAL_* deployment values override the supplied defaults. */
 export const legalProfile: LegalProfile = {
-  businessName: value("LEGAL_BUSINESS_NAME"),
-  legalForm: value("LEGAL_FORM"),
-  representative: value("LEGAL_REPRESENTATIVE"),
-  street: value("LEGAL_STREET"),
-  postalCode: value("LEGAL_POSTAL_CODE"),
-  city: value("LEGAL_CITY"),
-  country: value("LEGAL_COUNTRY"),
-  email: value("LEGAL_EMAIL"),
-  phone: value("LEGAL_PHONE"),
-  vatId: value("LEGAL_VAT_ID"),
-  registerCourt: value("LEGAL_REGISTER_COURT"),
-  registerNumber: value("LEGAL_REGISTER_NUMBER"),
-  supervisoryAuthority: value("LEGAL_SUPERVISORY_AUTHORITY"),
+  businessName: value("LEGAL_BUSINESS_NAME", "Tarifberater24"),
+  legalForm: value("LEGAL_FORM", ""),
+  representative: value("LEGAL_REPRESENTATIVE", "Svetlozar Gitsov"),
+  street: value("LEGAL_STREET", "[STRASSE UND HAUSNUMMER BITTE AUSFÜLLEN]"),
+  postalCode: value("LEGAL_POSTAL_CODE", "66798"),
+  city: value("LEGAL_CITY", "Wallerfangen"),
+  country: value("LEGAL_COUNTRY", "Deutschland"),
+  email: value("LEGAL_EMAIL", "tarifberatung24@gmail.com"),
+  phone: value("LEGAL_PHONE", "+49 1525 5234853"),
+  vatId: value("LEGAL_VAT_ID", "DE460450930"),
+  registerCourt: value("LEGAL_REGISTER_COURT", ""),
+  registerNumber: value("LEGAL_REGISTER_NUMBER", ""),
+  supervisoryAuthority: value("LEGAL_SUPERVISORY_AUTHORITY", ""),
+  occupation: value("LEGAL_OCCUPATION", "Energieberater / Tarifvermittler, verliehen in der Bundesrepublik Deutschland"),
+  responsibleContentName: value("LEGAL_CONTENT_RESPONSIBLE", "Vilislav Gitsov"),
+  responsibleContentPhone: value("LEGAL_CONTENT_RESPONSIBLE_PHONE", "+49 1556 1674033"),
 }
 
+/** True while the street is still the placeholder and no LEGAL_STREET is configured. */
+export const legalStreetMissing = legalProfile.street.includes("BITTE AUSFÜLLEN")
+
+/** Legacy export used by components/marketing/legal-page.tsx to show a "not yet complete" note. */
 export const legalProfileMissing = [
-  !legalProfile.businessName && "vollständiger Unternehmensname / Name des Einzelunternehmens",
-  !legalProfile.legalForm && "Rechtsform",
+  !legalProfile.businessName && "Unternehmensname",
   !legalProfile.representative && "vertretungsberechtigte Person",
-  !legalProfile.street && "Straße und Hausnummer",
-  !legalProfile.postalCode && "Postleitzahl",
-  !legalProfile.city && "Ort",
-  !legalProfile.country && "Land",
+  legalStreetMissing && "Straße und Hausnummer",
   !legalProfile.email && "Kontakt-E-Mail",
 ].filter(Boolean) as string[]
 
+/** Postal address only (no names), for the legal pages. */
 export function legalAddress() {
-  return [
-    legalProfile.businessName,
-    legalProfile.representative,
-    legalProfile.street,
-    [legalProfile.postalCode, legalProfile.city].filter(Boolean).join(" "),
-    legalProfile.country,
-  ].filter(Boolean)
+  return [legalProfile.street, [legalProfile.postalCode, legalProfile.city].join(" "), legalProfile.country]
 }

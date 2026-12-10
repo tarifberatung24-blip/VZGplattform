@@ -642,73 +642,25 @@
     "impressum": {
       "title": "Impressum",
       "metaDescription": "Anbieterkennzeichnung nach § 5 DDG für HORIZON by VZG.",
-      "description": "Anbieterkennzeichnung für HORIZON by VZG und VZGplattform.",
-      "fields": [
-        {
-          "label": "Anbieter / vollständiger bürgerlicher Name oder vollständige Firma",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "Geschäftsbezeichnung",
-          "value": "Tarifberater24 (rechtliche Zuordnung bitte bestätigen)"
-        },
-        {
-          "label": "Rechtsform",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "Vertretungsberechtigte Person / Inhaber",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "Ladungsfähige Anschrift (Straße, Hausnummer, PLZ, Ort, Land)",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "E-Mail-Adresse",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "Telefon (sofern angegeben)",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "Register und Registernummer (falls eingetragen)",
-          "value": "[BITTE AUSFÜLLEN – andernfalls „nicht eingetragen“ einsetzen]"
-        },
-        {
-          "label": "Registergericht (falls eingetragen)",
-          "value": "[BITTE AUSFÜLLEN]"
-        },
-        {
-          "label": "Umsatzsteuer-Identifikationsnummer nach § 27a UStG oder Wirtschafts-Identifikationsnummer (falls zugeteilt)",
-          "value": "[BITTE AUSFÜLLEN – falls keine Nummer zugeteilt wurde, Feld nach rechtlicher Prüfung entfernen]"
-        },
-        {
-          "label": "Zuständige Aufsichtsbehörde (nur soweit eine Erlaubnis- oder Aufsichtspflicht besteht)",
-          "value": "[BITTE AUSFÜLLEN – falls einschlägig]"
-        }
-      ],
+      "description": "Anbieterkennzeichnung gemäß § 5 DDG.",
+      "fields": [],
       "sections": [
         {
-          "title": "Angaben gemäß § 5 DDG – Anbieter und Produkt",
+          "title": "Angaben gemäß § 5 DDG",
           "paragraphs": [
-            "Die folgenden Angaben dienen der Anbieterkennzeichnung nach § 5 DDG. Alle mit [BITTE AUSFÜLLEN] markierten Angaben müssen vor Freischaltung vollständig ergänzt und mit den tatsächlichen Register-, Steuer- und Unternehmensdaten abgeglichen werden.",
-            "HORIZON by VZG ist das digitale Produkt. VZG CONSULT ist die Expertenmarke. Tarifberater24 ist die im Projekt geführte Geschäftsbezeichnung; die genaue rechtliche Anbieteridentität und Rechtsform müssen vor Veröffentlichung ergänzt und bestätigt werden.",
-            "Die Plattform stellt digitale Informations-, Dokumenten- und Verwaltungsfunktionen bereit. Sie ist keine Behörde und ersetzt keine individuelle Rechts-, Steuer- oder sonstige reglementierte Fachberatung."
+            "Betreiber: Tarifberater24. Vertreten durch Svetlozar Gitsov. Anschrift, Kontakt- und Unternehmensangaben sind oben aufgeführt."
           ]
         },
         {
-          "title": "Verantwortlichkeit für Inhalte",
+          "title": "Haftung für Inhalte und Links",
           "paragraphs": [
-            "Für den Inhalt dieser Website ist der oben einzutragende Anbieter verantwortlich. Bitte prüfen Sie vor Veröffentlichung, ob für einzelne redaktionelle oder journalistische Inhalte eine zusätzliche Verantwortlichkeitsangabe nach § 18 Abs. 2 MStV erforderlich ist."
+            "Die Haftung für eigene Inhalte und für Links richtet sich nach §§ 7–10 DDG."
           ]
         },
         {
-          "title": "Online-Streitbeilegung und Verbraucherstreitbeilegung",
+          "title": "Verbraucherstreitbeilegung",
           "paragraphs": [
-            "Bitte ergänzen Sie hier nach Prüfung, ob eine gesetzliche Informationspflicht zur Verbraucherstreitbeilegung besteht und ob der Anbieter an einem Streitbeilegungsverfahren teilnimmt. Keine Teilnahme oder fehlende Verpflichtung darf erst nach Prüfung erklärt werden.",
-            "[BITTE AUSFÜLLEN – Erklärung nach § 36 VSBG, falls anwendbar]"
+            "Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen (§ 36 VSBG)."
           ]
         }
       ]
@@ -716,13 +668,13 @@
     "datenschutz": {
       "title": "Datenschutzerklärung",
       "metaDescription": "Informationen zur Verarbeitung personenbezogener Daten bei HORIZON by VZG.",
-      "description": "Diese Erklärung beschreibt die im aktuellen Anwendungscode erkennbaren Verarbeitungsvorgänge. Angaben zu tatsächlichen Einstellungen, Aufbewahrungsfristen und Verträgen müssen vor Veröffentlichung anhand der Produktionskonfiguration ergänzt werden.",
+      "description": "Diese Erklärung beschreibt die in der aktuellen Anwendung erkennbaren Verarbeitungsvorgänge. Angaben zu tatsächlichen Einstellungen, Aufbewahrungsfristen und Verträgen müssen vor Veröffentlichung anhand der Produktionskonfiguration ergänzt werden.",
       "sections": [
         {
           "title": "1. Verantwortlicher und Kontakt",
           "paragraphs": [
-            "Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist: [BITTE AUSFÜLLEN: vollständiger rechtlicher Name / Firma, Rechtsform und ladungsfähige Anschrift]. Kontakt: [BITTE AUSFÜLLEN: Datenschutz-Kontakt-E-Mail]. Die Anbieterangaben finden Sie im Impressum.",
-            "Datenschutzbeauftragte oder Datenschutzbeauftragter: [BITTE AUSFÜLLEN – Kontaktdaten eintragen, falls eine Benennung gesetzlich erforderlich oder freiwillig erfolgt ist; andernfalls diesen Hinweis nach Prüfung entfernen]."
+            "Verantwortlicher im Sinne der DSGVO ist {{LEGAL_PROFILE_CONTROLLER}}.",
+            "Ein Datenschutzbeauftragter wird nur benannt, sofern hierfür eine gesetzliche Pflicht besteht."
           ]
         },
         {
@@ -737,22 +689,22 @@
           "title": "3. Konto, Authentifizierung und Falldaten",
           "paragraphs": [
             "Bei Registrierung und Anmeldung verarbeitet HORIZON Authentifizierungs- und Kontodaten sowie die vom Nutzer bereitgestellten Profil- und Falldaten. Supabase wird für Authentifizierung, PostgreSQL-Datenbank und private Dateispeicherung eingesetzt. Das konfigurierte Produktionsprojekt befindet sich in der Region eu-central-1 (Frankfurt, Deutschland).",
-            "Die Datenbank enthält unter anderem fallbezogene Inhalte, Statusangaben, Nachrichten, Aufgaben, Einwilligungsnachweise und technische Ereignisse. Zugriffe auf persönliche Fälle und Dokumente sind im Anwendungscode nutzer- und fallbezogen begrenzt. Die konkreten Datenfelder hängen von den tatsächlich verwendeten Funktionen ab."
+            "Die Datenbank enthält unter anderem fallbezogene Inhalte, Statusangaben, Nachrichten, Aufgaben, Einwilligungsnachweise und technische Ereignisse. Zugriffe auf persönliche Fälle und Dokumente sind in der Anwendung nutzer- und fallbezogen begrenzt. Die konkreten Datenfelder hängen von den tatsächlich verwendeten Funktionen ab."
           ]
         },
         {
           "title": "4. Kontakt- und Lead-Formular",
           "paragraphs": [
-            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Daten werden in der Supabase-Datenbank in der Tabelle für Leads gespeichert, damit die Anfrage bearbeitet werden kann. Die Eingaben sind technisch begrenzt; die Nachricht darf höchstens 4.000 Zeichen enthalten. Zur Begrenzung automatisierter oder missbräuchlicher Anfragen wird außerdem die Client-IP-Adresse aus vertrauenswürdigen Proxy-Headern für einen Rate-Limit-Schlüssel verwendet. Wenn die persistente Rate-Limit-Funktion aktiv ist, wird dieser Schlüssel in der Supabase-Tabelle rate_limit_buckets gespeichert; die Bereinigung entfernt Einträge, deren Zeitfenster älter als einen Tag ist, bei einer stichprobenartigen Bereinigung. Wenn die Datenbankfunktion nicht verfügbar ist, wird die Begrenzung im Arbeitsspeicher des Servers durchgeführt.",
-            "Die Anwendung kann zusätzlich eine E-Mail-Benachrichtigung an die vom Betreiber konfigurierte Empfängeradresse versenden. Dies geschieht nur, wenn LEAD_NOTIFY_EMAIL und die vollständige SMTP-Konfiguration HORIZON_SMTP_* vorhanden sind. Ist kein SMTP-Dienst konfiguriert, wird keine solche Benachrichtigung versandt; die Speicherung des Leads ist davon getrennt.",
-            "Nicht belegte oder nicht dokumentierte Aufbewahrungsfristen werden hier nicht behauptet. Aufbewahrungsdauer für nicht weiterverfolgte Anfragen: [BITTE AUSFÜLLEN: verbindliche Frist und Löschroutine]."
+            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Angaben werden gespeichert, damit Ihre Anfrage bearbeitet werden kann. Zur Begrenzung automatisierter oder missbräuchlicher Anfragen wird die IP-Adresse technisch zur Begrenzung der Anfragen verwendet.",
+            "Eine E-Mail-Benachrichtigung an die vom Betreiber festgelegte Empfängeradresse kann zusätzlich versandt werden, sofern ein E-Mail-Dienst vollständig eingerichtet ist. Ohne diese Einrichtung bleibt die Speicherung der Anfrage davon unberührt.",
+            "Aufbewahrungsdauer für nicht weiterverfolgte Anfragen: [BITTE AUSFÜLLEN: verbindliche Frist und Löschroutine]."
           ]
         },
         {
           "title": "5. Chat und KI-gestützte Funktionen",
           "paragraphs": [
-            "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist im Anwendungscode an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
-            "Der KI-Anbieter wird durch die aktive Serverkonfiguration bestimmt. Standardmäßig ist Groq vorgesehen; je nach Konfiguration können unter anderem OpenAI, Anthropic, OpenRouter, Cerebras oder ein selbst betriebener bzw. OpenAI-kompatibler Endpunkt verwendet werden. Zugangsdaten können aus serverseitigen Umgebungsvariablen oder einem verschlüsselten Anbieter-Credentialspeicher stammen. Eine Übermittlung an einen KI-Anbieter findet nur statt, wenn die betreffende Funktion aufgerufen wird und ein Anbieter tatsächlich konfiguriert und erreichbar ist.",
+            "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist in der Anwendung an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
+            "Der KI-Anbieter wird durch die aktive Serverkonfiguration bestimmt. Standardmäßig ist Groq vorgesehen; je nach Konfiguration können unter anderem OpenAI, Anthropic, OpenRouter, Cerebras oder ein selbst betriebener bzw. OpenAI-kompatibler Endpunkt verwendet werden. Die erforderlichen Zugangsdaten werden geschützt aufbewahrt und ausschließlich serverseitig verwendet. Eine Übermittlung an einen KI-Anbieter findet nur statt, wenn die betreffende Funktion aufgerufen wird und ein Anbieter tatsächlich konfiguriert und erreichbar ist.",
             "Eine allgemeine automatische Übermittlung sämtlicher gespeicherter Dokumente an einen KI-Anbieter findet nicht allein durch das Hochladen statt. Bei einer ausdrücklich angeforderten KI-Analyse können die für diese Analyse ausgewählten Inhalte und der nötige Kontext an den dann aktiven Anbieter übermittelt werden. Der konkrete Anbieter, dessen Verarbeitungsland, Speicherfristen und Vertragsbedingungen müssen anhand der aktiven Produktionskonfiguration geprüft werden.",
             "KI-Ausgaben dienen der Information und Vorbereitung. Rechtlich oder wirtschaftlich verbindliche Entscheidungen werden nicht allein durch das KI-System getroffen. Bitte prüfen Sie Ergebnisse und Originalunterlagen."
           ]
@@ -760,10 +712,8 @@
         {
           "title": "6. Hochladen und Verarbeiten von Dokumenten",
           "paragraphs": [
-            "Im authentifizierten Bereich können PDF-, JPEG- und PNG-Dateien zu einem eigenen Fall hochgeladen werden. Die Anwendung prüft Dateityp und Dateisignatur, speichert die Datei im privaten Supabase-Speicherbereich source-documents und verknüpft sie mit dem zugehörigen Fall und Nutzerkonto.",
-            "Für die technische Texterkennung verwendet der Anwendungscode PDF-Textauslesung und Tesseract-OCR für Bilddateien bzw. nicht textbasierte PDF-Seiten. Erkannter Text wird seitenbezogen in der Datenbank gespeichert. Diese lokale Extraktion ist von einer optionalen KI-Analyse zu unterscheiden und bedeutet nicht automatisch, dass der Dateiinhalt an einen externen KI-Anbieter gesendet wird.",
-            "Bei einem ausdrücklich angeforderten KI-Schritt können ausgewählte Dokumentinhalte an den aktiven KI-Anbieter übermittelt werden. Bitte laden Sie nur Dokumente hoch, die für die angeforderte Funktion erforderlich sind. Unnötige Angaben, insbesondere Gesundheitsdaten und andere besondere Kategorien personenbezogener Daten, sollten nicht hochgeladen werden.",
-            "Aufbewahrungsdauer für Originaldateien, extrahierten Text und Analyseergebnisse: [BITTE AUSFÜLLEN: verbindliche Aufbewahrungs- und Löschfristen, einschließlich Sicherungskopien]. Bis zur Festlegung einer Frist darf keine konkrete Löschzusage veröffentlicht werden."
+            "Im authentifizierten Bereich können PDF-, JPEG- und PNG-Dateien zu einem eigenen Fall hochgeladen werden. Die Anwendung prüft Dateityp und Dateisignatur und speichert die Datei in einem privaten Speicherbereich, der mit dem zugehörigen Fall und Nutzerkonto verknüpft ist.",
+            "Für die Texterkennung werden PDF-Textauslesung und eine lokale Texterkennung für Bilddateien bzw. nicht textbasierte PDF-Seiten verwendet. Erkannter Text wird seitenbezogen gespeichert. Diese lokale Extraktion ist von einer optionalen KI-Analyse zu unterscheiden und bedeutet nicht automatisch, dass der Dateiinhalt an einen externen KI-Anbieter gesendet wird."
           ]
         },
         {
@@ -777,14 +727,14 @@
           "title": "8. Cookies, lokale Speicherung und optionale Messung",
           "paragraphs": [
             "Die Anwendung nutzt technisch notwendige Speichertechnologien, damit Anmeldung, Sitzung und grundlegende Einstellungen funktionieren. Die Spracheinstellung wird in einem First-Party-Cookie namens finanzbg_locale mit einer Laufzeit von einem Jahr gespeichert. Die Antwort auf den Cookie-Hinweis wird im lokalen Browserspeicher unter horizon_cookie_notice gespeichert. Supabase Auth kann zusätzlich sitzungsbezogene Cookies setzen; deren konkrete Namen und Laufzeiten hängen von der aktiven SDK- und Sitzungskonfiguration ab.",
-            "Optionale Partner- und Affiliate-Messung durch Impact.com wird über eine eigene Einwilligungskategorie gesteuert. Das zugehörige Skript wird nach dem Anwendungscode erst geladen, wenn Sie dieser Kategorie zugestimmt haben. Ohne Einwilligung wird dieses Skript nicht geladen. Sie können Ihre Auswahl über die Cookie-Einstellungen ändern.",
+            "Optionale Partner- und Affiliate-Messung durch Impact.com wird über eine eigene Einwilligungskategorie gesteuert. Das zugehörige Skript wird erst geladen, wenn Sie dieser Kategorie zugestimmt haben. Ohne Einwilligung wird dieses Skript nicht geladen. Sie können Ihre Auswahl über die Cookie-Einstellungen ändern.",
             "Der Zugriff auf Informationen in Endeinrichtungen richtet sich nach § 25 TDDDG. Soweit Informationen unbedingt erforderlich sind, um einen ausdrücklich gewünschten digitalen Dienst bereitzustellen, kann die gesetzliche Ausnahme greifen; optionale Messung wird nicht als unbedingt erforderlich behandelt."
           ]
         },
         {
           "title": "9. Betriebsprotokolle und Nutzungsereignisse",
           "paragraphs": [
-            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Der Anwendungscode übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen an diesen Journey-Endpunkt gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
+            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Die Anwendung übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
             "Render hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Render verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
           ]
         },
@@ -793,7 +743,7 @@
           "paragraphs": [
             "Für Hosting, Datenbank, Authentifizierung und Speicher werden insbesondere Render und Supabase eingesetzt. Ein SMTP-Dienst wird nur dann genutzt, wenn die entsprechenden SMTP-Einstellungen vorhanden sind. Der KI-Anbieter richtet sich nach der aktiven Konfiguration. Eine aktuelle Übersicht und die bekannten Übermittlungsbedingungen finden Sie unter Unterauftragsverarbeiter.",
             "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Render hostet die Anwendung in Frankfurt; die vertragliche Anbieterstruktur und mögliche internationale Verarbeitungen sind anhand des Render-DPA und der aktuellen Unterauftragnehmerliste zu prüfen.",
-            "SMTP-Anbieter: [BITTE AUSFÜLLEN: vollständige Anbieterfirma, Land/Verarbeitungsregion, DPA und Transfermechanismus]. Aktiver KI-Anbieter: [BITTE AUSFÜLLEN: tatsächlicher Provider laut Produktionskonfiguration, Vertragspartei, Land/Verarbeitungsregion und DPA]."
+            "SMTP-Anbieter: [BITTE AUSFÜLLEN: vollständige Anbieterfirma, Land/Verarbeitungsregion, DPA und Transfermechanismus]. Aktiver KI-Anbieter: [BITTE AUSFÜLLEN: tatsächlicher Provider gemäß der tatsächlich aktiven Konfiguration, Vertragspartei, Land/Verarbeitungsregion und DPA]."
           ]
         },
         {
@@ -807,14 +757,14 @@
           "title": "12. Speicherdauer und Löschung",
           "paragraphs": [
             "Personenbezogene Daten werden nur so lange gespeichert, wie dies für den jeweiligen Zweck erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen. Für Konto-, Fall-, Dokument-, Chat-, Lead-, Protokoll- und Sicherungsdaten sind die konkreten Fristen je Kategorie festzulegen und technisch umzusetzen.",
-            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]. Bitte ergänzen Sie auch, wie gelöschte Daten aus Sicherungskopien auslaufen."
+            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]."
           ]
         },
         {
           "title": "13. Ihre Rechte",
           "paragraphs": [
             "Sie haben nach Maßgabe der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Soweit eine Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, Widerspruch einlegen. Eine erteilte Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen.",
-            "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: [BITTE AUSFÜLLEN: für den Anbieter zuständige Landesdatenschutzbehörde und Kontaktadresse]. Anfragen richten Sie an: [BITTE AUSFÜLLEN: Datenschutz-Kontakt-E-Mail]."
+            "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: Unabhängiges Datenschutzzentrum Saarland. Anfragen richten Sie an: tarifberatung24@gmail.com."
           ]
         },
         {
@@ -834,8 +784,8 @@
           "title": "0. Parteien und Anwendungsbereich",
           "paragraphs": [
             "Auftraggeber (Verantwortlicher): [BITTE AUSFÜLLEN: vollständige Firma, Rechtsform, Anschrift, vertretungsberechtigte Person und Datenschutzkontakt].",
-            "Auftragnehmer (Auftragsverarbeiter): [BITTE AUSFÜLLEN: vollständige rechtliche Firma, Rechtsform, Anschrift, vertretungsberechtigte Person und Datenschutzkontakt des HORIZON-Anbieters].",
-            "Dieser Vertrag gilt nur für die Verarbeitung personenbezogener Daten, die der Auftragnehmer für den Auftraggeber und auf dessen dokumentierte Weisung im Rahmen des konkret vereinbarten B2B-Dienstes verarbeitet. Soweit HORIZON Daten für eigene Zwecke verarbeitet, etwa für eigene Konten, Abrechnung, Sicherheit oder die Beantwortung eigener Anfragen, ist die jeweilige datenschutzrechtliche Rollenverteilung gesondert zu beurteilen; diese Verarbeitung wird nicht allein durch diesen AVV zur Auftragsverarbeitung."
+            "Auftragnehmer (Auftragsverarbeiter): {{LEGAL_PROFILE_CONTRACTOR}}.",
+            "Dieser Vertrag gilt nur für die Verarbeitung personenbezogener Daten, die der Auftragnehmer für den Auftraggeber und auf dessen dokumentierte Weisung im Rahmen des konkret vereinbarten B2B-Dienstes verarbeitet."
           ]
         },
         {
@@ -997,18 +947,18 @@
             "SMTP-Dienst – [BITTE AUSFÜLLEN: vollständiger Anbietername]",
             "[BITTE AUSFÜLLEN: Sitz, Land und tatsächlicher Verarbeitungs-/Speicherort]",
             "Optionale E-Mail-Benachrichtigung zu Leads und – abhängig von weiteren SMTP-Funktionen – sonstiger ausdrücklich ausgelöster E-Mail-Versand. Übermittelt werden Empfängeradresse, Absender, Betreff, Nachrichtentext und ggf. Anhänge.",
-            "Nur aktiv, wenn HORIZON_SMTP_HOST, HORIZON_SMTP_PORT, HORIZON_SMTP_USER, HORIZON_SMTP_PASSWORD und HORIZON_SMTP_FROM vollständig konfiguriert sind. DPA, Datenstandort und Transfermechanismus (Angemessenheitsbeschluss oder SCC nach Art. 46 DSGVO) vor Einsatz ergänzen."
+            "Nur aktiv, wenn die erforderlichen Zugangsdaten des E-Mail-Dienstes vollständig konfiguriert sind. DPA, Datenstandort und Transfermechanismus (Angemessenheitsbeschluss oder SCC nach Art. 46 DSGVO) vor Einsatz ergänzen."
           ],
           [
             "KI-Dienst – Groq oder der tatsächlich aktivierte Anbieter [BITTE AUSFÜLLEN]",
             "[BITTE AUSFÜLLEN: tatsächlicher Provider, Vertragspartei und Verarbeitungsland laut aktiver Produktionskonfiguration]",
-            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Der Code unterstützt Groq als Standard sowie weitere konfigurierbare Anbieter und lokale/OpenAI-kompatible Endpunkte.",
-            "Nur aktiv bei vorhandener Provider-Konfiguration und Credential. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
+            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Standardmäßig ist Groq vorgesehen; weitere Anbieter sowie lokal betriebene bzw. OpenAI-kompatible Dienste können ebenfalls eingesetzt werden.",
+            "Nur aktiv, wenn ein Anbieter eingerichtet ist. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
           ],
           [
             "Impact.com – optionale Partner-/Affiliate-Messung",
             "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
-            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird nach dem implementierten Cookie-Consent-Code erst nach Einwilligung in die Kategorie „Partner“ geladen.",
+            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Kategorie „Partner“ geladen.",
             "Keine Aktivierung ohne Einwilligung. Rolle (Auftragsverarbeiter oder eigenständiger Verantwortlicher), DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Impact-Vertragsunterlagen zu bestimmen und hier zu ergänzen."
           ]
         ]
@@ -1017,8 +967,8 @@
         {
           "title": "Hinweise zur Liste",
           "paragraphs": [
-            "Supabase und Render sind im Anwendungscode bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der SMTP-Anbieter ist im Code nicht fest verdrahtet; der KI-Anbieter kann über Umgebungsvariablen oder einen verschlüsselten Anbieter-Credentialspeicher ausgewählt werden.",
-            "PDF-Textauslesung und OCR über Tesseract werden im Anwendungscode ausgeführt und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Eine gesonderte Cloud-KI-Analyse kann jedoch Inhalte an den dann aktivierten KI-Anbieter übertragen.",
+            "Supabase und Render sind in der Anwendung bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der E-Mail-Anbieter wird bei Bedarf vom Betreiber eingerichtet. Der KI-Anbieter richtet sich nach der tatsächlich aktivierten Konfiguration.",
+            "PDF-Textauslesung und OCR über Tesseract werden in der Anwendung ausgeführt und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Eine gesonderte Cloud-KI-Analyse kann jedoch Inhalte an den dann aktivierten KI-Anbieter übertragen.",
             "Vor einer B2B-Freigabe müssen die vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge und Transfergarantien anhand der tatsächlich abgeschlossenen Anbietervereinbarungen bestätigt werden. Änderungen der Liste sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
           ]
         }

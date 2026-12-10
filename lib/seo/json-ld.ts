@@ -36,7 +36,7 @@ export function organizationJsonLd(legal: {
     ...(legal.phone ? { telephone: legal.phone } : {}),
     address: {
       "@type": "PostalAddress",
-      ...(legal.street ? { streetAddress: legal.street } : {}),
+      ...(legal.street && !legal.street.includes("BITTE AUSFÜLLEN") ? { streetAddress: legal.street } : {}),
       ...(legal.postalCode ? { postalCode: legal.postalCode } : {}),
       ...(legal.city ? { addressLocality: legal.city } : {}),
       ...(legal.country ? { addressCountry: legal.country } : {}),
