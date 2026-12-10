@@ -658,12 +658,6 @@
           ]
         },
         {
-          "title": "Verantwortlich für den Inhalt",
-          "paragraphs": [
-            "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV und die technische Umsetzung: Vilislav Gitsov, Telefon +49 1556 1674033, Anschrift wie oben."
-          ]
-        },
-        {
           "title": "Verbraucherstreitbeilegung",
           "paragraphs": [
             "Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen (§ 36 VSBG)."
@@ -733,14 +727,14 @@
           "title": "8. Cookies, lokale Speicherung und optionale Messung",
           "paragraphs": [
             "Die Anwendung nutzt technisch notwendige Speichertechnologien, damit Anmeldung, Sitzung und grundlegende Einstellungen funktionieren. Die Spracheinstellung wird in einem First-Party-Cookie namens finanzbg_locale mit einer Laufzeit von einem Jahr gespeichert. Die Antwort auf den Cookie-Hinweis wird im lokalen Browserspeicher unter horizon_cookie_notice gespeichert. Supabase Auth kann zusätzlich sitzungsbezogene Cookies setzen; deren konkrete Namen und Laufzeiten hängen von der aktiven SDK- und Sitzungskonfiguration ab.",
-            "Optionale Partner- und Affiliate-Messung durch Impact.com wird über eine eigene Einwilligungskategorie gesteuert. Das zugehörige Skript wird nach dem Anwendungscode erst geladen, wenn Sie dieser Kategorie zugestimmt haben. Ohne Einwilligung wird dieses Skript nicht geladen. Sie können Ihre Auswahl über die Cookie-Einstellungen ändern.",
+            "Optionale Partner- und Affiliate-Messung durch Impact.com wird über eine eigene Einwilligungskategorie gesteuert. Das zugehörige Skript wird erst geladen, wenn Sie dieser Kategorie zugestimmt haben. Ohne Einwilligung wird dieses Skript nicht geladen. Sie können Ihre Auswahl über die Cookie-Einstellungen ändern.",
             "Der Zugriff auf Informationen in Endeinrichtungen richtet sich nach § 25 TDDDG. Soweit Informationen unbedingt erforderlich sind, um einen ausdrücklich gewünschten digitalen Dienst bereitzustellen, kann die gesetzliche Ausnahme greifen; optionale Messung wird nicht als unbedingt erforderlich behandelt."
           ]
         },
         {
           "title": "9. Betriebsprotokolle und Nutzungsereignisse",
           "paragraphs": [
-            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Der Anwendungscode übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen an diesen Journey-Endpunkt gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
+            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Die Anwendung übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
             "Render hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Render verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
           ]
         },
@@ -763,7 +757,7 @@
           "title": "12. Speicherdauer und Löschung",
           "paragraphs": [
             "Personenbezogene Daten werden nur so lange gespeichert, wie dies für den jeweiligen Zweck erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen. Für Konto-, Fall-, Dokument-, Chat-, Lead-, Protokoll- und Sicherungsdaten sind die konkreten Fristen je Kategorie festzulegen und technisch umzusetzen.",
-            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]. Bitte ergänzen Sie auch, wie gelöschte Daten aus Sicherungskopien auslaufen."
+            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]."
           ]
         },
         {
@@ -958,13 +952,13 @@
           [
             "KI-Dienst – Groq oder der tatsächlich aktivierte Anbieter [BITTE AUSFÜLLEN]",
             "[BITTE AUSFÜLLEN: tatsächlicher Provider, Vertragspartei und Verarbeitungsland laut aktiver Produktionskonfiguration]",
-            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Der Code unterstützt Groq als Standard sowie weitere konfigurierbare Anbieter und lokale/OpenAI-kompatible Endpunkte.",
-            "Nur aktiv bei vorhandener Provider-Konfiguration und Credential. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
+            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Standardmäßig ist Groq vorgesehen; weitere Anbieter sowie lokal betriebene bzw. OpenAI-kompatible Dienste können ebenfalls eingesetzt werden.",
+            "Nur aktiv, wenn ein Anbieter eingerichtet ist. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
           ],
           [
             "Impact.com – optionale Partner-/Affiliate-Messung",
             "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
-            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird nach dem implementierten Cookie-Consent-Code erst nach Einwilligung in die Kategorie „Partner“ geladen.",
+            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Kategorie „Partner“ geladen.",
             "Keine Aktivierung ohne Einwilligung. Rolle (Auftragsverarbeiter oder eigenständiger Verantwortlicher), DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Impact-Vertragsunterlagen zu bestimmen und hier zu ergänzen."
           ]
         ]
