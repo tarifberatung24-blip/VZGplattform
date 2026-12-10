@@ -14,8 +14,8 @@ export default async function ContractsPage() {
   const householdId = await ensureHousehold(supabase)
   const { data: contracts, error } = await supabase.from("contracts").select("id,title,category,provider:provider_name,monthly_cost:monthly_amount,contract_number,start_date,end_date,cancellation_deadline,review_status,status,document_id,extraction_confidence,extracted_facts").eq("household_id", householdId).order("created_at", { ascending: false })
   const copy = locale === "de"
-    ? { title: "Verträge prüfen", description: "Erkenne laufende Kosten und mögliche Einsparpotenziale in deinen Verträgen.", items: ["Verträge und Anbieter erfassen", "Monatliche Kosten sichtbar machen", "Auffällige Laufzeiten und Kündigungsfristen markieren", "Mögliche Einsparungen als nächste Schritte festhalten"], loadError: "Verträge konnten nicht geladen werden." }
-    : { title: "Преглед на договори", description: "Разпознай текущите разходи и възможностите за спестяване в договорите си.", items: ["Запиши договори и доставчици", "Направи месечните разходи видими", "Отбележи подозрителни срокове и срокове за прекратяване", "Отбележи възможните спестявания като следващи стъпки"], loadError: "Договорите не можаха да се заредят." }
+    ? { title: "Verträge prüfen", description: "Deine Verträge und Kosten.", items: ["Verträge und Anbieter erfassen", "Monatliche Kosten sichtbar machen", "Auffällige Laufzeiten und Kündigungsfristen markieren", "Mögliche Einsparungen als nächste Schritte festhalten"], loadError: "Verträge konnten nicht geladen werden." }
+    : { title: "Преглед на договори", description: "Твоите договори и разходи.", items: ["Запиши договори и доставчици", "Направи месечните разходи видими", "Отбележи подозрителни срокове и срокове за прекратяване", "Отбележи възможните спестявания като следващи стъпки"], loadError: "Договорите не можаха да се заредят." }
   return (
     <WorkspacePage>
       <FinanceModulePage title={copy.title} description={copy.description} items={copy.items} />

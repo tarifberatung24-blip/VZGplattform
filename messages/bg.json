@@ -154,42 +154,21 @@
     "requestNewLink": "Поискай нов линк"
   },
   "dashboard": {
-    "greetingMorning": "Добро утро",
-    "greetingDay": "Здравей",
-    "greetingEvening": "Добър вечер",
-    "subline": "Ето какво можеш да оптимизираш в момента.",
-    "cardExpenses": "Моите разходи",
-    "cardContracts": "Моите договори",
-    "cardTaxes": "Данъци",
-    "cardBenefits": "Държавни помощи",
-    "cardDeadlines": "Срокове",
-    "cardDocuments": "Документи",
-    "discoveredTitle": "Открити възможности",
-    "discoveredEmpty": "Още нямаме достатъчно данни. Попълни профила си, за да открием възможности.",
-    "completeProfile": "Попълни профила си",
-    "profileCompleteness": "Попълненост на профила",
-    "viewAll": "Виж всички",
-    "noContracts": "Още нямаш добавени договори.",
-    "noDeadlines": "Няма предстоящи срокове.",
-    "addContract": "Добави договор",
-    "hello": "Здравей",
-    "heroQuestion": "Какво да решим днес?",
+    "greeting": "Здравей",
+    "question": "Какво искаш да направиш?",
     "actions": {
-      "explainLetter": "Обясни ми писмо",
-      "cancelContract": "Прекрати договор",
-      "checkSchufa": "Провери SCHUFA / Дълг"
+      "newCase": "Нов случай",
+      "myCases": "Моите случаи",
+      "documents": "Документи",
+      "help": "Помощ"
     },
-    "cases": {
-      "heading": "Моите заявки",
-      "tabs": {
-        "processing": "В обработка",
-        "drafts": "Незавършени",
-        "done": "Готови"
-      },
-      "empty": "Няма начати заявки."
-    },
-    "footerNote": "HORIZON предоставя информация и подготвя документи — не е адвокатски или данъчен съвет и не гарантира одобрение.",
-    "floatingHelper": "Не знаеш откъде да започваш? Пиши ни"
+    "reviewDue": "{count} за проверка",
+    "more": "Още"
+  },
+  "dashboardMore": {
+    "title": "Още",
+    "description": "Всички области.",
+    "disclaimer": "HORIZON подготвя информация и документи – не е правен или данъчен съвет."
   },
   "status": {
     "USER_ENTERED": "Въведено от теб",
@@ -274,7 +253,7 @@
   "cleanup": {
     "documents": {
       "title": "Документи",
-      "description": "Организирай важни документи като основа за финансовите си теми.",
+      "description": "Твоите документи на едно място.",
       "items": [
         "Сигурно съхранение на документи",
         "Подготовка за ръчна проверка на оферта или договор",

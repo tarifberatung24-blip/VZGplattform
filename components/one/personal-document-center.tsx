@@ -26,9 +26,8 @@ export function PersonalDocumentCenter({ documents }: { documents: DocumentLike[
     <section className="paper mt-6 p-5" aria-labelledby="one-documents-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{copy.documents.heading}</p>
-          <h2 id="one-documents-title" className="mt-1 text-xl font-semibold tracking-tight">{copy.documents.heading}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.documents.intro}</p>
+          <h2 id="one-documents-title" className="text-xl font-semibold tracking-tight">{copy.documents.heading}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{copy.documents.intro}</p>
         </div>
         {needing.length > 0 ? (
           <p className="shrink-0 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">

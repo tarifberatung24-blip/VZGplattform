@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
+import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { readOnboardingStep } from "@/lib/onboarding/profile"
@@ -14,7 +15,7 @@ import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grun
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -43,7 +44,7 @@ export default async function DashboardPage({
     supabase.from("documents").select("id", { count: "exact", head: true }).eq("household_id", householdId).eq("processing_status", "needs_review"),
     supabase.from("deadlines").select("id,title,due_at,status,created_at").eq("user_id", user.id).order("due_at", { ascending: true, nullsFirst: false }).limit(5),
     engine.repository ? engine.repository.listMine(100) : Promise.resolve({ data: [], error: null }),
-    searchParams ? searchParams : Promise.resolve({} as { error?: string; claim?: string }),
+    searchParams ? searchParams : Promise.resolve({} as { error?: string; claim?: string; view?: string }),
     supabase.from("contracts").select("id,title,category,provider_name,notes,extracted_facts").eq("household_id", householdId).in("category", ["electricity", "gas", "energy", "strom"]).limit(50),
     // Before the revenue-attribution migration this table is absent; the error is treated as "no savings yet".
     supabase.from("household_savings").select("status,annual_saving_cents").eq("user_id", user.id),
@@ -51,6 +52,19 @@ export default async function DashboardPage({
 
   const yourValue = computeYourValue(contractsResult.data ?? [], savingsResult.error ? [] : ((savingsResult.data ?? []) as ValueSaving[]))
   const grundversorgung = findGrundversorgung((energyResult.data ?? []) as GrundversorgungInput[])
+
+  // "Mehr" is a view of the same page (?view=mehr) instead of a nested route, so the
+  // proxy's route allow-list and auth/onboarding guards above apply unchanged.
+  if (errorParam.view === "mehr") {
+    return <DashboardMore
+      reminders={deadlinesResult.data ?? []}
+      contracts={contractsResult.data ?? []}
+      reviewCount={reviewDocumentsResult.count ?? 0}
+      profileCompleteness={profileResult.data?.completeness}
+      yourValue={yourValue}
+      grundversorgung={grundversorgung}
+    />
+  }
 
   return <VzgDashboard
     firstName={user.user_metadata?.first_name}

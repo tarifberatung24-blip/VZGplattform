@@ -1,118 +1,59 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Hourglass } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ArrowRight } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { caseStatusLabel, caseTitleLabel } from "@/lib/horizon/guide/copy"
-import { partitionCases, type CaseLike } from "@/lib/one/personal-center"
-
-type CaseTab = "processing" | "drafts" | "done"
-
-const tabs: readonly { key: CaseTab; labelKey: "processing" | "drafts" | "done" }[] = [
-  { key: "processing", labelKey: "processing" },
-  { key: "drafts", labelKey: "drafts" },
-  { key: "done", labelKey: "done" },
-]
+import { caseNextStep, caseStatusTone, partitionCases, type CaseLike } from "@/lib/one/personal-center"
+import { getOneCenterCopy } from "@/lib/one/copy"
+import { DeskCard, DeskEmpty, DeskSectionHeader, DeskStatusBadge } from "@/components/ui/desk"
 
 /**
- * HORIZON ONE — the personal case center ("Моите заявки").
+ * The owner's cases as one quiet list.
  *
- * One clean section: a single header, three tabs (in work / drafts / done) and
- * rows that show the real case identifier — the company or document name, or
- * the short case id plus creation date when neither is available. Rows link to
- * the existing guide workspace; nothing here opens or advances a case by
- * itself.
+ * Cases that wait for the person come first, then the ones the team is moving.
+ * Each row carries the canonical status word and exactly one next step, and
+ * opens the existing guide workspace. The list does not create, advance or
+ * close a case by itself.
  */
-export function PersonalCaseCenter({ cases }: { cases: CaseLike[] }) {
-  const { locale, t } = useLanguage()
-  const [tab, setTab] = useState<CaseTab>("processing")
-
-  const byTab: Record<CaseTab, CaseLike[]> = { processing: [], drafts: [], done: [] }
-  for (const item of cases) {
-    if (item.status === "draft") byTab.drafts.push(item)
-    else if (item.status === "completed") byTab.done.push(item)
-    else byTab.processing.push(item)
-  }
-
-  const activeKey = tab
-  const items = byTab[activeKey]
-  const { waitingForUser, inProgress } = partitionCases(items)
-  const ordered =
-    activeKey === "processing" ? [...waitingForUser, ...inProgress] : items
-
-  const renderRow = (item: CaseLike) => {
-    const shortId = item.id.slice(0, 7)
-    const title = caseTitleLabel(locale, item.title)
-    const byline = item.institution ?? `#${shortId}`
-    const date = new Date(item.createdAt).toLocaleDateString(locale, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    })
-    return (
-      <Link
-        key={item.id}
-        href={localizedPath(`/guide/${item.id}`, locale)}
-        className="paper paper-link flex items-center justify-between gap-4 p-3"
-      >
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-          <Hourglass className="size-4" aria-hidden="true" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
-          <span className="mt-0.5 block text-xs text-slate-300">
-            {byline} · {date}
-          </span>
-        </span>
-        <span className="text-xs font-semibold text-slate-300">
-          {caseStatusLabel(locale, item.status)}
-        </span>
-        <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
-      </Link>
-    )
-  }
+export function PersonalCaseCenter({ cases, limit }: { cases: CaseLike[]; limit?: number }) {
+  const { locale } = useLanguage()
+  const copy = getOneCenterCopy(locale)
+  const openCases = cases.filter((item) => item.status !== "completed" && item.status !== "cancelled")
+  const { waitingForUser, inProgress } = partitionCases(openCases)
+  const ordered = [...waitingForUser, ...inProgress].slice(0, limit ?? openCases.length)
 
   return (
-    <section className="paper mt-6 p-5" aria-labelledby="my-cases-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <h2 id="my-cases-title" className="text-xl font-semibold tracking-tight text-foreground">
-            {t.dashboard.cases.heading}
-          </h2>
-          <p className="mt-1 text-xs text-slate-300">
-            {t.dashboard.cases.tabs[activeKey]} ({items.length})
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {tabs.map((tabItem) => {
-            const active = activeKey === tabItem.key
-            return (
-              <button
-                key={tabItem.key}
-                type="button"
-                onClick={() => setTab(tabItem.key)}
-                className={cn(
-                  "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary",
-                  active
-                    ? "bg-primary text-primary-foreground border-transparent"
-                    : "border-border text-slate-300 hover:text-foreground",
-                )}
-              >
-                {t.dashboard.cases.tabs[tabItem.labelKey]}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {items.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-300">{t.dashboard.cases.empty}</p>
+    <DeskCard>
+      <DeskSectionHeader title={copy.cases.heading} count={ordered.length} />
+      {ordered.length === 0 ? (
+        <DeskEmpty>{copy.cases.empty}</DeskEmpty>
       ) : (
-        <div className="mt-4 space-y-3">{ordered.map((item) => renderRow(item))}</div>
+        <ul className="divide-y divide-slate-100">
+          {ordered.map((item) => (
+            <li key={item.id}>
+              <Link
+                href={localizedPath(`/guide/${item.id}`, locale)}
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-slate-900">
+                    {caseTitleLabel(locale, item.title)}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-slate-500">
+                    {caseNextStep(locale, item.status)}
+                  </span>
+                </span>
+                <DeskStatusBadge tone={caseStatusTone(item.status)}>
+                  {caseStatusLabel(locale, item.status)}
+                </DeskStatusBadge>
+                <ArrowRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-    </section>
+    </DeskCard>
   )
 }

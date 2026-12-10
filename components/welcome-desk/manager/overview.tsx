@@ -2,6 +2,7 @@
 
 import { Bell, CheckCircle2, FileWarning, Users, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { deskCard as CARD } from "@/components/ui/desk"
 import { cn } from "@/lib/utils"
 import {
   PIPELINE_STAGES,
@@ -15,8 +16,6 @@ import {
   type ManagerCopy,
   type SiteCase,
 } from "./types"
-
-const CARD = "rounded-xl border border-slate-200 bg-white"
 
 export function ManagerOverview({
   copy,

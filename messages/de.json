@@ -154,42 +154,21 @@
     "requestNewLink": "Neuen Link anfordern"
   },
   "dashboard": {
-    "greetingMorning": "Guten Morgen",
-    "greetingDay": "Hallo",
-    "greetingEvening": "Guten Abend",
-    "subline": "Das kannst du gerade optimieren.",
-    "cardExpenses": "Meine Kosten",
-    "cardContracts": "Meine Verträge",
-    "cardTaxes": "Steuern",
-    "cardBenefits": "Staatliche Hilfen",
-    "cardDeadlines": "Fristen",
-    "cardDocuments": "Dokumente",
-    "discoveredTitle": "Entdeckte Möglichkeiten",
-    "discoveredEmpty": "Wir haben noch nicht genug Daten. Fülle dein Profil aus, damit wir Möglichkeiten finden.",
-    "completeProfile": "Profil ausfüllen",
-    "profileCompleteness": "Profil-Vollständigkeit",
-    "viewAll": "Alle ansehen",
-    "noContracts": "Du hast noch keine Verträge hinzugefügt.",
-    "noDeadlines": "Keine anstehenden Fristen.",
-    "addContract": "Vertrag hinzufügen",
-    "hello": "Hallo",
-    "heroQuestion": "Was lösen wir heute?",
+    "greeting": "Hallo",
+    "question": "Was möchtest du tun?",
     "actions": {
-      "explainLetter": "Diesen Brief erklären",
-      "cancelContract": "Vertrag kündigen",
-      "checkSchufa": "SCHUFA / Schulden prüfen"
+      "newCase": "Neuer Fall",
+      "myCases": "Meine Fälle",
+      "documents": "Dokumente",
+      "help": "Hilfe"
     },
-    "cases": {
-      "heading": "Meine Anträge",
-      "tabs": {
-        "processing": "In Bearbeitung",
-        "drafts": "Entwürfe",
-        "done": "Erledigt"
-      },
-      "empty": "Noch keine Anträge."
-    },
-    "footerNote": "HORIZON stellt Informationen bereit und bereitet Dokumente vor – keine Rechts- oder Steuerberatung und keine Zusage auf einen bestimmten Ausgang.",
-    "floatingHelper": "Nicht sicher, wo du anfangen sollst? Schreib uns"
+    "reviewDue": "{count} prüfen",
+    "more": "Mehr"
+  },
+  "dashboardMore": {
+    "title": "Mehr",
+    "description": "Alle Bereiche.",
+    "disclaimer": "HORIZON bereitet Informationen und Dokumente vor – keine Rechts- oder Steuerberatung."
   },
   "status": {
     "USER_ENTERED": "Von dir eingegeben",
@@ -274,7 +253,7 @@
   "cleanup": {
     "documents": {
       "title": "Dokumente",
-      "description": "Organisiere wichtige Unterlagen als Grundlage für deine Finanzthemen.",
+      "description": "Deine Unterlagen an einem Ort.",
       "items": [
         "Dokumente sicher speichern",
         "Vorbereitung für manuelle Angebots- oder Vertragsprüfung",
