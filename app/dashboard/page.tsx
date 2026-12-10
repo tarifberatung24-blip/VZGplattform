@@ -3,6 +3,9 @@ import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
+import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
+import { loadStoredLetterExplanation } from "@/lib/letters/stored"
+import { UUID_PATTERN } from "@/lib/letters/explanation"
 import { loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import { AGENCY_VIEW, agencyViewDecision, resolveAgencyAccess } from "@/lib/welcome-desk/workspace-access"
 import { createClient } from "@/lib/supabase/server"
@@ -15,10 +18,12 @@ import { createCaseEngine } from "@/lib/horizon/case"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
 
+const LETTER_VIEW = "brief"
+
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string; view?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -51,6 +56,23 @@ export default async function DashboardPage({
   }
 
   const householdId = await ensureHousehold(supabase)
+
+  // "Brief verstehen" (?view=brief&doc=<id>): one of the caller's own letters,
+  // explained. A view of /dashboard so the proxy allow-list and the guards above
+  // apply. The document is read with the caller's session and household (RLS:
+  // household owner only); anything else goes back to the dashboard.
+  if (params.view === LETTER_VIEW) {
+    const fromAgency = params.from === AGENCY_VIEW
+    const backHref = fromAgency ? `/${locale}/dashboard?view=${AGENCY_VIEW}` : `/${locale}/dashboard`
+    const documentId = typeof params.doc === "string" && UUID_PATTERN.test(params.doc) ? params.doc : null
+    const { data: letter } = documentId
+      ? await supabase.from("documents").select("id,original_filename").eq("id", documentId).eq("household_id", householdId).maybeSingle()
+      : { data: null }
+    if (!letter) redirect(backHref)
+    const stored = await loadStoredLetterExplanation(supabase, { documentId: letter.id, userId: user.id, locale })
+    return <LetterExplainerView key={`${letter.id}-${locale}`} documentId={letter.id} filename={letter.original_filename} initial={stored.data} backHref={backHref} />
+  }
+
   const engine = await createCaseEngine()
   const [profileResult, contractsResult, documentsResult, reviewDocumentsResult, deadlinesResult, casesResult, errorParam, energyResult, savingsResult] = await Promise.all([
     supabase.from("profiles").select("completeness,employment_status,household_size,monthly_income,monthly_fixed_costs").eq("id", user.id).maybeSingle(),

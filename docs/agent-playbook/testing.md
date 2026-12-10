@@ -34,3 +34,18 @@ npm run build
 npm run i18n:check
 ```
 Paste the relevant last lines of each command into the PR description.
+
+## Lesson: a new API route makes `scripts/api-catalog.test.mjs` fail (letter explainer PR)
+- **Symptom:** after adding `app/api/documents/explain/route.ts`, `npm test` failed in
+  `scripts/api-catalog.test.mjs` with a long `strictEqual` diff.
+- **Root cause:** `lib/admin/api-catalog.generated.ts` lists every route under `app/api` and a
+  test regenerates it and compares.
+- **Rule:** after adding or removing a route, run `node scripts/api-catalog.mjs` and commit the
+  regenerated file.
+
+## Lesson: route tests must mock every `server-only` import
+- **Symptom:** a Vitest route test failed with "This module cannot be imported from a Client
+  Component module".
+- **Rule:** `vi.mock` each `import "server-only"` module the route pulls in (AI providers,
+  `lib/documents/extraction`, audit events). Example:
+  `app/api/documents/explain/route.test.ts`.

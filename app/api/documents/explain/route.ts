@@ -1,0 +1,117 @@
+import { NextResponse } from "next/server"
+import { createClient } from "@/lib/supabase/server"
+import { ensureHousehold } from "@/lib/supabase/household"
+import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
+import { extractDocumentText } from "@/lib/documents/extraction"
+import { explainLetterWithAi, LETTER_EXPLAINER_PROVIDER } from "@/lib/letters/explainer-ai"
+import { loadStoredLetterExplanation } from "@/lib/letters/stored"
+import {
+  LETTER_EXPLANATION_KIND,
+  LETTER_EXPLANATION_VERSION,
+  normalizeLetterExplanation,
+  UUID_PATTERN,
+  type LetterLocale,
+  type StoredLetterExplanation,
+} from "@/lib/letters/explanation"
+
+const json = (body: Record<string, unknown>, status: number, headers?: Record<string, string>) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } })
+
+/** Per user: a few letters in a row, and a daily ceiling. Re-viewing a stored explanation is free. */
+const BURST = { limit: 5, windowMs: 10 * 60_000 }
+const DAILY = { limit: 20, windowMs: 24 * 60 * 60_000 }
+
+/**
+ * POST /api/documents/explain — "Brief verstehen".
+ *
+ * Explains one of the caller's own letters once and stores the result; later
+ * calls return the stored explanation. Authorization is the caller's session:
+ * the document must be in the caller's household (RLS: household owner only),
+ * so company staff and every other user get 403. The letter text is never
+ * logged; audit and error logs carry ids and codes only.
+ */
+export async function POST(request: Request) {
+  let body: { documentId?: unknown; locale?: unknown; refresh?: unknown }
+  try {
+    body = await request.json()
+  } catch {
+    return json({ code: "LETTER_REQUEST_INVALID" }, 400)
+  }
+  const documentId = typeof body.documentId === "string" ? body.documentId : ""
+  if (!UUID_PATTERN.test(documentId)) return json({ code: "LETTER_REQUEST_INVALID" }, 400)
+  const locale: LetterLocale = body.locale === "de" ? "de" : "bg"
+
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return json({ code: "LETTER_NOT_AUTHENTICATED" }, 401)
+
+    const householdId = await ensureHousehold(supabase)
+    const { data: document, error: documentError } = await supabase
+      .from("documents")
+      .select("id,mime_type,storage_path,extracted_text")
+      .eq("id", documentId)
+      .eq("household_id", householdId)
+      .maybeSingle()
+    if (documentError) return json({ code: "SCHEMA_NOT_VERIFIED" }, 503)
+    if (!document) return json({ code: "LETTER_ACCESS_DENIED" }, 403)
+
+    if (body.refresh !== true) {
+      const stored = await loadStoredLetterExplanation(supabase, { documentId, userId: user.id, locale })
+      if (stored.data) return json({ status: "ready", stored: true, result: stored.data }, 200)
+    }
+
+    for (const [name, options] of [["burst", BURST], ["daily", DAILY]] as const) {
+      const rate = await checkRateLimitDurable(`letter-explain:${name}:user:${user.id}`, options)
+      if (!rate.allowed) return json({ code: "LETTER_RATE_LIMITED", retryAfter: rate.retryAfter }, 429, { "Retry-After": String(rate.retryAfter) })
+    }
+
+    let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
+    if (!text && document.mime_type === "application/pdf" && document.storage_path) {
+      const { data: file } = await supabase.storage.from("documents").download(document.storage_path)
+      if (file) {
+        const extracted = await extractDocumentText(file, document.mime_type)
+        if (extracted.status === "extracted") {
+          text = extracted.text
+          await supabase.from("documents")
+            .update({ extracted_text: extracted.text, extraction_status: "extracted" })
+            .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
+        }
+      }
+    }
+    if (!text) return json({ status: "no_text", code: "LETTER_TEXT_UNAVAILABLE" }, 422)
+
+    let explanation
+    try {
+      explanation = normalizeLetterExplanation(await explainLetterWithAi(text, locale))
+    } catch (error) {
+      const code = error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "AI_PROVIDER_NOT_CONFIGURED" : "AI_FAILED"
+      console.error(JSON.stringify({ source: "letter-explain", code }))
+      return json({ status: "unavailable", code }, 503)
+    }
+    if (!explanation) {
+      console.error(JSON.stringify({ source: "letter-explain", code: "AI_INVALID_ANSWER" }))
+      return json({ status: "unavailable", code: "AI_INVALID_ANSWER" }, 503)
+    }
+
+    const result: StoredLetterExplanation = {
+      kind: LETTER_EXPLANATION_KIND,
+      version: LETTER_EXPLANATION_VERSION,
+      locale,
+      provider: LETTER_EXPLAINER_PROVIDER,
+      explanation,
+    }
+    const { error: insertError } = await supabase
+      .from("document_analysis_results")
+      .insert({ document_id: document.id, user_id: user.id, result, source: "ai" })
+    await recordAuditEvent(supabase, {
+      actorId: user.id,
+      action: "document.explained",
+      metadata: { entityType: "document", entityId: document.id, summary: "Letter explained", source: "ai", locale },
+    })
+    return json({ status: "ready", stored: !insertError, result }, 200)
+  } catch {
+    return json({ status: "unavailable", code: "LETTER_EXPLAIN_FAILED" }, 503)
+  }
+}

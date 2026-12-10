@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const DOC = "6f1c1c5e-8d0b-4c53-9a53-0d4c2c1d9a11"
+
+const validAnswer = {
+  senderType: "tax_office",
+  senderName: "Finanzamt Saarlouis",
+  subject: "Steuerbescheid 2025",
+  meaning: "Обяснение на писмото.",
+  deadline: "2026-12-20",
+  deadlineEvidence: "innerhalb eines Monats",
+  urgency: "medium",
+  consequences: "Нищо не се случва.",
+  nextSteps: ["Провери сумата."],
+  replyNeeded: false,
+  replyDraftDe: "",
+  confidence: 0.9,
+}
+
+const state = vi.hoisted(() => ({
+  user: { id: "user-1" } as null | { id: string },
+  /** Document rows by `${id}|${household}`; RLS + household filter decide what a user sees. */
+  documents: new Map<string, { id: string; mime_type: string; storage_path: string; extracted_text: string | null }>(),
+  household: "household-1",
+  stored: [] as Array<{ result: unknown; created_at: string }>,
+  inserts: [] as Array<Record<string, unknown>>,
+  aiCalls: [] as string[],
+  aiError: null as null | Error,
+  aiAnswer: null as unknown,
+  rateAllowed: true,
+  errors: [] as string[],
+}))
+
+function builder(table: string) {
+  const filters: Record<string, unknown> = {}
+  const chain: Record<string, unknown> = {}
+  const self = () => chain
+  Object.assign(chain, {
+    select: self,
+    order: self,
+    is: self,
+    update: self,
+    eq: (column: string, value: unknown) => { filters[column] = value; return chain },
+    maybeSingle: async () => {
+      if (table !== "documents") return { data: null, error: null }
+      return { data: state.documents.get(`${filters.id}|${filters.household_id}`) ?? null, error: null }
+    },
+    limit: async () => ({ data: filters.user_id === state.user?.id ? state.stored : [], error: null }),
+    insert: async (row: Record<string, unknown>) => { if (table === "document_analysis_results") state.inserts.push(row); return { error: null } },
+  })
+  return chain
+}
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: state.user } }) },
+    from: (table: string) => builder(table),
+    storage: { from: () => ({ download: async () => ({ data: null, error: { message: "none" } }) }) },
+  }),
+}))
+vi.mock("@/lib/supabase/household", () => ({ ensureHousehold: async () => state.household }))
+vi.mock("@/lib/office/supabase/record-audit-event", () => ({ recordAuditEvent: async () => true }))
+vi.mock("@/lib/rate-limit-durable", () => ({
+  checkRateLimitDurable: async () => (state.rateAllowed ? { allowed: true, remaining: 1, retryAfter: 0 } : { allowed: false, remaining: 0, retryAfter: 60 }),
+}))
+vi.mock("@/lib/documents/extraction", () => ({ extractDocumentText: async () => ({ status: "ocr_required", text: "" }) }))
+vi.mock("@/lib/letters/explainer-ai", () => ({
+  LETTER_EXPLAINER_PROVIDER: "groq:test",
+  explainLetterWithAi: async (text: string) => {
+    state.aiCalls.push(text)
+    if (state.aiError) throw state.aiError
+    return state.aiAnswer
+  },
+}))
+
+import { POST } from "./route"
+
+const call = (body: unknown) => POST(new Request("https://test.local/api/documents/explain", { method: "POST", body: JSON.stringify(body) }))
+
+beforeEach(() => {
+  state.user = { id: "user-1" }
+  state.household = "household-1"
+  state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "application/pdf", storage_path: "p", extracted_text: "SECRET LETTER TEXT" }]])
+  state.stored = []
+  state.inserts = []
+  state.aiCalls = []
+  state.aiError = null
+  state.aiAnswer = validAnswer
+  state.rateAllowed = true
+  state.errors = []
+  vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
+  vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
+})
+
+describe("POST /api/documents/explain", () => {
+  it("explains the owner's letter once, stores it, and never logs the text", async () => {
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(200)
+    const payload = await response.json()
+    expect(payload.status).toBe("ready")
+    expect(payload.result.kind).toBe("letter_explanation")
+    expect(payload.result.locale).toBe("bg")
+    expect(payload.result.explanation.senderType).toBe("tax_office")
+    expect(state.inserts).toHaveLength(1)
+    expect(state.inserts[0]).toMatchObject({ document_id: DOC, user_id: "user-1", source: "ai" })
+    expect(state.errors.join("\n")).not.toContain("SECRET LETTER TEXT")
+  })
+
+  it("returns the stored explanation without calling the AI again", async () => {
+    await call({ documentId: DOC, locale: "de" })
+    state.stored = [{ result: state.inserts[0].result, created_at: "2026-12-11T00:00:00Z" }]
+    state.aiCalls = []
+    const response = await call({ documentId: DOC, locale: "de" })
+    expect(response.status).toBe(200)
+    expect((await response.json()).stored).toBe(true)
+    expect(state.aiCalls).toHaveLength(0)
+  })
+
+  it("answers 403 for another user's letter (company staff included) and never reads it", async () => {
+    state.user = { id: "staff-1" }
+    state.household = "household-of-staff"
+    const response = await call({ documentId: DOC, locale: "de" })
+    expect(response.status).toBe(403)
+    expect(state.aiCalls).toHaveLength(0)
+    expect(state.inserts).toHaveLength(0)
+  })
+
+  it("needs a signed-in user and a valid id", async () => {
+    expect((await call({ documentId: "nope" })).status).toBe(400)
+    state.user = null
+    expect((await call({ documentId: DOC })).status).toBe(401)
+  })
+
+  it("rate limits generation per user", async () => {
+    state.rateAllowed = false
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(429)
+    expect(response.headers.get("Retry-After")).toBe("60")
+    expect(state.aiCalls).toHaveLength(0)
+  })
+
+  it("degrades gracefully without an AI key or with an invalid answer", async () => {
+    state.aiError = new Error("AI_PROVIDER_NOT_CONFIGURED")
+    let response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ status: "unavailable", code: "AI_PROVIDER_NOT_CONFIGURED" })
+    state.aiError = null
+    state.aiAnswer = { senderType: "alien" }
+    response = await call({ documentId: DOC, locale: "bg" })
+    expect(await response.json()).toMatchObject({ status: "unavailable", code: "AI_INVALID_ANSWER" })
+    expect(state.inserts).toHaveLength(0)
+  })
+
+  it("reports a scan without text instead of guessing", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "image/jpeg", storage_path: "p", extracted_text: null }]])
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(422)
+    expect((await response.json()).status).toBe("no_text")
+    expect(state.aiCalls).toHaveLength(0)
+  })
+})

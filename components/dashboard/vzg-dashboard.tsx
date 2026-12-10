@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, ListChecks, MessagesSquare, Plus, Settings2, Upload } from "lucide-react"
+import { ArrowRight, FileText, ListChecks, MessagesSquare, Plus, Settings2, Upload } from "lucide-react"
 
 import { PersonalCaseCenter } from "@/components/one/personal-case-center"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { DeskActionCard, DeskCard, DeskPageHeader, deskPage, deskRail } from "@/components/ui/desk"
+import { DeskActionCard, DeskCard, DeskPageHeader, DeskSectionHeader, deskPage, deskRail } from "@/components/ui/desk"
 import type { DashboardDocument } from "@/components/dashboard/document-analyzer"
 import type { YourValue } from "@/lib/value/your-value"
 import type { GrundversorgungMatch } from "@/lib/value/grundversorgung"
@@ -34,7 +34,7 @@ export type VzgDashboardProps = {
  * props are kept because the server page already loads them for the secondary
  * "Mehr" page and for the claim handoff; this screen does not render them.
  */
-export function VzgDashboard({ firstName, allCases, claimRequestId, reviewCount }: VzgDashboardProps) {
+export function VzgDashboard({ firstName, allCases, claimRequestId, reviewCount, documents }: VzgDashboardProps) {
   const { locale, t } = useLanguage()
   const name = typeof firstName === "string" && firstName.trim() ? firstName.trim() : null
   const [claimStatus, setClaimStatus] = useState<string | null>(null)
@@ -86,6 +86,26 @@ export function VzgDashboard({ firstName, allCases, claimRequestId, reviewCount 
         <div id="faelle" className="scroll-mt-24">
           <PersonalCaseCenter cases={allCases ?? []} limit={5} />
         </div>
+
+        {documents.length > 0 ? (
+          <DeskCard>
+            <DeskSectionHeader title={t.dashboard.letters} count={documents.length} />
+            <ul className="divide-y divide-slate-100">
+              {documents.slice(0, 3).map((document) => (
+                <li key={document.id}>
+                  <Link
+                    href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${document.id}`}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+                  >
+                    <FileText className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{document.original_filename}</span>
+                    <span className="shrink-0 text-xs font-semibold text-slate-700">{t.letterExplainer.open}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </DeskCard>
+        ) : null}
 
         <DeskCard className="p-0">
           <Link

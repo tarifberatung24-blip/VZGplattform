@@ -163,7 +163,8 @@
       "help": "Hilfe"
     },
     "reviewDue": "{count} prüfen",
-    "more": "Mehr"
+    "more": "Mehr",
+    "letters": "Briefe"
   },
   "dashboardMore": {
     "title": "Mehr",
@@ -1021,5 +1022,64 @@
         "failed": "Fehlgeschlagen."
       }
     }
+  },
+  "letterExplainer": {
+    "eyebrow": "Brief verstehen",
+    "open": "Was tun?",
+    "back": "Zurück",
+    "loading": "Der Brief wird gelesen …",
+    "noText": "Dieser Brief ist ein Bild oder Scan. Den Text können wir noch nicht lesen. Lade ihn als PDF mit Text hoch.",
+    "unavailable": "Die Erklärung ist gerade nicht verfügbar.",
+    "rateLimited": "Zu viele Briefe auf einmal. Bitte später noch einmal.",
+    "retry": "Nochmal versuchen",
+    "meaning": "Was bedeutet das?",
+    "steps": "Was jetzt tun",
+    "consequences": "Wenn Sie nichts tun",
+    "urgency": {
+      "high": "Dringend",
+      "medium": "Bald erledigen",
+      "low": "Nicht dringend"
+    },
+    "deadline": {
+      "label": "Frist {date}",
+      "daysLeft": "noch {days} Tage",
+      "today": "heute",
+      "overdue": "seit {days} Tagen vorbei",
+      "none": "Keine Frist erkannt"
+    },
+    "reply": {
+      "heading": "Antwort auf Deutsch",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "hint": "Prüfen, ergänzen und selbst senden. Wir senden nichts."
+    },
+    "senderTypes": {
+      "authority": "Behörde",
+      "tax_office": "Finanzamt",
+      "jobcenter": "Jobcenter / Arbeitsagentur",
+      "family_benefits": "Familienkasse",
+      "health_insurance": "Krankenkasse",
+      "pension": "Rentenversicherung",
+      "employer": "Arbeitgeber",
+      "landlord": "Vermieter",
+      "energy_provider": "Strom / Gas",
+      "telecom": "Telefon / Internet",
+      "insurance": "Versicherung",
+      "bank": "Bank",
+      "debt_collector": "Inkasso",
+      "court": "Gericht",
+      "other": "Sonstiges"
+    },
+    "fallback": {
+      "heading": "So gehen Sie vor",
+      "steps": [
+        "Absender und Datum des Briefs ansehen.",
+        "Frist suchen (z. B. „bis zum“, „innerhalb von“).",
+        "Den Brief nicht ignorieren, auch wenn er unklar ist.",
+        "Bei Fragen die Firma oder den Ratgeber fragen."
+      ],
+      "guide": "Zum Ratgeber"
+    },
+    "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen."
   }
 }

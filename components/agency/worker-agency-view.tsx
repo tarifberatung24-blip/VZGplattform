@@ -103,7 +103,7 @@ export function WorkerAgencyView({
                   <li key={document.id} className="flex items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{document.original_filename}</span>
                     <DeskStatusBadge tone={letterTone[action]}>{letterLabel[action]}</DeskStatusBadge>
-                    <Link href={guide} className="shrink-0 text-xs font-semibold text-slate-700 underline-offset-4 hover:underline">
+                    <Link href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${document.id}&from=agentur`} className="shrink-0 text-xs font-semibold text-slate-700 underline-offset-4 hover:underline">
                       {copy.letters.whatToDo}
                     </Link>
                   </li>
