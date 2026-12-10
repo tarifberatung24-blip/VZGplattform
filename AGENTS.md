@@ -2,6 +2,42 @@
 
 This repository is in rapid-build mode until the owner changes this instruction.
 
+## Agent playbook — read before coding
+
+> **За собственика (BG):**
+> - Тук и в `docs/agent-playbook/` са записани уроците на по-силните агенти от реалните прегледи (PR #289–#294).
+> - Съдържат твърдите правила, точните команди за проверка, работата в отделен worktree и честите грешки.
+> - OpenCode, Cline (през `.clinerules/`), Claude и Copilot четат `AGENTS.md` автоматично; на Hermes и ChatGPT трябва да се каже да го прочетат.
+> - След всеки merge с нов урок добавяй урока в playbook-а по шаблона в `docs/agent-playbook/README.md`.
+
+Lessons learned by the reviewing agents are stored in [`docs/agent-playbook/`](docs/agent-playbook/README.md). Read the matching file before you start.
+
+### Verify before opening any PR (paste the real output)
+```bash
+npm run typecheck      # tsc --noEmit
+npm run lint           # eslint .
+npm test               # vitest + node --test
+npm run build
+npm run i18n:check     # de/bg key parity
+```
+
+### Hard rules (full list: [`docs/agent-playbook/hard-rules.md`](docs/agent-playbook/hard-rules.md))
+- Never apply production migrations or run ad-hoc SQL. Write migration files only; the owner applies them via `.github/workflows/horizon-apply-migration.yml`.
+- Never change secrets, branch protection or the Render plan. Never commit credentials, test reports or conflict markers.
+- Do not change lockfiles or the package manager, and add no dependency without need.
+- Do not edit `proxy.ts`, `supabase/**`, `.github/workflows/**`, legal pages or admin unless the task says so.
+- Authorize on the server; never let a user grant themselves organization membership.
+- Never claim a check passed unless you ran it.
+
+### Branch workflow for coding agents
+Work in a **separate git worktree** created from a fresh `origin/main` on your own branch, push the branch and open a PR to `main`. Do not switch branches in a folder another agent is using. Recipe: [`docs/agent-playbook/workflow-for-weak-agents.md`](docs/agent-playbook/workflow-for-weak-agents.md). (Coding agents such as OpenCode, Cline, Hermes and ChatGPT push a separate branch; the reviewing agent checks and merges it. This takes precedence over the older "work directly on main" line below for those agents.)
+
+### Definition of Done
+- The requested user-visible result works; scope respected; restricted files untouched.
+- `typecheck`, `lint`, `test`, `build`, `i18n:check` run and green, output pasted in the PR.
+- de/bg texts updated together, no German on Bulgarian pages.
+- New lessons added to `docs/agent-playbook/`.
+
 ## Canonical build map and phase governance
 
 - `docs/HORIZON_CONSTITUTION.md` is the authoritative product and architecture source.

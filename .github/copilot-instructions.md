@@ -1,6 +1,7 @@
 # GitHub Copilot instructions
 
 Read `/AGENTS.md` first for mandatory repository-wide workflow and engineering-safety rules.
+Lessons from past reviews are in `/docs/agent-playbook/` (start with its `README.md`).
 Before proposing or changing HORIZON product behavior, read the complete
 `docs/HORIZON_CONSTITUTION.md`; it is authoritative for product identity, workspace boundaries,
 and non-negotiable product/architecture invariants.
