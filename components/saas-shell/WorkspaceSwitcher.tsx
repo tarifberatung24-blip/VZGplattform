@@ -1,47 +1,50 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { useLanguage } from "@/lib/i18n/language-context"
+import { localizedPath } from "@/lib/i18n/routing"
+import { agencyHref, type AgencyAccess } from "@/lib/welcome-desk/workspace-access"
 
-export function WorkspaceSwitcher({
-  locale,
-  personal,
-  agency,
-  personalActive,
-  agencyActive,
-}: {
-  locale: "bg" | "de"
-  personal: string
-  agency: string
-  personalActive: boolean
-  agencyActive: boolean
-}) {
-  const copy = locale === "de"
-    ? { personal: "Personal", agency: "Agency", add: "Workspace hinzufügen" }
-    : { personal: "Лично", agency: "Агенция", add: "Добави workspace" }
+type AgencyKind = AgencyAccess["kind"]
+
+/**
+ * "Personal" / "Agency" switch. The Agency tab appears only when the server says
+ * the person has a real organization membership (worker or staff). Until then,
+ * and on any error, only "Personal" is shown. Every agency route re-checks the
+ * membership on the server, so this is presentation, not the gate.
+ */
+export function WorkspaceSwitcher({ agencyActive }: { agencyActive: boolean }) {
+  const { locale, t } = useLanguage()
+  const [agency, setAgency] = useState<AgencyKind>("none")
+
+  useEffect(() => {
+    let active = true
+    fetch("/api/horizon/workspace-access", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { agency?: unknown } | null) => {
+        if (!active) return
+        setAgency(body?.agency === "worker" || body?.agency === "staff" ? body.agency : "none")
+      })
+      .catch(() => { if (active) setAgency("none") })
+    return () => { active = false }
+  }, [])
+
+  const target = agencyHref(agency)
+  const tab = (isActive: boolean) =>
+    `flex h-9 items-center justify-center rounded-lg text-xs font-semibold transition-colors ${isActive ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900"}`
 
   return (
     <div className="px-3 pt-3">
-      <div className="mb-3 flex h-10 items-center justify-between px-1">
-        <span className="truncate text-[13px] font-bold tracking-[0.08em] text-stone-900">HORIZON by VZG</span>
-        <button
-          type="button"
-          aria-label={copy.add}
-          title={copy.add}
-          className="flex size-8 items-center justify-center rounded-full border border-stone-200 bg-white/80 text-lg text-stone-700 transition-[transform,background-color] active:translate-y-px active:bg-stone-100"
-        >
-          +
-        </button>
+      <div className="mb-3 flex h-10 items-center px-1">
+        <span className="truncate text-[13px] font-bold tracking-[0.08em] text-slate-900">HORIZON by VZG</span>
       </div>
-      <div className="grid grid-cols-2 rounded-2xl border border-white/70 bg-white/55 p-1">
-        <Link href={personal} className={`flex h-9 items-center justify-center gap-2 rounded-xl text-xs font-bold transition-colors ${personalActive ? "bg-[#7A1C32] text-white shadow-sm" : "text-stone-600 hover:text-stone-950"}`}>
-          <span className="size-2 rounded-full bg-[#9E2440]" />
-          {locale === "de" ? "Personal" : "Лично"}
-        </Link>
-        <Link href={agency} className={`flex h-9 items-center justify-center gap-2 rounded-xl text-xs font-bold transition-colors ${agencyActive ? "bg-[#7A1C32] text-white shadow-sm" : "text-stone-600 hover:text-stone-950"}`}>
-          <span className="size-2 rounded-full bg-stone-400" />
-          {locale === "de" ? "Agency" : "Агенция"}
-        </Link>
-      </div>
+      {target ? (
+        <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-white p-1">
+          <Link href={localizedPath("/dashboard", locale)} className={tab(!agencyActive)}>{t.agency.tabs.personal}</Link>
+          <Link href={localizedPath(target, locale)} className={tab(agencyActive)}>{t.agency.tabs.agency}</Link>
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -959,5 +959,38 @@
       "avv": "AVV",
       "subprocessors": "Unterauftragsverarbeiter"
     }
+  },
+  "agency": {
+    "tabs": {
+      "personal": "Persönlich",
+      "agency": "Firma"
+    },
+    "title": "Meine Firma",
+    "description": "Verträge, Briefe, nächster Schritt.",
+    "actions": {
+      "contracts": "Verträge",
+      "letters": "Briefe",
+      "email": "E-Mails",
+      "whatToDo": "Was tun?"
+    },
+    "contracts": {
+      "heading": "Meine Verträge",
+      "empty": "Noch keine Verträge.",
+      "deadline": "Frist {date}"
+    },
+    "letters": {
+      "heading": "Briefe",
+      "empty": "Noch keine Briefe.",
+      "whatToDo": "Was tun?",
+      "review": "Prüfen",
+      "analyze": "Auslesen",
+      "waiting": "Wird gelesen",
+      "done": "Gelesen"
+    },
+    "noAccess": {
+      "title": "Kein Zugang",
+      "description": "Den Zugang gibt Ihre Firma frei.",
+      "back": "Zum Dashboard"
+    }
   }
 }

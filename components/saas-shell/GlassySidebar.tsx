@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
 import {
   LayoutDashboard,
@@ -26,6 +26,7 @@ import { NotificationMailbox } from "@/components/layout/notification-mailbox"
 import { SidebarNavItem } from "./SidebarNavItem"
 import { SidebarFooter } from "./SidebarFooter"
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher"
+import { AGENCY_VIEW } from "@/lib/welcome-desk/workspace-access"
 
 const icons: Record<NavDestinationId, typeof LayoutDashboard> = {
   controlTower: LayoutDashboard,
@@ -49,19 +50,15 @@ export function GlassySidebar({ showAdminLink = false }: { showAdminLink?: boole
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const activePath = stripLocale(pathname)
+  const view = useSearchParams()?.get("view")
+  const agencyActive = activePath.startsWith("/welcome-desk") || (activePath === "/dashboard" && view === AGENCY_VIEW)
   const de = locale === "de"
   const searchLabel = de ? "Suchen" : "Търсене"
 
   const nav = (
     <div className="flex h-full min-h-0 flex-col">
       {!collapsed ? (
-        <WorkspaceSwitcher
-          locale={locale}
-          personal={localizedPath("/dashboard", locale)}
-          agency={localizedPath("/welcome-desk/standort", locale)}
-          personalActive={!activePath.startsWith("/welcome-desk")}
-          agencyActive={activePath.startsWith("/welcome-desk")}
-        />
+        <WorkspaceSwitcher agencyActive={agencyActive} />
       ) : (
         <div className="flex h-[64px] items-center justify-center">
           <span className="text-sm font-black tracking-tight text-[#7A1C32]">HV</span>
