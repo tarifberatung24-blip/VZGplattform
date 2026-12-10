@@ -36,3 +36,13 @@
 - **Symptom:** the PR description said TypeScript, ESLint, Vitest and build "were not run, as
   requested", and the build was in fact broken.
 - **Rule:** run the checks before opening the PR. See [testing.md](testing.md).
+
+### Date-only deadlines shift by one day (PR #294 review)
+- **Symptom:** review feedback on the worker agency view: calendar deadlines had to be
+  formatted in UTC.
+- **Root cause:** a `date` column value such as `2026-12-31` is parsed by `new Date()` as
+  midnight UTC; formatting it in a time zone west of UTC shows the previous day.
+- **Rule:** format calendar dates (no time of day) with `timeZone: "UTC"`. Use
+  `Europe/Berlin` only for real timestamps. Test with a value near midnight.
+- **Example:** `components/agency/worker-agency-view.tsx` (`timeZone: "UTC"`),
+  `lib/admin/format-timestamp.ts` (`Europe/Berlin` for timestamps).

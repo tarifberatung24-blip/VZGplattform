@@ -19,10 +19,14 @@
   (`app/api/horizon/welcome-desk/organization/route.ts`) called the RPC
   `public.create_organization(text)` with the caller's session; the database made the caller
   the owner of a new organization. Any signed-in user could become an organization owner.
-- **Fix (branch `fix/agency-workspace-gating`):** the self-service panel
-  `components/welcome-desk/create-organization-panel.tsx` is removed, the agency tab and view
-  (`/dashboard?view=agentur`) are shown only with a real membership, and a migration revokes
-  `execute` on `create_organization` from `authenticated`, `anon` and `public`.
+- **Fix (PR #294, merged):** the self-service company panel was removed, the API route
+  `app/api/horizon/welcome-desk/organization/route.ts` now answers 403
+  (`ORGANIZATION_SELF_SERVICE_DISABLED`), the agency tab and worker view
+  (`/dashboard?view=agentur`) appear only with a real membership
+  (`resolveAgencyAccess` in `lib/welcome-desk/workspace-access.ts`), and the migration file
+  `supabase/migrations/20261210230000_restrict_create_organization.sql` revokes `execute` on
+  `create_organization` from `authenticated`, `anon` and `public` (owner applies it via the
+  migration workflow).
 - **Rule:** never offer "create your company/organization" to arbitrary users. Access to an
   agency/company workspace requires a membership row that someone authorized created.
 

@@ -5,7 +5,7 @@ This repository is in rapid-build mode until the owner changes this instruction.
 ## Agent playbook — read before coding
 
 > **За собственика (BG):**
-> - Тук и в `docs/agent-playbook/` са записани уроците на по-силните агенти от реалните прегледи (PR #289–#293).
+> - Тук и в `docs/agent-playbook/` са записани уроците на по-силните агенти от реалните прегледи (PR #289–#294).
 > - Съдържат твърдите правила, точните команди за проверка, работата в отделен worktree и честите грешки.
 > - OpenCode, Cline (през `.clinerules/`), Claude и Copilot четат `AGENTS.md` автоматично; на Hermes и ChatGPT трябва да се каже да го прочетат.
 > - След всеки merge с нов урок добавяй урока в playbook-а по шаблона в `docs/agent-playbook/README.md`.
@@ -30,7 +30,7 @@ npm run i18n:check     # de/bg key parity
 - Never claim a check passed unless you ran it.
 
 ### Branch workflow for coding agents
-Work in a **separate git worktree** created from a fresh `origin/main` on your own branch, push the branch and open a PR to `main`. Do not switch branches in a folder another agent is using. Recipe: [`docs/agent-playbook/workflow-for-weak-agents.md`](docs/agent-playbook/workflow-for-weak-agents.md).
+Work in a **separate git worktree** created from a fresh `origin/main` on your own branch, push the branch and open a PR to `main`. Do not switch branches in a folder another agent is using. Recipe: [`docs/agent-playbook/workflow-for-weak-agents.md`](docs/agent-playbook/workflow-for-weak-agents.md). (Coding agents such as OpenCode, Cline, Hermes and ChatGPT push a separate branch; the reviewing agent checks and merges it. This takes precedence over the older "work directly on main" line below for those agents.)
 
 ### Definition of Done
 - The requested user-visible result works; scope respected; restricted files untouched.
