@@ -1,0 +1,62 @@
+РЕЗУЛТАТ: 11 PASS · 2 FAIL · 2 PARTIAL · 1 NOT RUN. Нищо не е комитнато или изтрито; дървото е върнато в състоянието преди аудита (само предварително съществуващият нег tracker файл WD-P0-P1-FIX-OUTPUT.txt).
+
+======================================================================
+1. КОНСТИТУЦИЯ И ХИГИЕНА НА КЛОНА
+======================================================================
+
+| Проверка | Статус | Доказателство |
+|---|---|---|
+| origin/main mergнат в текущия клон | FAIL | git merge-base --is-ancestor origin/main HEAD -> NO. HEAD=3bdae99, origin/main=e3452b5; git rev-list --count HEAD..origin/main = 27 commit-а. Локалният клон е и с 18 commit-а назад спрямо собствения си remote tip f1b32e0. Обратното е вярно: git log origin/main..HEAD е празно -> целият HEAD е в main (PR #256 е mergнат чрез 4b2670b, не чака review). |
+| Constitution + AGENTS.md в клона | PASS | git diff origin/main HEAD -- docs/HORIZON_CONSTITUTION.md AGENTS.md -> празен diff; прочетени изцяло (660 + 251 реда). |
+| Временни review черновари премахнати | PASS | docs/welcome-desk/GEMINI_REVIEW_REPORT_2026-12-07.md отсъства в работното дърво; в history само b444960 (checkpoint). Единственият tracked GEMINI файл е умишленият reusable GEMINI_READONLY_ARCHITECTURE_REVIEW_BG_v1.md (commit 41d797e). |
+| Provider-agnostic AI (AI_BASE_URL/AI_API_KEY/AI_MODEL) | PASS | lib/welcome-desk/translation.ts:4,19-33,35-60; lib/welcome-desk/candidate-document-extraction.ts:4,52-66,150-208. Graceful fallback: translation.ts:76,120-122 (оригинален текст), candidate-document-extraction.ts:141-151 (deterministic_fallback). Няма vendor SDK; git diff bebc93e HEAD -- package.json pnpm-lock.yaml -> празно. |
+| EU AI Act: zero auto-reject / ranking / stage advance | PASS (статично) | candidate-document-extraction.ts:166 (prompt забранява решения); documents/[documentId]/route.ts:148,157; agent-events/route.ts:104; decision/route.ts:154 (няма мутация на етап). Етап се пише само от човешки POST: onboarding/route.ts:218, hiring/route.ts:147. |
+
+======================================================================
+2. ПЕТТЕ P0/P1 BLOCKER-A
+======================================================================
+
+| Блокер | Статус | Доказателство |
+|---|---|---|
+| P0 composite FK target | PASS (статично) | 20261207140000_welcome_desk_candidate_documents.sql:5-16 добавя unique (id, organization_id) преди FK-а на :43-46; corrective 20261207154000_welcome_desk_candidate_documents_guard_fix.sql:5-16. |
+| P1 verification guard без early return | PASS (статично) | 20261207140000_...sql:72-106 - RETURN NEW само на :104; проверката за ready е :92-97; :98-103 блокира непълна верификация. Corrective :18-51 - същата логика. |
+| P1 RLS negative тестове със SQLSTATE | PASS (статично) | supabase/tests/rls/welcome_desk_candidate_documents.sql:57-59 -> when insufficient_privilege (42501); :73-75 -> when check_violation (23514); няма when others then null. |
+| P1 Storage валидация + реален content | PARTIAL | documents/[documentId]/route.ts:23-44 проверява съществуване, size, SHA-256 и MIME (:39-42 е само ако Blob.type не е празен); :93-110 преди uploaded/ready/extract; :112-122 подава реални байтове; candidate-document-extraction.ts:119-121 отхвърля празно съдържание, :79-90 чете excerpt. НЕДОСТИГ: PDF се чете с наивния TextDecoder (:82-87), а не с PDF parser - реалното PDF извличане и AI host allowlist съществуват само в main (f6b08a5, b9bf76e), не в този клон. |
+| P1 terminal decision + atomic onboarding | PASS (статично + mock unit) | decision/route.ts:62-82 (409 при противоположно решение), :86 decision-neutral key, :120-134 race guard; onboarding/route.ts:215-245 (.is null + in-org filters, already_onboarded). Тестове: decision-route.integration.test.ts:39-63, onboarding-route.integration.test.ts:64-77. Липсва реална DB/SERIALIZABLE проверка на конкуренция. |
+
+======================================================================
+3. WD-05 / WD-06 ЗАВЪРШЕНОСТ
+======================================================================
+
+| Проверка | Статус | Доказателство |
+|---|---|---|
+| Мениджър UI: точни ключове/етикети, verification note, DELETE, Decision Trail, Request review, чакащи одобрения, Approve/Reject | PASS (UI код) | candidate-documents.ts:60-71 (точните nachwg_section_2_1_contract, schwarzarb_section_2a_notice); candidate-documents-dialog.tsx:79-87 (select), :101-104 (бележка), :121 + use-candidate-documents.ts:101-109 (DELETE) + route :249-320; :53,135-138,141-153,147-148 (Decision Trail/чакащи/бутони); :159-163 (Evidence -> Actions -> Approvals -> Outcome); standort-panel.tsx:423-429 показва липсващите ключове с локализирани етикети. |
+| Worker language bridge RO, BG, PL, UK, EN + канонично DE | FAIL | API поддържа 5 езика: translation.ts:10,88-94, guidance/route.ts:12-19; DE известието е на translation.ts:85-86,101,109 + guidance/route.ts:42. НО checklist.ts:28-29: WORKER_LANGUAGES = ["bg","ro","de"]; worker-join.tsx:35-39映射 само bg->BG, ro->RO, rest->EN; messages/route.ts:6,26 също използва WorkerLanguage. PL/UK/EN worker пакети липсват - съгласно Constitution 4.5/6.1 е PARTIAL/FAIL. |
+| Notification dispatcher + Vitest E2E proof | PARTIAL | Код има: notifications.ts:108-162 (in-app idempotent upsert), :42-60 webhook adapter, :62-102 SMTP email адаптер (nodemailer е в package.json:57, :72 lazy import). НЯМА посветен Vitest тест за dispatcher-а - само references като mock в candidate-document-extraction.integration.test.ts:72 и decision-route.integration.test.ts:79. Няма E2E доказателство за доставка. |
+
+======================================================================
+4. АВТОМАТИЧНИ ПРОВЕРКИ И CI
+======================================================================
+
+| Проверка | Статус | Резултат |
+|---|---|---|
+| pnpm typecheck | PASS | tsc --noEmit, exit 0. |
+| pnpm i18n:verify | PASS | exit 0; 536 ключа parity, 0 празни; i18n:hardcoded 441 файла; copy:lint 1083 файла. |
+| pnpm harness | PASS | exit 0; code map 825 модула / 2266 връзки; check-arch 895 файла в лимит; Vitest 270 passed, 1 skipped (271); 2643 passed, 8 skipped (2651) теста; Node 199/199. |
+| gh pr checks 256 | NOT RUN | gh не е инсталиран (command -v gh -> празно). Мога да потвърдя само merge състоянието: PR #256 -> 4b2670b в origin/main. CI checkовете не са проверявани. |
+| pnpm lint, pnpm build | NOT RUN | Не са част от поисканите четири проверки. |
+
+======================================================================
+ДОПЪЛНИТЕЛНИ БЕЛЕЖКИ
+======================================================================
+
+- Миграциите и RLS.sql НЕ са изпълнявани в disposable Supabase база - PASS статусите по-горе са статични/кодови, не DB proof (Constitution 0.2: код != IMPLEMENTED).
+- pnpm harness генерира public/code-map/graph.json (само generatedAt). Върнах файла до първоначалния SHA b647abc0...; git status след аудита е само ?? WD-P0-P1-FIX-OUTPUT.txt.
+
+======================================================================
+КРАЕН ДОКЛАД
+======================================================================
+
+Какво не е направено / блокери: origin/main не е mergнат в клона (27 commit-а, включително security и PDF fixes); worker езиците PL/UK/EN липсват в UI; липсва Vitest proof за notification dispatcher; gh липсва; disposable DB proof и production apply - не са правени.
+
+Следваща стъпка: merge/rebase на origin/main в клона (или преминаване към вече mergнатия main), добавяне на PL/UK/EN worker пакети + отделен notifications dispatcher тест, после повторен аудит с реален DB proof.

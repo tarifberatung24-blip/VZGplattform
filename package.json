@@ -36,9 +36,7 @@
     "ops:radar": "node ops-console/src/cli.mjs radar",
     "ops:check": "node ops-console/src/cli.mjs check",
     "ops:test": "node --test ops-console/test/*.test.mjs",
-    "e2e": "pnpm exec playwright test",
-    "agents:check": "node scripts/agents-check.mjs",
-    "agents:sync": "node scripts/agents-sync.mjs"
+    "e2e": "npx playwright test"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.37",
@@ -81,6 +79,7 @@
     "postcss": "^8.5",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "@playwright/test": "^1.63.0"
   }
 }

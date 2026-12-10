@@ -52,11 +52,12 @@ export default defineConfig({
     },
   ],
 
+  // Install browsers: npx playwright install
+  // npx playwright install-deps
   webServer: {
     command: 'pnpm dev',
     url: 'http://localhost:3000',
     reuseExistingServer: true,
-    cwd: '/workspaces/VZGplattform',
     env: {
       ...process.env,
       NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
