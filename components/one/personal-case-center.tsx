@@ -20,8 +20,9 @@ import { DeskCard, DeskEmpty, DeskSectionHeader, DeskStatusBadge } from "@/compo
 export function PersonalCaseCenter({ cases, limit }: { cases: CaseLike[]; limit?: number }) {
   const { locale } = useLanguage()
   const copy = getOneCenterCopy(locale)
-  const { waitingForUser, inProgress } = partitionCases(cases)
-  const ordered = [...waitingForUser, ...inProgress].slice(0, limit ?? cases.length)
+  const openCases = cases.filter((item) => item.status !== "completed" && item.status !== "cancelled")
+  const { waitingForUser, inProgress } = partitionCases(openCases)
+  const ordered = [...waitingForUser, ...inProgress].slice(0, limit ?? openCases.length)
 
   return (
     <DeskCard>
