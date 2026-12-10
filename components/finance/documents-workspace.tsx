@@ -38,7 +38,7 @@ const errorLabel: Record<string, { bg: string; de: string }> = {
 }
 
 export function DocumentsWorkspace({ initialDocuments, loadError }: { initialDocuments: StoredDocument[]; loadError?: string | null }) {
-  const { locale } = useLanguage()
+  const { locale, t } = useLanguage()
   const de = locale === "de"
   const [documents, setDocuments] = useState(initialDocuments)
   const [message, setMessage] = useState(loadError ?? "")
@@ -112,6 +112,7 @@ export function DocumentsWorkspace({ initialDocuments, loadError }: { initialDoc
         {documents.length === 0 ? <p className="py-6 text-sm text-muted-foreground">{de ? "Es wurden noch keine Dokumente hochgeladen." : "Все още няма качени документи."}</p> : documents.map((document) => (
           <div key={document.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
             <div className="flex min-w-0 items-center gap-3"><FileText className="size-4 shrink-0 text-primary" aria-hidden="true" /><div className="min-w-0"><p className="truncate text-sm font-medium text-foreground">{document.original_filename}</p><p className="text-xs text-muted-foreground">{document.size_bytes ? `${Math.round(document.size_bytes / 1024)} KB` : (de ? "Größe unbekannt" : "размерът е неизвестен")}</p></div></div>
+            <Link href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${document.id}`} className="shrink-0 text-xs font-semibold text-foreground underline-offset-4 hover:underline">{t.letterExplainer.open}</Link>
             <span className="shrink-0 border border-border px-2 py-1 text-xs text-muted-foreground">{localize(statusLabel, document.processing_status ?? "") === (document.processing_status ?? "") ? (de ? "Hochgeladen" : "Качено") : localize(statusLabel, document.processing_status ?? "")}</span>
             {confirmingId === document.id ? (
               <div className="flex w-full flex-wrap items-center justify-end gap-2" role="group" aria-label={de ? "Löschen bestätigen" : "Потвърди изтриването"}>
