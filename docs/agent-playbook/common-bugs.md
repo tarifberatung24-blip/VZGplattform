@@ -55,3 +55,19 @@
 - **Rule:** return a discriminated result (`{ ok: false, response }` / `{ ok: true, ... }`) and
   narrow with `if (!auth.ok)`.
 - **Example:** `authorize()` in `app/api/horizon/welcome-desk/members/route.ts`.
+
+## Mistakes seen in weaker agents' work (read before you push)
+Each line is something that really happened in this repository. Check your branch against it.
+
+| Mistake | Seen in | Do instead |
+|---|---|---|
+| Unresolved conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) committed in `.github/workflows/e2e.yml` | Cline `test/e2e-mvp` (replaced by PR #293) | Run `rg -n "^(<<<<<<<|>>>>>>>)" .` before every push; resolve conflicts by hand and re-run the checks. |
+| Hardcoded default test credentials in an e2e workflow | same branch | Credentials only from secrets: `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` (`e2e/helpers.ts`, `.github/workflows/e2e.yml`). Never a default value. |
+| Reports committed (`playwright-report/`, `test-results/`), `agents:*` scripts removed, lockfile changed | same branch | `git diff --stat origin/main` and delete every file that is not part of the task. |
+| New nested route such as `/dashboard/mehr` answered 404 | PR #292 | Use a `?view=` view of an allowed page ([routing-and-proxy.md](routing-and-proxy.md)). |
+| Removed exported fields (`legalForm`, `registerCourt`, `registerNumber`, ...) that other files import, so the build broke | PR #291, `lib/legal-profile.ts` | `grep -rn` every export before removing it; run `npm run build`, not only `typecheck` of one file. |
+| `AGENTS.md` mixed "fast shipping, no PRs" with "never apply migrations": the agent did not know which rule wins | `AGENTS.md`, fixed together with the playbook update after PR #297 | One rule order: hard rules in [hard-rules.md](hard-rules.md) win over speed rules. See the precedence note at the top of `AGENTS.md`. |
+| "Task complete" without any real test output | PR #293 | Paste the real output of all five checks. |
+| `JSON.parse`/`request.json()` result used without checking it is an object | `app/api/documents/explain/route.ts` | See [ai-features-letter-explainer.md](ai-features-letter-explainer.md). |
+| Showing the "Agency" tab or company creation to everybody | PR #294 | [tenant-and-agency-model.md](tenant-and-agency-model.md). |
+

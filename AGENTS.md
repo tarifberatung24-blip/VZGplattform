@@ -2,15 +2,23 @@
 
 This repository is in rapid-build mode until the owner changes this instruction.
 
+> **Rule order (read this first).** When two rules disagree, the first one wins:
+> 1. The owner's explicit instruction in the current task or chat.
+> 2. `docs/agent-playbook/hard-rules.md` (secrets, production database, branch protection, restricted files, honesty).
+> 3. The rest of the playbook and the "Fast-Shipping" sections below.
+>
+> "Fast shipping" means: no extra approval ceremonies, no waiting for optional CI or reviews, start immediately.
+> It never means: skip the five checks, push to `main`, apply a migration, or touch secrets.
+
 ## Agent playbook — read before coding
 
 > **За собственика (BG):**
-> - Тук и в `docs/agent-playbook/` са записани уроците на по-силните агенти от реалните прегледи (PR #289–#294).
+> - Тук и в `docs/agent-playbook/` са записани уроците на по-силните агенти от реалните прегледи (PR #289–#297).
 > - Съдържат твърдите правила, точните команди за проверка, работата в отделен worktree и честите грешки.
 > - OpenCode, Cline (през `.clinerules/`), Claude и Copilot четат `AGENTS.md` автоматично; на Hermes и ChatGPT трябва да се каже да го прочетат.
 > - След всеки merge с нов урок добавяй урока в playbook-а по шаблона в `docs/agent-playbook/README.md`.
 
-Lessons learned by the reviewing agents are stored in [`docs/agent-playbook/`](docs/agent-playbook/README.md). Read the matching file before you start.
+Lessons learned by the reviewing agents are stored in [`docs/agent-playbook/`](docs/agent-playbook/README.md). Read the matching file before you start. Building a feature: [`feature-checklist.md`](docs/agent-playbook/feature-checklist.md). Database change: [`migrations.md`](docs/agent-playbook/migrations.md). Organizations/workers: [`tenant-and-agency-model.md`](docs/agent-playbook/tenant-and-agency-model.md). AI on a user's document: [`ai-features-letter-explainer.md`](docs/agent-playbook/ai-features-letter-explainer.md).
 
 ### Verify before opening any PR (paste the real output)
 ```bash
@@ -57,7 +65,7 @@ Work in a **separate git worktree** created from a fresh `origin/main` on your o
 
 ## Execution rules
 - Start implementation immediately. Read only the files and context needed for the task; the Constitution, Master Map, Build Ledger, context loaders, audits, and research documents are references, not mandatory gates.
-- Do not impose phase sequencing, security reviews, dependency reviews, mandatory PRs, CI waits, separate approvals for ordinary code/configuration changes, or extra environment-secret setup.
+- Do not impose phase sequencing, security reviews, dependency reviews, CI waits, separate approvals for ordinary code/configuration changes, or extra environment-secret setup. Coding agents still always work on their own branch and open a PR; the reviewing agent merges it.
 - Do not stop at a draft, handoff, or newly created PR. Finish the implementation on the branch and make the PR mergeable; the reviewing agent merges it. Do not hand routine merge/submit work back to the owner.
 - Do not wait for Devin Review, Code Owner review, or Optional CI as a default step. Treat them as blockers only when GitHub's active branch-protection settings explicitly require them.
 - Run only fast, relevant checks when useful. A failed or unavailable optional check must not stop unrelated implementation. State exactly what was and was not checked.
@@ -74,8 +82,8 @@ Work in a **separate git worktree** created from a fresh `origin/main` on your o
 
 ## Production operations
 - The owner may directly authorize a production migration or deployment in chat. Do not invent additional approval stages, duplicate Environment secrets, or require a separate PR for that authorization.
-- Never run a production database migration unless the owner's task explicitly says to apply it. When authorized, use the simplest existing workflow and report the exact migration and result.
-- Do not delete production data or perform irreversible schema changes unless the owner explicitly requests that specific destructive action.
+- Coding agents never apply a production migration (they only write the file). The reviewing agent triggers it only when the owner explicitly says so in chat, only through `.github/workflows/horizon-apply-migration.yml`, one migration per run, first pending file first, never through Supabase MCP or ad-hoc SQL. Procedure: [`docs/agent-playbook/migrations.md`](docs/agent-playbook/migrations.md). Report the exact migration and result.
+- Do not delete production data or perform irreversible schema changes unless the owner explicitly requests that specific destructive action. Never use an admin bypass or change branch protection.
 
 ## Reporting
 - Report: what changed, where, whether it is deployed, and the one next action only when one is genuinely required.
