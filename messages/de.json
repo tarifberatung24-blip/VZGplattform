@@ -991,6 +991,35 @@
       "title": "Kein Zugang",
       "description": "Den Zugang gibt Ihre Firma frei.",
       "back": "Zum Dashboard"
+    },
+    "team": {
+      "title": "Team",
+      "description": "Beschäftigte hinzufügen oder entfernen.",
+      "manage": "Team verwalten",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "roles": {
+        "worker": "Beschäftigte:r",
+        "member": "Team",
+        "admin": "Admin",
+        "owner": "Inhaber"
+      },
+      "add": "Hinzufügen",
+      "remove": "Entfernen",
+      "you": "Sie",
+      "empty": "Noch niemand.",
+      "back": "Zurück",
+      "added": "Hinzugefügt.",
+      "hint": "Die Person braucht ein Konto.",
+      "errors": {
+        "notFound": "Kein Konto mit dieser E-Mail.",
+        "already": "Bereits im Team.",
+        "lastOwner": "Der letzte Inhaber bleibt.",
+        "forbidden": "Keine Berechtigung.",
+        "unavailable": "Noch nicht freigeschaltet.",
+        "invalid": "Bitte E-Mail prüfen.",
+        "failed": "Fehlgeschlagen."
+      }
     }
   }
 }
