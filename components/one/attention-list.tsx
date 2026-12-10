@@ -5,14 +5,14 @@ import { AlertTriangle, ArrowRight, CalendarClock, Info } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { buildAttentionItems, type AttentionItem, type AttentionTone } from "@/lib/dashboard/attention"
 import { getOneCenterCopy } from "@/lib/one/copy"
+import { DeskCard, DeskEmpty, DeskSectionHeader } from "@/components/ui/desk"
+
+const toneIcon: Record<AttentionTone, typeof Info> = { urgent: AlertTriangle, soon: CalendarClock, info: Info }
 
 /**
- * HORIZON ONE — "what needs you now".
- *
- * Renders the already-built and tested `buildAttentionItems` model: overdue and
- * near deadlines, upcoming cancellation dates, documents waiting for review,
- * contracts without a monthly amount and an incomplete profile. It computes
- * nothing itself, so the ordering and the wording stay in the tested model.
+ * "What needs you now", rendered from the tested `buildAttentionItems` model.
+ * The ordering and the wording stay in the model; this component only draws it
+ * on the same card surface as the rest of the dashboard.
  */
 export function AttentionList({
   reminders,
@@ -31,38 +31,33 @@ export function AttentionList({
   const copy = getOneCenterCopy(locale)
   const items = buildAttentionItems({ locale, now: new Date(), reminders, contracts, reviewCount, profileCompleteness, paths })
 
-  if (items.length === 0) return null
-
-  const toneClass: Record<AttentionTone, string> = {
-    urgent: "paper-note paper-note-danger",
-    soon: "paper-note",
-    info: "paper-inset",
-  }
-  const toneIcon: Record<AttentionTone, typeof Info> = { urgent: AlertTriangle, soon: CalendarClock, info: Info }
-
   return (
-    <section className="mt-6" aria-labelledby="one-attention-title">
-      <h2 id="one-attention-title" className="text-lg font-semibold tracking-tight">
-        {copy.attention.heading}
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">{copy.attention.intro}</p>
-      <div className="mt-3 space-y-2">
-        {items.map((item: AttentionItem) => {
-          const Icon = toneIcon[item.tone]
-          return (
-            <Link key={item.id} href={item.href} className={`paper ${toneClass[item.tone]} flex items-center justify-between gap-4 p-3`}>
-              <span className="flex min-w-0 items-center gap-3">
-                <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{item.title}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{item.detail}</span>
-                </span>
-              </span>
-              <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            </Link>
-          )
-        })}
-      </div>
-    </section>
+    <DeskCard>
+      <DeskSectionHeader title={copy.attention.heading} count={items.length} />
+      {items.length === 0 ? (
+        <DeskEmpty>{copy.attention.intro}</DeskEmpty>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {items.map((item: AttentionItem) => {
+            const Icon = toneIcon[item.tone]
+            return (
+              <li key={item.id}>
+                <Link
+                  href={item.href}
+                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
+                >
+                  <Icon className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-slate-900">{item.title}</span>
+                    <span className="mt-0.5 block truncate text-xs text-slate-500">{item.detail}</span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </DeskCard>
   )
 }

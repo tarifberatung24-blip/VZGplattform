@@ -1,13 +1,14 @@
 "use client"
 
-import { DashboardHero } from "@/components/dashboard/dashboard-hero"
-import { FloatingHelperCta } from "@/components/dashboard/floating-helper"
-import { AttentionList } from "@/components/one/attention-list"
-import { PersonalDocumentCenter } from "@/components/one/personal-document-center"
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { ArrowRight, ListChecks, MessagesSquare, Plus, Settings2, Upload } from "lucide-react"
+
 import { PersonalCaseCenter } from "@/components/one/personal-case-center"
-import { YourValueCard } from "@/components/dashboard/your-value-card"
+import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
+import { DeskActionCard, DeskCard, DeskPageHeader, deskPage, deskRail } from "@/components/ui/desk"
 import type { DashboardDocument } from "@/components/dashboard/document-analyzer"
 import type { YourValue } from "@/lib/value/your-value"
 import type { GrundversorgungMatch } from "@/lib/value/grundversorgung"
@@ -26,36 +27,78 @@ export type VzgDashboardProps = {
 }
 
 /**
- * HORIZON ONE — the personal service center.
+ * The consumer home screen.
  *
- * One home for the person: the one-click action bar on top, then what is
- * running (their cases), what they hold (their documents, each with its next
- * step), and what HORIZON watches for them (their evidenced value). Every
- * figure comes from data the page already loaded and confirmed — nothing is
- * estimated.
+ * One greeting, four entry points and the owner's open cases. Everything that
+ * is not needed to start or continue a task lives behind "Mehr". The extra
+ * props are kept because the server page already loads them for the secondary
+ * "Mehr" page and for the claim handoff; this screen does not render them.
  */
-export function VzgDashboard({ firstName, allCases, claimRequestId, documents, reminders, contracts, reviewCount, profile, yourValue, grundversorgung }: VzgDashboardProps) {
+export function VzgDashboard({ firstName, allCases, claimRequestId, reviewCount }: VzgDashboardProps) {
   const { locale, t } = useLanguage()
+  const name = typeof firstName === "string" && firstName.trim() ? firstName.trim() : null
+  const [claimStatus, setClaimStatus] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!claimRequestId) return
+    let active = true
+    void fetch("/api/service-requests/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId: claimRequestId }),
+    }).then((response) => {
+      if (!active) return
+      setClaimStatus(response.ok
+        ? (locale === "de" ? "Fall verbunden." : "Случаят е свързан.")
+        : (locale === "de" ? "Verbinden fehlgeschlagen." : "Свързването е неуспешно."))
+      if (response.ok) window.history.replaceState({}, "", window.location.pathname)
+    }).catch(() => {
+      if (active) setClaimStatus(locale === "de" ? "Verbinden fehlgeschlagen." : "Свързването е неуспешно.")
+    })
+    return () => { active = false }
+  }, [claimRequestId, locale])
+
+  const reviewHint = reviewCount > 0
+    ? t.dashboard.reviewDue.replace("{count}", String(reviewCount))
+    : undefined
+
   return (
-    <div className="mobile-client-dashboard horizon-dashboard relative min-h-[calc(100svh-4.5rem)] min-w-0 overflow-x-hidden bg-background px-4 pb-28 pt-5 text-foreground sm:px-6 sm:pt-6 md:min-h-[calc(100svh-3.5rem)] md:pb-8 lg:px-8">
-      <div className="relative z-10 mx-auto min-w-0 max-w-[1100px]">
-        <DashboardHero firstName={firstName} claimRequestId={claimRequestId ?? null} />
-        <AttentionList
-          reminders={reminders ?? []}
-          contracts={contracts ?? []}
-          reviewCount={reviewCount ?? 0}
-          profileCompleteness={profile?.completeness}
-          paths={{
-            documents: localizedPath("/documents", locale),
-            contracts: localizedPath("/vertraege", locale),
-            profile: localizedPath("/profil", locale),
-          }}
+    <div className={deskPage}>
+      <div className={cn(deskRail, "space-y-4")}>
+        <DeskPageHeader
+          title={name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}
+          description={t.dashboard.question}
         />
-        <PersonalCaseCenter cases={allCases ?? []} />
-        <PersonalDocumentCenter documents={documents ?? []} />
-        {yourValue ? <YourValueCard value={yourValue} grundversorgung={grundversorgung ?? []} /> : null}
-        <p className="mt-8 mb-4 text-xs text-slate-300">{t.dashboard.footerNote}</p>
-        <FloatingHelperCta />
+
+        {claimStatus ? (
+          <p role="status" className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600">
+            {claimStatus}
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <DeskActionCard href={localizedPath("/guide", locale)} icon={Plus} label={t.dashboard.actions.newCase} />
+          <DeskActionCard href="#faelle" icon={ListChecks} label={t.dashboard.actions.myCases} />
+          <DeskActionCard href={localizedPath("/documents", locale)} icon={Upload} label={t.dashboard.actions.documents} hint={reviewHint} />
+          <DeskActionCard href={localizedPath("/forum", locale)} icon={MessagesSquare} label={t.dashboard.actions.help} />
+        </div>
+
+        <div id="faelle" className="scroll-mt-24">
+          <PersonalCaseCenter cases={allCases ?? []} limit={5} />
+        </div>
+
+        <DeskCard className="p-0">
+          <Link
+            href={localizedPath("/dashboard/mehr", locale)}
+            className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
+          >
+            <span className="flex items-center gap-2">
+              <Settings2 className="size-4 text-slate-500" aria-hidden="true" />
+              {t.dashboard.more}
+            </span>
+            <ArrowRight className="size-4 text-slate-400" aria-hidden="true" />
+          </Link>
+        </DeskCard>
       </div>
     </div>
   )

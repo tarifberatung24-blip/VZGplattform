@@ -17,6 +17,8 @@
  *   is by the canonical status the case engine writes, not by a local guess.
  */
 
+import type { Locale } from "../i18n/dictionaries"
+
 export type CaseLike = {
   id: string
   title: string
@@ -79,4 +81,56 @@ export function partitionCases(cases: CaseLike[]): CaseCenter {
     else inProgress.push(item)
   }
   return { waitingForUser, inProgress }
+}
+
+/** Broad visual tone for a case status. Presentation only; the status word comes from the shared vocabulary. */
+export type CaseTone = "neutral" | "info" | "success" | "warning" | "danger"
+
+const caseTones: Record<string, CaseTone> = {
+  draft: "neutral",
+  collecting_data: "neutral",
+  waiting_for_user: "warning",
+  processing: "info",
+  draft_ready: "info",
+  review: "info",
+  approved: "success",
+  action_ready: "success",
+  completed: "success",
+  cancelled: "danger",
+}
+
+export function caseStatusTone(status: string): CaseTone {
+  return caseTones[status] ?? "neutral"
+}
+
+const caseNextSteps: Record<Locale, Record<string, string>> = {
+  de: {
+    draft: "Weiter ausfüllen",
+    collecting_data: "Angaben ergänzen",
+    waiting_for_user: "Antwort geben",
+    processing: "Kurz warten",
+    draft_ready: "Entwurf prüfen",
+    review: "Prüfung abwarten",
+    approved: "Weiter vorbereiten",
+    action_ready: "Versand bestätigen",
+    completed: "Erledigt",
+    cancelled: "Beendet",
+  },
+  bg: {
+    draft: "Довърши черновата",
+    collecting_data: "Допълни данни",
+    waiting_for_user: "Дай отговор",
+    processing: "Изчакай",
+    draft_ready: "Прегледай черновата",
+    review: "Изчакай проверка",
+    approved: "Продължи подготовката",
+    action_ready: "Потвърди изпращане",
+    completed: "Готово",
+    cancelled: "Приключен",
+  },
+}
+
+/** The single next step for a case, in at most three words. */
+export function caseNextStep(locale: Locale, status: string): string {
+  return (caseNextSteps[locale] ?? caseNextSteps.bg)[status] ?? (locale === "de" ? "Öffnen" : "Отвори")
 }

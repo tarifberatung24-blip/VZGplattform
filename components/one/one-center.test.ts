@@ -8,6 +8,7 @@ const documentCenter = read("components/one/personal-document-center.tsx")
 const caseCenter = read("components/one/personal-case-center.tsx")
 const attentionList = read("components/one/attention-list.tsx")
 const dashboard = read("components/dashboard/vzg-dashboard.tsx")
+const morePage = read("components/dashboard/dashboard-more.tsx")
 
 describe("personal document center", () => {
   it("derives the next step from the shared model instead of guessing it", () => {
@@ -44,9 +45,18 @@ describe("attention list", () => {
 })
 
 describe("one home", () => {
-  it("places the personal centers on the dashboard", () => {
-    for (const part of ["<PersonalCaseCenter", "<PersonalDocumentCenter", "<YourValueCard", "<AttentionList"]) {
-      expect(dashboard, `dashboard is missing ${part}`).toContain(part)
+  it("keeps only the case list on the simple dashboard", () => {
+    expect(dashboard).toContain("<PersonalCaseCenter")
+    // The heavier blocks move behind "Mehr"; the dashboard stays one screen.
+    for (const part of ["<PersonalDocumentCenter", "<YourValueCard", "<AttentionList"]) {
+      expect(dashboard, `dashboard should not render ${part}`).not.toContain(part)
     }
+  })
+
+  it("keeps the moved blocks reachable on the Mehr page", () => {
+    for (const part of ["<YourValueCard", "<AttentionList"]) {
+      expect(morePage, `Mehr page is missing ${part}`).toContain(part)
+    }
+    expect(morePage).toContain("navGroups")
   })
 })

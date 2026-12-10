@@ -40,14 +40,13 @@ export type OneCenterCopy = {
 export const oneCenterCopy: Record<Locale, OneCenterCopy> = {
   de: {
     attention: {
-      heading: "Was dich jetzt braucht",
-      intro: "Nur Dinge, bei denen du handeln kannst. Alles andere bearbeitet HORIZON für dich.",
+      heading: "Braucht dich",
+      intro: "Nur was du tun musst.",
     },
     documents: {
       heading: "Deine Dokumente",
-      intro:
-        "Jedes Dokument an einem Ort, mit dem einen nächsten Schritt, den es braucht. HORIZON liest, ordnet ein und schlägt vor; du bestätigst.",
-      empty: "Noch keine Dokumente. Lade ein Schreiben oder eine Rechnung hoch, dann zeigt HORIZON den nächsten Schritt.",
+      intro: "Dokumente und der nächste Schritt.",
+      empty: "Noch keine Dokumente.",
       reviewAction: "Erkannte Angaben prüfen",
       analyzeAction: "Auslesen starten",
       waitingLabel: "Wird gelesen",
@@ -56,9 +55,9 @@ export const oneCenterCopy: Record<Locale, OneCenterCopy> = {
       countReview: (count) => (count === 1 ? "1 Dokument braucht deine Prüfung" : `${count} Dokumente brauchen deine Prüfung`),
     },
     cases: {
-      heading: "Was für dich läuft",
-      intro: "Alles, was HORIZON gerade für dich vorbereitet, an einem Ort.",
-      empty: "Gerade läuft nichts. Wähle oben eine Aufgabe, dann öffnet HORIZON einen Vorgang.",
+      heading: "Meine Fälle",
+      intro: "Was gerade läuft.",
+      empty: "Keine offenen Fälle.",
       waitingHeading: "Wartet auf dich",
       progressHeading: "In Arbeit",
       waitingNote: "Hier fehlt noch eine Angabe von dir.",
@@ -69,14 +68,13 @@ export const oneCenterCopy: Record<Locale, OneCenterCopy> = {
   },
   bg: {
     attention: {
-      heading: "Какво те търси сега",
-      intro: "Само неща, по които ти можеш да действаш. Всичко останало HORIZON го движи за теб.",
+      heading: "Чака теб",
+      intro: "Само каквото ти трябва.",
     },
     documents: {
       heading: "Твоите документи",
-      intro:
-        "Всеки документ на едно място, с едната следваща стъпка, която му трябва. HORIZON чете, подрежда и предлага; ти потвърждаваш.",
-      empty: "Още няма документи. Качи писмо или фактура и HORIZON ще покаже следващата стъпка.",
+      intro: "Документи и следващата стъпка.",
+      empty: "Още няма документи.",
       reviewAction: "Провери разчетените данни",
       analyzeAction: "Стартирай изчитане",
       waitingLabel: "Чете се",
@@ -85,9 +83,9 @@ export const oneCenterCopy: Record<Locale, OneCenterCopy> = {
       countReview: (count) => (count === 1 ? "1 документ чака твоята проверка" : `${count} документа чакат твоята проверка`),
     },
     cases: {
-      heading: "Какво тече за теб",
-      intro: "Всичко, което HORIZON подготвя за теб в момента, на едно място.",
-      empty: "В момента нищо не тече. Избери задача отгоре и HORIZON ще отвори случай.",
+      heading: "Моите случаи",
+      intro: "Какво тече в момента.",
+      empty: "Няма отворени случаи.",
       waitingHeading: "Чака теб",
       progressHeading: "В работа",
       waitingNote: "Тук липсва още нещо от теб.",
