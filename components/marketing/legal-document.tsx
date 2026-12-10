@@ -60,14 +60,22 @@ export async function LegalDocument({
     { label: locale === "de" ? "Berufsbezeichnung" : "Професионално звание", value: legalProfile.occupation },
     { label: locale === "de" ? "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV und technische Umsetzung" : "Отговорник за съдържанието по § 18, ал. 2 MStV и техническата реализация", value: `${legalProfile.responsibleContentName}, ${legalProfile.responsibleContentPhone}, ${legalAddress().join(", ")}` },
   ]
+  const publicSections = copy.sections?.map((section) => ({
+    ...section,
+    paragraphs: section.paragraphs?.map((paragraph) => paragraph
+      .replaceAll("{{LEGAL_PROFILE_CONTROLLER}}", `${legalProfile.businessName}, vertreten durch ${legalProfile.representative}, ${legalAddress().join(", ")}; ${legalProfile.email}; Telefon ${legalProfile.phone}`)
+      .replaceAll("{{LEGAL_PROFILE_CONTRACTOR}}", `${legalProfile.businessName}, vertreten durch ${legalProfile.representative}, ${legalAddress().join(", ")}; ${legalProfile.email}; Telefon ${legalProfile.phone}`)),
+  }))
 
   return (
     <main className="min-h-screen bg-background px-4 py-12 text-foreground sm:py-16">
       <article className="paper mx-auto flex max-w-5xl flex-col gap-8 px-5 py-7 sm:px-9 sm:py-10">
         <header className="flex flex-col gap-4">
-          <p className="w-fit rounded border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200">
-            {kind !== "impressum" ? t("draftNotice") : null}
-          </p>
+          {kind !== "impressum" ? (
+            <p className="w-fit rounded border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200">
+              {t("draftNotice")}
+            </p>
+          ) : null}
           <div className="flex flex-col gap-2">
             <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
               {copy.title}
@@ -98,7 +106,7 @@ export async function LegalDocument({
           </section>
         ) : null}
 
-        {copy.sections?.map((section) => (
+        {publicSections?.map((section) => (
           <section key={section.title} className="flex flex-col gap-3 border-t border-border pt-6">
             <h2 className="text-xl font-semibold">{section.title}</h2>
             {section.paragraphs?.map((paragraph, index) => (
@@ -146,9 +154,11 @@ export async function LegalDocument({
           </section>
         ) : null}
 
-        <p className="border-t border-border pt-6 text-sm leading-6 text-muted-foreground">
-          {kind !== "impressum" ? t("closingNotice") : null}
-        </p>
+        {kind !== "impressum" ? (
+          <p className="border-t border-border pt-6 text-sm leading-6 text-muted-foreground">
+            {t("closingNotice")}
+          </p>
+        ) : null}
       </article>
     </main>
   )
