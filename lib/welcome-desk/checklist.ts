@@ -257,7 +257,7 @@ export type ChecklistItemState = {
  * `not_applicable`, so they neither count toward progress nor make an existing
  * case look unfinished. EU workers from Bulgaria and Romania need no work permit.
  */
-const OPTIONAL_STEP_DEFAULTS: Partial<Record<ChecklistStepKey, ChecklistStatus>> = {
+export const OPTIONAL_STEP_DEFAULTS: Partial<Record<ChecklistStepKey, ChecklistStatus>> = {
   arbeitserlaubnis: "not_applicable",
 }
 
@@ -268,6 +268,16 @@ function defaultStatus(key: ChecklistStepKey): ChecklistStatus {
 /** A fresh checklist: every required step to do, optional steps not applicable. */
 export function initialChecklistState(): ChecklistItemState[] {
   return CHECKLIST_ORDER.map((key) => ({ key, status: defaultStatus(key) }))
+}
+
+/**
+ * The rows worth persisting for a fresh checklist. An optional step still at its
+ * default is not stored: a missing row already reads back as that default, and
+ * this keeps case creation working before the migration that allows the
+ * optional step key has been applied.
+ */
+export function persistableChecklistState(items: readonly ChecklistItemState[]): ChecklistItemState[] {
+  return items.filter((item) => OPTIONAL_STEP_DEFAULTS[item.key] !== item.status)
 }
 
 /**
