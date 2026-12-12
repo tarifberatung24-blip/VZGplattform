@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { authorizeWelcomeDeskCase } from "@/lib/welcome-desk/server-access"
+import { WELCOME_DESK_ART9_FACT } from "@/lib/welcome-desk/pilot"
+import { buildDocumentEvidence } from "@/lib/welcome-desk/document-evidence"
 
 export const runtime = "nodejs"
 
@@ -29,7 +31,7 @@ export async function GET(
 
   const { data: documents, error } = await supabase
     .from("source_documents")
-    .select("id, path, mime, created_at")
+    .select("id, path, mime, created_at, size_bytes, sha256, status")
     .eq("owner_id", authorization.caseRecord.owner_id)
     .eq("case_id", caseId)
     .order("created_at", { ascending: false })
@@ -38,6 +40,56 @@ export async function GET(
 
   const admin = createAdminClient()
   if (!admin) return NextResponse.json({ code: "WELCOME_DESK_STORAGE_UNAVAILABLE" }, { status: 503 })
+
+  const [userConsent, userAuditEvents] = await Promise.all([
+    supabase
+      .from("extracted_facts")
+      .select("value")
+      .eq("owner_id", authorization.caseRecord.owner_id)
+      .eq("case_id", caseId)
+      .eq("key", WELCOME_DESK_ART9_FACT)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("audit_events")
+      .select("created_at, metadata")
+      .eq("case_id", caseId)
+      .eq("action", "document_intake_added")
+      .order("created_at", { ascending: false }),
+  ])
+  const userAuditCoversDocuments = documents.every((document) => (
+    userAuditEvents.data?.some((event) => {
+      const metadata = event.metadata
+      return metadata !== null
+        && typeof metadata === "object"
+        && !Array.isArray(metadata)
+        && "document_id" in metadata
+        && metadata.document_id === document.id
+    })
+  ))
+  const [adminConsent, adminAuditEvents] = await Promise.all([
+    userConsent.error || !userConsent.data?.length
+      ? admin
+          .from("extracted_facts")
+          .select("value")
+          .eq("owner_id", authorization.caseRecord.owner_id)
+          .eq("case_id", caseId)
+          .eq("key", WELCOME_DESK_ART9_FACT)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: userConsent.data, error: null }),
+    userAuditEvents.error || !userAuditCoversDocuments
+      ? admin
+          .from("audit_events")
+          .select("created_at, metadata")
+          .eq("case_id", caseId)
+          .eq("action", "document_intake_added")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: userAuditEvents.data, error: null }),
+  ])
+  if (adminConsent.error || adminAuditEvents.error) {
+    return NextResponse.json({ code: "WELCOME_DESK_EVIDENCE_UNAVAILABLE" }, { status: 503 })
+  }
+  const consentFact = adminConsent.data?.[0] ?? null
+  const auditEvents = adminAuditEvents.data ?? []
 
   const signedDocuments = await Promise.all(documents.map(async (document) => {
     const [view, download] = await Promise.all([
@@ -50,6 +102,11 @@ export async function GET(
       name: document.path.split("/").pop() ?? "document",
       mime: document.mime,
       createdAt: document.created_at,
+      evidence: buildDocumentEvidence({
+        document,
+        consentFact,
+        auditEvents,
+      }),
       viewUrl: view.data.signedUrl,
       downloadUrl: download.data.signedUrl,
     }
