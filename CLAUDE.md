@@ -1,22 +1,33 @@
-# Claude Code instructions
+@AGENTS.md
+@DESIGN.md
 
-Read `AGENTS.md` first for repository-wide execution, Git, and engineering-safety rules.
-Lessons from past reviews (checks, routing, i18n, security, migrations, tenants, AI features, UI) are in
-`docs/agent-playbook/` (start with its `README.md`). Rule order: owner's instruction, then
-`docs/agent-playbook/hard-rules.md`, then everything else.
-Before planning, proposing, or changing any HORIZON product behavior, read the complete
-`docs/HORIZON_CONSTITUTION.md`. The Constitution governs product intent and architecture
-invariants; `AGENTS.md` governs repository execution.
+## Product
+HORIZON by VZG: a platform mainly for Bulgarians living and working in Germany.
+- B2B entry point: Welcome Desk for employers hiring workers, with multilingual communication (bg/ro/de).
+- Consumer layers: letter/document explanation in 3 steps, contract and deadline tracking, partner offers.
 
-- Follow the owner's request and keep the change limited to its stated scope.
-- Inspect the current implementation and load only task-relevant code and documentation.
-- Do not require phase declarations, context-loader scripts, or legacy workflow checklists.
-- This repository provides an optional Claude Code PreToolUse guard in
-  `scripts/claude-guard.mjs`, covered by `scripts/claude-guard.test.mjs`. It is active only
-  when a local Claude Code environment installs/configures it as a hook.
-- The `.claude/` directory is gitignored and local to each developer; this repository does not
-  contain a tracked `.claude/settings.json`. Do not assume project-level Claude settings exist
-  or that the guard is installed. Preserve and obey the developer's locally configured permissions.
-- Never read secrets or customer data. Do not change production infrastructure, environment
-  variables, database schema/RLS, or deploy without the owner's explicit approval.
-- Report only checks actually run. Use the concise report format defined in `AGENTS.md`.
+## Stack
+- Next.js 16, next-intl (UI locales de/bg), Supabase. Render auto-deploys `main`.
+- Node `>=22.13 <23`, pnpm 10.34.9. Install with `pnpm install --frozen-lockfile`.
+
+## Validation
+```bash
+pnpm typecheck
+pnpm lint
+env -u NEXT_PUBLIC_SUPABASE_URL pnpm test
+NODE_OPTIONS=--max-old-space-size=6144 pnpm exec next build
+```
+- Build: not `pnpm build`, because the package.json script overrides `NODE_OPTIONS` with 3072 MB.
+- Run focused tests while iterating; run the full suite once at the end.
+
+## Hard rules
+- Never edit existing files in `supabase/migrations` or `supabase/rollback`. A new migration needs a
+  rollback and a timestamp later than the newest one in the folder.
+- Never apply SQL to any real database.
+- Without asking first: no new dependencies; no changes to `package.json`, lockfiles or `proxy.ts`.
+- `messages/*.json`: surgical edits only, UTF-8 without BOM.
+- Never read or print `.env` files or secrets.
+- No customer or worker data to external LLMs (GDPR).
+- One task = one branch from `main` = one PR. Never push to `main`, never merge.
+- Future ideas (AGENTS.md): don't build out-of-scope ideas. Add `docs/ideas/YYYY-MM-DD-slug.md` from
+  `docs/ideas/_TEMPLATE.md` on the `brainstorming-ideas` branch, then continue your task.
