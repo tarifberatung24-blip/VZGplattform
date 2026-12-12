@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { join, relative } from "node:path"
 import { describe, expect, it } from "vitest"
 import { publicPageMeta, publicPageMetadata } from "./public-pages"
 
@@ -31,13 +31,14 @@ describe("public page titles", () => {
     const branded: string[] = []
     for (const file of walk(join(process.cwd(), "app"))) {
       if (!file.endsWith("page.tsx") && !file.endsWith("layout.tsx")) continue
+      const sourcePath = relative(process.cwd(), file).split("\\").join("/")
       // Root and locale layouts own the default title and the template.
-      if (file.endsWith("/app/layout.tsx") || file.endsWith("/app/[locale]/layout.tsx")) continue
+      if (sourcePath === "app/layout.tsx" || sourcePath === "app/[locale]/layout.tsx") continue
       const source = readFileSync(file, "utf8")
       // An absolute title is allowed to carry the brand because it replaces the template.
-      const relative = source.replace(/title:\s*\{\s*absolute:[^}]+\}/g, "")
-      if (relative.includes('title: "') && /title:\s*["'`][^"'`]*HORIZON by VZG/.test(relative)) {
-        branded.push(file.replace(process.cwd() + "/", ""))
+      const relativeSource = source.replace(/title:\s*\{\s*absolute:[^}]+\}/g, "")
+      if (relativeSource.includes('title: "') && /title:\s*["'`][^"'`]*HORIZON by VZG/.test(relativeSource)) {
+        branded.push(sourcePath)
       }
     }
     expect(branded).toEqual([])

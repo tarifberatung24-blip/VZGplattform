@@ -21,6 +21,7 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import process from "node:process"
+import { fileURLToPath } from "node:url"
 
 import { collectPlatformHealth } from "./health-monitor.mjs"
 import { collectLegalFindings } from "./legal-monitor.mjs"
@@ -251,7 +252,7 @@ async function main() {
 }
 
 const invokedDirectly =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
 
 if (invokedDirectly) {
   main().catch((error) => {

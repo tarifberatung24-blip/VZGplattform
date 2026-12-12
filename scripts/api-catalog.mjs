@@ -38,8 +38,8 @@ function listRouteFiles(dir, out = []) {
  * The `[locale]` wrapper is not used for API routes, so no stripping is needed.
  */
 function routePath(file) {
-  const rel = path.relative(path.join(root, "app"), file)
-  return "/" + rel.replace(/\/route\.ts$/, "").replace(/\\/g, "/")
+  const rel = path.relative(path.join(root, "app"), file).replace(/\\/g, "/")
+  return "/" + rel.replace(/\/route\.ts$/, "")
 }
 
 /**
