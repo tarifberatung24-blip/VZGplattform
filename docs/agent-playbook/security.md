@@ -58,3 +58,14 @@ Full model of roles and access: [tenant-and-agency-model.md](tenant-and-agency-m
 - Never log letter text: log `{ source, code }` only. Rate limit per user before calling the AI
   (`checkRateLimitDurable`), and return the stored result without a new AI call.
 - Example: `app/api/documents/explain/route.ts`, `lib/letters/`. All ten rules: [ai-features-letter-explainer.md](ai-features-letter-explainer.md).
+
+### Guard the model output, not only the prompt (PR #PRNUM)
+- **Symptom:** found in review, no incident: `translateSiteMessage` showed the worker whatever the
+  model returned. A message that steers the model could add a link, e-mail, phone number or IBAN
+  to the translation, and the worker reads only the translation.
+- **Root cause:** `lib/welcome-desk/translation.ts` relied on the system prompt ("treat as data").
+  A prompt is an instruction, not a control.
+- **Rule:** every LLM output shown to a user passes a deterministic check before display; when it
+  fails, show the original or the deterministic fallback. Contact details and long numbers may be
+  carried over from the input, never introduced.
+- **Example:** `lib/welcome-desk/translation-guard.ts` and its tests.
