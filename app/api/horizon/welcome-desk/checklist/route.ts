@@ -7,6 +7,7 @@ import {
   isChecklistStatus,
   isChecklistStepKey,
   normalizeChecklistState,
+  persistableChecklistState,
   summarizeChecklist,
   type ChecklistItemState,
   type ChecklistStatus,
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
 
   const caseId = created.data.id
   const invitePath = await rememberInvite(supabase, user.id, caseId)
-  const rows = checklist.map((item) => ({
+  const rows = persistableChecklistState(checklist).map((item) => ({
     owner_id: user.id,
     case_id: caseId,
     step_key: item.key,

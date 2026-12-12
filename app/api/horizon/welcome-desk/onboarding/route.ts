@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { createCaseEngine } from "@/lib/horizon/case"
-import { isWorkerLanguage } from "@/lib/welcome-desk/checklist"
+import { isWorkerLanguage, persistableChecklistState } from "@/lib/welcome-desk/checklist"
 import { buildEmployerCase } from "@/lib/welcome-desk/employer-case"
 import { caseInviteExists, issueCaseInvite } from "@/lib/welcome-desk/invite"
 import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
@@ -185,7 +185,7 @@ export async function POST(request: Request) {
   // Repair path: a previous attempt may have created the case but failed before
   // the checklist or invite. Upserting is idempotent (`ignoreDuplicates`) so an
   // existing checklist keeps its progress.
-  const rows = checklist.map((item) => ({
+  const rows = persistableChecklistState(checklist).map((item) => ({
     owner_id: engine.userId,
     case_id: caseId,
     step_key: item.key,

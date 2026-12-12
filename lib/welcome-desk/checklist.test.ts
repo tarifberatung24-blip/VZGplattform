@@ -5,6 +5,7 @@ import {
   checklistStep,
   initialChecklistState,
   normalizeChecklistState,
+  persistableChecklistState,
   renderChecklist,
   summarizeChecklist,
   type ChecklistItemState,
@@ -68,6 +69,12 @@ describe("welcome desk checklist", () => {
     expect(state.filter((item) => item.key !== "arbeitserlaubnis").every((item) => item.status === "todo")).toBe(true)
     expect(state.find((item) => item.key === "arbeitserlaubnis")?.status).toBe("not_applicable")
     expect(summarizeChecklist(state).applicable).toBe(6)
+  })
+
+  it("does not persist optional steps that are still at their default", () => {
+    const persisted = persistableChecklistState(initialChecklistState())
+    expect(persisted.map((item) => item.key)).toEqual(CHECKLIST_ORDER.filter((key) => key !== "arbeitserlaubnis"))
+    expect(persistableChecklistState([{ key: "arbeitserlaubnis", status: "todo" }])).toHaveLength(1)
   })
 
   it("normalizes a partial or stale set into the full ordered list", () => {
