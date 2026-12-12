@@ -13,7 +13,7 @@ import { ManagerHiring } from "./manager/hiring"
 import { NotificationsInbox } from "./manager/notifications-inbox"
 import { ManagerLive } from "./manager/live"
 import { ManagerCaseSheet } from "./manager/case-sheet"
-import { ManagerCandidateDialog, ManagerEmployeeDialog } from "./manager/dialogs"
+import { ManagerCandidateDialog, ManagerCsvImportDialog, ManagerEmployeeDialog } from "./manager/dialogs"
 import { ManagerCandidateDocumentsDialog } from "./manager/candidate-documents-dialog"
 import { useCandidateDocuments } from "./manager/use-candidate-documents"
 import {
@@ -59,7 +59,10 @@ export function StandortPanel({ locale }: { locale: string }) {
   const [documentsFailed, setDocumentsFailed] = useState(false)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [candidatesLoading, setCandidatesLoading] = useState(false)
+  const [candidatesRefreshKey, setCandidatesRefreshKey] = useState(0)
   const [candidateDialogOpen, setCandidateDialogOpen] = useState(false)
+  const [csvImportOpen, setCsvImportOpen] = useState(false)
+  const [csvImportPending, setCsvImportPending] = useState(false)
   const [candidateForm, setCandidateForm] = useState<CandidateIntake>({
     name: "",
     role: "",
@@ -160,7 +163,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         if (active) setCandidatesLoading(false)
       })
     return () => { active = false }
-  }, [canManageHiring, copy.failed, view])
+  }, [canManageHiring, candidatesRefreshKey, copy.failed, view])
 
   const loadLiveWorkers = useCallback(async () => {
     try {
@@ -404,6 +407,55 @@ export function StandortPanel({ locale }: { locale: string }) {
     }
   }
 
+  async function importHiringCsv(file: File): Promise<string | null> {
+    if (csvImportPending) return null
+    setCsvImportPending(true)
+    setError(null)
+    const form = new FormData()
+    form.set("file", file)
+    if (candidateOrganizationId) form.set("organizationId", candidateOrganizationId)
+    try {
+      const response = await fetch("/api/horizon/welcome-desk/hiring/import", {
+        method: "POST",
+        body: form,
+      })
+      const body = await response.json().catch(() => null) as {
+        code?: string
+        imported?: unknown
+        skipped?: unknown
+        rejected?: unknown
+      } | null
+      if (!response.ok) {
+        setError(body?.code === "WELCOME_DESK_ORGANIZATION_REQUIRED"
+          ? copy.csvImportOrganizationRequired
+          : body?.code === "WELCOME_DESK_HIRING_FORBIDDEN" || body?.code === "WELCOME_DESK_ORG_FORBIDDEN"
+            ? copy.forbidden
+            : response.status === 400 || response.status === 413
+              ? copy.csvImportInvalid
+              : copy.failed)
+        return null
+      }
+      const imported = body?.imported
+      const skipped = body?.skipped
+      const rejected = body?.rejected
+      if (
+        typeof imported !== "number" || !Number.isInteger(imported) ||
+        typeof skipped !== "number" || !Number.isInteger(skipped) ||
+        !Array.isArray(rejected)
+      ) {
+        setError(copy.failed)
+        return null
+      }
+      setCandidatesRefreshKey((current) => current + 1)
+      return copy.csvImportSummary(imported, skipped, rejected.length)
+    } catch {
+      setError(copy.failed)
+      return null
+    } finally {
+      setCsvImportPending(false)
+    }
+  }
+
   async function changeCandidateStage(candidateId: string, stage: Candidate["stage"]) {
     try {
       const response = await fetch("/api/horizon/welcome-desk/hiring", {
@@ -609,6 +661,19 @@ export function StandortPanel({ locale }: { locale: string }) {
               loading={candidatesLoading}
               copiedId={copiedId}
               pendingCandidateId={pendingCandidateId}
+              onOpenCsvImport={() => {
+                setError(null)
+                setCsvImportOpen(true)
+              }}
+              onDownloadCsvTemplate={() => {
+                const blob = new Blob(["name,role,site,language,contact\r\n"], { type: "text/csv;charset=utf-8" })
+                const url = URL.createObjectURL(blob)
+                const link = document.createElement("a")
+                link.href = url
+                link.download = "welcome-desk-hiring-template.csv"
+                link.click()
+                window.setTimeout(() => URL.revokeObjectURL(url), 0)
+              }}
               onChangeStage={(candidateId, stage) => void changeCandidateStage(candidateId, stage)}
               onMoveToOnboarding={(candidate) => void moveCandidateToOnboarding(candidate)}
               onOpenDocuments={(candidate) => void candidateDocs.openDialog(candidate)}
@@ -671,6 +736,17 @@ export function StandortPanel({ locale }: { locale: string }) {
         }
         onOrganization={setCandidateOrganizationId}
         onSubmit={() => void createCandidate()}
+      />
+
+      <ManagerCsvImportDialog
+        copy={copy}
+        open={csvImportOpen}
+        pending={csvImportPending}
+        organizationId={candidateOrganizationId}
+        orgs={hiringOrgs}
+        onOpenChange={setCsvImportOpen}
+        onOrganization={setCandidateOrganizationId}
+        onImport={importHiringCsv}
       />
 
       <ManagerCandidateDocumentsDialog
