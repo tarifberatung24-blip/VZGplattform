@@ -1046,7 +1046,11 @@
         "unavailable": "Noch nicht freigeschaltet.",
         "invalid": "Bitte E-Mail prüfen.",
         "failed": "Fehlgeschlagen."
-      }
+      },
+      "stats": {
+        "members": "Mitglieder"
+      },
+      "invite": "Einladen"
     }
   },
   "letterExplainer": {

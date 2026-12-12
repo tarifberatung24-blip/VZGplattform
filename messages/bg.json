@@ -1046,7 +1046,11 @@
         "unavailable": "Още не е активирано.",
         "invalid": "Проверете имейла.",
         "failed": "Неуспешно."
-      }
+      },
+      "stats": {
+        "members": "Членове"
+      },
+      "invite": "Покани"
     }
   },
   "letterExplainer": {

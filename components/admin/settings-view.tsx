@@ -1,18 +1,19 @@
 import { adminCopy } from "@/lib/admin/ui-copy"
 import type { AdminLocale } from "@/lib/admin/locale"
 import type { SettingRow } from "@/lib/admin/settings"
+import { GlassCard, AccentCard } from "@/components/ui/desk"
 
 /** Which variables are present. The value is never read, so it cannot be shown. */
 export function SettingsView({ locale, rows }: { locale: AdminLocale; rows: SettingRow[] }) {
   const copy = adminCopy(locale)
   return (
-    <div className="px-4 py-6 sm:px-6">
-      <header className="border-b border-border pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{copy.settingsTitle}</h1>
+    <GlassCard className="p-6">
+      <AccentCard className="p-4 border-b border-border pb-4">
+        <h1 className="text-xl font-semibold tracking-tight">{copy.settingsTitle}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{copy.settingsSubtitle}</p>
         <p className="mt-2 text-xs text-muted-foreground">{copy.settingsNote}</p>
-      </header>
-      <div className="paper mt-5 overflow-x-auto">
+      </AccentCard>
+      <div className="paper mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -32,8 +33,8 @@ export function SettingsView({ locale, rows }: { locale: AdminLocale; rows: Sett
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
-    </div>
+    </GlassCard>
   )
 }
