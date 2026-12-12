@@ -62,6 +62,67 @@ describe("checkTranslationOutput", () => {
     expect(checkTranslationOutput(original, "Ok.")).toEqual({ ok: false, reason: "length" })
   })
 
+  describe("review findings (PR #317)", () => {
+    it("accepts a phone number whose area code loses its parentheses", () => {
+      expect(checkTranslationOutput("Ruf mich unter (030) 12345678 an.", "Обади ми се на 030 12345678.")).toEqual({ ok: true })
+    })
+
+    it("still rejects a new phone number written with an area code in parentheses", () => {
+      expect(checkTranslationOutput("Обади се на HR.", "Ruf HR unter (030) 12345678 an.")).toEqual({
+        ok: false,
+        reason: "new_number",
+      })
+    })
+
+    it("accepts a date written in words in the original and in digits in the translation", () => {
+      expect(checkTranslationOutput("Bitte komm am 12. Dezember 2026 zur Arbeit.", "Моля, ела на работа на 12.12.2026 г.")).toEqual({
+        ok: true,
+      })
+    })
+
+    it("accepts an ISO date in the translation", () => {
+      expect(checkTranslationOutput("Start am 5. Januar 2027.", "Start on 2027-01-05.")).toEqual({ ok: true })
+    })
+
+    it("still rejects a new phone number that starts like a date", () => {
+      expect(checkTranslationOutput("Обади се на HR.", "Ruf HR an: 12.12.2026.4567")).toEqual({ ok: false, reason: "new_number" })
+    })
+
+    it("rejects a link whose path case was changed", () => {
+      expect(checkTranslationOutput("Виж https://firma.de/Plan", "Siehe https://firma.de/plan")).toEqual({
+        ok: false,
+        reason: "new_link",
+      })
+    })
+
+    it("rejects a link whose scheme was changed", () => {
+      expect(checkTranslationOutput("Виж https://firma.de/plan", "Siehe http://firma.de/plan")).toEqual({
+        ok: false,
+        reason: "new_link",
+      })
+    })
+
+    it("accepts a link whose host case differs", () => {
+      expect(checkTranslationOutput("Виж https://Firma.DE/plan", "Siehe https://firma.de/plan")).toEqual({ ok: true })
+    })
+
+    it("rejects an IBAN whose country code was changed", () => {
+      expect(
+        checkTranslationOutput("Сметка: DE89 3704 0044 0532 0130 00", "Konto: AT89 3704 0044 0532 0130 00"),
+      ).toEqual({ ok: false, reason: "new_number" })
+    })
+
+    it("rejects an IBAN whose letters in the account part were changed", () => {
+      expect(
+        checkTranslationOutput("Account: GB82 WEST 1234 5698 7654 32", "Сметка: GB82 EAST 1234 5698 7654 32"),
+      ).toEqual({ ok: false, reason: "new_number" })
+    })
+
+    it("accepts the same IBAN with different spacing", () => {
+      expect(checkTranslationOutput("Сметка: DE89370400440532013000", "Konto: DE89 3704 0044 0532 0130 00")).toEqual({ ok: true })
+    })
+  })
+
   it("allows a short original to have a somewhat longer translation", () => {
     expect(checkTranslationOutput("Да", "Ja, einverstanden")).toEqual({ ok: true })
   })
