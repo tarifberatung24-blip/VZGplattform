@@ -10,6 +10,9 @@ const state = vi.hoisted(() => ({
   documentCount: 0,
   art9Facts: 0,
   inserts: [] as Array<{ table: string; payload: unknown }>,
+  rpcCalls: [] as Array<{ name: string; payload: unknown }>,
+  rpcError: null as { code?: string } | null,
+  storageUploads: 0,
 }))
 
 vi.mock("./invite", () => ({ findCaseInvite: vi.fn(async () => ({ caseId: "33333333-3333-4333-8333-333333333333", ownerId: "11111111-1111-4111-8111-111111111111" })) }))
@@ -21,7 +24,11 @@ vi.mock("@/lib/horizon/intake/document", () => ({
 
 vi.mock("@/lib/office/supabase/admin", () => ({
   createAdminClient: () => ({
-    storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) },
+    storage: { from: () => ({ upload: async () => { state.storageUploads += 1; return { error: null } }, remove: async () => ({ error: null }) }) },
+    rpc: async (name: string, payload: unknown) => {
+      state.rpcCalls.push({ name, payload })
+      return { data: "fact-1", error: state.rpcError }
+    },
     from: (table: string) => {
       let op = "select"
       let payload: unknown
@@ -58,6 +65,9 @@ describe("saveInvitedDocument limits (audit L5)", () => {
     state.documentCount = 0
     state.art9Facts = 0
     state.inserts = []
+    state.rpcCalls = []
+    state.rpcError = null
+    state.storageUploads = 0
   })
 
   it("refuses an upload once the case holds the maximum number of documents", async () => {
@@ -72,11 +82,29 @@ describe("saveInvitedDocument limits (audit L5)", () => {
     const result = await saveInvitedDocument({ token: TOKEN, step: "krankenkasse", consent: "yes", file: file() })
     expect(result).toEqual({ ok: true })
     expect(state.inserts.filter((row) => row.table === "extracted_facts")).toHaveLength(0)
+    expect(state.rpcCalls).toHaveLength(0)
   })
 
-  it("records the Art. 9 consent on the first sensitive upload", async () => {
+  it("records Art. 9 consent through its dedicated RPC before the first sensitive upload", async () => {
     const result = await saveInvitedDocument({ token: TOKEN, step: "krankenkasse", consent: "yes", file: file() })
     expect(result).toEqual({ ok: true })
-    expect(state.inserts.filter((row) => row.table === "extracted_facts")).toHaveLength(1)
+    expect(state.inserts.filter((row) => row.table === "extracted_facts")).toHaveLength(0)
+    expect(state.rpcCalls).toHaveLength(1)
+    expect(state.rpcCalls[0]).toMatchObject({
+      name: "welcome_desk_record_worker_art9_consent",
+      payload: {
+        p_owner_id: OWNER,
+        p_case_id: CASE,
+        p_evidence: "welcome-desk-art9-v1",
+      },
+    })
+  })
+
+  it("fails closed before storage when the consent RPC is unavailable", async () => {
+    state.rpcError = { code: "PGRST202" }
+    const result = await saveInvitedDocument({ token: TOKEN, step: "krankenkasse", consent: "yes", file: file() })
+    expect(result).toEqual({ ok: false, error: "UPLOAD_FAILED" })
+    expect(state.storageUploads).toBe(0)
+    expect(state.inserts.filter((row) => row.table === "source_documents")).toHaveLength(0)
   })
 })
