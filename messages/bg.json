@@ -166,6 +166,12 @@
     "more": "Още",
     "letters": "Писма"
   },
+  "appShell": {
+    "navigation": "Основна навигация",
+    "search": "Търсене",
+    "notifications": "Известия",
+    "openNavigation": "Отвори навигацията"
+  },
   "dashboardMore": {
     "title": "Още",
     "description": "Всички области.",

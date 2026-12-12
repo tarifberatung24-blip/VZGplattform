@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { join, relative as relativeToRoot } from "node:path"
 import { describe, expect, it } from "vitest"
 import { isAdminPath, isKintexWorkspacePath } from "@/lib/kintex-navigation"
 import { isProtectedAppPath } from "@/lib/supabase/auth-routing"
@@ -33,7 +33,7 @@ const adminPages = walk(join(root, "app/[locale]/admin")).filter((file) => file.
 
 describe("admin console contract", () => {
   it("has a page for every navigation destination", () => {
-    const relative = adminPages.map((file) => file.replace(root + "/", ""))
+    const relative = adminPages.map((file) => relativeToRoot(root, file).split("\\").join("/"))
     for (const item of ADMIN_NAV) {
       const page = item.href === "/admin" ? "app/[locale]/admin/page.tsx" : `app/[locale]/admin${item.href.slice("/admin".length)}/page.tsx`
       expect(relative, `${item.id} (${item.href}) has no page`).toContain(page)
@@ -69,7 +69,7 @@ describe("admin console contract", () => {
     const proxy = read("proxy.ts")
     const paths = [...proxy.matchAll(/"(\/admin(?:\/[a-z-]+)*)"/g)].map((match) => match[1])
     for (const page of adminPages) {
-      const slug = page.replace(root + "/app/[locale]", "").replace(/\/page\.tsx$/, "")
+      const slug = relativeToRoot(root, page).split("\\").join("/").replace("app/[locale]", "").replace(/\/page\.tsx$/, "")
       if (slug.includes("[")) continue
       const path = slug === "" ? "/admin" : slug
       expect(paths, `${path} missing from proxy localizedStaticPaths`).toContain(path)

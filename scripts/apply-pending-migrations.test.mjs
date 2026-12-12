@@ -7,6 +7,11 @@ import { test } from "node:test"
 
 const script = path.join(process.cwd(), "scripts", "ci", "apply-pending-migrations.sh")
 
+// The script under test is POSIX shell. Windows agents have no `bash` on PATH,
+// so the suite skips instead of failing on a tool that is absent by design.
+const hasBash = spawnSync("bash", ["--version"], { encoding: "utf8" }).status === 0
+const shellTest = hasBash ? test : (name) => test(name, { skip: "bash is not available on this platform" })
+
 function run(env) {
   return spawnSync("bash", [script], {
     env: { ...process.env, ...env },
@@ -14,14 +19,14 @@ function run(env) {
   })
 }
 
-test("refuses to run without the protected production database URL", () => {
+shellTest("refuses to run without the protected production database URL", () => {
   const result = run({ DB_URL: "", VZG_DB_PASSWORD: "" })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /DB_URL is not set\. A protected production database URL is required/)
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /postgres(ql)?:\/\//)
 })
 
-test("does not fall back to the former repository-level backup password", () => {
+shellTest("does not fall back to the former repository-level backup password", () => {
   const result = run({
     DB_URL: "",
     VZG_DB_PASSWORD: "not-the-real-password",
@@ -32,7 +37,7 @@ test("does not fall back to the former repository-level backup password", () => 
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /backup session-pooler connection/)
 })
 
-test("parses a protected Postgres URL without printing its password", () => {
+shellTest("parses a protected Postgres URL without printing its password", () => {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), "psql-stub-"))
   const capture = path.join(bin, "capture.txt")
   const stub = [
@@ -62,7 +67,7 @@ test("parses a protected Postgres URL without printing its password", () => {
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /test-secret|must-not-be-used/)
 })
 
-test("refuses a URL that is not a Postgres connection string", () => {
+shellTest("refuses a URL that is not a Postgres connection string", () => {
   const result = run({ DB_URL: "not-a-url" })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /not a usable Postgres URL/)

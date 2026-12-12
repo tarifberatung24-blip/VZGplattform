@@ -14,8 +14,14 @@ const OUTPUT = path.join(process.cwd(), "lib", "admin", "api-catalog.generated.t
  */
 test("committed API catalog matches the app/api tree", () => {
   const expected = renderModule(buildCatalog())
-  const actual = fs.readFileSync(OUTPUT, "utf8")
-  assert.equal(actual, expected, "lib/admin/api-catalog.generated.ts is stale — run `node scripts/api-catalog.mjs`")
+  // Compare content, not the checkout's line endings: on Windows `core.autocrlf`
+  // rewrites the committed file to CRLF while the generator emits LF.
+  const actual = fs.readFileSync(OUTPUT, "utf8").replace(/\r\n/g, "\n")
+  assert.equal(
+    actual,
+    expected.replace(/\r\n/g, "\n"),
+    "lib/admin/api-catalog.generated.ts is stale — run `node scripts/api-catalog.mjs`",
+  )
 })
 
 test("the generator finds routes and assigns methods", () => {
