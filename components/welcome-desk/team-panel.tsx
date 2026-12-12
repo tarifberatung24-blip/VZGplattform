@@ -15,6 +15,7 @@ type Member = {
   role: "worker" | "member"
   email: string | null
   initials: string
+  self?: boolean
 }
 
 type Org = { id: string; name: string }
@@ -33,10 +34,12 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
+  const [roleFilter, setRoleFilter] = useState<"" | "worker" | "member">("")
 
   const describe = useCallback((code: unknown) => {
     const key = typeof code === "string" ? code : undefined
-    return key ? (copy.errors as any)[key] : copy.errors.failed
+    const errors: Record<string, string> = copy.errors
+    return (key && errors[key]) || copy.errors.failed
   }, [copy])
 
   const load = useCallback(async () => {
@@ -90,7 +93,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
       m.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       m.userId.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (m.initials && m.initials.toLowerCase().includes(searchQuery.toLowerCase()))
-    const matchesRole = !role || m.role === role
+    const matchesRole = !roleFilter || m.role === roleFilter
     return matchesSearch && matchesRole
   })
 
@@ -153,8 +156,8 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
             </label>
 
             <PillButton
+              type="submit"
               disabled={pending}
-              className="hidden sm:inline-flex"
             >
               {copy.add}
             </PillButton>
@@ -174,10 +177,10 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
               {roleFilterOptions.map(({ value, label, icon }) => (
                 <PillButton
                   key={value}
-                  variant={role === value ? "accent" : "glass"}
+                  variant={roleFilter === value ? "accent" : "glass"}
                   className="hidden sm:inline-flex"
                   onClick={() => {
-                    setRole(value === "member" ? "member" : "worker")
+                    setRoleFilter(value === "member" ? "member" : value === "worker" ? "worker" : "")
                     setSearchQuery("")
                   }}
                 >
@@ -189,7 +192,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
         </GlassCard>
 
         <GlassCard>
-          <div className="text-sm text-slate-500">С odds: {filteredMembers.length} от {members.length}</div>
+          <div className="text-sm text-slate-500">{copy.stats.members}: {filteredMembers.length} / {members.length}</div>
           <GlassCard className="p-4">
             {filteredMembers.length === 0 ? (
               <p className="text-center text-slate-400">{copy.noMembers}</p>
@@ -199,6 +202,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
                   <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
                       {member.email ?? `${member.userId.slice(0, 8)}...`}
+                      {member.self ? <span className="ml-2 text-xs text-slate-400">{copy.you}</span> : null}
                     </span>
                     <Badge
                       className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-[var(--accent)] text-white"

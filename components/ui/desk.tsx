@@ -284,7 +284,7 @@ export type PillButtonProps = {
   disabled?: boolean
   title?: string
   "aria-label"?: string
-} & ({ href: string } | { href?: undefined })
+} & ({ href: string } | ({ href?: undefined } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "className" | "children">))
 
 /** Rounded-full action. Renders a link when `href` is set; pass an already localized path. */
 export function PillButton({
@@ -297,6 +297,7 @@ export function PillButton({
   "aria-label": ariaLabel,
   className,
   children,
+  ...buttonProps
 }: PillButtonProps) {
   const classes = cn(
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold",
@@ -322,7 +323,8 @@ export function PillButton({
 
   return (
     <button
-      type="button"
+      {...buttonProps}
+      type={("type" in buttonProps ? buttonProps.type : undefined) ?? "button"}
       onClick={onClick}
       disabled={disabled}
       title={title}
