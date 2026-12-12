@@ -14,6 +14,7 @@
  */
 
 import type { Locale } from "@/lib/i18n/dictionaries"
+import type { NextAction } from "@/lib/welcome-desk/next-actions"
 
 /** Whether a section has data, is genuinely empty, or could not be loaded. */
 export const SECTION_STATES = ["ready", "empty", "unavailable"] as const
@@ -70,6 +71,8 @@ export type ControlTowerInput = {
   documents: TowerDocument[] | null
   runs: TowerRun[] | null
   approvals: TowerApproval[] | null
+  /** Role-scoped Welcome Desk actions; `null` means at least one source was unavailable. */
+  nextActions: NextAction[] | null
   /** Agent runs waiting for a human decision, from the run summary. */
   awaitingApprovalCount: number | null
 }
@@ -95,6 +98,7 @@ export type ControlTowerViewModel = {
   documents: ControlTowerSection<TowerDocument>
   runs: ControlTowerSection<TowerRun>
   approvals: ControlTowerSection<TowerApproval>
+  nextActions: ControlTowerSection<NextAction>
   awaitingApprovalCount: number | null
   /** A single ordered list of the next things to look at, across all sections. */
   attention: AttentionItem[]
@@ -152,6 +156,7 @@ export function buildControlTower(input: ControlTowerInput): ControlTowerViewMod
     documents: section(input.documents),
     runs: section(input.runs),
     approvals: section(input.approvals),
+    nextActions: section(input.nextActions),
     awaitingApprovalCount: input.awaitingApprovalCount,
     attention: buildAttentionList(input),
   }

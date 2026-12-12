@@ -21,6 +21,7 @@ const base: ControlTowerInput = {
   ],
   runs: [{ id: "r1", objective: "Check", status: "completed", createdAt: "2026-01-05" }],
   approvals: [{ id: "ap1", summary: "Letter ready", runId: "r1", requestedAt: "2026-01-05" }],
+  nextActions: [],
   awaitingApprovalCount: 1,
 }
 
@@ -52,6 +53,22 @@ describe("buildControlTower", () => {
   it("carries the awaiting approval count through", () => {
     expect(buildControlTower(base).awaitingApprovalCount).toBe(1)
     expect(buildControlTower({ ...base, awaitingApprovalCount: null }).awaitingApprovalCount).toBeNull()
+  })
+
+  it("tracks Welcome Desk actions as ready, empty, or unavailable", () => {
+    expect(buildControlTower({ ...base, nextActions: null }).nextActions.state).toBe("unavailable")
+    expect(buildControlTower(base).nextActions.state).toBe("empty")
+    expect(buildControlTower({
+      ...base,
+      nextActions: [{
+        id: "step:1",
+        priority: 1,
+        kind: "openStep",
+        caseId: "case-1",
+        href: "/guide/case-1",
+        copyKey: "openStep",
+      }],
+    }).nextActions.state).toBe("ready")
   })
 })
 

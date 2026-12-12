@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, FileText, ListChecks, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { DeskCard, DeskSectionHeader, DeskStatusBadge } from "@/components/ui/desk"
 import { localizedPath } from "@/lib/i18n/routing"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { controlTowerCopy, type ControlTowerCopy } from "@/lib/control-tower/copy"
@@ -144,6 +145,40 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
           </ul>
         )}
       </section>
+
+      <DeskCard className="mb-8">
+        <DeskSectionHeader
+          title={copy.nextActionsHeading}
+          count={model.nextActions.state === "ready" ? model.nextActions.items.length : undefined}
+        />
+        <div className="p-4">
+          {model.nextActions.state === "unavailable" ? (
+            <p role="status" className="text-sm text-slate-600">{copy.nextActionsUnavailable}</p>
+          ) : model.nextActions.state === "empty" ? (
+            <p className="text-sm text-slate-500">{copy.nextActionsEmpty}</p>
+          ) : (
+            <ul className="space-y-2">
+              {model.nextActions.items.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={l(item.href)}
+                    aria-label={`${copy.nextActionLabels[item.copyKey]}, ${copy.nextActionPriority(item.priority)}`}
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2"
+                  >
+                    <span className="min-w-0 truncate font-medium">{copy.nextActionLabels[item.copyKey]}</span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <DeskStatusBadge tone={item.priority === 1 ? "danger" : item.priority === 2 ? "warning" : "neutral"}>
+                        {copy.nextActionPriority(item.priority)}
+                      </DeskStatusBadge>
+                      <ArrowRight className="size-4 text-slate-500" aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </DeskCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionFrame title={copy.inProgress} icon={<Clock3 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/runs"), label: copy.openRuns }}>

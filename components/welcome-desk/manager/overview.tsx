@@ -98,6 +98,38 @@ export function ManagerOverview({
         ))}
       </div>
 
+      <section className={cn(CARD, "min-w-0")}>
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <h2 className="text-sm font-semibold text-slate-900">{copy.nextActionsHeading}</h2>
+          <span className="text-xs text-slate-500">{Math.min(attention.length, 3)}</span>
+        </div>
+        {attention.length === 0 ? (
+          <p className="p-5 text-sm text-slate-500">{copy.nextActionsEmpty}</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {attention.slice(0, 3).map(({ item, progress }) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenCase(item.id)}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/40"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-900">{displayName(item.title)}</span>
+                    <span className="text-xs text-slate-500">{progress.percent}% · {copy.open}</span>
+                  </span>
+                  {progress.blocked > 0 ? (
+                    <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
+                      {copy.blockedBadge}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="grid gap-4 xl:grid-cols-2">
         <section className={cn(CARD, "min-w-0")}>
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
