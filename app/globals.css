@@ -214,6 +214,31 @@
   --glass-sheen: rgb(139 92 246 / 0.34);
   --glass-shadow: 0 10px 40px -18px rgb(59 91 255 / 0.55);
 }
+/* Light theme foundation (feat/light-theme-foundation).
+   The warm, glassy light workspace: a peach-to-maroon page gradient, translucent
+   white glass surfaces, a maroon accent and warm ink text.
+
+   The block is scoped to `.horizon-light` (the workspace shell root) on purpose:
+   `--accent`, `--radius`, `--shadow` and `--glass-border` already exist at
+   `:root` and are used by the public site, so re-declaring them there would
+   repaint every existing surface. Components in `components/ui/desk.tsx` and
+   `components/ui/app-shell.tsx` read these variables; anything rendered outside
+   `.horizon-light` keeps the current appearance. */
+.horizon-light {
+  --bg-gradient: linear-gradient(135deg, #f2e3db 0%, #e8c4bc 45%, #d8a7a0 75%, #5a2a27 130%);
+  --glass: rgba(255, 255, 255, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --accent: #6e2b2d;
+  --accent-soft: #e5a9a6;
+  --text: #2c1a1a;
+  --text-muted: #7a6563;
+  --radius: 24px;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  color: var(--text);
+  background: var(--bg-gradient);
+  background-attachment: fixed;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -166,6 +166,12 @@
     "more": "Mehr",
     "letters": "Briefe"
   },
+  "appShell": {
+    "navigation": "Hauptnavigation",
+    "search": "Suchen",
+    "notifications": "Benachrichtigungen",
+    "openNavigation": "Navigation öffnen"
+  },
   "dashboardMore": {
     "title": "Mehr",
     "description": "Alle Bereiche.",

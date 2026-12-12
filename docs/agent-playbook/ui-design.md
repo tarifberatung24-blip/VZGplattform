@@ -25,6 +25,22 @@
   of received letters and emails, and learns how to react correctly to each letter.
 - It must use the same Desk design as the dashboard, not the staff/manager Welcome Desk.
 
+## Lesson: keep the light theme in a scoped token block (2026-12-12)
+- The light theme tokens (`--bg-gradient`, `--glass`, `--glass-border`, `--accent`,
+  `--accent-soft`, `--text`, `--text-muted`, `--radius`, `--shadow`) live in
+  `app/globals.css` under **`.horizon-light`**, not `:root`.
+- `:root` already declares `--accent`, `--radius`, `--shadow` and `--glass-border` for the
+  public site. Re-declaring them at `:root` silently repaints every existing surface, so a
+  new theme is always scoped to the element that opts in. A portal (the mobile `Sheet`)
+  needs the same class because it renders outside the shell subtree.
+- Read the variables from components (`glassSurface`, `bg-[var(--accent)]`,
+  `text-[color:var(--text)]`); do not copy hex values into class names, or Part 2 changes
+  the token and the copied literal stays behind.
+- `next build` strips a `backdrop-filter` declared in raw CSS; use the Tailwind
+  `backdrop-blur-*` utility for glass surfaces.
+- No animation dependency: hover lift and colour fades are CSS transitions
+  (`transition-transform duration-200`, `motion-reduce:transition-none`).
+
 ## Checklist
 1. Are you using components from `components/ui/desk.tsx`?
 2. Is the main screen limited to the few actions the user needs?

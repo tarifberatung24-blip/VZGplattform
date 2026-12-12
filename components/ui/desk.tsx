@@ -144,3 +144,179 @@ export function DeskSectionHeader({
 export function DeskEmpty({ children }: { children: React.ReactNode }) {
   return <p className="px-4 py-6 text-center text-sm text-slate-400">{children}</p>
 }
+
+/* ── Light theme system ─────────────────────────────────────────────────────
+ *
+ * The warm glass design used by the light workspace shell. Every token lives in
+ * `app/globals.css` under `.horizon-light`, which the shell applies to its root.
+ * These components are presentational and safe in server components; they use
+ * CSS transitions only (no animation dependency).
+ */
+
+/** Translucent white pane: 20px blur, 1px light border, soft drop shadow. */
+export const glassSurface =
+  "border border-[color:var(--glass-border)] bg-[var(--glass)] shadow-[var(--shadow)] backdrop-blur-[20px]"
+
+export function GlassCard({
+  hover = true,
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { hover?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "rounded-[var(--radius)] p-6",
+        glassSurface,
+        "transition-transform duration-200 ease-out motion-reduce:transition-none",
+        hover &&
+          "hover:-translate-y-[5px] focus-within:-translate-y-[5px] motion-reduce:hover:translate-y-0 motion-reduce:focus-within:translate-y-0",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+/** The solid maroon card, for the one message that must stand out. */
+export function AccentCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        "rounded-[var(--radius)] bg-[var(--accent)] p-6 text-white shadow-[var(--shadow)]",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export type BadgeTone = "accent" | "neutral" | "positive" | "negative"
+
+const badgeToneClasses: Record<BadgeTone, string> = {
+  accent: "bg-[var(--accent)] text-white",
+  neutral: "border border-white/60 bg-white/50 text-[color:var(--text-muted)]",
+  positive: "bg-emerald-100 text-emerald-800",
+  negative: "bg-red-100 text-red-800",
+}
+
+/** Small pill for counts, deltas and statuses. */
+export function Badge({
+  tone = "neutral",
+  className,
+  children,
+}: {
+  tone?: BadgeTone
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+        badgeToneClasses[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** Icon circle, label, big number and an optional percentage delta. */
+export function StatCard({
+  icon: Icon,
+  label,
+  value,
+  change,
+  className,
+}: {
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>
+  label: string
+  value: React.ReactNode
+  change?: number
+  className?: string
+}) {
+  const tone: BadgeTone =
+    change === undefined || change === 0 ? "neutral" : change > 0 ? "positive" : "negative"
+  const changeLabel = change === undefined ? null : `${change > 0 ? "+" : ""}${change}%`
+
+  return (
+    <GlassCard className={cn("flex items-start gap-4", className)}>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[color:var(--accent)]">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-[color:var(--text-muted)]">{label}</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+          <p className="text-2xl font-semibold tracking-tight text-[color:var(--text)] tabular-nums">{value}</p>
+          {changeLabel ? <Badge tone={tone}>{changeLabel}</Badge> : null}
+        </div>
+      </div>
+    </GlassCard>
+  )
+}
+
+const pillVariants: Record<"accent" | "glass", string> = {
+  accent: "bg-[var(--accent)] text-white hover:bg-[#5A2325]",
+  glass:
+    "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-white/60",
+}
+
+export type PillButtonProps = {
+  variant?: "accent" | "glass"
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>
+  className?: string
+  children: React.ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  title?: string
+  "aria-label"?: string
+} & ({ href: string } | { href?: undefined })
+
+/** Rounded-full action. Renders a link when `href` is set; pass an already localized path. */
+export function PillButton({
+  variant = "accent",
+  icon: Icon,
+  href,
+  onClick,
+  disabled,
+  title,
+  "aria-label": ariaLabel,
+  className,
+  children,
+}: PillButtonProps) {
+  const classes = cn(
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold",
+    "transition-colors duration-200 disabled:pointer-events-none disabled:opacity-60",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2",
+    pillVariants[variant],
+    className,
+  )
+  const content = (
+    <>
+      {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
+      <span className="truncate">{children}</span>
+    </>
+  )
+
+  if (href) {
+    return (
+      <Link href={href} onClick={onClick} title={title} aria-label={ariaLabel} className={classes}>
+        {content}
+      </Link>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-label={ariaLabel}
+      className={classes}
+    >
+      {content}
+    </button>
+  )
+}
