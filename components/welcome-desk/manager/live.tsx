@@ -1,9 +1,18 @@
 "use client"
 
-import type { FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import {
+  BUILTIN_TEMPLATES,
+  TEMPLATE_VARIABLES,
+  renderTemplate,
+  templateVariables,
+  type BuiltinTemplateKey,
+  type TemplateSendPayload,
+  type TemplateVariable,
+} from "@/lib/welcome-desk/message-templates"
 import {
   languageTag,
   pulseLabel,
@@ -48,7 +57,7 @@ export function ManagerLive({
   onSelectCase: (caseId: string) => void
   onSiteFilter: (site: string) => void
   onReplyChange: (value: string) => void
-  onSendReply: (event: FormEvent<HTMLFormElement>) => void
+  onSendReply: (event: FormEvent<HTMLFormElement>, template?: TemplateSendPayload) => void
   onToggleOriginal: (messageId: string) => void
 }) {
   const term = query.trim().toLowerCase()
@@ -57,6 +66,31 @@ export function ManagerLive({
       && (!term || worker.name.toLowerCase().includes(term) || worker.site.toLowerCase().includes(term)),
   )
   const selected = workers.find((worker) => worker.caseId === caseId) ?? null
+  const [templateKey, setTemplateKey] = useState<BuiltinTemplateKey | "">("")
+  const [templateValues, setTemplateValues] = useState<Record<TemplateVariable, string>>({
+    name: "",
+    site: "",
+    date: "",
+    time: "",
+    contact_person: "",
+  })
+  useEffect(() => {
+    setTemplateValues({
+      name: selected?.name ?? "",
+      site: selected?.site ?? "",
+      date: "",
+      time: "",
+      contact_person: "",
+    })
+  }, [caseId, selected?.name, selected?.site])
+  const template = BUILTIN_TEMPLATES.find((item) => item.key === templateKey)
+  const templateLanguage = selected?.language ?? "de"
+  const templateFields = template
+    ? templateVariables(template.body[templateLanguage]).filter(
+      (field): field is TemplateVariable => TEMPLATE_VARIABLES.some((known) => known === field),
+    )
+    : []
+  const templatePreview = template ? renderTemplate(template.body[templateLanguage], templateValues) : null
   const lastWorkerMessage = [...messages].reverse().find((message) => message.sender_role === "worker")
   const replyTargetLang = lastWorkerMessage
     ? lastWorkerMessage.original_lang.toUpperCase()
@@ -205,8 +239,68 @@ export function ManagerLive({
               )}
             </div>
 
-            <form onSubmit={onSendReply} className="flex items-end gap-2 border-t border-slate-100 p-3">
+            <form
+              onSubmit={(event) => {
+                if (templateKey) {
+                  if (templatePreview?.ok) onSendReply(event, { templateKey, variables: templateValues })
+                  else event.preventDefault()
+                  return
+                }
+                onSendReply(event)
+              }}
+              className="flex items-end gap-2 border-t border-slate-100 p-3"
+            >
               <div className="min-w-0 flex-1">
+                <label className="sr-only" htmlFor="live-ops-template">{copy.liveTemplateLabel}</label>
+                <select
+                  id="live-ops-template"
+                  value={templateKey}
+                  onChange={(event) => {
+                    const nextKey = event.target.value as BuiltinTemplateKey | ""
+                    setTemplateKey(nextKey)
+                    setTemplateValues({
+                      name: selected.name,
+                      site: selected.site,
+                      date: "",
+                      time: "",
+                      contact_person: "",
+                    })
+                  }}
+                  className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-300"
+                >
+                  <option value="">{copy.liveTemplateNone}</option>
+                  {BUILTIN_TEMPLATES.map((item) => (
+                    <option key={item.key} value={item.key}>{item.title[locale === "bg" ? "bg" : "de"]}</option>
+                  ))}
+                </select>
+                {template ? (
+                  <div className="mb-2 space-y-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {templateFields.map((field) => {
+                        const label = field === "contact_person" ? copy.liveTemplateContactPerson
+                          : field === "name" ? copy.liveTemplateName
+                            : field === "site" ? copy.liveTemplateSite
+                              : field === "date" ? copy.liveTemplateDate
+                                : copy.liveTemplateTime
+                        return (
+                          <label key={field} className="grid gap-1 text-xs text-slate-600">
+                            {label}
+                            <input
+                              value={templateValues[field]}
+                              maxLength={100}
+                              onChange={(event) => setTemplateValues((current) => ({ ...current, [field]: event.target.value }))}
+                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-300"
+                            />
+                          </label>
+                        )
+                      })}
+                    </div>
+                    <div aria-live="polite" className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
+                      <p className="mb-1 font-medium">{copy.liveTemplatePreview}</p>
+                      {templatePreview?.ok ? templatePreview.text : copy.liveTemplateFill}
+                    </div>
+                  </div>
+                ) : null}
                 <label className="sr-only" htmlFor="live-ops-reply">{copy.liveReply}</label>
                 <textarea
                   id="live-ops-reply"
@@ -228,7 +322,7 @@ export function ManagerLive({
                 type="submit"
                 size="icon"
                 aria-label={copy.liveSend}
-                disabled={replyPending || !reply.trim()}
+                disabled={replyPending || (template ? !templatePreview?.ok : !reply.trim())}
                 className="size-9 shrink-0 bg-[#111827] text-white hover:bg-[#1f2937]"
               >
                 <Send className="size-4" aria-hidden="true" />
