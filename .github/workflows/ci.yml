@@ -96,4 +96,8 @@ jobs:
             psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_hardening_v2.sql
             echo "Validated Welcome Desk hardening v2 consent guard."
           fi
+          if [ -f "supabase/migrations/20261212140000_welcome_desk_worker_deadlines.sql" ]; then
+            psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_worker_deadlines.sql
+            echo "Validated Welcome Desk worker deadlines RLS."
+          fi
           echo "All Welcome Desk RLS integration contracts passed."
