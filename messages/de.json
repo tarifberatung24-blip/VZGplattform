@@ -1050,7 +1050,13 @@
       "stats": {
         "members": "Mitglieder"
       },
-      "invite": "Einladen"
+      "invite": "Einladen",
+      "showAll": "Alle",
+      "workerRoles": "Arbeiter",
+      "memberRoles": "Mitglieder",
+      "searchPlaceholders": "Nach Namen oder E-Mail suchen",
+      "searchAriaLabel": "Mitglieder durchsuchen",
+      "noMembers": "Noch niemand."
     }
   },
   "letterExplainer": {

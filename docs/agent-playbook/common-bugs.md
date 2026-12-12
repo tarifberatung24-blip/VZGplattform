@@ -56,6 +56,12 @@
   narrow with `if (!auth.ok)`.
 - **Example:** `authorize()` in `app/api/horizon/welcome-desk/members/route.ts`.
 
+### Restyling = change JSX/classes only (PR #301)
+- **Symptom:** PR #301 broke the team page because logic was accidentally deleted during restyling.
+- **Root cause:** Changing UI wrappers (DeskCard → GlassCard, DeskStatusBadge → Badge) while also removing `useEffect`/`fetch`/`add()`/`remove()` handlers, changing component props, or deleting state.
+- **Rule:** Restyling = change JSX/classes only. Never delete fetch/state/handlers or change component props. Always `git diff main -- <file>` before and after, and confirm only markup/classes changed.
+- **Example:** `components/welcome-desk/team-panel.tsx` — all fetch/state/logic preserved from main, only `DeskCard` → `GlassCard`, `DeskStatusBadge` → `Badge`, `DeskEmpty` → `GlassCard` with text, added search + role filter pills as client-side filter over loaded members state.
+
 ## Mistakes seen in weaker agents' work (read before you push)
 Each line is something that really happened in this repository. Check your branch against it.
 

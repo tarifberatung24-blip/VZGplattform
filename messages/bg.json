@@ -1050,7 +1050,13 @@
       "stats": {
         "members": "Членове"
       },
-      "invite": "Покани"
+      "invite": "Покани",
+      "showAll": "Alle",
+      "workerRoles": "Работник",
+      "memberRoles": "Екип",
+      "searchPlaceholders": "Търсене по имейл или име",
+      "searchAriaLabel": "Претраге на членове",
+      "noMembers": "Още няма никого"
     }
   },
   "letterExplainer": {
