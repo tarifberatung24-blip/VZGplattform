@@ -107,8 +107,12 @@ function parseRecords(source: string, delimiter: "," | ";"): string[][] | null {
   return records
 }
 
+// A plain phone number such as "+359 88 123 4567" is not a spreadsheet formula, keep its "+".
+const PHONE_NUMBER = /^\+\d[\d\s().-]{5,}$/
+
 function safeCell(value: string): string {
   const trimmed = value.trim()
+  if (PHONE_NUMBER.test(trimmed)) return trimmed
   return /^[=+\-@]/.test(trimmed) ? trimmed.slice(1).trim() : trimmed
 }
 

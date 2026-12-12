@@ -44,6 +44,11 @@ describe("parseHiringCsv", () => {
     }])
   })
 
+  it("keeps the leading + of a plain phone number", () => {
+    const result = parseHiringCsv(`${HEADER}\nAnna,Nurse,Berlin,bg,+359 88 123 4567`)
+    expect(result.rows[0]?.contact).toBe("+359 88 123 4567")
+  })
+
   it("rejects invalid headers, row shapes, values, and malformed quoting", () => {
     expect(parseHiringCsv("first,last\nAnna,Smith").rejected[0]?.code).toBe("HEADER_INVALID")
     expect(parseHiringCsv(`${HEADER}\nAnna,Nurse,Berlin,de`).rejected[0]?.code).toBe("ROW_INVALID")
