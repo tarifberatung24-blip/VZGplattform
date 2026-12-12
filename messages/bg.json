@@ -1046,7 +1046,17 @@
         "unavailable": "Още не е активирано.",
         "invalid": "Проверете имейла.",
         "failed": "Неуспешно."
-      }
+      },
+      "stats": {
+        "members": "Членове"
+      },
+      "invite": "Покани",
+      "showAll": "Всички",
+      "workerRoles": "Работници",
+      "memberRoles": "Екип",
+      "searchPlaceholders": "Търсене по име или имейл",
+      "searchAriaLabel": "Търсене на членове",
+      "noMembers": "Още няма никого."
     }
   },
   "letterExplainer": {

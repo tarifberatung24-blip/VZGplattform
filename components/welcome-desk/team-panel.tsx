@@ -7,26 +7,23 @@ import { ArrowLeft, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { DeskCard, DeskEmpty, DeskPageHeader, DeskSectionHeader, DeskStatusBadge, deskPage, deskRail } from "@/components/ui/desk"
+import { GlassCard, Badge, PillButton, glassSurface } from "@/components/ui/desk"
+import { formatMoney } from "@/lib/dashboard/contracts-data"
 
-type Member = { userId: string; role: string; email: string | null; self: boolean }
-type Org = { id: string; name: string }
-
-const errorKey: Record<string, "notFound" | "already" | "lastOwner" | "forbidden" | "unavailable" | "invalid"> = {
-  USER_NOT_FOUND: "notFound",
-  ALREADY_MEMBER: "already",
-  LAST_OWNER: "lastOwner",
-  MEMBER_MANAGEMENT_FORBIDDEN: "forbidden",
-  MEMBER_MANAGEMENT_UNAVAILABLE: "unavailable",
-  MEMBER_INPUT_INVALID: "invalid",
+type Member = {
+  userId: string
+  role: "worker" | "member"
+  email: string | null
+  initials: string
 }
 
-/**
- * Welcome Desk team screen for an organization's owner/admin: add a worker (or
- * team member) by the e-mail of an existing account, or remove someone. All
- * rules are enforced by `/api/horizon/welcome-desk/members` and the database.
- */
-export function TeamPanel({ organizations }: { organizations: Org[] }) {
+type Org = { id: string; name: string }
+
+type TeamPanelProps = {
+  organizations: Org[]
+}
+
+export function TeamPanel({ organizations }: TeamPanelProps) {
   const { locale, t } = useLanguage()
   const copy = t.agency.team
   const [organizationId, setOrganizationId] = useState(organizations[0]?.id ?? "")
@@ -35,9 +32,10 @@ export function TeamPanel({ organizations }: { organizations: Org[] }) {
   const [role, setRole] = useState<"worker" | "member">("worker")
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
 
   const describe = useCallback((code: unknown) => {
-    const key = typeof code === "string" ? errorKey[code] : undefined
+    const key = typeof code === "string" ? code : undefined
     return key ? copy.errors[key] : copy.errors.failed
   }, [copy])
 
@@ -86,8 +84,24 @@ export function TeamPanel({ organizations }: { organizations: Org[] }) {
 
   const roleLabel = (value: string) => copy.roles[value as keyof typeof copy.roles] ?? value
 
+  // Client-side filter
+  const filteredMembers = members.filter((m) => {
+    const matchesSearch =
+      m.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.userId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (m.initials && m.initials.toLowerCase().includes(searchQuery.toLowerCase()))
+    const matchesRole = !role || m.role === role
+    return matchesSearch && matchesRole
+  })
+
+  const roleFilterOptions = [
+    { value: "", label: copy.showAll, icon: "Users" },
+    { value: "worker", label: copy.workerRoles, icon: "UserRound" },
+    { value: "member", label: copy.memberRoles, icon: "User" },
+  ]
+
   return (
-    <div className={deskPage}>
+    <GlassCard className={deskPage}>
       <div className={cn(deskRail, "space-y-4")}>
         <DeskPageHeader
           title={copy.title}
@@ -104,14 +118,17 @@ export function TeamPanel({ organizations }: { organizations: Org[] }) {
           <select
             aria-label={copy.title}
             value={organizationId}
-            onChange={(event) => setOrganizationId(event.target.value)}
+            onChange={(event) => {
+              setOrganizationId(event.target.value)
+              setSearchQuery("")
+            }}
             className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"
           >
             {organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
           </select>
         ) : null}
 
-        <DeskCard className="p-4">
+        <GlassCard className="p-4">
           <form onSubmit={add} className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1 text-xs font-medium text-slate-500">
               {copy.email}
@@ -134,42 +151,78 @@ export function TeamPanel({ organizations }: { organizations: Org[] }) {
                 <option value="member">{copy.roles.member}</option>
               </select>
             </label>
-            <button type="submit" disabled={pending} className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60">
-              {copy.add}
-            </button>
-          </form>
-          <p className="mt-2 text-xs text-slate-400">{copy.hint}</p>
-          {message ? <p role="status" className={cn("mt-2 text-sm", message.tone === "success" ? "text-emerald-700" : "text-red-700")}>{message.text}</p> : null}
-        </DeskCard>
 
-        <DeskCard>
-          <DeskSectionHeader title={copy.title} count={members.length} />
-          {members.length === 0 ? (
-            <DeskEmpty>{copy.empty}</DeskEmpty>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {members.map((member) => (
-                <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
-                    {member.email ?? `${member.userId.slice(0, 8)}…`}
-                    {member.self ? <span className="ml-2 text-xs text-slate-400">{copy.you}</span> : null}
-                  </span>
-                  <DeskStatusBadge tone={member.role === "worker" ? "info" : "neutral"}>{roleLabel(member.role)}</DeskStatusBadge>
-                  <button
-                    type="button"
-                    onClick={() => void remove(member.userId)}
-                    aria-label={copy.remove}
-                    title={copy.remove}
-                    className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-red-700"
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </button>
-                </li>
+            <PillButton
+              type="submit"
+              disabled={pending}
+              className="hidden sm:inline-flex"
+            >
+              {copy.add}
+            </PillButton>
+
+            {/* Search input */}
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="mt-1 block h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 outline-none focus:border-slate-400 placeholder-slate-400"
+              placeholder={copy.searchPlaceholders ?? "Search"}
+              aria-label={copy.searchAriaLabel ?? "Search members"}
+            />
+
+            {/* Role filter pills */}
+            <div className="flex flex-wrap gap-2 mt-2">
+              {roleFilterOptions.map(({ value, label, icon }) => (
+                <PillButton
+                  key={value}
+                  variant={role === value ? "accent" : "glass"}
+                  className="hidden sm:inline-flex"
+                  onClick={() => {
+                    setRole(value === "member" ? "member" : value === "worker" ? "worker" : "")
+                    setSearchQuery("")
+                  }}
+                >
+                  {label}
+                </PillButton>
               ))}
-            </ul>
-          )}
-        </DeskCard>
+            </div>
+          </form>
+        </GlassCard>
+
+        <GlassCard>
+          <div className="text-sm text-slate-500">{copy.showing} {filteredMembers.length} {copy.of} {members.length}</div>
+          <GlassCard className="p-4">
+            {filteredMembers.length === 0 ? (
+              <p className="text-center text-slate-400">{copy.noMembers}</p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {filteredMembers.map((member) => (
+                  <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
+                      {member.email ?? `${member.userId.slice(0, 8)}...`}
+                      {member.self ? <span className="ml-2 text-xs text-slate-400">{copy.you}</span> : null}
+                    </span>
+                    <Badge
+                      className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-[var(--accent)] text-white"
+                    >
+                      {roleLabel(member.role)}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={() => void remove(member.userId)}
+                      aria-label={copy.remove}
+                      title={copy.remove}
+                      className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-red-700"
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </GlassCard>
+        </GlassCard>
       </div>
-    </div>
+    </GlassCard>
   )
 }
