@@ -1,8 +1,10 @@
 # HORIZON build plan: step prompts
 Source of truth for agents executing the HR-features plan. Execute one step per branch and PR. Status is tracked by the owner/BuildingTeam.
-Done: 0a (PR #305), 0b (PR #304, migration applied).
+Merged on main (checked 2026-12-12): 0a (PR #305), 0b (PR #304, migration applied), 1a (PR #307), 2a (PR #311, fix #313), 3a (PR #308), 4 (PR #309), 5a (PR #312), 7a (PR #310). Migrations 20261212110000 (2a) and 20261212140000 (5a) are merged; BuildingTeam must confirm they are applied before 2b and 5b start.
+Open: 1b, 1c, 2b, 3b, 5b, 5c, 6a, 6b, 6c (optional), 7b. Do not redo a merged step.
+Migration timestamps: a new migration must be later than the newest file in supabase/migrations on origin/main when you branch (at the time of writing 20261212140000). If main has moved, bump your timestamp and its rollback name, and tell me.
 
-## 0A: Стъпка 0а · Синхронизиране на package-lock.json
+## 0A: Стъпка 0а · Синхронизиране на package-lock.json · ГОТОВО (PR #305)
 - Branch: `chore/sync-package-lock`
 - Migration: няма
 - Effort: S
@@ -42,7 +44,7 @@ If you wrote a migration, also paste the result of replaying it on a disposable 
 FINISH (Codex): commit with a clear message, push branch chore/sync-package-lock, open a pull request against main titled "chore: re-sync package-lock.json with package.json" whose body contains the pasted validation output. Do not merge. Do not touch any other branch.
 ```
 
-## 0B: Стъпка 0б · Укрепване на сигурността на Welcome Desk (порт на PR #277)
+## 0B: Стъпка 0б · Укрепване на сигурността на Welcome Desk (порт на PR #277) · ГОТОВО (PR #304)
 - Branch: `fix/welcome-desk-hardening-v2`
 - Migration: 20261212090000_welcome_desk_hardening_v2.sql + rollback
 - Effort: M
@@ -91,7 +93,7 @@ FINISH (OpenCode on Windows, Git Bash only):
 - Print the branch name, the commit SHA and the validation output.
 ```
 
-## 1A: Стъпка 1а · Шаблони за съобщения към работниците (вградени)
+## 1A: Стъпка 1а · Шаблони за съобщения към работниците (вградени) · ГОТОВО (PR #307)
 - Branch: `feat/wd-message-templates-builtin`
 - Migration: няма
 - Effort: S
@@ -134,7 +136,7 @@ FINISH (Codex): commit with a clear message, push branch feat/wd-message-templat
 
 ## 1B: Стъпка 1б · Собствени шаблони на фирмата
 - Branch: `feat/wd-message-templates-org`
-- Migration: 20261212100000_welcome_desk_message_templates.sql + rollback
+- Migration: 20261212150000_welcome_desk_message_templates.sql + rollback
 - Effort: M
 - Prerequisite: 1а е мърджната
 
@@ -145,7 +147,7 @@ READ FIRST: AGENTS.md and docs/agent-playbook/ (hard-rules.md, migrations.md, i1
 
 RULES (all mandatory)
 1. Git: git fetch origin && git switch -c feat/wd-message-templates-org origin/main. Work only on this branch. At most about 10 files; if you need more, stop and tell me how to split the step.
-2. Database: ONLY a NEW file supabase/migrations/20261212100000_welcome_desk_message_templates.sql (additive and idempotent: create table if not exists, drop policy if exists + create policy) PLUS a matching rollback supabase/rollback/20261212100000_welcome_desk_message_templates.rollback.sql (first line: -- Rollback for 20261212100000_welcome_desk_message_templates.sql. ; it drops only what the migration added). NEVER edit an existing migration. Every new table: enable row level security with explicit policies using private.has_org_role(organization_id, array['owner','admin',...]) as in 20261211000000_organization_member_management.sql; SECURITY DEFINER functions use set search_path = '' and revoke from public, anon. Add an RLS test supabase/tests/rls/<name>.sql (pattern of welcome_desk_checklist_due_assignee.sql: begin; fixtures; do $$ asserts $$; rollback) and ONE psql line for it in the step 'Run Welcome Desk RLS integration contracts' of .github/workflows/ci.yml (the only workflow edit allowed). NEVER apply a migration to any database: production migrations run only through horizon-apply-migration.yml after a backup, started by BuildingTeam. Code must survive a migration that is not applied yet: map PGRST202 / 42883 / 42P01 / PGRST205 to a clear 503 (see isMissingFunctionError in lib/welcome-desk/members.ts).
+2. Database: ONLY a NEW file supabase/migrations/20261212150000_welcome_desk_message_templates.sql (additive and idempotent: create table if not exists, drop policy if exists + create policy) PLUS a matching rollback supabase/rollback/20261212150000_welcome_desk_message_templates.rollback.sql (first line: -- Rollback for 20261212150000_welcome_desk_message_templates.sql. ; it drops only what the migration added). NEVER edit an existing migration. Every new table: enable row level security with explicit policies using private.has_org_role(organization_id, array['owner','admin',...]) as in 20261211000000_organization_member_management.sql; SECURITY DEFINER functions use set search_path = '' and revoke from public, anon. Add an RLS test supabase/tests/rls/<name>.sql (pattern of welcome_desk_checklist_due_assignee.sql: begin; fixtures; do $$ asserts $$; rollback) and ONE psql line for it in the step 'Run Welcome Desk RLS integration contracts' of .github/workflows/ci.yml (the only workflow edit allowed). NEVER apply a migration to any database: production migrations run only through horizon-apply-migration.yml after a backup, started by BuildingTeam. Code must survive a migration that is not applied yet: map PGRST202 / 42883 / 42P01 / PGRST205 to a clear 503 (see isMissingFunctionError in lib/welcome-desk/members.ts).
 3. i18n: every new user-visible string goes into BOTH bg and de (worker-facing text also ro), in the place the screen already uses: manager screens use siteCopy in lib/welcome-desk/pilot-copy.ts, worker screens use workerCopy there, pages that use t.* use messages/de.json and messages/bg.json (control tower: lib/control-tower/copy.ts). Real Bulgarian, no German words in bg. Edit surgically with small inserts; never rewrite or reformat a whole JSON or copy file. Run pnpm i18n:check.
 4. UI: reuse components/ui/desk.tsx (DeskCard, DeskPageHeader, DeskActionCard, DeskStatusBadge, DeskSectionHeader, DeskEmpty, deskPage, deskRail) and the light theme. No new UI library, no new dependency. New screens only as a ?view= of an allowed path; do not edit proxy.ts.
 5. API routes: copy the pattern of the existing routes in app/api/horizon/welcome-desk/ (createClient, 401/403/400, checkRateLimit or lib/rate-limit-durable.ts, Cache-Control no-store). Route tests for 401, 403, 400, 429, success and not-configured (mock server-only imports with vi.mock). Then run node scripts/api-catalog.mjs and commit lib/admin/api-catalog.generated.ts.
@@ -173,7 +175,7 @@ FINISH (Codex): commit with a clear message, push branch feat/wd-message-templat
 
 ## 1C: Стъпка 1в · Изпращане по график
 - Branch: `feat/wd-scheduled-messages`
-- Migration: 20261212101000_welcome_desk_scheduled_messages.sql + rollback
+- Migration: 20261212151000_welcome_desk_scheduled_messages.sql + rollback
 - Effort: M
 - Prerequisite: 1б е мърджната
 
@@ -184,7 +186,7 @@ READ FIRST: AGENTS.md and docs/agent-playbook/ (hard-rules.md, migrations.md, i1
 
 RULES (all mandatory)
 1. Git: git fetch origin && git switch -c feat/wd-scheduled-messages origin/main. Work only on this branch. At most about 10 files; if you need more, stop and tell me how to split the step.
-2. Database: ONLY a NEW file supabase/migrations/20261212101000_welcome_desk_scheduled_messages.sql (additive and idempotent: create table if not exists, drop policy if exists + create policy) PLUS a matching rollback supabase/rollback/20261212101000_welcome_desk_scheduled_messages.rollback.sql (first line: -- Rollback for 20261212101000_welcome_desk_scheduled_messages.sql. ; it drops only what the migration added). NEVER edit an existing migration. Every new table: enable row level security with explicit policies using private.has_org_role(organization_id, array['owner','admin',...]) as in 20261211000000_organization_member_management.sql; SECURITY DEFINER functions use set search_path = '' and revoke from public, anon. Add an RLS test supabase/tests/rls/<name>.sql (pattern of welcome_desk_checklist_due_assignee.sql: begin; fixtures; do $$ asserts $$; rollback) and ONE psql line for it in the step 'Run Welcome Desk RLS integration contracts' of .github/workflows/ci.yml (the only workflow edit allowed). NEVER apply a migration to any database: production migrations run only through horizon-apply-migration.yml after a backup, started by BuildingTeam. Code must survive a migration that is not applied yet: map PGRST202 / 42883 / 42P01 / PGRST205 to a clear 503 (see isMissingFunctionError in lib/welcome-desk/members.ts).
+2. Database: ONLY a NEW file supabase/migrations/20261212151000_welcome_desk_scheduled_messages.sql (additive and idempotent: create table if not exists, drop policy if exists + create policy) PLUS a matching rollback supabase/rollback/20261212151000_welcome_desk_scheduled_messages.rollback.sql (first line: -- Rollback for 20261212151000_welcome_desk_scheduled_messages.sql. ; it drops only what the migration added). NEVER edit an existing migration. Every new table: enable row level security with explicit policies using private.has_org_role(organization_id, array['owner','admin',...]) as in 20261211000000_organization_member_management.sql; SECURITY DEFINER functions use set search_path = '' and revoke from public, anon. Add an RLS test supabase/tests/rls/<name>.sql (pattern of welcome_desk_checklist_due_assignee.sql: begin; fixtures; do $$ asserts $$; rollback) and ONE psql line for it in the step 'Run Welcome Desk RLS integration contracts' of .github/workflows/ci.yml (the only workflow edit allowed). NEVER apply a migration to any database: production migrations run only through horizon-apply-migration.yml after a backup, started by BuildingTeam. Code must survive a migration that is not applied yet: map PGRST202 / 42883 / 42P01 / PGRST205 to a clear 503 (see isMissingFunctionError in lib/welcome-desk/members.ts).
 3. i18n: every new user-visible string goes into BOTH bg and de (worker-facing text also ro), in the place the screen already uses: manager screens use siteCopy in lib/welcome-desk/pilot-copy.ts, worker screens use workerCopy there, pages that use t.* use messages/de.json and messages/bg.json (control tower: lib/control-tower/copy.ts). Real Bulgarian, no German words in bg. Edit surgically with small inserts; never rewrite or reformat a whole JSON or copy file. Run pnpm i18n:check.
 4. UI: reuse components/ui/desk.tsx (DeskCard, DeskPageHeader, DeskActionCard, DeskStatusBadge, DeskSectionHeader, DeskEmpty, deskPage, deskRail) and the light theme. No new UI library, no new dependency. New screens only as a ?view= of an allowed path; do not edit proxy.ts.
 5. API routes: copy the pattern of the existing routes in app/api/horizon/welcome-desk/ (createClient, 401/403/400, checkRateLimit or lib/rate-limit-durable.ts, Cache-Control no-store). Route tests for 401, 403, 400, 429, success and not-configured (mock server-only imports with vi.mock). Then run node scripts/api-catalog.mjs and commit lib/admin/api-catalog.generated.ts.
@@ -210,7 +212,7 @@ If you wrote a migration, also paste the result of replaying it on a disposable 
 FINISH (Codex): commit with a clear message, push branch feat/wd-scheduled-messages, open a pull request against main titled "feat(welcome-desk): scheduled worker messages (daily run)" whose body contains the pasted validation output. Do not merge. Do not touch any other branch.
 ```
 
-## 2A: Стъпка 2а · Стъпка „разрешително“ и логика за напомняния
+## 2A: Стъпка 2а · Стъпка „разрешително“ и логика за напомняния · ГОТОВО (PR #311, поправка #313)
 - Branch: `feat/wd-checklist-reminder-logic`
 - Migration: 20261212110000_welcome_desk_checklist_permit_and_reminder_kinds.sql + rollback
 - Effort: M
@@ -296,7 +298,7 @@ FINISH (OpenCode on Windows, Git Bash only):
 - Print the branch name, the commit SHA and the validation output.
 ```
 
-## 3A: Стъпка 3а · Документи с доказателства (преглед)
+## 3A: Стъпка 3а · Документи с доказателства (преглед) · ГОТОВО (PR #308)
 - Branch: `feat/wd-document-evidence`
 - Migration: няма
 - Effort: M
@@ -360,7 +362,7 @@ RULES (all mandatory)
 TASK: feat(welcome-desk): staff deletion of worker documents with audit trail
 CONTEXT (verified in code): only hiring-stage documents can be deleted today: the DELETE in app/api/horizon/welcome-desk/candidates/[id]/documents/[documentId]/route.ts removes the row and writes the event 'document_deleted' to welcome_desk_candidate_agent_events, with the rate limit candidate-doc-delete (30 per 10 minutes). Worker documents (table source_documents, storage bucket source-documents, path in source_documents.path) have no delete route. audit_events is append-only (supabase/tests/rls/horizon_audit_events_append_only.sql).
 BUILD:
-1. DELETE app/api/horizon/welcome-desk/checklist/[caseId]/documents/[documentId]/route.ts: only owner and admin (authorizeWelcomeDeskCase + mayPerformWelcomeDeskAction). Order: verify the document belongs to the case; remove the storage object; delete the source_documents row; append audit_events with action 'document_deleted' and metadata { document_id, step, sha256, actor_id } (never file content, never invite_token_hash). Copy the order, rate limiting and error codes of the candidate DELETE route. If audit_events.action has a CHECK that excludes 'document_deleted', STOP and tell me: a migration would then be needed (20261212120000_*) and I must approve it first.
+1. DELETE app/api/horizon/welcome-desk/checklist/[caseId]/documents/[documentId]/route.ts: only owner and admin (authorizeWelcomeDeskCase + mayPerformWelcomeDeskAction). Order: verify the document belongs to the case; remove the storage object; delete the source_documents row; append audit_events with action 'document_deleted' and metadata { document_id, step, sha256, actor_id } (never file content, never invite_token_hash). Copy the order, rate limiting and error codes of the candidate DELETE route. If audit_events.action has a CHECK that excludes 'document_deleted', STOP and tell me: a migration would then be needed (20261212170000_*) and I must approve it first.
 2. Tests: 401, 403 (member and worker), 404 (foreign case), 429, 200, storage failure leaves the row, row failure after storage removal is reported.
 3. UI: a delete button with a confirm dialog (components/ui/dialog.tsx) in the evidence row from 3a; after success the list refreshes. Strings in siteCopy bg and de.
 
@@ -378,7 +380,7 @@ If you wrote a migration, also paste the result of replaying it on a disposable 
 FINISH (Codex): commit with a clear message, push branch feat/wd-document-erasure, open a pull request against main titled "feat(welcome-desk): staff deletion of worker documents with audit trail" whose body contains the pasted validation output. Do not merge. Do not touch any other branch.
 ```
 
-## 4: Стъпка 4 · Център „какво да направя сега“ по роля
+## 4: Стъпка 4 · Център „какво да направя сега“ по роля · ГОТОВО (PR #309)
 - Branch: `feat/wd-next-best-action`
 - Migration: няма
 - Effort: M
@@ -424,7 +426,7 @@ FINISH (OpenCode on Windows, Git Bash only):
 - Print the branch name, the commit SHA and the validation output.
 ```
 
-## 5A: Стъпка 5а · Срокове: таблица и правила (без екран)
+## 5A: Стъпка 5а · Срокове: таблица и правила (без екран) · ГОТОВО (PR #312)
 - Branch: `feat/wd-deadline-engine-core`
 - Migration: 20261212140000_welcome_desk_worker_deadlines.sql + rollback
 - Effort: M
@@ -679,7 +681,7 @@ FINISH (OpenCode on Windows, Git Bash only):
 - Print the branch name, the commit SHA and the validation output.
 ```
 
-## 7A: Стъпка 7а · JOIN: внос на наети кандидати (CSV)
+## 7A: Стъпка 7а · JOIN: внос на наети кандидати (CSV) · ГОТОВО (PR #310)
 - Branch: `feat/wd-hiring-csv-import`
 - Migration: няма
 - Effort: S
