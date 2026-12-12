@@ -1,5 +1,6 @@
 import type { ChecklistStatus } from "@/lib/welcome-desk/checklist"
 import { siteCopy } from "@/lib/welcome-desk/pilot-copy"
+import type { DocumentEvidence } from "@/lib/welcome-desk/document-evidence"
 
 export type { ChecklistStatus }
 
@@ -54,6 +55,7 @@ export type CaseDocument = {
   name: string
   mime: string
   createdAt: string
+  evidence: DocumentEvidence
   viewUrl: string
   downloadUrl: string
 }

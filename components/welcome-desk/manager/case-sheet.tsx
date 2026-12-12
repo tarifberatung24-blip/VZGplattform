@@ -5,6 +5,7 @@ import { Check, Download, ExternalLink, Link2, RefreshCw, Unlink, X } from "luci
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { DeskStatusBadge } from "@/components/ui/desk"
 import { cn } from "@/lib/utils"
 import { stepShortLabel } from "@/lib/welcome-desk/pilot-copy"
 import {
@@ -18,6 +19,23 @@ import {
   type SiteCase,
 } from "./types"
 import { PayrollSection } from "./payroll-section"
+
+function evidenceStatus(status: string, copy: ManagerCopy) {
+  switch (status) {
+    case "UPLOADED":
+      return { label: copy.documentStatusUploaded, tone: "info" as const }
+    case "EXTRACTING":
+      return { label: copy.documentStatusExtracting, tone: "info" as const }
+    case "READY":
+      return { label: copy.documentStatusReady, tone: "success" as const }
+    case "NEEDS_CONFIRMATION":
+      return { label: copy.documentStatusNeedsConfirmation, tone: "warning" as const }
+    case "FAILED":
+      return { label: copy.documentStatusFailed, tone: "danger" as const }
+    default:
+      return { label: copy.documentStatusUnknown, tone: "neutral" as const }
+  }
+}
 
 export function ManagerCaseSheet({
   copy,
@@ -189,10 +207,38 @@ export function ManagerCaseSheet({
                   <p className="text-sm text-slate-400">{copy.noDocuments}</p>
                 ) : (
                   <ul className="space-y-2">
-                    {documents.map((document) => (
+                    {documents.map((document) => {
+                      const status = evidenceStatus(document.evidence.status, copy)
+                      const uploader = document.evidence.uploadedBy === "worker_invite"
+                        ? copy.documentUploaderWorker
+                        : document.evidence.uploadedBy === "staff"
+                          ? copy.documentUploaderStaff
+                          : copy.documentUploaderUnknown
+                      const formatDate = (value: string | null) => value
+                        ? new Intl.DateTimeFormat(lang === "bg" ? "bg-BG" : "de-DE", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(value))
+                        : null
+                      const consentTime = formatDate(document.evidence.consent.givenAt)
+                      return (
                       <li key={document.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 p-3">
-                        <span className="min-w-0 truncate text-sm text-slate-700" title={document.name}>{document.name}</span>
-                        <span className="flex shrink-0 gap-1">
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm text-slate-700" title={document.name}>{document.name}</span>
+                          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                            <span>{copy.documentUploader}: {uploader}</span>
+                            <span>{copy.documentUploadedAt}: {formatDate(document.evidence.uploadedAt) ?? "—"}</span>
+                            <span>
+                              {copy.documentConsent}: {consentTime ?? (
+                                document.evidence.consent.required
+                                  ? copy.documentConsentMissing
+                                  : copy.documentConsentNotRequired
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <DeskStatusBadge tone={status.tone}>{status.label}</DeskStatusBadge>
                           <a
                             className="inline-flex size-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-900"
                             aria-label={copy.viewDocument}
@@ -209,9 +255,10 @@ export function ManagerCaseSheet({
                           >
                             <Download className="size-4" aria-hidden="true" />
                           </a>
-                        </span>
+                        </div>
                       </li>
-                    ))}
+                      )
+                    })}
                   </ul>
                 )}
               </section>
