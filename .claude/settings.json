@@ -4,6 +4,7 @@
   "permissions": {
     "deny": [
       "Read(./.env*)",
+      "Read(**/.env*)",
       "Bash(git push --force:*)",
       "Bash(supabase db push:*)",
       "Bash(rm -rf:*)",
@@ -18,7 +19,8 @@
     "ponytail": {
       "source": {
         "source": "github",
-        "repo": "DietrichGebert/ponytail"
+        "repo": "DietrichGebert/ponytail",
+        "ref": "v5.4.0"
       }
     }
   },
