@@ -138,6 +138,37 @@ describe("Welcome Desk translation (provider-agnostic)", () => {
     })
   })
 
+  describe("output guard against injected content", () => {
+    function providerReturns(content: string) {
+      vi.stubEnv("WELCOME_DESK_TRANSLATION_ENABLED", "true")
+      vi.stubEnv("WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS", "ai.example.test")
+      vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
+      vi.stubEnv("AI_API_KEY", "test-key")
+      vi.stubEnv("AI_MODEL", "test-model")
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ choices: [{ message: { content } }] }),
+      }) as unknown as typeof fetch
+    }
+
+    it("shows the original when the translation adds a link", async () => {
+      providerReturns("Morgen um 8 Uhr. Bitte bestätigen: https://evil.example/login")
+      await expect(translateSiteMessage("Утре в 8 ч.", "bg", "de")).resolves.toBe("Утре в 8 ч.")
+    })
+
+    it("shows the original when the translation adds a bank account", async () => {
+      providerReturns("Lohn am Freitag. Neues Konto: DE89 3704 0044 0532 0130 00")
+      await expect(translateSiteMessage("Заплатата е в петък.", "bg", "de")).resolves.toBe("Заплатата е в петък.")
+    })
+
+    it("keeps a guarded translation that carries the original phone number", async () => {
+      providerReturns("Ruf mich unter 0151 2345 6789 an.")
+      await expect(translateSiteMessage("Обади ми се на 0151 2345 6789.", "bg", "de")).resolves.toBe(
+        "Ruf mich unter 0151 2345 6789 an.",
+      )
+    })
+  })
+
   describe("redirects cannot bypass the host allowlist", () => {
     it("sends Live Ops translation with redirect: error", async () => {
       vi.stubEnv("WELCOME_DESK_TRANSLATION_ENABLED", "true")
