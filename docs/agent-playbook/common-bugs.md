@@ -76,4 +76,7 @@ Each line is something that really happened in this repository. Check your branc
 | "Task complete" without any real test output | PR #293 | Paste the real output of all five checks. |
 | `JSON.parse`/`request.json()` result used without checking it is an object | `app/api/documents/explain/route.ts` | See [ai-features-letter-explainer.md](ai-features-letter-explainer.md). |
 | Showing the "Agency" tab or company creation to everybody | PR #294 | [tenant-and-agency-model.md](tenant-and-agency-model.md). |
-
+| Restyling deleted the data loading, add and remove handlers and changed component props, so the Team page went empty; a second try deleted `ProfileForm` and the settings table | PR #301 (OpenCode) | Restyling changes JSX and classes only. Compare with `git diff origin/main -- <file>` and confirm that only markup changed. |
+| On Windows the whole `messages/bg.json` was rewritten as mojibake (`Услуги` became `РЈСЃР»СѓРіРё`) with a BOM; `i18n:check` still passed because the keys existed | PR #301 (OpenCode, PowerShell) | Never rewrite JSON with PowerShell `Set-Content`/`Out-File`; edit with the editor or Node and save as UTF-8 without BOM. A diff of hundreds of lines for a few new keys means the encoding broke: `git diff --stat` must match the size of the change. |
+| Reported "pushed" but the branch had no commits | PR #301 | `git add -A && git commit` before `git push`, then check `git log origin/main..origin/<branch> --oneline`. |
+| Claimed a playbook file change that was not in the diff | PR #300 | Check `git diff --stat` before writing the report. |
