@@ -101,12 +101,12 @@ describe("welcome desk checklist endpoint", () => {
     expect((await PATCH(jsonRequest("PATCH", { caseId: CASE, stepKey: "anmeldung", status: "done" }))).status).toBe(401)
   })
 
-  it("creates a worker case and a six-step checklist", async () => {
+  it("creates a worker case and a seven-step checklist (the work-permit step is optional)", async () => {
     const response = await POST(jsonRequest("POST", { name: "Anna Petrova", language: "ro", employerName: "WWL-flex" }))
     expect(response.status).toBe(201)
     const body = await response.json()
     expect(body.caseId).toBe(CASE)
-    expect(body.checklist).toHaveLength(6)
+    expect(body.checklist).toHaveLength(7)
     expect(body.progress.applicable).toBe(6)
     // The case builder decides the module and the worker language, not the route.
     expect(createCase).toHaveBeenCalledWith(expect.objectContaining({ module: "unterlagen_erklaeren", conversationLocale: "ro" }))
@@ -162,7 +162,7 @@ describe("welcome desk checklist endpoint", () => {
     expect(response.status).toBe(200)
     const body = await response.json()
     expect(body.cases).toHaveLength(1)
-    expect(body.cases[0].checklist).toHaveLength(6)
+    expect(body.cases[0].checklist).toHaveLength(7)
     expect(body.cases[0].progress.done).toBe(1)
     expect(body.cases[0].language).toBe("ro")
   })
@@ -189,10 +189,10 @@ describe("welcome desk checklist endpoint", () => {
     const body = await response.json()
     expect(body.available).toBe(false)
     expect(body.caseId).toBe(CASE)
-    expect(body.checklist).toHaveLength(6)
+    expect(body.checklist).toHaveLength(7)
   })
 
-  it("normalizes a partial read into the full six steps", async () => {
+  it("normalizes a partial read into the full seven steps", async () => {
     handler = ({ table }) =>
       table === "welcome_desk_checklist_items"
         ? { data: [{ case_id: CASE, step_key: "krankenkasse", status: "done", note: null }], error: null }
@@ -200,7 +200,7 @@ describe("welcome desk checklist endpoint", () => {
     const response = await GET(new Request(`http://localhost/api/horizon/welcome-desk/checklist?caseId=${CASE}`))
     expect(response.status).toBe(200)
     const body = await response.json()
-    expect(body.checklist).toHaveLength(6)
+    expect(body.checklist).toHaveLength(7)
     expect(body.progress.done).toBe(1)
   })
 

@@ -62,10 +62,12 @@ describe("welcome desk checklist", () => {
     }
   })
 
-  it("starts every step at todo", () => {
+  it("starts every required step at todo and the optional work-permit step as not applicable", () => {
     const state = initialChecklistState()
     expect(state).toHaveLength(7)
-    expect(state.every((item) => item.status === "todo")).toBe(true)
+    expect(state.filter((item) => item.key !== "arbeitserlaubnis").every((item) => item.status === "todo")).toBe(true)
+    expect(state.find((item) => item.key === "arbeitserlaubnis")?.status).toBe("not_applicable")
+    expect(summarizeChecklist(state).applicable).toBe(6)
   })
 
   it("normalizes a partial or stale set into the full ordered list", () => {
@@ -81,6 +83,8 @@ describe("welcome desk checklist", () => {
     expect(normalized.find((item) => item.key === "krankenkasse")?.status).toBe("done")
     expect(normalized.find((item) => item.key === "steuer_id")?.status).toBe("todo")
     expect(normalized.find((item) => item.key === "anmeldung")?.status).toBe("todo")
+    // A missing optional step must not make an existing case look unfinished.
+    expect(normalized.find((item) => item.key === "arbeitserlaubnis")?.status).toBe("not_applicable")
   })
 
   it("counts progress over applicable steps only", () => {
@@ -145,7 +149,7 @@ describe("welcome desk checklist", () => {
   it("renders a full checklist even when the stored state is empty", () => {
     const view = renderChecklist([], "bg")
     expect(view).toHaveLength(7)
-    expect(view.every((step) => step.status === "todo")).toBe(true)
+    expect(view.filter((step) => step.key !== "arbeitserlaubnis").every((step) => step.status === "todo")).toBe(true)
   })
 })
 

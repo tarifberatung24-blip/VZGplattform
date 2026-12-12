@@ -22,10 +22,12 @@ describe("welcome desk employer case builder", () => {
     }
   })
 
-  it("starts the case with a full six-step checklist", () => {
+  it("starts the case with the full checklist, the optional work-permit step not applicable", () => {
     const { checklist } = buildEmployerCase({ name: "Anna", language: "ro", employerName: "Site" })
     expect(checklist.map((item) => item.key)).toEqual([...CHECKLIST_ORDER])
-    expect(checklist.every((item) => item.status === "todo")).toBe(true)
+    for (const item of checklist) {
+      expect(item.status, item.key).toBe(item.key === "arbeitserlaubnis" ? "not_applicable" : "todo")
+    }
   })
 
   it("collapses whitespace and trims a long name", () => {

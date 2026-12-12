@@ -252,16 +252,30 @@ export type ChecklistItemState = {
   note?: string | null
 }
 
-/** A fresh checklist: every step to do, nothing filled in. */
+/**
+ * Steps that are optional: until staff mark them as needed they start as
+ * `not_applicable`, so they neither count toward progress nor make an existing
+ * case look unfinished. EU workers from Bulgaria and Romania need no work permit.
+ */
+const OPTIONAL_STEP_DEFAULTS: Partial<Record<ChecklistStepKey, ChecklistStatus>> = {
+  arbeitserlaubnis: "not_applicable",
+}
+
+function defaultStatus(key: ChecklistStepKey): ChecklistStatus {
+  return OPTIONAL_STEP_DEFAULTS[key] ?? "todo"
+}
+
+/** A fresh checklist: every required step to do, optional steps not applicable. */
 export function initialChecklistState(): ChecklistItemState[] {
-  return CHECKLIST_ORDER.map((key) => ({ key, status: "todo" as const }))
+  return CHECKLIST_ORDER.map((key) => ({ key, status: defaultStatus(key) }))
 }
 
 /**
  * Normalizes stored rows into a full checklist in canonical order: a known key
  * keeps its status, an unknown status degrades to `todo`, and a missing key is
- * added as `todo`. The result is always the complete ordered list, so a partial
- * or stale set of rows never hides a step.
+ * added with its default status (`todo`, or `not_applicable` for optional steps). The result is always the complete ordered list, so a partial
+ * or stale set of rows never hides a step. A missing optional step takes its
+ * optional default instead.
  */
 export function normalizeChecklistState(items: readonly ChecklistItemState[]): ChecklistItemState[] {
   const byKey = new Map<ChecklistStepKey, ChecklistItemState>()
@@ -273,7 +287,7 @@ export function normalizeChecklistState(items: readonly ChecklistItemState[]): C
       note: typeof item.note === "string" && item.note.length > 0 ? item.note : null,
     })
   }
-  return CHECKLIST_ORDER.map((key) => byKey.get(key) ?? { key, status: "todo", note: null })
+  return CHECKLIST_ORDER.map((key) => byKey.get(key) ?? { key, status: defaultStatus(key), note: null })
 }
 
 export type ChecklistProgress = {
