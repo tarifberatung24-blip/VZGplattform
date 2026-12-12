@@ -120,6 +120,16 @@ export async function saveInvitedDocument(input: {
   if (existing.error) return { ok: false, error: "UPLOAD_FAILED" }
   if ((existing.count ?? 0) >= MAX_DOCUMENTS_PER_INVITED_CASE) return { ok: false, error: "UPLOAD_LIMIT_REACHED" }
 
+  if (stepNeedsArt9(input.step) && !invite.art9OnFile) {
+    const consent = await admin.rpc("welcome_desk_record_worker_art9_consent", {
+      p_owner_id: invite.ownerId,
+      p_case_id: invite.caseId,
+      p_value: `${ART9_CONSENT_VERSION}|${new Date().toISOString()}`,
+      p_evidence: ART9_CONSENT_VERSION,
+    })
+    if (consent.error) return { ok: false, error: "UPLOAD_FAILED" }
+  }
+
   const documentId = randomUUID()
   const path = caseDocumentStoragePath({
     ownerId: invite.ownerId,
@@ -147,19 +157,6 @@ export async function saveInvitedDocument(input: {
   if (inserted.error || !inserted.data) {
     await admin.storage.from(BUCKET).remove([path])
     return { ok: false, error: "UPLOAD_FAILED" }
-  }
-
-  // One Art. 9 consent fact per case (audit L5): a repeat upload does not add another row.
-  if (stepNeedsArt9(input.step) && !invite.art9OnFile) {
-    await admin.from("extracted_facts").insert({
-      owner_id: invite.ownerId,
-      case_id: invite.caseId,
-      key: WELCOME_DESK_ART9_FACT,
-      value: `${ART9_CONSENT_VERSION}|${new Date().toISOString()}`,
-      source_type: "user",
-      critical: false,
-      evidence: ART9_CONSENT_VERSION,
-    })
   }
 
   // `actor_id` must reference a user, and the worker has no account, so the case owner

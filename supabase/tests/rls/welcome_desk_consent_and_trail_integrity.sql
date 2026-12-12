@@ -70,11 +70,24 @@ $$;
 
 reset role;
 
--- The server (service role) records the consent; the worker invite path keeps working.
+-- The worker invite path records the consent through its dedicated RPC.
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local role service_role;
-insert into public.extracted_facts (owner_id, case_id, key, value, source_type, critical)
-values ('d6100000-0000-4000-8000-000000000003', 'd6300000-0000-4000-8000-000000000001', 'welcome_desk_art9_consent',
-        'welcome-desk-art9-v1|2026-12-09T00:00:00Z', 'user', false);
+do $$
+declare
+  v_id uuid;
+begin
+  v_id := public.welcome_desk_record_worker_art9_consent(
+    'd6100000-0000-4000-8000-000000000003',
+    'd6300000-0000-4000-8000-000000000001',
+    'welcome-desk-art9-v1|2026-12-09T00:00:00Z',
+    'welcome-desk-art9-v1'
+  );
+  if v_id is null then
+    raise exception 'RLS_TEST_FAILED: worker invite RPC must record the consent';
+  end if;
+end;
+$$;
 reset role;
 
 select set_config('request.jwt.claim.sub', 'd6100000-0000-4000-8000-000000000003', true);
