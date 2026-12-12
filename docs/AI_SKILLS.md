@@ -1,6 +1,6 @@
 # HORIZON AI skills
 
-Project-local reusable skills live under `.openhands/skills/`. There are 36 skills: 34 `horizon-*` plus two vendored Supabase skills. They are intentionally narrow: each skill routes an agent to the relevant repository rules and verification criteria; they do not authorize deployment, merge, schema changes, or access to customer data.
+Project-local reusable skills live under `.agents/skills/` (canonical; `pnpm agents:sync` mirrors them to `.claude/skills/` and `.clinerules/skills/`). There are 39 skills: 37 `horizon-*` plus two vendored Supabase skills. They are intentionally narrow: each skill routes an agent to the relevant repository rules and verification criteria; they do not authorize deployment, merge, schema changes, or access to customer data.
 
 | Skill | Use for |
 |---|---|
@@ -11,11 +11,13 @@ Project-local reusable skills live under `.openhands/skills/`. There are 36 skil
 | `horizon-connector-registry` | registering and auditing external connectors |
 | `horizon-consensus-review` | reconciling independent model outputs with evidence |
 | `horizon-contract-workflow` | contracts, renewals, deadlines, recurring costs |
+| `horizon-data-subject-rights` | DSGVO access, export, erasure, consent withdrawal and retention |
 | `horizon-cost-latency` | token/time/model/connector budgets and graceful degradation |
 | `horizon-data-redaction` | removing secrets and customer data from prompts, logs, handoffs |
 | `horizon-document-intake` | document intake, preview, OCR proposals, confirmation |
 | `horizon-i18n-quality` | German/Bulgarian/English localization |
 | `horizon-incident-response` | triage, containment, and evidence for failures |
+| `horizon-llm-output-guard` | deterministic checks on model output before it is shown or stored |
 | `horizon-knowledge-retrieval` | current external knowledge with source ranking and citations |
 | `horizon-mcp-operations` | MCP servers, transports, sessions, tool registration |
 | `horizon-model-routing` | selecting models by task, risk, latency, and tools |
@@ -26,6 +28,7 @@ Project-local reusable skills live under `.openhands/skills/`. There are 36 skil
 | `horizon-performance` | route/browser/model/data performance with measurable budgets |
 | `horizon-permission-boundary` | approval gates before write-capable or autonomous actions |
 | `horizon-phase-context` | phase-scoped context and governance |
+| `horizon-pilot-activation` | Welcome Desk pilot onboarding, activation and conversion |
 | `horizon-plugin-lifecycle` | evaluate, version, sandbox, and remove agent plugins |
 | `horizon-provenance` | evidence, sources, calculations, confidence |
 | `horizon-release-gate` | quality gate and handoff report |
@@ -43,7 +46,7 @@ Project-local reusable skills live under `.openhands/skills/`. There are 36 skil
 
 These skills accelerate implementation and review. They do not make an unverified product phase DONE.
 
-Two of the 36 are vendored from [supabase/agent-skills](https://github.com/supabase/agent-skills)
+Two of the 39 are vendored from [supabase/agent-skills](https://github.com/supabase/agent-skills)
 (MIT): `supabase` and `supabase-postgres-best-practices`. They carry the generic Supabase/Postgres
 guidance the `horizon-*` skills build on, and each names in its own `## When not to use` section the
 HORIZON-specific rules that take precedence over it.

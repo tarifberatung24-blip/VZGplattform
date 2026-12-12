@@ -4,7 +4,7 @@ description: Review HORIZON changes for auth, tenant isolation, secrets, unsafe 
 license: Proprietary
 metadata:
   author: tarifberatung24-blip
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 Use before merging changes that touch auth, APIs, documents, cases, storage, integrations, or user actions.
@@ -30,3 +30,11 @@ Use synthetic test identities and fixtures. Never expose environment values, ser
   layout streams, so the status is committed to 200 before a page-level `notFound()` runs.
 - `/ai-control-center` manages provider credentials and is in `protectedPrefixes`; it must never be public.
 - Never use a client-provided owner ID as authorization — resolve the owner from the authenticated session.
+- **Two layers, both required** (from saas-multi-tenant, davila7/claude-code-templates): a query
+  filtered by organization in application code is a convenience; RLS is the enforcement. A raw or
+  service-role query must carry its own owner/organization filter, because RLS does not apply to it.
+- New tenant-scoped tables exposed in a URL or API use UUID keys. Sequential ids let a caller walk
+  other organizations' rows by counting; keep identity columns for internal-only tables.
+- A cross-organization aggregate (metrics, exports, analytics) is an admin surface: gate it with
+  `getAdmin()`, never with an organization membership, and add a test that a staff member of one
+  organization gets nothing from it.
