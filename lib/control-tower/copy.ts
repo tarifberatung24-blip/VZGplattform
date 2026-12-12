@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
+import type { NextActionCopyKey } from "@/lib/welcome-desk/next-actions"
 
 /**
  * Control Tower copy, in both UI languages.
@@ -19,6 +20,11 @@ export type ControlTowerCopy = {
   attentionHeading: string
   attentionEmpty: string
   attentionUnavailable: string
+  nextActionsHeading: string
+  nextActionsEmpty: string
+  nextActionsUnavailable: string
+  nextActionPriority: (priority: number) => string
+  nextActionLabels: Record<NextActionCopyKey, string>
   approvalsHeading: string
   deadlinesHeading: string
   documentsHeading: string
@@ -64,6 +70,21 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     attentionHeading: "Нуждае се от внимание",
     attentionEmpty: "Няма нищо, което да чака теб в момента.",
     attentionUnavailable: "Част от данните за вниманието не са налични в тази среда.",
+    nextActionsHeading: "Следващи действия",
+    nextActionsEmpty: "Няма чакащи действия за Welcome Desk.",
+    nextActionsUnavailable: "Действията за Welcome Desk не могат да бъдат заредени в момента.",
+    nextActionPriority: (priority) => `Приоритет ${priority}`,
+    nextActionLabels: {
+      pendingDecision: "Прегледай чакащо решение за кандидат",
+      overdueStep: "Провери просрочена стъпка по въвеждане",
+      unassignedOverdueStep: "Назначи отговорник за просрочена стъпка",
+      unverifiedDocument: "Провери непотвърден документ на кандидат",
+      assignedStepOverdue: "Завърши просрочена стъпка, възложена на теб",
+      assignedStepDueSoon: "Завърши скорошна стъпка, възложена на теб",
+      unreadNotification: "Прегледай непрочетено известие",
+      openStep: "Продължи своята стъпка по въвеждане",
+      openDocument: "Прегледай своя документ",
+    },
     approvalsHeading: "Чакащи одобрения",
     deadlinesHeading: "Срокове",
     documentsHeading: "Документи",
@@ -124,6 +145,21 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     attentionHeading: "Braucht Aufmerksamkeit",
     attentionEmpty: "Im Moment wartet nichts auf dich.",
     attentionUnavailable: "Ein Teil der Aufmerksamkeitsdaten ist in dieser Umgebung nicht verfügbar.",
+    nextActionsHeading: "Nächste Aktionen",
+    nextActionsEmpty: "Keine offenen Welcome-Desk-Aktionen.",
+    nextActionsUnavailable: "Welcome-Desk-Aktionen können derzeit nicht geladen werden.",
+    nextActionPriority: (priority) => `Priorität ${priority}`,
+    nextActionLabels: {
+      pendingDecision: "Offene Kandidatenentscheidung prüfen",
+      overdueStep: "Überfälligen Onboarding-Schritt prüfen",
+      unassignedOverdueStep: "Verantwortliche Person für überfälligen Schritt festlegen",
+      unverifiedDocument: "Nicht verifiziertes Kandidatendokument prüfen",
+      assignedStepOverdue: "Eigenen überfälligen Schritt erledigen",
+      assignedStepDueSoon: "Bald fälligen eigenen Schritt erledigen",
+      unreadNotification: "Ungelesene Benachrichtigung prüfen",
+      openStep: "Eigenen Onboarding-Schritt fortsetzen",
+      openDocument: "Eigenes Dokument prüfen",
+    },
     approvalsHeading: "Offene Freigaben",
     deadlinesHeading: "Fristen",
     documentsHeading: "Dokumente",
