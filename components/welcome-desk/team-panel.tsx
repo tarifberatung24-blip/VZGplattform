@@ -7,7 +7,7 @@ import { ArrowLeft, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { GlassCard, Badge, PillButton, glassSurface } from "@/components/ui/desk"
+import { GlassCard, Badge, PillButton, glassSurface, deskPage, deskRail, DeskPageHeader } from "@/components/ui/desk"
 import { formatMoney } from "@/lib/dashboard/contracts-data"
 
 type Member = {
@@ -36,7 +36,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
 
   const describe = useCallback((code: unknown) => {
     const key = typeof code === "string" ? code : undefined
-    return key ? copy.errors[key] : copy.errors.failed
+    return key ? (copy.errors as any)[key] : copy.errors.failed
   }, [copy])
 
   const load = useCallback(async () => {
