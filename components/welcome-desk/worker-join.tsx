@@ -48,17 +48,20 @@ export function WorkerJoin({
   language,
   items,
   art9OnFile,
+  view,
 }: {
   token: string
   language: WorkerLanguage
   items: ChecklistItemState[]
   art9OnFile: boolean
+  /** Fixed by the worker app's bottom navigation; without it the card keeps its own tab switch. */
+  view?: "documents" | "chat"
 }) {
   const copy = workerCopy[language]
   const steps = renderChecklist(items, language)
   const [art9, setArt9] = useState(art9OnFile)
   const [cards, setCards] = useState<Record<string, CardState>>({})
-  const [tab, setTab] = useState<"documents" | "chat">("documents")
+  const [tab, setTab] = useState<"documents" | "chat">(view ?? "documents")
   const [messages, setMessages] = useState<SiteMessage[]>([])
   const [chatText, setChatText] = useState("")
   const [chatPending, setChatPending] = useState(false)
@@ -163,6 +166,7 @@ export function WorkerJoin({
 
   return (
     <div className="space-y-3">
+      {view ? null : (
       <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
         <button
           type="button"
@@ -185,6 +189,7 @@ export function WorkerJoin({
           {copy.siteChatTab}
         </button>
       </div>
+      )}
       {tab === "documents" && guidance ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900 whitespace-pre-wrap">
           {guidance}
