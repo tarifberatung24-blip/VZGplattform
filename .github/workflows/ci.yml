@@ -91,6 +91,7 @@ jobs:
           psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_candidate_documents.sql
           psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_organization_access.sql
           psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_checklist_due_assignee.sql
+          psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_checklist_permit_and_reminder_kinds.sql
           psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_consent_and_trail_integrity.sql
           if [ -f "supabase/migrations/20261212090000_welcome_desk_hardening_v2.sql" ]; then
             psql -X -q -v ON_ERROR_STOP=1 -f supabase/tests/rls/welcome_desk_hardening_v2.sql

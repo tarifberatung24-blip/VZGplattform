@@ -3,10 +3,10 @@ import type { Locale } from "@/lib/i18n/dictionaries"
 /**
  * The EU-Workforce Welcome Desk onboarding checklist.
  *
- * One new employee from Bulgaria or Romania is one checklist: the five
- * administrative steps that must be done before and around the first working
- * day, plus Kindergeld, which is listed but never advised on. The model is pure
- * data and pure functions — the persistence layer (`welcome_desk_checklist_items`)
+ * One new employee from Bulgaria or Romania is one checklist: administrative
+ * steps around the first working day, an optional work-permit step, and
+ * Kindergeld, which is listed but never advised on. The model is pure data and
+ * pure functions — the persistence layer (`welcome_desk_checklist_items`)
  * stores the state, this module decides what the steps are and how far a person
  * has come.
  *
@@ -34,6 +34,7 @@ export function isWorkerLanguage(value: unknown): value is WorkerLanguage {
 
 export const CHECKLIST_STEP_KEYS = [
   "anmeldung",
+  "arbeitserlaubnis",
   "steuer_id",
   "sv_nummer",
   "krankenkasse",
@@ -55,6 +56,7 @@ export function isChecklistStatus(value: unknown): value is ChecklistStatus {
 
 export const CHECKLIST_DOCUMENT_KEYS = [
   "id_document",
+  "work_permit",
   "wohnungsgeberbestaetigung",
   "anmeldung_confirmation",
   "employment_confirmation",
@@ -72,6 +74,11 @@ export const checklistDocumentLabels: Record<ChecklistDocumentKey, Record<Worker
     bg: "Документ за самоличност",
     ro: "Act de identitate",
     de: "Ausweisdokument",
+  },
+  work_permit: {
+    bg: "Разрешение за работа",
+    ro: "Permis de muncă",
+    de: "Arbeitserlaubnis",
   },
   wohnungsgeberbestaetigung: {
     bg: "Потвърждение от наемодателя (Wohnungsgeberbestätigung)",
@@ -129,6 +136,22 @@ export const checklistSteps: readonly ChecklistStep[] = [
       bg: "Регистрираш адреса си в Bürgeramt най-късно 14 дни след нанасяне. Носи документ за самоличност и потвърждение от наемодателя. След това получаваш Meldebescheinigung.",
       ro: "Îți înregistrezi adresa la Bürgeramt în cel mult 14 zile de la mutare. Ai nevoie de act de identitate și de confirmarea proprietarului. Apoi primești Meldebescheinigung.",
       de: "Anmeldung beim Bürgeramt innerhalb von 14 Tagen nach Einzug. Nötig: Ausweis und Wohnungsgeberbestätigung. Danach gibt es die Meldebescheinigung.",
+    },
+  },
+  {
+    key: "arbeitserlaubnis",
+    channel: "employer",
+    referralOnly: false,
+    documents: ["work_permit"],
+    label: {
+      bg: "Разрешение за работа",
+      ro: "Permis de muncă",
+      de: "Arbeitserlaubnis",
+    },
+    explain: {
+      bg: "Ако в твоя случай е необходимо, представи на работодателя документ за разрешение за работа. Ако не се изисква, отбележи стъпката като неприложима.",
+      ro: "Dacă este necesar în cazul tău, prezintă angajatorului dovada dreptului de muncă. Dacă nu este necesară, marchează pasul ca neaplicabil.",
+      de: "Falls es in deinem Fall erforderlich ist, lege dem Arbeitgeber einen Nachweis der Arbeitserlaubnis vor. Wenn keine erforderlich ist, markiere den Schritt als nicht zutreffend.",
     },
   },
   {

@@ -6,6 +6,8 @@ export type WelcomeDeskNotificationKind =
   | "review_decided"
   | "document_status"
   | "onboarding_status"
+  | "checklist_reminder"
+  | "deadline_reminder"
 
 export type WelcomeDeskNotificationInput = {
   organizationId: string

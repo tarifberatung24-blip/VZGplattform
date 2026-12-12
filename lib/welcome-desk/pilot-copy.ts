@@ -272,6 +272,7 @@ export const statusLabel: Record<WorkerLanguage, Record<ChecklistStatus, string>
 export const stepShortLabel: Record<string, Record<string, string>> = {
   bg: {
     anmeldung: "Адрес",
+    arbeitserlaubnis: "Разр. за работа",
     steuer_id: "Данъчен №",
     sv_nummer: "Осиг. №",
     krankenkasse: "Здравна каса",
@@ -280,6 +281,7 @@ export const stepShortLabel: Record<string, Record<string, string>> = {
   },
   de: {
     anmeldung: "Adresse",
+    arbeitserlaubnis: "Arbeitserlaubnis",
     steuer_id: "Steuer-ID",
     sv_nummer: "SV-Nr.",
     krankenkasse: "Krankenkasse",

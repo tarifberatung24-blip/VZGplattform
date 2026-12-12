@@ -29,6 +29,12 @@ describe("derivePayrollReadiness", () => {
     }
   })
 
+  it("never gates payroll on the optional work-permit step", () => {
+    for (const arbeitserlaubnis of ["todo", "blocked", "in_progress", "not_applicable", "done"] as const) {
+      expect(derivePayrollReadiness(withStatuses({ ...ALL_DONE, arbeitserlaubnis })).ready).toBe(true)
+    }
+  })
+
   it("accepts not_applicable only for Anmeldung", () => {
     expect(derivePayrollReadiness(withStatuses({ ...ALL_DONE, anmeldung: "not_applicable" })).ready).toBe(true)
     for (const key of ["steuer_id", "sv_nummer", "krankenkasse", "bankkonto"] as const) {
