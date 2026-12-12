@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -14,7 +13,6 @@ import {
   Sparkles,
   UserCheck,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { localizedPath } from "@/lib/i18n/routing"
 import { requestLocale } from "@/lib/i18n/server-locale"
@@ -35,6 +33,10 @@ import "./welcome-desk-landing.css"
  * It carries the offer, the boundaries and the legal frame as copy, and its
  * strings live in `lib/welcome-desk/copy.ts` so the `i18n:hardcoded` scanner does
  * not have to guess at bilingual literals in the page body.
+ *
+ * Look: a self-contained dark canvas with glowing threads, mono labels, a serif
+ * italic accent line and hairline glass panels. Every colour is a `--wd-*` token
+ * in `welcome-desk-landing.css`; the accent is `--wd-accent`.
  */
 export async function generateMetadata() {
   return publicPageMetadata("/welcome-desk", await requestLocale())
@@ -44,194 +46,229 @@ const includedIcons = [ClipboardCheck, FileCheck2, MessageCircleQuestion, Gauge,
 const audienceIcons = [Building2, Gauge, FileCheck2, ClipboardCheck] as const
 const dataIcons = [Database, Sparkles, Lock, UserCheck] as const
 
-function SectionHeading({ title, intro, id }: { title: string; intro: string; id: string }) {
+const PILOT_DAYS = 30
+
+function index2(value: number) {
+  return String(value + 1).padStart(2, "0")
+}
+
+function SectionHeading({ title, intro, id, index }: { title: string; intro: string; id: string; index: number }) {
   return (
     <header className="wd-section-heading">
-      <h2 id={id} className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <p className="wd-mono-label" aria-hidden="true">
+        {index2(index)}
+      </p>
+      <h2 id={id} className="wd-h2">
         <BrandText text={title} />
       </h2>
-      <p className="mt-4 text-pretty leading-7 text-muted-foreground">
+      <p className="wd-lead">
         <BrandText text={intro} />
       </p>
     </header>
   )
 }
 
-/*
-  From Uiverse.io by SachinKumar666 - https://uiverse.io/SachinKumar666/new-donkey-55
-  MIT License, Copyright (c) SachinKumar666 (Sachin Kumar)
-*/
-function WdUiverseCard({
-  children,
+function Card({
+  icon: Icon,
+  title,
+  body,
+  index,
   className,
-  visual,
 }: {
-  children: ReactNode
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>
+  title?: string
+  body: string
+  index?: number
   className?: string
-  visual?: React.ReactNode
 }) {
-  const classes = ["wd-uiverse-card", className].filter(Boolean).join(" ")
   return (
-    <article className={classes} tabIndex={0}>
-      <div className="wd-uiverse-card__shine" aria-hidden="true" />
-      <div className="wd-uiverse-card__glow" aria-hidden="true" />
-      <div className="wd-uiverse-card__content">
-        {visual ? (
-          <div className="wd-uiverse-card__visual" aria-hidden="true">
-            {visual}
-          </div>
+    <article className={["wd-card", className].filter(Boolean).join(" ")}>
+      <div className="wd-card__top" aria-hidden="true">
+        {Icon ? (
+          <span className="wd-card__icon">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
         ) : null}
-        {children}
+        {typeof index === "number" ? <span className="wd-mono-label">{index2(index)}</span> : null}
       </div>
+      {title ? (
+        <h3 className="wd-card__title">
+          <BrandText text={title} />
+        </h3>
+      ) : null}
+      <p className="wd-card__body">
+        <BrandText text={body} />
+      </p>
     </article>
+  )
+}
+
+/** Decorative light threads behind the hero. Pure SVG + CSS, no animation dependency. */
+function Threads() {
+  const paths = [
+    "M-40 520 C 260 470, 420 120, 760 180 S 1180 40, 1480 -20",
+    "M-40 560 C 300 500, 460 170, 780 230 S 1200 90, 1480 30",
+    "M-40 600 C 330 540, 500 230, 800 280 S 1220 150, 1480 90",
+    "M-40 640 C 360 580, 540 290, 820 330 S 1240 210, 1480 160",
+  ]
+  return (
+    <svg className="wd-threads" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="wd-thread-gradient" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="var(--wd-thread-a)" stopOpacity="0" />
+          <stop offset="0.45" stopColor="var(--wd-thread-a)" />
+          <stop offset="0.75" stopColor="var(--wd-thread-b)" />
+          <stop offset="1" stopColor="var(--wd-thread-b)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g className="wd-threads__glow" stroke="url(#wd-thread-gradient)" fill="none">
+        {paths.map((d) => (
+          <path key={`g${d}`} d={d} strokeWidth="10" />
+        ))}
+      </g>
+      <g className="wd-threads__lines" stroke="url(#wd-thread-gradient)" fill="none">
+        {paths.map((d) => (
+          <path key={d} d={d} strokeWidth="1.2" />
+        ))}
+      </g>
+    </svg>
   )
 }
 
 export default async function WelcomeDeskPage() {
   const locale = await requestLocale()
   const copy: WelcomeDeskCopy = welcomeDeskCopy[locale]
+  const [titleLead, ...titleRest] = copy.title.split(" ")
 
   return (
-    <main className="welcome-desk-landing pb-24 pt-24 text-foreground md:pt-28">
+    <main className="welcome-desk-landing pb-20 pt-24 md:pt-28">
       <div className="wd-page-inner mx-auto w-full max-w-6xl px-4 sm:px-6">
         <Link href={localizedPath("/", locale)} className="wd-back-link">
           {copy.back}
         </Link>
 
-        <header className="wd-hero-shell wd-glass-panel">
-          <span className="wd-hero-orb wd-hero-orb--a" aria-hidden="true" />
-          <span className="wd-hero-orb wd-hero-orb--b" aria-hidden="true" />
-          <div className="wd-hero-body">
-            <p className="wd-eyebrow mx-auto w-fit">
+        <section className="wd-hero" aria-labelledby="welcome-desk-title">
+          <Threads />
+          <div className="wd-hero__copy">
+            <p className="wd-status-pill">
+              <span className="wd-status-dot" aria-hidden="true" />
               <BrandText text={copy.eyebrow} official />
             </p>
-            <h1 className="mt-4 text-balance text-3xl font-black tracking-[-0.03em] sm:text-5xl">
-              <BrandText text={copy.title} />
+            <h1 id="welcome-desk-title" className="wd-h1">
+              <span className="block">
+                <BrandText text={titleLead} />
+              </span>
+              {titleRest.length ? (
+                <em className="wd-serif block">
+                  <BrandText text={titleRest.join(" ")} />
+                </em>
+              ) : null}
             </h1>
-            <p className="mt-4 text-pretty text-base leading-8 text-muted-foreground sm:text-lg">
+            <p className="wd-lead wd-lead--hero">
               <BrandText text={copy.intro} />
             </p>
-            <div className="wd-cta-band">
-              <Button asChild size="lg" className="wd-cta-primary min-h-11 w-full sm:w-auto">
-                <Link href={localizedPath("/contact", locale)}>
-                  {copy.ctaPrimary}
-                  <ArrowRight className="ml-1 size-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <div className="wd-cta-secondary w-full sm:w-auto">
-                <Button asChild size="lg" variant="outline" className="wd-glass-btn min-h-11 w-full sm:w-auto">
-                  <Link href={localizedPath("/service-center", locale)}>{copy.ctaSecondary}</Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="wd-glass-btn min-h-11 w-full sm:w-auto">
-                  <Link href={localizedPath("/welcome-desk/standort", locale)}>{copy.ctaSite}</Link>
-                </Button>
-              </div>
+            <div className="wd-cta-row">
+              <Link href={localizedPath("/contact", locale)} className="wd-btn wd-btn--accent">
+                {copy.ctaPrimary}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+              <Link href={localizedPath("/service-center", locale)} className="wd-btn wd-btn--ghost">
+                {copy.ctaSecondary}
+              </Link>
+              <Link href={localizedPath("/welcome-desk/standort", locale)} className="wd-btn wd-btn--ghost">
+                {copy.ctaSite}
+              </Link>
             </div>
           </div>
-        </header>
+
+          <section className="wd-flow" aria-labelledby="welcome-desk-process">
+            <header className="wd-flow__head">
+              <span className="wd-status-dot" aria-hidden="true" />
+              <h2 id="welcome-desk-process" className="wd-flow__title">
+                <BrandText text={copy.process.title} />
+              </h2>
+              <span className="wd-mono-label wd-flow__count" aria-hidden="true">
+                {copy.process.steps.length}
+              </span>
+            </header>
+            <p className="wd-flow__intro">
+              <BrandText text={copy.process.intro} />
+            </p>
+            <ol className="wd-flow__steps">
+              {copy.process.steps.map((step, index) => (
+                <li key={step} className="wd-flow__step">
+                  <span className="wd-flow__node" aria-hidden="true">
+                    {index2(index)}
+                  </span>
+                  <span className="wd-flow__text">
+                    <BrandText text={step} />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </section>
 
         <section className="wd-section" aria-labelledby="welcome-desk-audience">
-          <SectionHeading id="welcome-desk-audience" title={copy.audience.title} intro={copy.audience.intro} />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {copy.audience.items.map((item, index) => {
-              const Icon = audienceIcons[index] ?? Building2
-              return (
-                <WdUiverseCard
-                  key={item.title}
-                  className="h-full"
-                  visual={<Icon className="size-5 text-primary" />}
-                >
-                  <div className="wd-uiverse-card__text">
-                    <h3 className="wd-uiverse-card__title text-base">
-                      <BrandText text={item.title} />
-                    </h3>
-                    <p className="wd-uiverse-card__description">
-                      <BrandText text={item.body} />
-                    </p>
-                  </div>
-                </WdUiverseCard>
-              )
-            })}
+          <SectionHeading id="welcome-desk-audience" index={0} title={copy.audience.title} intro={copy.audience.intro} />
+          <div className="wd-grid wd-grid--4">
+            {copy.audience.items.map((item, index) => (
+              <Card
+                key={item.title}
+                icon={audienceIcons[index] ?? Building2}
+                index={index}
+                title={item.title}
+                body={item.body}
+              />
+            ))}
           </div>
         </section>
 
         <section className="wd-section" aria-labelledby="welcome-desk-included">
-          <SectionHeading id="welcome-desk-included" title={copy.included.title} intro={copy.included.intro} />
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {copy.included.items.map((item, index) => {
-              const Icon = includedIcons[index] ?? Check
-              return (
-                <WdUiverseCard
-                  key={item.title}
-                  className="wd-uiverse-card--row h-full"
-                  visual={<Icon className="size-5 text-primary" />}
-                >
-                  <div className="wd-uiverse-card__text min-w-0">
-                    <h3 className="wd-uiverse-card__title text-base">
-                      <BrandText text={item.title} />
-                    </h3>
-                    <p className="wd-uiverse-card__description">
-                      <BrandText text={item.body} />
-                    </p>
-                  </div>
-                </WdUiverseCard>
-              )
-            })}
+          <SectionHeading id="welcome-desk-included" index={1} title={copy.included.title} intro={copy.included.intro} />
+          <div className="wd-grid wd-grid--bento">
+            {copy.included.items.map((item, index) => (
+              <Card
+                key={item.title}
+                icon={includedIcons[index] ?? Check}
+                title={item.title}
+                body={item.body}
+                className={index === 0 ? "wd-card--wide" : undefined}
+              />
+            ))}
           </div>
         </section>
 
-        <section className="wd-section" aria-labelledby="welcome-desk-process">
-          <SectionHeading id="welcome-desk-process" title={copy.process.title} intro={copy.process.intro} />
-          <ol className="wd-process">
-            {copy.process.steps.map((step, index) => (
-              <li key={step} className="wd-process-item">
-                {index < copy.process.steps.length - 1 ? (
-                  <span className="wd-process-line" aria-hidden="true" />
-                ) : null}
-                <WdUiverseCard
-                  className="wd-uiverse-card--process h-full"
-                  visual={
-                    <span className="wd-process-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                  }
-                >
-                  <p className="wd-uiverse-card__description wd-uiverse-card__description--step">
-                    <BrandText text={step} />
-                  </p>
-                </WdUiverseCard>
-              </li>
-            ))}
-          </ol>
-        </section>
-
         <section className="wd-section" aria-labelledby="welcome-desk-pilot">
-          <div className="wd-corner-panel grid gap-8 md:grid-cols-2">
-            <span className="wd-corner wd-corner--tl" aria-hidden="true" />
-            <span className="wd-corner wd-corner--br" aria-hidden="true" />
+          <div className="wd-pilot">
             <div>
-              <span className="wd-pilot-badge">
-                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+              <span className="wd-status-pill">
+                <Sparkles className="size-3.5" aria-hidden="true" />
                 {copy.pilot.badge}
               </span>
-              <h2 id="welcome-desk-pilot" className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 id="welcome-desk-pilot" className="wd-h2 mt-5">
                 <BrandText text={copy.pilot.title} />
               </h2>
-              <p className="mt-4 leading-7 text-muted-foreground">
+              <p className="wd-lead">
                 <BrandText text={copy.pilot.intro} />
               </p>
-              <p className="mt-8 flex flex-wrap items-baseline gap-2">
-                <span className="text-4xl font-black tracking-tight text-primary">{copy.pilot.price}</span>
-                <span className="text-sm text-muted-foreground">{copy.pilot.unit}</span>
+              <p className="wd-pilot__price">
+                <span className="wd-pilot__amount">{copy.pilot.price}</span>
+                <span className="wd-mono-label">{copy.pilot.unit}</span>
               </p>
-              <p className="mt-4 text-xs leading-5 text-muted-foreground">
+              <div className="wd-days" aria-hidden="true">
+                {Array.from({ length: PILOT_DAYS }, (_, day) => (
+                  <span key={day} className="wd-days__cell" />
+                ))}
+              </div>
+              <p className="wd-note">
                 <BrandText text={copy.pilot.note} />
               </p>
             </div>
-            <ul className="flex flex-col gap-4 self-center">
+            <ul className="wd-checklist">
               {copy.pilot.bullets.map((bullet) => (
-                <li key={bullet} className="flex items-start gap-3 text-sm leading-6">
-                  <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <li key={bullet}>
+                  <Check className="wd-checklist__icon" aria-hidden="true" />
                   <span>
                     <BrandText text={bullet} />
                   </span>
@@ -242,41 +279,25 @@ export default async function WelcomeDeskPage() {
         </section>
 
         <section className="wd-section" aria-labelledby="welcome-desk-data">
-          <SectionHeading id="welcome-desk-data" title={copy.data.title} intro={copy.data.intro} />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {copy.data.items.map((item, index) => {
-              const Icon = dataIcons[index] ?? Lock
-              return (
-                <WdUiverseCard
-                  key={item.title}
-                  className="h-full"
-                  visual={<Icon className="size-5 text-primary" />}
-                >
-                  <div className="wd-uiverse-card__text">
-                    <h3 className="wd-uiverse-card__title text-base">
-                      <BrandText text={item.title} />
-                    </h3>
-                    <p className="wd-uiverse-card__description">
-                      <BrandText text={item.body} />
-                    </p>
-                  </div>
-                </WdUiverseCard>
-              )
-            })}
+          <SectionHeading id="welcome-desk-data" index={2} title={copy.data.title} intro={copy.data.intro} />
+          <div className="wd-grid wd-grid--4">
+            {copy.data.items.map((item, index) => (
+              <Card key={item.title} icon={dataIcons[index] ?? Lock} title={item.title} body={item.body} />
+            ))}
           </div>
         </section>
 
         <section className="wd-section" aria-labelledby="welcome-desk-metrics">
-          <SectionHeading id="welcome-desk-metrics" title={copy.metrics.title} intro={copy.metrics.intro} />
-          <div className="wd-glass-table-wrap">
-            <table className="w-full border-collapse text-left text-sm">
+          <SectionHeading id="welcome-desk-metrics" index={3} title={copy.metrics.title} intro={copy.metrics.intro} />
+          <div className="wd-table-wrap">
+            <table className="wd-table">
               <tbody>
                 {copy.metrics.items.map((item) => (
-                  <tr key={item.label} className="border-b border-border/60 last:border-b-0">
-                    <th scope="row" className="w-1/2 px-4 py-4 font-medium sm:px-6">
+                  <tr key={item.label}>
+                    <th scope="row">
                       <BrandText text={item.label} />
                     </th>
-                    <td className="px-4 py-4 text-muted-foreground sm:px-6">
+                    <td>
                       <BrandText text={item.measure} />
                     </td>
                   </tr>
@@ -287,53 +308,41 @@ export default async function WelcomeDeskPage() {
         </section>
 
         <section className="wd-section" aria-labelledby="welcome-desk-boundaries">
-          <SectionHeading id="welcome-desk-boundaries" title={copy.boundaries.title} intro={copy.boundaries.intro} />
-          <ul className="mt-8 grid gap-4 md:grid-cols-2">
+          <SectionHeading id="welcome-desk-boundaries" index={4} title={copy.boundaries.title} intro={copy.boundaries.intro} />
+          <ul className="wd-grid wd-grid--2">
             {copy.boundaries.items.map((item) => (
-              <li key={item}>
-                <WdUiverseCard
-                  className="wd-uiverse-card--row h-full"
-                  visual={<ShieldAlert className="size-4 text-destructive" />}
-                >
-                  <p className="wd-uiverse-card__description text-sm leading-6">
-                    <BrandText text={item} />
-                  </p>
-                </WdUiverseCard>
+              <li key={item} className="wd-boundary">
+                <ShieldAlert className="wd-boundary__icon" aria-hidden="true" />
+                <span>
+                  <BrandText text={item} />
+                </span>
               </li>
             ))}
           </ul>
         </section>
 
         <section className="wd-section" aria-labelledby="welcome-desk-legal">
-          <SectionHeading id="welcome-desk-legal" title={copy.legal.title} intro={copy.legal.intro} />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <SectionHeading id="welcome-desk-legal" index={5} title={copy.legal.title} intro={copy.legal.intro} />
+          <div className="wd-grid wd-grid--2">
             {copy.legal.items.map((item) => (
-              <WdUiverseCard key={item.title} className="h-full" visual={<span className="wd-uiverse-card__visual-mark" />}>
-                <div className="wd-uiverse-card__text">
-                  <h3 className="wd-uiverse-card__title text-sm font-bold uppercase tracking-[0.08em] text-primary">
-                    {item.title}
-                  </h3>
-                  <p className="wd-uiverse-card__description text-sm leading-6">
-                    <BrandText text={item.body} />
-                  </p>
-                </div>
-              </WdUiverseCard>
+              <Card key={item.title} title={item.title} body={item.body} className="wd-card--legal" />
             ))}
           </div>
         </section>
 
-        <aside className="wd-glass-note text-sm leading-6">
-          <BrandText text={copy.notice} official />
+        <aside className="wd-cta-panel">
+          <p className="wd-cta-panel__text">
+            <BrandText text={copy.pilot.intro} />
+          </p>
+          <Link href={localizedPath("/contact", locale)} className="wd-btn wd-btn--ink">
+            {copy.ctaPrimary}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </aside>
 
-        <div className="mt-16 flex justify-center">
-          <Button asChild size="lg" className="wd-cta-primary min-h-11 w-full max-w-md sm:w-auto">
-            <Link href={localizedPath("/contact", locale)}>
-              {copy.ctaPrimary}
-              <ArrowRight className="ml-1 size-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
+        <aside className="wd-note wd-note--box">
+          <BrandText text={copy.notice} official />
+        </aside>
       </div>
     </main>
   )
