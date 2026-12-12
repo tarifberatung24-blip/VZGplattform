@@ -99,3 +99,8 @@ For dashboard work or the current Welcome Desk defect list, start with these rep
 3. `docs/GROKBOT_FIRST_FIX_PATHS_BG.md`
 
 Use the listed paths first; do not scan the whole repository or reopen unrelated research/audit documents. The files are navigation aids, not extra approval gates. Recheck a finding against current code before editing it. Findings marked **CODE FIXED** must not be reimplemented without a reproduced regression. Keep runtime tenant/auth/data boundaries and secret storage intact; do not expose credentials. Production data changes and SQL migrations still require the owner's explicit instruction.
+
+## Future ideas
+If you notice a useful idea outside your current task, don't build it. Add one file
+docs/ideas/YYYY-MM-DD-slug.md using docs/ideas/_TEMPLATE.md, committed to the branch
+`brainstorming-ideas` (not to your feature branch). Then continue your task.
