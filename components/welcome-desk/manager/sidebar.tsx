@@ -1,6 +1,6 @@
 "use client"
 
-import { BriefcaseBusiness, LayoutGrid, MessageCircle, Users } from "lucide-react"
+import { BriefcaseBusiness, GraduationCap, LayoutGrid, MessageCircle, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ManagerCopy, ManagerView } from "./types"
 
@@ -18,6 +18,7 @@ export function ManagerSidebar({
   hiringCount,
   canManageHiring,
   liveAlerts,
+  trainingLabel,
   onViewChange,
 }: {
   copy: ManagerCopy
@@ -25,6 +26,7 @@ export function ManagerSidebar({
   hiringCount: number
   canManageHiring: boolean
   liveAlerts: number
+  trainingLabel: string
   onViewChange: (view: ManagerView) => void
 }) {
   const items: NavItem[] = [
@@ -32,6 +34,7 @@ export function ManagerSidebar({
     { key: "people", label: copy.navPeople, icon: Users, count: 0 },
     ...(canManageHiring ? [{ key: "hiring" as const, label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount }] : []),
     { key: "live", label: copy.navLiveOps, icon: MessageCircle, count: liveAlerts, alert: true },
+    { key: "training", label: trainingLabel, icon: GraduationCap, count: 0 },
   ]
 
   return (
