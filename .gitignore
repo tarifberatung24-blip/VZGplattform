@@ -45,6 +45,9 @@ ops-console/.env*
 .claude/*
 !.claude/skills/
 !.claude/skills/**
+# Shared project settings are tracked; personal overrides stay local.
+!.claude/settings.json
+.claude/settings.local.json
 
 # Playwright output
 /test-results/
