@@ -7,7 +7,7 @@ import { ArrowLeft, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { GlassCard, Badge, PillButton, glassSurface } from "@/components/ui/desk"
+import { GlassCard, Badge, PillButton, deskPage, deskRail, DeskPageHeader, glassSurface } from "@/components/ui/desk"
 import { formatMoney } from "@/lib/dashboard/contracts-data"
 
 type Member = {
@@ -36,7 +36,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
 
   const describe = useCallback((code: unknown) => {
     const key = typeof code === "string" ? code : undefined
-    return key ? copy.errors[key] : copy.errors.failed
+    return key ? (copy.errors as any)[key] : copy.errors.failed
   }, [copy])
 
   const load = useCallback(async () => {
@@ -153,7 +153,6 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
             </label>
 
             <PillButton
-              type="submit"
               disabled={pending}
               className="hidden sm:inline-flex"
             >
@@ -178,7 +177,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
                   variant={role === value ? "accent" : "glass"}
                   className="hidden sm:inline-flex"
                   onClick={() => {
-                    setRole(value === "member" ? "member" : value === "worker" ? "worker" : "")
+                    setRole(value === "member" ? "member" : "worker")
                     setSearchQuery("")
                   }}
                 >
@@ -190,7 +189,7 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
         </GlassCard>
 
         <GlassCard>
-          <div className="text-sm text-slate-500">{copy.showing} {filteredMembers.length} {copy.of} {members.length}</div>
+          <div className="text-sm text-slate-500">С odds: {filteredMembers.length} от {members.length}</div>
           <GlassCard className="p-4">
             {filteredMembers.length === 0 ? (
               <p className="text-center text-slate-400">{copy.noMembers}</p>
@@ -200,7 +199,6 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
                   <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
                       {member.email ?? `${member.userId.slice(0, 8)}...`}
-                      {member.self ? <span className="ml-2 text-xs text-slate-400">{copy.you}</span> : null}
                     </span>
                     <Badge
                       className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-[var(--accent)] text-white"
