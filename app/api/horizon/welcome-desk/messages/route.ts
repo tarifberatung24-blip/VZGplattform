@@ -11,6 +11,13 @@ import { authorizeWelcomeDeskCase, loadWelcomeDeskMemberships } from "@/lib/welc
 import { isWelcomeDeskStaffRole } from "@/lib/welcome-desk/access"
 import { openInvite } from "@/lib/welcome-desk/invite-upload"
 import { translateSiteMessage } from "@/lib/welcome-desk/translation"
+import {
+  BUILTIN_TEMPLATES,
+  TEMPLATE_VARIABLES,
+  renderTemplate,
+  type BuiltinTemplateKey,
+  type TemplateSendPayload,
+} from "@/lib/welcome-desk/message-templates"
 import { workerCopy } from "@/lib/welcome-desk/pilot-copy"
 
 const INVITE_TOKEN_HEADER = "x-welcome-desk-invite"
@@ -166,13 +173,18 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null) as {
+  const parsed = await request.json().catch(() => null) as {
     token?: unknown
     caseId?: unknown
     text?: unknown
     statusTag?: unknown
+    templateKey?: unknown
+    variables?: unknown
   } | null
-  if (!body) return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+  }
+  const body = parsed
 
   const token = typeof body.token === "string" ? body.token : null
   const statusTag = body.statusTag == null ? null : body.statusTag
@@ -180,7 +192,34 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
   }
   const rawText = typeof body.text === "string" ? body.text.trim() : ""
-  if (rawText.length > 2000 || (statusTag === null && rawText.length === 0)) {
+  let templatePayload: TemplateSendPayload | null = null
+  if (Object.hasOwn(body, "templateKey")) {
+    if (
+      typeof body.templateKey !== "string" ||
+      !BUILTIN_TEMPLATES.some((template) => template.key === body.templateKey) ||
+      !body.variables ||
+      typeof body.variables !== "object" ||
+      Array.isArray(body.variables)
+    ) {
+      return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+    }
+    const variables = body.variables as Record<string, unknown>
+    const variableEntries = Object.entries(variables)
+    if (variableEntries.some(([key, value]) =>
+      !TEMPLATE_VARIABLES.includes(key as (typeof TEMPLATE_VARIABLES)[number]) || typeof value !== "string",
+    )) {
+      return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+    }
+    templatePayload = {
+      templateKey: body.templateKey as BuiltinTemplateKey,
+      variables: variables as TemplateSendPayload["variables"],
+    }
+  }
+  if (
+    rawText.length > 2000 ||
+    (statusTag === null && rawText.length === 0 && !templatePayload) ||
+    (templatePayload && (token || statusTag !== null || rawText.length > 0))
+  ) {
     return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
   }
 
@@ -192,6 +231,7 @@ export async function POST(request: Request) {
   let managerClient: Awaited<ReturnType<typeof createClient>> | null = null
 
   if (token) {
+    if (templatePayload) return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
     const invite = await openInvite(token)
     if (!invite) return NextResponse.json({ code: "WELCOME_DESK_INVITE_INVALID" }, { status: 404 })
     const rate = await checkRateLimitDurable(`welcome-desk-messages:worker-write:${invite.caseId}`, { limit: 60, windowMs: 10 * 60_000 })
@@ -202,7 +242,7 @@ export async function POST(request: Request) {
     workerLanguage = invite.language
     senderRole = "worker"
   } else {
-    if (typeof body.caseId !== "string" || !UUID.test(body.caseId) || statusTag !== null || !rawText) {
+    if (typeof body.caseId !== "string" || !UUID.test(body.caseId) || statusTag !== null || (!rawText && !templatePayload)) {
       return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
     }
     const supabase = await createClient()
@@ -233,13 +273,34 @@ export async function POST(request: Request) {
     senderRole = "manager"
   }
 
-  const originalText = statusTag && senderRole === "worker" ? workerPulseText(workerLanguage, statusTag) : rawText
-  const translatedTextDe = senderRole === "manager"
-    ? originalText
-    : await translateSiteMessage(originalText, sourceLanguage, "de")
-  const translatedTextWorker = senderRole === "worker"
-    ? originalText
-    : await translateSiteMessage(originalText, sourceLanguage, workerLanguage)
+  const selectedTemplate = templatePayload
+    ? BUILTIN_TEMPLATES.find((template) => template.key === templatePayload?.templateKey)
+    : null
+  const renderedGerman = selectedTemplate
+    ? renderTemplate(selectedTemplate.body.de, templatePayload!.variables)
+    : null
+  const renderedWorker = selectedTemplate
+    ? renderTemplate(selectedTemplate.body[workerLanguage], templatePayload!.variables)
+    : null
+  if (renderedGerman && !renderedGerman.ok || renderedWorker && !renderedWorker.ok) {
+    return NextResponse.json({ code: "SITE_MESSAGE_INVALID" }, { status: 400 })
+  }
+
+  const originalText = renderedGerman?.ok
+    ? renderedGerman.text
+    : statusTag && senderRole === "worker"
+      ? workerPulseText(workerLanguage, statusTag)
+      : rawText
+  const translatedTextDe = renderedGerman?.ok
+    ? renderedGerman.text
+    : senderRole === "manager"
+      ? originalText
+      : await translateSiteMessage(originalText, sourceLanguage, "de")
+  const translatedTextWorker = renderedWorker?.ok
+    ? renderedWorker.text
+    : senderRole === "worker"
+      ? originalText
+      : await translateSiteMessage(originalText, sourceLanguage, workerLanguage)
   const row = {
     owner_id: ownerId,
     case_id: caseId,

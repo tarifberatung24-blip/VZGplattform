@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   messageError: null as null | { code: string; message: string },
   translate: vi.fn(),
   memberships: [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "owner" }],
+  rateAllowed: true,
 }))
 
 type Call = { table: string; method: string; args: unknown[] }
@@ -77,6 +78,8 @@ const userClient = {
 }
 const adminClient = { from: (table: string) => clientBuilder(table, true) }
 
+vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ allowed: state.rateAllowed }) }))
+vi.mock("@/lib/rate-limit-durable", () => ({ checkRateLimitDurable: async () => ({ allowed: state.rateAllowed }) }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => userClient }))
 vi.mock("@/lib/office/supabase/admin", () => ({ createAdminClient: () => adminClient }))
 vi.mock("@/lib/welcome-desk/invite-upload", () => ({ openInvite: async () => state.invite }))
@@ -123,6 +126,7 @@ describe("Welcome Desk Live Ops messages API", () => {
     state.inserted = []
     state.messageError = null
     state.memberships = [{ organizationId: "33333333-3333-4333-8333-333333333333", role: "owner" }]
+    state.rateAllowed = true
     state.translate.mockImplementation(async (text: string, _source: string, target: string) => `${target}:${text}`)
   })
 
@@ -179,7 +183,46 @@ describe("Welcome Desk Live Ops messages API", () => {
     expect((await POST(post({ caseId: CASE, text: "Hallo" }))).status).toBe(401)
     state.user = { id: OWNER }
     expect((await POST(post({ token: TOKEN, text: "", statusTag: "delete" }))).status).toBe(400)
+    expect((await POST(post({ caseId: CASE, templateKey: "unknown", variables: {} }))).status).toBe(400)
     expect(state.inserted).toHaveLength(0)
+  })
+
+  it("uses built-in template translations locally without calling the translation provider", async () => {
+    state.translate.mockClear()
+    const response = await POST(post({
+      caseId: CASE,
+      templateKey: "welcome_first_day",
+      variables: { name: " Ana ", site: " Berlin ", date: "Montag", time: "08:00", contact_person: "Lena" },
+    }))
+    expect(response.status).toBe(201)
+    expect(state.inserted[0]).toMatchObject({
+      sender_role: "manager",
+      original_lang: "de",
+      original_text: "Guten Tag, Ana! Wir erwarten Sie am Montag um 08:00 am Standort Berlin. Bei Fragen wenden Sie sich bitte an Lena.",
+      translated_text_de: "Guten Tag, Ana! Wir erwarten Sie am Montag um 08:00 am Standort Berlin. Bei Fragen wenden Sie sich bitte an Lena.",
+      translated_text_worker: "Bună ziua, Ana! Vă așteptăm pe Montag, la ora 08:00, la locația Berlin. Pentru întrebări, contactați Lena.",
+    })
+    expect(state.translate).not.toHaveBeenCalled()
+  })
+
+  it("rate limits template requests and fails when the message table is unavailable", async () => {
+    state.rateAllowed = false
+    const limited = await POST(post({ caseId: CASE, templateKey: "welcome_first_day", variables: {} }))
+    expect(limited.status).toBe(429)
+    state.rateAllowed = true
+    state.messageError = { code: "PGRST205", message: "table not found" }
+    const unavailable = await POST(post({
+      caseId: CASE,
+      templateKey: "welcome_first_day",
+      variables: { name: "Ana", site: "Berlin", date: "Montag", time: "08:00", contact_person: "Lena" },
+    }))
+    expect(unavailable.status).toBe(503)
+  })
+
+  it("returns forbidden when the caller has no staff organization membership", async () => {
+    state.memberships = []
+    const response = await GET(new Request("http://localhost/api/horizon/welcome-desk/messages"))
+    expect(response.status).toBe(403)
   })
 
   it("returns an explicit unavailable response before the migration is applied", async () => {

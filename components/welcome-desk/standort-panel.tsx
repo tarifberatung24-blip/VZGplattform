@@ -5,6 +5,7 @@ import { BriefcaseBusiness, LayoutGrid, MessageCircle, Users } from "lucide-reac
 import { Button } from "@/components/ui/button"
 import { siteCopy, statusLabel } from "@/lib/welcome-desk/pilot-copy"
 import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client"
+import type { TemplateSendPayload } from "@/lib/welcome-desk/message-templates"
 import { ManagerSidebar } from "./manager/sidebar"
 import { ManagerTopbar } from "./manager/topbar"
 import { ManagerOverview } from "./manager/overview"
@@ -479,17 +480,17 @@ export function StandortPanel({ locale }: { locale: string }) {
     }
   }
 
-  async function sendLiveReply(event: FormEvent<HTMLFormElement>) {
+  async function sendLiveReply(event: FormEvent<HTMLFormElement>, template?: TemplateSendPayload) {
     event.preventDefault()
     const text = liveReply.trim()
-    if (!liveCaseId || !text || liveReplyPending) return
+    if (!liveCaseId || (!template && !text) || liveReplyPending) return
     setLiveReplyPending(true)
     setError(null)
     try {
       const response = await fetch("/api/horizon/welcome-desk/messages", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ caseId: liveCaseId, text }),
+        body: JSON.stringify(template ? { caseId: liveCaseId, ...template } : { caseId: liveCaseId, text }),
       })
       if (!response.ok) {
         setError(copy.failed)
