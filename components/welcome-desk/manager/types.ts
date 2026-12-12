@@ -6,7 +6,7 @@ export type { ChecklistStatus }
 
 export type ManagerCopy = (typeof siteCopy)[keyof typeof siteCopy]
 
-export type ManagerView = "overview" | "people" | "hiring" | "live"
+export type ManagerView = "overview" | "people" | "hiring" | "live" | "training"
 export type ChecklistItem = { key: string; status: ChecklistStatus }
 export type CandidateStage = "new" | "screening" | "offer" | "hired" | "onboarding"
 export type PipelineStage = Exclude<CandidateStage, "onboarding">
