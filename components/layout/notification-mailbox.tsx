@@ -26,6 +26,11 @@ export type InboxNotification = {
 export type NotificationMailboxProps = {
   /** Override for the button text/tooltip (the sidebar renders it as a labeled item). */
   label?: string
+  /**
+   * "menu" is the labelled sidebar row; "icon" is the round header bell of the
+   * light workspace shell. Both open the same inbox.
+   */
+  variant?: "menu" | "icon"
 }
 
 const icons: Record<NotificationKind, typeof Bell> = {
@@ -42,7 +47,7 @@ type InboxResponse = {
 }
 
 /** Compact workspace mailbox. Messages stay collapsed until the user asks to read one. */
-export function NotificationMailbox({ label }: NotificationMailboxProps = {}) {
+export function NotificationMailbox({ label, variant = "menu" }: NotificationMailboxProps = {}) {
   const { locale } = useLanguage()
   const copy = inboxCopy[locale]
   const de = locale === "de"
@@ -105,23 +110,41 @@ export function NotificationMailbox({ label }: NotificationMailboxProps = {}) {
 
   return (
     <>
-      <SidebarMenuItem>
-        <SidebarMenuButton
+      {variant === "icon" ? (
+        <button
           type="button"
-          tooltip={buttonLabel}
+          aria-label={buttonLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
+          className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
         >
-          <Bell aria-hidden="true" />
-          <span>{buttonLabel}</span>
-        </SidebarMenuButton>
-        {unread > 0 ? (
-          <SidebarMenuBadge className="rounded-full bg-destructive text-destructive-foreground group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:flex! group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-[9px]">
-            {unread > 99 ? "99+" : unread}
-          </SidebarMenuBadge>
-        ) : null}
-      </SidebarMenuItem>
+          <Bell className="size-5" aria-hidden="true" />
+          {unread > 0 ? (
+            <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-white">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          ) : null}
+        </button>
+      ) : (
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            type="button"
+            tooltip={buttonLabel}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <Bell aria-hidden="true" />
+            <span>{buttonLabel}</span>
+          </SidebarMenuButton>
+          {unread > 0 ? (
+            <SidebarMenuBadge className="rounded-full bg-destructive text-destructive-foreground group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:flex! group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-[9px]">
+              {unread > 99 ? "99+" : unread}
+            </SidebarMenuBadge>
+          ) : null}
+        </SidebarMenuItem>
+      )}
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-md" aria-describedby={undefined}>

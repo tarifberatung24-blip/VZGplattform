@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { HorizonWordmark } from "@/components/brand/horizon-wordmark"
 import { glassSurface } from "@/components/ui/desk"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath, stripLocale } from "@/lib/i18n/routing"
@@ -63,6 +64,18 @@ export type LightAppShellProps = {
   notificationCount?: number
   /** Part 2 connects the bell to the existing inbox. */
   onNotificationsClick?: () => void
+  /** Replaces the decorative search pill with a working trigger (e.g. `AiSearch`). */
+  search?: React.ReactNode
+  /** Extra header controls, placed left of the bell (language, privacy, help). */
+  headerActions?: React.ReactNode
+  /** Replaces the placeholder bell with the real inbox control. */
+  notifications?: React.ReactNode
+  /** Rendered under the main navigation groups (the admin console link). */
+  navExtra?: React.ReactNode
+  /** Rendered above the logout button (language switcher, privacy settings). */
+  sidebarFooter?: React.ReactNode
+  /** Anchor target for the skip link. */
+  mainId?: string
 }
 
 export function LightAppShell({
@@ -70,6 +83,12 @@ export function LightAppShell({
   firstName,
   notificationCount,
   onNotificationsClick,
+  search,
+  headerActions,
+  notifications,
+  navExtra,
+  sidebarFooter,
+  mainId = "workspace-content",
 }: LightAppShellProps) {
   const { locale, t } = useLanguage()
   const pathname = usePathname() ?? "/"
@@ -86,24 +105,27 @@ export function LightAppShell({
       <div className="px-1">
         <Link
           href={localizedPath("/dashboard", locale)}
-          className="block truncate text-sm font-bold tracking-[0.08em] text-[color:var(--text)]"
+          className="inline-flex items-center text-[color:var(--text)]"
+          aria-label={t.brand.name}
         >
-          {t.brand.name}
+          <HorizonWordmark className="text-[1.4rem]" />
         </Link>
       </div>
 
-      <div
-        role="search"
-        className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-white/50 px-4 backdrop-blur-[20px]"
-      >
-        <Search className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
-        <input
-          type="search"
-          aria-label={t.appShell.search}
-          placeholder={t.appShell.search}
-          className="min-w-0 flex-1 bg-transparent text-sm text-[color:var(--text)] outline-none placeholder:text-[color:var(--text-muted)]"
-        />
-      </div>
+      {search ?? (
+        <div
+          role="search"
+          className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-white/50 px-4 backdrop-blur-[20px]"
+        >
+          <Search className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label={t.appShell.search}
+            placeholder={t.appShell.search}
+            className="min-w-0 flex-1 bg-transparent text-sm text-[color:var(--text)] outline-none placeholder:text-[color:var(--text-muted)]"
+          />
+        </div>
+      )}
 
       <nav aria-label={t.appShell.navigation} className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
         {navGroups.map((group) => (
@@ -138,17 +160,21 @@ export function LightAppShell({
             </ul>
           </div>
         ))}
+        {navExtra}
       </nav>
 
-      <form action="/auth/logout" method="post" className="border-t border-white/50 pt-3">
-        <button
-          type="submit"
-          className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
-        >
-          <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
-          <span className="truncate">{t.nav.logout}</span>
-        </button>
-      </form>
+      <div className="space-y-2 border-t border-white/50 pt-3">
+        {sidebarFooter}
+        <form action="/auth/logout" method="post">
+          <button
+            type="submit"
+            className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+          >
+            <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
+            <span className="truncate">{t.nav.logout}</span>
+          </button>
+        </form>
+      </div>
     </div>
   )
 
@@ -185,19 +211,22 @@ export function LightAppShell({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onNotificationsClick}
-                aria-label={t.appShell.notifications}
-                className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
-              >
-                <Bell className="size-5" aria-hidden="true" />
-                {unread > 0 ? (
-                  <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-white">
-                    {unread > 99 ? "99+" : unread}
-                  </span>
-                ) : null}
-              </button>
+              {headerActions}
+              {notifications ?? (
+                <button
+                  type="button"
+                  onClick={onNotificationsClick}
+                  aria-label={t.appShell.notifications}
+                  className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
+                >
+                  <Bell className="size-5" aria-hidden="true" />
+                  {unread > 0 ? (
+                    <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-white">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  ) : null}
+                </button>
+              )}
 
               <Link
                 href={localizedPath("/profil", locale)}
@@ -209,7 +238,9 @@ export function LightAppShell({
             </div>
           </header>
 
-          <main className="min-w-0 flex-1">{children}</main>
+          <main id={mainId} tabIndex={-1} className="min-w-0 flex-1 focus-visible:outline-none">
+            {children}
+          </main>
         </div>
       </div>
 

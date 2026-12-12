@@ -1,111 +1,139 @@
 "use client"
 
 import { type ReactNode, useState } from "react"
-import { usePathname } from "next/navigation"
 import Link from "next/link"
+import { usePathname, useSearchParams } from "next/navigation"
 
-import { Cookie, Settings } from "lucide-react"
+import { Cookie, ShieldCheck } from "lucide-react"
 import { cookieNoticeCopy } from "@/components/horizon/cookie-notice-copy"
-import { HorizonSidebar } from "@/components/layout/horizon-sidebar"
 import { LanguageSwitcher } from "@/components/language-switcher"
-import { MobileBottomNav, type MobileWorkspacePanel } from "@/components/navigation/mobile-bottom-nav"
+import { NotificationMailbox } from "@/components/layout/notification-mailbox"
+import { WorkspaceSwitcher } from "@/components/saas-shell/WorkspaceSwitcher"
 import { AiSearch } from "@/components/search/ai-search"
+import { LightAppShell } from "@/components/ui/app-shell"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { openCookieSettings } from "@/lib/cookies/consent"
 import { isKintexWorkspacePath } from "@/lib/kintex-navigation"
 import { useLanguage } from "@/lib/i18n/language-context"
-import { localizedPath } from "@/lib/i18n/routing"
+import { localizedPath, stripLocale } from "@/lib/i18n/routing"
+import { AGENCY_VIEW } from "@/lib/welcome-desk/workspace-access"
 
 /**
  * The one authenticated HORIZON workspace shell.
  *
- * — Workspace routes: sidebar + compact workspace header + main content, with no
- *   public marketing chrome. The workspace owns the whole viewport.
+ * — Workspace routes: the light glass shell (`LightAppShell`) with a 250px
+ *   sidebar, a compact header and main content, with no public marketing chrome.
  * — Everything else: children only. The public Layer 0 shell in app/layout.tsx
- *   supplies its own header and footer.
+ *   supplies its own header and footer, and the public site is untouched.
  *
- * `kintex-workspace` is kept as the CSS scope: globals.css styles `.kintex-panel`
- * and friends relative to it, so removing it would strip styling from the
- * authenticated workspace components.
+ * `kintex-workspace` is kept as the CSS scope: globals.css styles `.paper`,
+ * `.kintex-panel` and friends relative to it, so removing it would strip styling
+ * from the authenticated workspace pages. `.horizon-light` (on the shell root)
+ * is nested inside it, so the light theme's tokens win for the shell subtree.
+ *
+ * Authorization and data loading stay in the pages; this file is chrome only.
  */
 export function WorkspaceShell({ children, showAdminLink = false }: { children: ReactNode; showAdminLink?: boolean }) {
   const pathname = usePathname() ?? "/"
-  const [mobilePanel, setMobilePanel] = useState<MobileWorkspacePanel>("closed")
+  const view = useSearchParams()?.get("view")
+  const activePath = stripLocale(pathname)
+  // The agency tab is shown for layout only; every agency route re-checks the
+  // membership on the server (see lib/welcome-desk/workspace-access).
+  const agencyActive = activePath.startsWith("/welcome-desk") || (activePath === "/dashboard" && view === AGENCY_VIEW)
 
   if (!isKintexWorkspacePath(pathname)) {
     return <>{children}</>
   }
 
-  const de = pathname === "/de" || pathname.startsWith("/de/")
-  const skipText = de ? "Zum Inhalt" : "Към съдържанието"
-  const toggleText = de ? "Navigation ein- oder ausblenden" : "Покажи или скрий навигацията"
-  const cookieLabel = cookieNoticeCopy[de ? "de" : "bg"].settingsLink
-
   return (
     <TooltipProvider delay={0}>
-      {/* The flex row must be the direct child of the sidebar. shadcn's sidebar
-          reserves its space with a sibling gap element and relies on this row
-          being a flex container; nesting an extra div collapses content under the
-          fixed rail. `kintex-workspace` is applied here so its CSS variables
-          cascade to both the sidebar and the inset. */}
-      <SidebarProvider className="kintex-workspace bg-background text-foreground">
-        <a href="#workspace-content" className="kintex-skip">
-          {skipText}
-        </a>
-        <HorizonSidebar showAdminLink={showAdminLink} />
-        <SidebarInset
-          id="workspace-content"
-          tabIndex={-1}
-          className="min-h-svh min-w-0 focus-visible:outline-none"
+      <div className="kintex-workspace">
+        <SkipToContent />
+        <LightAppShell
+          mainId="workspace-content"
+          search={<WorkspaceSearch />}
+          headerActions={<HelpMenu />}
+          notifications={<NotificationMailbox variant="icon" />}
+          navExtra={
+            <>
+              {showAdminLink ? <AdminConsoleLink /> : null}
+              <WorkspaceSwitcher agencyActive={agencyActive} />
+            </>
+          }
+          sidebarFooter={<WorkspaceSettings />}
         >
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-3 sm:px-4 max-md:h-[4.5rem] max-md:border-[#a5b4ff]/10 max-md:bg-[#05060f]/85 max-md:backdrop-blur-xl max-md:px-5">
-            <SidebarTrigger aria-label={toggleText} className="hidden md:inline-flex" />
-            {/* Brand lives only in the sidebar — no duplicate logo next to the search bar. */}
-            <div className="ml-auto flex shrink-0 items-center gap-1">
-              <AiSearch compact className="md:hidden" />
-              <AiSearch className="hidden md:inline-flex" />
-              <HelpMenu />
-              <button
-                type="button"
-                onClick={() => setMobilePanel("settings")}
-                aria-label={de ? "Einstellungen und Privatsphäre" : "Настройки и поверителност"}
-                className="inline-flex size-11 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white md:hidden"
-              >
-                <Settings className="size-6" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={openCookieSettings}
-                aria-label={cookieLabel}
-                title={cookieLabel}
-                className="hidden size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground md:inline-flex"
-              >
-                <Cookie className="size-4" aria-hidden="true" />
-              </button>
-              <LanguageSwitcher className="hidden shrink-0 md:block" />
-            </div>
-          </header>
-          <div className="min-w-0 flex-1">{children}</div>
-          {/* Space for the fixed bottom bar on mobile so content is not covered. */}
-          <div className="h-24 md:hidden" aria-hidden="true" />
-        </SidebarInset>
-        <MobileBottomNav panel={mobilePanel} onPanelChange={setMobilePanel} />
-      </SidebarProvider>
+          {children}
+        </LightAppShell>
+      </div>
     </TooltipProvider>
   )
 }
 
+/** Keyboard users land here first; the target is the `<main>` of the shell. */
+function SkipToContent() {
+  const { t } = useLanguage()
+  return (
+    <a href="#workspace-content" className="kintex-skip">
+      {t.appShell.skipToContent}
+    </a>
+  )
+}
+
 /**
- * Top-right help menu of the workspace shell. Holds the assistant (guide), the
- * learning center and the forum — the destinations that used to crowd the
- * sidebar.
+ * The sidebar search is the existing AI search, not a decorative input: the
+ * trigger opens the same dialog the workspace header used to own.
+ */
+function WorkspaceSearch() {
+  return (
+    <AiSearch className="h-11 w-full justify-start gap-2 rounded-full border border-[color:var(--glass-border)] bg-white/50 px-4 text-sm font-medium text-[color:var(--text-muted)] shadow-none backdrop-blur-[20px] hover:bg-white/70 hover:text-[color:var(--text)]" />
+  )
+}
+
+/** Language and privacy live in the sidebar, so the phone sheet keeps them too. */
+function WorkspaceSettings() {
+  const { locale } = useLanguage()
+  const cookieLabel = cookieNoticeCopy[locale].settingsLink
+
+  return (
+    <div className="space-y-1">
+      <div className="px-1 pb-1">
+        <LanguageSwitcher className="border-[color:var(--glass-border)] bg-white/50" />
+      </div>
+      <button
+        type="button"
+        onClick={openCookieSettings}
+        className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+      >
+        <Cookie className="size-[18px] shrink-0" aria-hidden="true" />
+        <span className="truncate">{cookieLabel}</span>
+      </button>
+    </div>
+  )
+}
+
+/** Only rendered for an admin, and only inside the workspace. */
+function AdminConsoleLink() {
+  const { locale, t } = useLanguage()
+  return (
+    <Link
+      href={localizedPath("/admin", locale)}
+      className="mt-2 flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+    >
+      <ShieldCheck className="size-[18px] shrink-0" aria-hidden="true" />
+      <span className="truncate">{t.appShell.adminConsole}</span>
+    </Link>
+  )
+}
+
+/**
+ * Top-right help menu of the workspace shell. Holds the assistant (guide) and
+ * the forum — the destinations that used to crowd the sidebar.
  */
 function HelpMenu() {
   const { locale, t } = useLanguage()
@@ -121,7 +149,7 @@ function HelpMenu() {
       <button
         type="button"
         aria-label={t.help.title}
-        className="inline-flex size-9 items-center justify-center rounded-md text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+        className="grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
         onClick={() => setOpen(true)}
       >
         <span className="text-[13px] font-bold" aria-hidden="true">
@@ -137,7 +165,7 @@ function HelpMenu() {
             key={item.href}
             href={item.href}
             onClick={() => setOpen(false)}
-            className="flex min-h-11 items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:border-border"
+            className="flex min-h-11 items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm font-medium transition-colors hover:border-border hover:bg-secondary"
           >
             {item.label}
           </Link>

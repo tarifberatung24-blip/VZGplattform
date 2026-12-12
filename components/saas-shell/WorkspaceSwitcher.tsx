@@ -32,19 +32,16 @@ export function WorkspaceSwitcher({ agencyActive }: { agencyActive: boolean }) {
 
   const target = agencyHref(agency)
   const tab = (isActive: boolean) =>
-    `flex h-9 items-center justify-center rounded-lg text-xs font-semibold transition-colors ${isActive ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900"}`
+    `flex h-9 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-200 ${
+      isActive ? "bg-[var(--accent)] text-white" : "text-[color:var(--text-muted)] hover:text-[color:var(--text)]"
+    }`
+
+  if (!target) return null
 
   return (
-    <div className="px-3 pt-3">
-      <div className="mb-3 flex h-10 items-center px-1">
-        <span className="truncate text-[13px] font-bold tracking-[0.08em] text-slate-900">HORIZON by VZG</span>
-      </div>
-      {target ? (
-        <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-white p-1">
-          <Link href={localizedPath("/dashboard", locale)} className={tab(!agencyActive)}>{t.agency.tabs.personal}</Link>
-          <Link href={localizedPath(target, locale)} className={tab(agencyActive)}>{t.agency.tabs.agency}</Link>
-        </div>
-      ) : null}
+    <div className="mt-2 grid grid-cols-2 gap-1 rounded-full border border-[color:var(--glass-border)] bg-white/40 p-1 backdrop-blur-[20px]">
+      <Link href={localizedPath("/dashboard", locale)} className={tab(!agencyActive)}>{t.agency.tabs.personal}</Link>
+      <Link href={localizedPath(target, locale)} className={tab(agencyActive)}>{t.agency.tabs.agency}</Link>
     </div>
   )
 }

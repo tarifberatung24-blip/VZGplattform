@@ -164,13 +164,33 @@
     },
     "reviewDue": "{count} за проверка",
     "more": "Още",
-    "letters": "Писма"
+    "letters": "Писма",
+    "stats": {
+      "openCases": "Отворени случаи",
+      "toReview": "За проверка",
+      "profile": "Профил",
+      "monthlyCosts": "Договори / месец"
+    },
+    "nextAction": {
+      "eyebrow": "Следваща стъпка",
+      "reviewTitle": "Документите те чакат",
+      "reviewBody": "Провери {count} документа и продължаваме.",
+      "reviewCta": "Провери документите",
+      "uploadTitle": "Качи първия документ",
+      "uploadBody": "Качи писмо и ще ти го обясним.",
+      "uploadCta": "Качи документ",
+      "caseTitle": "Твоят следващ случай",
+      "caseBody": "Опиши накратко какво ти трябва и ще те водим стъпка по стъпка.",
+      "caseCta": "Започни случай"
+    }
   },
   "appShell": {
     "navigation": "Основна навигация",
     "search": "Търсене",
     "notifications": "Известия",
-    "openNavigation": "Отвори навигацията"
+    "openNavigation": "Отвори навигацията",
+    "adminConsole": "Админ конзола",
+    "skipToContent": "Към съдържанието"
   },
   "dashboardMore": {
     "title": "Още",

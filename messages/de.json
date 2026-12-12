@@ -164,13 +164,33 @@
     },
     "reviewDue": "{count} prüfen",
     "more": "Mehr",
-    "letters": "Briefe"
+    "letters": "Briefe",
+    "stats": {
+      "openCases": "Offene Fälle",
+      "toReview": "Zu prüfen",
+      "profile": "Profil",
+      "monthlyCosts": "Verträge / Monat"
+    },
+    "nextAction": {
+      "eyebrow": "Nächster Schritt",
+      "reviewTitle": "Unterlagen warten auf dich",
+      "reviewBody": "Prüfe {count} Dokumente, dann geht es weiter.",
+      "reviewCta": "Unterlagen prüfen",
+      "uploadTitle": "Erstes Dokument hochladen",
+      "uploadBody": "Lade einen Brief hoch – wir erklären ihn dir.",
+      "uploadCta": "Dokument hochladen",
+      "caseTitle": "Dein nächster Fall",
+      "caseBody": "Beschreibe kurz dein Anliegen, dann führen wir dich Schritt für Schritt.",
+      "caseCta": "Fall starten"
+    }
   },
   "appShell": {
     "navigation": "Hauptnavigation",
     "search": "Suchen",
     "notifications": "Benachrichtigungen",
-    "openNavigation": "Navigation öffnen"
+    "openNavigation": "Navigation öffnen",
+    "adminConsole": "Admin-Konsole",
+    "skipToContent": "Zum Inhalt"
   },
   "dashboardMore": {
     "title": "Mehr",

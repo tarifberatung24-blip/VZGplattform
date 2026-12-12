@@ -56,21 +56,29 @@ export function DeskActionCard({
   icon: Icon,
   label,
   hint,
+  surface = "desk",
   className,
 }: {
   href: string
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>
   label: string
   hint?: string
+  /** "glass" places the card on the light theme's translucent surface. */
+  surface?: "desk" | "glass"
   className?: string
 }) {
   return (
     <Link
       href={href}
       className={cn(
-        deskCard,
-        "group flex min-h-[5.5rem] items-center gap-3 p-4 transition-colors hover:border-slate-300 hover:bg-slate-50",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8FAFC]",
+        "group flex min-h-[5.5rem] items-center gap-3 p-4 transition-colors",
+        surface === "glass"
+          ? cn(glassSurface, "rounded-[var(--radius)] hover:bg-white/60")
+          : cn(
+              deskCard,
+              "hover:border-slate-300 hover:bg-slate-50",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8FAFC]",
+            ),
         className,
       )}
     >
@@ -121,13 +129,16 @@ export function DeskSectionHeader({
   title,
   count,
   action,
+  className,
 }: {
   title: string
   count?: number
   action?: React.ReactNode
+  /** Border override for a non-white surface (the light theme's glass cards). */
+  className?: string
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+    <div className={cn("flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3", className)}>
       <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
         {title}
         {typeof count === "number" ? (
@@ -241,14 +252,14 @@ export function StatCard({
   const changeLabel = change === undefined ? null : `${change > 0 ? "+" : ""}${change}%`
 
   return (
-    <GlassCard className={cn("flex items-start gap-4", className)}>
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[color:var(--accent)]">
+    <GlassCard className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4 sm:p-6", className)}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[color:var(--accent)] sm:size-12">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-[color:var(--text-muted)]">{label}</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-2">
-          <p className="text-2xl font-semibold tracking-tight text-[color:var(--text)] tabular-nums">{value}</p>
+          <p className="text-xl font-semibold tracking-tight text-[color:var(--text)] tabular-nums sm:text-2xl">{value}</p>
           {changeLabel ? <Badge tone={tone}>{changeLabel}</Badge> : null}
         </div>
       </div>
@@ -256,14 +267,16 @@ export function StatCard({
   )
 }
 
-const pillVariants: Record<"accent" | "glass", string> = {
+const pillVariants: Record<"accent" | "glass" | "light", string> = {
   accent: "bg-[var(--accent)] text-white hover:bg-[#5A2325]",
   glass:
     "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-white/60",
+  /** For use on the maroon AccentCard, where a glass pill loses its contrast. */
+  light: "bg-white text-[color:var(--accent)] shadow-[var(--shadow)] hover:bg-white/90",
 }
 
 export type PillButtonProps = {
-  variant?: "accent" | "glass"
+  variant?: "accent" | "glass" | "light"
   icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>
   className?: string
   children: React.ReactNode
