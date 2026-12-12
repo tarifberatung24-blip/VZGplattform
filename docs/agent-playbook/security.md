@@ -59,7 +59,7 @@ Full model of roles and access: [tenant-and-agency-model.md](tenant-and-agency-m
   (`checkRateLimitDurable`), and return the stored result without a new AI call.
 - Example: `app/api/documents/explain/route.ts`, `lib/letters/`. All ten rules: [ai-features-letter-explainer.md](ai-features-letter-explainer.md).
 
-### Guard the model output, not only the prompt (PR #PRNUM)
+### Guard the model output, not only the prompt (PR #317)
 - **Symptom:** found in review, no incident: `translateSiteMessage` showed the worker whatever the
   model returned. A message that steers the model could add a link, e-mail, phone number or IBAN
   to the translation, and the worker reads only the translation.
