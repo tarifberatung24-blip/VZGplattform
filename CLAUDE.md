@@ -2,6 +2,7 @@
 @DESIGN.md
 
 ## Product
+Read `docs/HORIZON_CONSTITUTION.md` before any product or UX change.
 HORIZON by VZG: a platform mainly for Bulgarians living and working in Germany.
 - B2B entry point: Welcome Desk for employers hiring workers, with multilingual communication (bg/ro/de).
 - Consumer layers: letter/document explanation in 3 steps, contract and deadline tracking, partner offers.
@@ -27,7 +28,9 @@ NODE_OPTIONS=--max-old-space-size=6144 pnpm exec next build
 - Without asking first: no new dependencies; no changes to `package.json`, lockfiles or `proxy.ts`.
 - `messages/*.json`: surgical edits only, UTF-8 without BOM.
 - Never read or print `.env` files or secrets.
-- No customer or worker data to external LLMs (GDPR).
+- No customer or worker data to external LLMs (GDPR). Only exception: the letter explainer may send
+  letter text to its configured LLM provider, and only once a signed DPA and Zero Data Retention are
+  in place. Don't extend this exception to anything else.
 - One task = one branch from `main` = one PR. Never push to `main`, never merge.
 - Future ideas (AGENTS.md): don't build out-of-scope ideas. Add `docs/ideas/YYYY-MM-DD-slug.md` from
   `docs/ideas/_TEMPLATE.md` on the `brainstorming-ideas` branch, then continue your task.
