@@ -7,7 +7,15 @@ import { WORKER_LANGUAGES } from "@/lib/welcome-desk/checklist"
 const root = process.cwd()
 const migration = readFileSync(join(root, "supabase/migrations/20261114140000_welcome_desk_checklist.sql"), "utf8")
 const rlsTest = readFileSync(join(root, "supabase/tests/rls/welcome_desk_checklist_ownership.sql"), "utf8")
-const executable = migration.split("\n").map((line) => line.replace(/--[\s\S]*$/, "")).join("\n").toLowerCase()
+// The step_key CHECK is widened by a later additive migration; applied migrations are never edited.
+const permitMigration = readFileSync(
+  join(root, "supabase/migrations/20261212110000_welcome_desk_checklist_permit_and_reminder_kinds.sql"),
+  "utf8",
+)
+const executable = [migration, permitMigration]
+  .map((sql) => sql.split("\n").map((line) => line.replace(/--[\s\S]*$/, "")).join("\n"))
+  .join("\n")
+  .toLowerCase()
 
 describe("Welcome Desk checklist schema security contract", () => {
   it("is additive, owner-scoped and enables RLS", () => {
