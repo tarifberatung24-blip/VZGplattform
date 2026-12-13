@@ -15,6 +15,7 @@ type LegalSection = {
 type LegalField = {
   label: string
   value: string
+  href?: string
 }
 
 type LegalTable = {
@@ -55,7 +56,9 @@ export async function LegalDocument({
     { label: locale === "de" ? "Vertreten durch" : "Представляван от", value: legalProfile.representative },
     { label: locale === "de" ? "Anschrift" : "Адрес", value: legalAddress().join(", ") },
     { label: locale === "de" ? "Telefon" : "Телефон", value: legalProfile.phone },
-    { label: "E-Mail", value: legalProfile.email },
+    { label: locale === "de" ? "Kontaktperson" : "Лице за контакт", value: legalProfile.contactPerson },
+    { label: "E-Mail", value: legalProfile.email, href: `mailto:${legalProfile.email}` },
+    { label: "WhatsApp", value: locale === "de" ? "Per WhatsApp schreiben" : "Пишете ни във WhatsApp", href: legalProfile.whatsappUrl },
     { label: locale === "de" ? "USt-IdNr. gemäß § 27a UStG" : "ДДС номер съгласно § 27a UStG", value: legalProfile.vatId },
     { label: locale === "de" ? "Berufsbezeichnung" : "Професионално звание", value: legalProfile.occupation },
     { label: locale === "de" ? "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV und technische Umsetzung" : "Отговорник за съдържанието по § 18, ал. 2 MStV и техническата реализация", value: locale === "de"
@@ -107,7 +110,19 @@ export async function LegalDocument({
               {(kind === "impressum" ? legalFields : copy.fields ?? []).map((field) => (
                 <div key={field.label} className="rounded-lg border border-border p-4">
                   <dt className="text-sm font-semibold text-muted-foreground">{field.label}</dt>
-                  <dd className="mt-2 break-words text-base">{field.value}</dd>
+                  <dd className="mt-2 break-words text-base">
+                    {field.href ? (
+                      <a
+                        className="text-primary underline-offset-4 hover:underline"
+                        href={field.href}
+                        {...(field.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      >
+                        {field.value}
+                      </a>
+                    ) : (
+                      field.value
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

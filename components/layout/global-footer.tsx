@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation"
 import { HorizonWordmark } from "@/components/brand/horizon-wordmark"
 import { cookieNoticeCopy } from "@/components/horizon/cookie-notice-copy"
 import { openCookieSettings } from "@/lib/cookies/consent"
+import { legalProfile } from "@/lib/legal-profile"
 
 export function GlobalFooter() {
   const { t } = useLanguage()
@@ -23,6 +24,8 @@ export function GlobalFooter() {
     { href: "/welcome-desk", label: "Welcome Desk" },
     { href: "/forum", label: "Forum" },
     { href: "/security", label: isDe ? "Sicherheit" : "Сигурност" },
+    { href: "/sicherheit", label: isDe ? "Betrugsschutz" : "Защита от измами" },
+    { href: "/contact", label: isDe ? "Kontakt" : "Контакт" },
     { href: "/impressum", label: t.legal.footer.impressum },
     { href: "/datenschutz", label: t.legal.footer.datenschutz },
     { href: "/avv", label: t.legal.footer.avv },
@@ -49,6 +52,14 @@ export function GlobalFooter() {
               {link.label}
             </Link>
           ))}
+          <a
+            href={legalProfile.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground md:min-h-8"
+          >
+            WhatsApp
+          </a>
           <button
             type="button"
             onClick={openCookieSettings}

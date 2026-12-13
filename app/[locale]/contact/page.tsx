@@ -1,11 +1,12 @@
 "use client"
 
-import { Mail, Phone, MapPin } from "lucide-react"
+import { Mail, Phone, MapPin, MessageCircle, User } from "lucide-react"
 import Link from "next/link"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { legalAddress, legalProfile } from "@/lib/legal-profile"
 import ContactForm from "./contact-form"
 import { BrandText } from "@/components/brand/horizon-wordmark"
+import { Button } from "@/components/ui/button"
 
 export default function ContactPage() {
   const { locale } = useLanguage()
@@ -55,6 +56,13 @@ export default function ContactPage() {
               )}
 
               <div className="grid gap-3 text-sm">
+                {legalProfile.contactPerson && (
+                  <p className="flex items-center gap-2 text-foreground">
+                    <User className="size-4" aria-hidden="true" />
+                    {isBg ? "Лице за контакт: " : "Ansprechpartner: "}
+                    {legalProfile.contactPerson}
+                  </p>
+                )}
                 {legalProfile.email && (
                   <a
                     className="flex items-center gap-2 text-primary hover:underline"
@@ -74,6 +82,15 @@ export default function ContactPage() {
                   </a>
                 )}
               </div>
+
+              {legalProfile.whatsappUrl && (
+                <Button asChild className="min-h-11 w-full sm:w-fit">
+                  <a href={legalProfile.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="mr-2 size-4" aria-hidden="true" />
+                    {isBg ? "Пишете ни във WhatsApp" : "Per WhatsApp schreiben"}
+                  </a>
+                </Button>
+              )}
 
               <p className="text-sm text-muted-foreground">
                 <MapPin className="size-4 inline mr-2" />

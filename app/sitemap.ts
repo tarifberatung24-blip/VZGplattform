@@ -23,6 +23,7 @@ const publicPaths = [
   "/anfrage",
   "/zayavka",
   "/security",
+  "/sicherheit",
   "/versicherungen",
   "/kindergeld",
   "/za-nas",
