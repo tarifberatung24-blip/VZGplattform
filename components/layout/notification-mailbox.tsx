@@ -39,6 +39,10 @@ const icons: Record<NotificationKind, typeof Bell> = {
   inactive_nudge: Sparkles,
   deadline_30: CalendarClock,
   deadline_7: CalendarClock,
+  letter_deadline_7: CalendarClock,
+  letter_deadline_2: CalendarClock,
+  letter_deadline_0: CalendarClock,
+  letter_deadline_missed: CalendarClock,
 }
 
 type InboxResponse = {

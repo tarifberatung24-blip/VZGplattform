@@ -4,6 +4,8 @@ import type { Locale } from "@/lib/i18n/dictionaries"
 import { resolveCaseModule } from "@/lib/horizon/case/module"
 import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import { createSmtpProvider } from "@/lib/horizon/send/smtp-provider"
+import { buildSnapshotLetters, type AnalysisRow, type DeadlineStatusRow } from "@/lib/letters/deadline-guard"
+import { LETTER_EXPLANATION_KIND } from "@/lib/letters/explanation"
 import { renderNotificationEmail } from "./copy"
 import { computeDueNotifications, DAY_MS, type ActivitySnapshot, type NotificationKind } from "./rules"
 
@@ -40,7 +42,7 @@ export async function loadActivitySnapshot(client: SupabaseClient, userId: strin
   const householdIds = (households ?? []).map((row: { id: string }) => row.id)
 
   const empty = Promise.resolve({ data: [] as never[], count: 0, error: null })
-  const [contracts, documents, cases, optimize, sent, savings] = await Promise.all([
+  const [contracts, documents, cases, optimize, sent, savings, analyses, deadlineStatus] = await Promise.all([
     householdIds.length
       ? client.from("contracts").select("id,title,cancellation_deadline").in("household_id", householdIds).limit(200)
       : empty,
@@ -59,6 +61,17 @@ export async function loadActivitySnapshot(client: SupabaseClient, userId: strin
       .limit(200),
     // Absent until the revenue-attribution migration is applied; an error means "no savings".
     client.from("household_savings").select("status,annual_saving_cents,created_at").eq("user_id", userId),
+    // Letter deadline guard: the stored explanations (date and sender type are
+    // read from them, nothing else) and the user's "done / corrected date" rows.
+    client
+      .from("document_analysis_results")
+      .select("document_id,created_at,result")
+      .eq("user_id", userId)
+      .eq("result->>kind", LETTER_EXPLANATION_KIND)
+      .order("created_at", { ascending: false })
+      .limit(400),
+    // Absent until the letter deadline guard migration is applied; an error means "no actions yet".
+    client.from("letter_deadline_status").select("document_id,done_at,override_date").eq("user_id", userId).limit(400),
   ])
 
   return {
@@ -79,6 +92,11 @@ export async function loadActivitySnapshot(client: SupabaseClient, userId: strin
           annualSavingCents: row.annual_saving_cents,
           createdAt: row.created_at,
         })),
+    // Without the status table a "done" could not be honoured, so no letter
+    // reminder is written until the migration is applied.
+    letters: analyses.error || deadlineStatus.error
+      ? []
+      : buildSnapshotLetters((analyses.data ?? []) as AnalysisRow[], (deadlineStatus.data ?? []) as DeadlineStatusRow[]),
   }
 }
 
