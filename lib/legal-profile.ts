@@ -16,6 +16,10 @@ export type LegalProfile = {
   occupation: string
   responsibleContentName: string
   responsibleContentPhone: string
+  /** Named contact person shown on Kontakt and Impressum. */
+  contactPerson: string
+  /** Plain link to the WhatsApp contact; no site data is passed to WhatsApp. */
+  whatsappUrl: string
 }
 
 function value(name: string, fallback: string) {
@@ -31,7 +35,7 @@ export const legalProfile: LegalProfile = {
   postalCode: value("LEGAL_POSTAL_CODE", "66798"),
   city: value("LEGAL_CITY", "Wallerfangen"),
   country: value("LEGAL_COUNTRY", "Deutschland"),
-  email: value("LEGAL_EMAIL", "tarifberatung24@gmail.com"),
+  email: value("LEGAL_EMAIL", "info@horizon-platform.de"),
   phone: value("LEGAL_PHONE", "+49 1525 5234853"),
   vatId: value("LEGAL_VAT_ID", "DE460450930"),
   registerCourt: value("LEGAL_REGISTER_COURT", ""),
@@ -40,6 +44,8 @@ export const legalProfile: LegalProfile = {
   occupation: value("LEGAL_OCCUPATION", "Energieberater / Tarifvermittler, verliehen in der Bundesrepublik Deutschland"),
   responsibleContentName: value("LEGAL_CONTENT_RESPONSIBLE", "Vilislav Gitsov"),
   responsibleContentPhone: value("LEGAL_CONTENT_RESPONSIBLE_PHONE", "+49 1556 1674033"),
+  contactPerson: value("LEGAL_CONTACT_PERSON", "Vilislav Gitsov"),
+  whatsappUrl: value("LEGAL_WHATSAPP_URL", "https://wa.me/message/JXXTA3JHKDX3L1"),
 }
 
 /** True while the street is still the placeholder and no LEGAL_STREET is configured. */

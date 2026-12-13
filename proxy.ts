@@ -19,7 +19,7 @@ const localizedStaticPaths = new Set([
   "/finanzbildung", "/datenschutz", "/agb", "/impressum", "/avv", "/subprocessors", "/contact",
   "/service-center", "/business", "/sentinel", "/pricing", "/welcome-desk", "/welcome-desk/standort",
   "/affiliate-hinweis", "/widerruf", "/app", "/functions", "/anfrage", "/zayavka",
-  "/email-generator", "/pruefung", "/security", "/versicherungen", "/admin", "/admin/editor", "/admin/users",
+  "/email-generator", "/pruefung", "/security", "/sicherheit", "/versicherungen", "/admin", "/admin/editor", "/admin/users",
   "/admin/forum", "/admin/logs", "/admin/agents", "/admin/security", "/kosten-senken", "/forum", "/schufa",
   "/admin/data", "/admin/analytics", "/admin/integrations", "/admin/settings", "/admin/commercial",
   "/admin/platform", "/admin/ai", "/admin/connectors", "/admin/api", "/admin/emails",

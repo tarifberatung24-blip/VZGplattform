@@ -680,6 +680,7 @@
           "title": "1. Verantwortlicher und Kontakt",
           "paragraphs": [
             "Verantwortlicher im Sinne der DSGVO ist {{LEGAL_PROFILE_CONTROLLER}}.",
+            "Für die Kontaktaufnahme stehen E-Mail (info@horizon-platform.de) und ein WhatsApp-Link bereit. Der WhatsApp-Button ist ein einfacher Link: Beim Aufruf unserer Seite werden keine Daten an WhatsApp übertragen. Erst wenn Sie den Link anklicken, verarbeitet WhatsApp (Meta-Unternehmensgruppe) Ihre Daten nach eigenen Datenschutzhinweisen als eigenständiger Verantwortlicher. Nutzen Sie WhatsApp nur, wenn Sie damit einverstanden sind; alternativ schreiben Sie uns eine E-Mail.",
             "Ein Datenschutzbeauftragter wird nur benannt, sofern hierfür eine gesetzliche Pflicht besteht."
           ]
         },
@@ -770,7 +771,7 @@
           "title": "13. Ihre Rechte",
           "paragraphs": [
             "Sie haben nach Maßgabe der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Soweit eine Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, Widerspruch einlegen. Eine erteilte Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen.",
-            "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: Unabhängiges Datenschutzzentrum Saarland. Anfragen richten Sie an: tarifberatung24@gmail.com."
+            "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: Unabhängiges Datenschutzzentrum Saarland. Anfragen richten Sie an: info@horizon-platform.de."
           ]
         },
         {
@@ -1154,5 +1155,163 @@
       "guide": "Zum Ratgeber"
     },
     "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen."
+  },
+  "sicherheit": {
+    "title": "Betrugsschutz",
+    "metaDescription": "So erkennen Sie Betrug mit gefälschten Verträgen, Phishing und falschen Absendern – und was Sie im Ernstfall tun.",
+    "breadcrumbHome": "Startseite",
+    "heading": "Sicherheit und Verbraucherschutz",
+    "warning": {
+      "label": "Warnung",
+      "title": "Betrug und Missbrauch erkennen",
+      "body": "Betrüger nutzen die Namen seriöser Dienstleister, um Vertrauen zu erschleichen. Wir fragen niemals per Telefon, SMS, E-Mail oder Messenger nach Passwörtern, PINs, TANs oder Überweisungen auf unbekannte Konten oder Krypto-Wallets. Bei Zweifeln: Kontakt abbrechen und uns direkt über horizon-platform.de erreichen."
+    },
+    "methods": {
+      "title": "Methoden von Betrügern",
+      "intro": "Betrüger wirken vertrauenswürdig und freundlich – und bereiten sich sorgfältig vor.",
+      "items": [
+        {
+          "title": "Phishing-E-Mails und Fake-Websites",
+          "text": "Gefälschte Seiten imitieren Dienstleister oder Behörden, um Daten zu stehlen."
+        },
+        {
+          "title": "Fake-Vergleichsportale",
+          "text": "Sie sammeln Daten, verkaufen sie weiter oder schließen ungewollte Verträge ab."
+        },
+        {
+          "title": "Identitätsbetrug",
+          "text": "Gestohlene Personalien werden für Verträge, Kredite oder Konten in Ihrem Namen genutzt."
+        },
+        {
+          "title": "Rufnummernfälschung (Spoofing)",
+          "text": "Es sieht so aus, als würde ein bekanntes Unternehmen anrufen."
+        },
+        {
+          "title": "Künstlicher Zeitdruck",
+          "text": "„Das Angebot gilt nur bis heute Abend“ – Druck erzeugt Unaufmerksamkeit."
+        },
+        {
+          "title": "Deepfake und KI-Betrug",
+          "text": "KI-generierte Stimmen oder Videos täuschen Glaubwürdigkeit vor."
+        }
+      ]
+    },
+    "redFlags": {
+      "title": "Warnsignale",
+      "intro": "Erkennen Sie eines dieser Zeichen? Brechen Sie den Kontakt sofort ab.",
+      "items": [
+        "Aufforderung zur Zahlung auf unbekannte Bankkonten oder Krypto-Wallets.",
+        "Auffällig hohe Renditeversprechen oder Erstattungen, die zu gut klingen, um wahr zu sein.",
+        "Rechtschreib- und Grammatikfehler in offiziell wirkenden Schreiben oder E-Mails.",
+        "Angebliche Behördenpost von kostenlosen Webmail-Adressen.",
+        "Unbekannte Absender, die sich als Dienstleister, Finanzamt oder BaFin ausgeben.",
+        "Neue Zahlungsaufforderungen „zur Freigabe“ bereits geleisteter Zahlungen.",
+        "Geheimhaltungsvereinbarungen – ein typisches Vorgehen bei Manipulationsbetrug."
+      ]
+    },
+    "types": {
+      "title": "Betrugsarten im Detail",
+      "intro": "Öffnen Sie eine Betrugsart, um Warnzeichen und Beispiele zu sehen.",
+      "warnLabel": "Warnzeichen",
+      "exampleLabel": "Beispiele",
+      "items": [
+        {
+          "title": "Tarif- und Vertragsbetrug",
+          "badge": "Häufig",
+          "text": "Betrüger geben sich als Tarifberater aus und schließen im Namen der Opfer unerwünschte Strom-, Gas- oder Telekommunikationsverträge ab – mit gefälschten Vollmachten, Kaltanrufen oder Fake-Vergleichsportalen.",
+          "warnings": [
+            "Unerwartete Kündigung Ihres bisherigen Vertrags",
+            "Vertragsbestätigung eines unbekannten Anbieters",
+            "Aufforderung, eine Vollmacht per Messenger zu bestätigen"
+          ],
+          "examples": [
+            "Anruf eines angeblichen „Tarifservice“",
+            "Fake-SMS: „Ihr Vertrag wurde gekündigt“"
+          ]
+        },
+        {
+          "title": "Phishing und Cyberkriminalität",
+          "badge": "Sehr häufig",
+          "text": "Gefälschte E-Mails oder SMS fordern auf, Zugangsdaten auf einer nachgebauten Website einzugeben. Angreifer erhalten so Zugriff auf ELSTER, Online-Banking oder Ihr Konto.",
+          "warnings": [
+            "„Ihre ELSTER-Sitzung ist abgelaufen“",
+            "Link führt nicht zu *.elster.de",
+            "Aufforderung, Zugangsdaten zu „verifizieren“"
+          ],
+          "examples": [
+            "Domain mit leichter Abweichung statt horizon-platform.de",
+            "SMS: „847 € warten auf Ihre Freigabe“"
+          ]
+        },
+        {
+          "title": "Identitätsmissbrauch",
+          "badge": "Wachsend",
+          "text": "Gestohlene Personalien werden genutzt, um Konten zu eröffnen, Kredite aufzunehmen oder Steuererstattungen umzuleiten.",
+          "warnings": [
+            "Unbekannte Einträge in Ihrer Schufa",
+            "Post von Banken zu fremden Transaktionen"
+          ],
+          "examples": [
+            "Kreditantrag auf Ihren Namen",
+            "Steuererstattung auf ein fremdes Konto"
+          ]
+        },
+        {
+          "title": "Social-Media-Betrug",
+          "badge": "Digital",
+          "text": "Gefälschte Profile auf LinkedIn, Instagram, WhatsApp oder Telegram geben sich als Mitarbeiter eines Dienstleisters aus.",
+          "warnings": [
+            "Unbekannte Profile mit „hohen Gewinnen“",
+            "Kein Verifizierungs-Haken"
+          ],
+          "examples": [
+            "LinkedIn: „Berater bei …“ ohne nachprüfbaren Arbeitgeber",
+            "Telegram: „Steuer-Insider-Tipps 3.000 €“"
+          ]
+        }
+      ]
+    },
+    "protect": {
+      "title": "Schützen Sie sich",
+      "doTitle": "Das sollten Sie tun",
+      "dos": [
+        "Absenderadresse vollständig prüfen",
+        "Zwei-Faktor-Authentifizierung für wichtige Konten aktivieren",
+        "Schufa regelmäßig auf fremde Einträge prüfen",
+        "Antivirensoftware aktuell halten",
+        "Im Zweifel abbrechen und melden"
+      ],
+      "dontTitle": "Das sollten Sie nie tun",
+      "donts": [
+        "Passwörter oder PINs weitergeben",
+        "Unter Druck überweisen",
+        "Fernzugriff auf Ihren Computer erlauben",
+        "Vorauszahlungen für „zugesagte“ Leistungen leisten",
+        "Links in unerwarteten SMS anklicken"
+      ]
+    },
+    "emergency": {
+      "title": "Betrogen worden? Sofort handeln.",
+      "steps": [
+        {
+          "title": "Bank kontaktieren",
+          "text": "Sofort informieren, laufende Transaktionen stoppen, Karten und Zugänge sperren."
+        },
+        {
+          "title": "Polizei und Verbraucherzentrale",
+          "text": "Anzeige erstatten. Die Verbraucherzentrale bietet eine erste Beratung."
+        },
+        {
+          "title": "BaFin und Finanzamt",
+          "text": "Betrug im Finanzbereich der BaFin unter bafin.de melden. Bei ELSTER-Betrug das Finanzamt informieren."
+        }
+      ]
+    },
+    "report": {
+      "title": "Missbrauch unseres Namens melden",
+      "text": "Wenn jemand HORIZON by VZG missbraucht, um Vertrauen zu erschleichen, möchten wir es sofort wissen. Schreiben Sie uns ausschließlich über unsere offiziellen Kanäle.",
+      "cta": "Verdacht melden",
+      "officialDomain": "Einzige offizielle Domain: horizon-platform.de"
+    }
   }
 }
