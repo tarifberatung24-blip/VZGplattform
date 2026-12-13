@@ -15,7 +15,6 @@ export const workerAppCopy: Record<TrainingLanguage, {
   documentsMissing: string
   open: string
   conditionsTitle: string
-  employer: string
   site: string
   deadlinesTitle: string
   noDeadlines: string
@@ -37,10 +36,9 @@ export const workerAppCopy: Record<TrainingLanguage, {
     overdue: "Просрочено",
     deadlineTitle: "Срок: {date}",
     messageNew: "Ново съобщение от работодателя",
-    documentsMissing: "Липсват документи: {n}",
+    documentsMissing: "Отворени стъпки с документи: {n}",
     open: "Отвори",
     conditionsTitle: "Моите условия",
-    employer: "Работодател",
     site: "Работно място",
     deadlinesTitle: "Важни срокове",
     noDeadlines: "Няма записани срокове.",
@@ -62,10 +60,9 @@ export const workerAppCopy: Record<TrainingLanguage, {
     overdue: "Întârziat",
     deadlineTitle: "Termen: {date}",
     messageNew: "Mesaj nou de la angajator",
-    documentsMissing: "Documente lipsă: {n}",
+    documentsMissing: "Pași deschiși cu documente: {n}",
     open: "Deschide",
     conditionsTitle: "Condițiile mele",
-    employer: "Angajator",
     site: "Loc de muncă",
     deadlinesTitle: "Termene importante",
     noDeadlines: "Nu există termene înregistrate.",
@@ -87,10 +84,9 @@ export const workerAppCopy: Record<TrainingLanguage, {
     overdue: "Überfällig",
     deadlineTitle: "Frist: {date}",
     messageNew: "Neue Nachricht vom Arbeitgeber",
-    documentsMissing: "Fehlende Unterlagen: {n}",
+    documentsMissing: "Offene Schritte mit Unterlagen: {n}",
     open: "Öffnen",
     conditionsTitle: "Meine Bedingungen",
-    employer: "Arbeitgeber",
     site: "Einsatzort",
     deadlinesTitle: "Wichtige Fristen",
     noDeadlines: "Keine Fristen erfasst.",

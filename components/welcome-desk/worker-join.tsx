@@ -63,7 +63,27 @@ export function WorkerJoin({
   const [cards, setCards] = useState<Record<string, CardState>>({})
   const [tab, setTab] = useState<"documents" | "chat">(view ?? "documents")
   const [messages, setMessages] = useState<SiteMessage[]>([])
-  const [chatText, setChatText] = useState("")
+  // The draft survives a tab switch (the worker app remounts this component per
+  // tab). Kept in sessionStorage only, keyed by a prefix of the token.
+  const draftKey = `wd-chat-draft:${token.slice(0, 8)}`
+  const [chatText, setChatTextState] = useState("")
+  const setChatText = useCallback((value: string) => {
+    setChatTextState(value)
+    try {
+      if (value) window.sessionStorage.setItem(draftKey, value)
+      else window.sessionStorage.removeItem(draftKey)
+    } catch {
+      // Storage unavailable (private mode): the draft simply is not kept.
+    }
+  }, [draftKey])
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(draftKey)
+      if (saved) setChatTextState(saved)
+    } catch {
+      // Storage unavailable: start with an empty draft.
+    }
+  }, [draftKey])
   const [chatPending, setChatPending] = useState(false)
   const [pulsePending, setPulsePending] = useState<LivePulse | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)

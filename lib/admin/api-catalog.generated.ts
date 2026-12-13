@@ -86,6 +86,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/welcome-desk/trainings", methods: ["GET", "POST"], summary: "Training Center, staff side." },
   { path: "/api/horizon/welcome-desk/trainings/[id]", methods: ["GET", "POST"], summary: "One POST with an `action`:" },
   { path: "/api/horizon/welcome-desk/trainings/[id]/evidence", methods: ["GET"], summary: "CSV of every task of one training (all versions): who, which version and" },
+  { path: "/api/horizon/welcome-desk/worker-manifest", methods: ["GET"], summary: "Per-worker web app manifest: \"Add to home screen\" opens the worker's own" },
   { path: "/api/horizon/welcome-desk/worker-trainings/[assignmentId]", methods: ["POST"], summary: "The worker submits the quiz of one assigned training." },
   { path: "/api/horizon/workspace-access", methods: ["GET"], summary: "Which workspaces the signed-in person has: always \"personal\", plus \"agency\"" },
   { path: "/api/inkasso/cases", methods: ["GET", "POST"], summary: "" },
