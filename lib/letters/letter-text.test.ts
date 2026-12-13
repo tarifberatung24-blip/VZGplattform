@@ -86,16 +86,26 @@ describe("extractLetterText", () => {
     expect(result.status === "extracted" && result.text).toContain("Poststelle")
   })
 
-  it("reads ten scanned pages plus a short digital cover without hitting the scan limit", async () => {
+  it("reads nine scanned pages plus a short digital cover", async () => {
     const ocrPdfPages = vi.fn(async (_bytes: Uint8Array | ArrayBuffer, pageNos: number[]) =>
       pageNos.map((pageNo) => ({ pageNo, text: `Gescannte Seite ${pageNo} mit Inhalt.`, confidence: 0.9, needsOcr: false })))
     const pages = [
       { pageNo: 1, text: "Deckblatt Az. 123/45", confidence: 1, needsOcr: false },
-      ...Array.from({ length: 10 }, (_, index) => ({ pageNo: index + 2, text: "", confidence: 0, needsOcr: true })),
+      ...Array.from({ length: 9 }, (_, index) => ({ pageNo: index + 2, text: "", confidence: 0, needsOcr: true })),
     ]
     const result = await extractLetterText(bytes, "application/pdf", { readPdfPages: async () => pages, ocrPdfPages })
-    expect(ocrPdfPages).toHaveBeenCalledWith(bytes, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(ocrPdfPages).toHaveBeenCalledWith(bytes, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     expect(result.status === "extracted" && result.text).toContain("Deckblatt Az. 123/45")
-    expect(result.status === "extracted" && result.text).toContain("Gescannte Seite 11")
+    expect(result.status === "extracted" && result.text).toContain("Gescannte Seite 10")
+  })
+
+  it("refuses rather than reading only the footer of a scanned page past the limit", async () => {
+    const ocrPdfPages = vi.fn(async () => [])
+    const pages = [
+      ...Array.from({ length: 10 }, (_, index) => ({ pageNo: index + 1, text: "", confidence: 0, needsOcr: true })),
+      { pageNo: 11, text: "Seite 11 von 11", confidence: 1, needsOcr: false },
+    ]
+    expect(await extractLetterText(bytes, "application/pdf", { readPdfPages: async () => pages, ocrPdfPages })).toEqual({ status: "too_many_pages", scannedPages: 11 })
+    expect(ocrPdfPages).not.toHaveBeenCalled()
   })
 })

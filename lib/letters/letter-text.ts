@@ -62,15 +62,12 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   if (mimeType !== "application/pdf") return { status: "no_text" }
 
   const pages = await (deps.readPdfPages ?? extractPdfPages)(bytes)
-  // Pages without any text layer must be read with OCR; pages with only a
-  // little embedded text (a stamp, a footer) are read too while the budget lasts.
-  const required = pages.filter((page) => page.needsOcr).map((page) => page.pageNo)
-  if (required.length > MAX_OCR_PAGES) return { status: "too_many_pages", scannedPages: required.length }
-  const optional = pages
-    .filter((page) => !page.needsOcr && page.text.length < SCAN_TEXT_THRESHOLD)
-    .map((page) => page.pageNo)
-    .slice(0, MAX_OCR_PAGES - required.length)
-  const scanned = [...required, ...optional].sort((a, b) => a - b)
+  // A page with little embedded text may be a short digital cover or a scan
+  // with a digital footer; the text layer cannot tell them apart. Every such
+  // page is read with OCR, and when they do not all fit in one OCR run the
+  // letter is refused rather than explained without a page body.
+  const scanned = pages.filter((page) => page.needsOcr || page.text.length < SCAN_TEXT_THRESHOLD).map((page) => page.pageNo)
+  if (scanned.length > MAX_OCR_PAGES) return { status: "too_many_pages", scannedPages: scanned.length }
 
   const ocrPages = scanned.length > 0 ? await (deps.ocrPdfPages ?? ocrScannedPdfPages)(bytes, scanned) : []
   const confidences: number[] = []
