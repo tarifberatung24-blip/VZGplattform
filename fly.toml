@@ -32,4 +32,4 @@ primary_region = "fra"
 [build.args]
   NEXT_PUBLIC_SUPABASE_URL = "https://mteguzgbiuexmdcrqajj.supabase.co"
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SpNX_OH3IrFky5dQc92pUA_D2OWRWIi"
-  NEXT_PUBLIC_SITE_URL = "https://vzgplatform.fly.dev"
+  NEXT_PUBLIC_SITE_URL = "https://horizon-platform.de"
