@@ -10,24 +10,17 @@ import {
   serviceRequestTypeFromFacts,
 } from "@/lib/horizon/service-requests/registry"
 import { deriveServiceRequestReadiness } from "@/lib/horizon/service-requests/readiness"
+// A "use server" file may export only async functions; Next.js throws at runtime
+// for an exported object, so the initial states live in ./state.
+import {
+  initialCostReductionState,
+  initialUpdateCostReductionDetailsState,
+  type CostReductionState,
+  type UpdateCostReductionDetailsState,
+} from "./state"
 
-export type CostReductionState = {
-  ok: boolean
-  caseId: string | null
-  uploadedCount: number
-  missingFactKeys: string[]
-  urgent: boolean
-  error: "invalid" | "consent" | "unauthorized" | "create_failed" | "upload_failed" | null
-}
+export type { CostReductionState, UpdateCostReductionDetailsState } from "./state"
 
-export const initialCostReductionState: CostReductionState = {
-  ok: false,
-  caseId: null,
-  uploadedCount: 0,
-  missingFactKeys: [],
-  urgent: false,
-  error: null,
-}
 
 const MAX_FILES = 3
 const REQUEST_PURPOSES = ["tariff_check", "bill_help", "urgent_support"] as const
@@ -191,17 +184,6 @@ export async function startCostReductionRequest(
   }
 }
 
-export type UpdateCostReductionDetailsState = {
-  ok: boolean
-  missingFactKeys: string[]
-  error: "invalid" | "unauthorized" | "not_energy_request" | "save_failed" | null
-}
-
-export const initialUpdateCostReductionDetailsState: UpdateCostReductionDetailsState = {
-  ok: false,
-  missingFactKeys: [],
-  error: null,
-}
 
 /** Adds only the tariff-comparison fields a customer explicitly entered later. */
 export async function updateCostReductionDetails(

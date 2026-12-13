@@ -29,6 +29,9 @@ const state = vi.hoisted(() => ({
   aiAnswer: null as unknown,
   rateAllowed: true,
   errors: [] as string[],
+  extractCalls: [] as string[],
+  ocrText: "" as string,
+  file: null as null | Blob,
 }))
 
 function builder(table: string) {
@@ -55,7 +58,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: state.user } }) },
     from: (table: string) => builder(table),
-    storage: { from: () => ({ download: async () => ({ data: null, error: { message: "none" } }) }) },
+    storage: { from: () => ({ download: async () => (state.file ? { data: state.file, error: null } : { data: null, error: { message: "none" } }) }) },
   }),
 }))
 vi.mock("@/lib/supabase/household", () => ({ ensureHousehold: async () => state.household }))
@@ -63,7 +66,12 @@ vi.mock("@/lib/office/supabase/record-audit-event", () => ({ recordAuditEvent: a
 vi.mock("@/lib/rate-limit-durable", () => ({
   checkRateLimitDurable: async () => (state.rateAllowed ? { allowed: true, remaining: 1, retryAfter: 0 } : { allowed: false, remaining: 0, retryAfter: 60 }),
 }))
-vi.mock("@/lib/documents/extraction", () => ({ extractDocumentText: async () => ({ status: "ocr_required", text: "" }) }))
+vi.mock("@/lib/letters/letter-text", () => ({
+  extractLetterText: async (_bytes: Uint8Array, mime: string) => {
+    state.extractCalls.push(mime)
+    return state.ocrText ? { status: "extracted", text: state.ocrText, source: "ocr" } : { status: "no_text" }
+  },
+}))
 vi.mock("@/lib/letters/explainer-ai", () => ({
   LETTER_EXPLAINER_PROVIDER: "groq:test",
   explainLetterWithAi: async (text: string) => {
@@ -88,6 +96,9 @@ beforeEach(() => {
   state.aiAnswer = validAnswer
   state.rateAllowed = true
   state.errors = []
+  state.extractCalls = []
+  state.ocrText = ""
+  state.file = null
   vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
   vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
 })
@@ -165,5 +176,17 @@ describe("POST /api/documents/explain", () => {
     expect(response.status).toBe(422)
     expect((await response.json()).status).toBe("no_text")
     expect(state.aiCalls).toHaveLength(0)
+  })
+
+  it("reads a phone photo of a letter with OCR and explains it", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "image/jpeg", storage_path: "p", extracted_text: null }]])
+    state.file = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" })
+    state.ocrText = "Sehr geehrte Damen und Herren, bitte zahlen Sie bis zum 20.12.2026."
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(200)
+    expect((await response.json()).status).toBe("ready")
+    expect(state.extractCalls).toEqual(["image/jpeg"])
+    expect(state.aiCalls).toEqual([state.ocrText])
+    expect(state.errors.join("\n")).not.toContain("Sehr geehrte")
   })
 })

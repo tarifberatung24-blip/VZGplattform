@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { FileText, Trash2, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -39,6 +40,7 @@ const errorLabel: Record<string, { bg: string; de: string }> = {
 
 export function DocumentsWorkspace({ initialDocuments, loadError }: { initialDocuments: StoredDocument[]; loadError?: string | null }) {
   const { locale, t } = useLanguage()
+  const router = useRouter()
   const de = locale === "de"
   const [documents, setDocuments] = useState(initialDocuments)
   const [message, setMessage] = useState(loadError ?? "")
@@ -64,7 +66,10 @@ export function DocumentsWorkspace({ initialDocuments, loadError }: { initialDoc
         return
       }
       setDocuments((current) => [{ id: payload.document!.id, original_filename: payload.document!.name, mime_type: payload.document!.type, size_bytes: payload.document!.size, processing_status: payload.document!.status, created_at: new Date().toISOString() }, ...current])
-      setMessage(de ? "Dokument gespeichert. Es kann jetzt für eine manuelle Angebots- oder Vertragsprüfung genutzt werden." : "Документът е запазен. Може да се използва за ръчна проверка на оферта или договор.")
+      setMessage(de ? "Gespeichert. Wir erklären dir den Brief jetzt…" : "Запазено. Сега ти обясняваме писмото…")
+      // Upload is the first of the three steps; the explanation is the reason the
+      // user came, so it starts right away instead of behind a small link.
+      router.push(`${localizedPath("/dashboard", locale)}?view=brief&doc=${payload.document.id}`)
     } catch {
       setMessage("UPLOAD_NETWORK_ERROR")
     } finally {
@@ -100,10 +105,10 @@ export function DocumentsWorkspace({ initialDocuments, loadError }: { initialDoc
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{de ? "Dokumente" : "Документи"}</p>
           <h2 id="documents-workspace-title" className="mt-2 text-2xl font-semibold text-foreground">{de ? "Dokumentenbereich" : "Документна зона"}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{de ? "Deine Dokumente werden sicher gespeichert und dienen der Prüfung von Angebot, Tarif oder Vertrag." : "Документите ти се съхраняват сигурно и служат за проверка на оферта, тарифа или договор."}</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{de ? "Lade einen Brief hoch, als Foto oder PDF. Wir erklären dir sofort, was er bedeutet, bis wann du handeln musst und was du tun kannst." : "Качи писмо като снимка или PDF. Веднага ти обясняваме какво означава, до кога трябва да действаш и какво да направиш."}</p>
         </div>
         <label className="inline-flex cursor-pointer items-center gap-2 bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
-          <Upload className="size-4" aria-hidden="true" />{uploading ? (de ? "Wird hochgeladen…" : "Качване…") : (de ? "Hochladen" : "Качи")}
+          <Upload className="size-4" aria-hidden="true" />{uploading ? (de ? "Wird hochgeladen…" : "Качване…") : (de ? "Brief hochladen" : "Качи писмо")}
           <input className="sr-only" type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploading} onChange={(event) => upload(event.target.files?.[0])} />
         </label>
       </div>

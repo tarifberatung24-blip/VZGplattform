@@ -1064,7 +1064,7 @@
     "open": "Was tun?",
     "back": "Zurück",
     "loading": "Der Brief wird gelesen …",
-    "noText": "Dieser Brief ist ein Bild oder Scan. Den Text können wir noch nicht lesen. Lade ihn als PDF mit Text hoch.",
+    "noText": "Wir konnten den Text des Briefs nicht lesen. Fotografiere ihn noch einmal: ganz, von oben, hell und ohne Schatten. Oder lade ihn als PDF hoch.",
     "unavailable": "Die Erklärung ist gerade nicht verfügbar.",
     "rateLimited": "Zu viele Briefe auf einmal. Bitte später noch einmal.",
     "retry": "Nochmal versuchen",

@@ -55,6 +55,15 @@ Copy this structure for any new "AI explains a user's document" feature.
 - **Rule:** after `await request.json()` check `parsed && typeof parsed === "object" && !Array.isArray(parsed)`
   before reading any field. Add a test with `null`, a string, a number and an array.
 
+## Lesson: workers send photos, not text PDFs (2026-12-13)
+- **Symptom:** owner tested production: "upload and explanation do nothing". Logs: no letter ever reached
+  the explainer; photos and scans were answered `no_text` by design.
+- **Rule:** the letter explainer reads JPG/PNG and scanned PDFs with local Tesseract OCR
+  (`lib/letters/letter-text.ts`). Keep OCR out of `lib/documents/extraction.ts`, which feeds other analyses.
+- **Rule:** after an upload, go straight to the explanation (`/dashboard?view=brief&doc=<id>`), not a list.
+- **Rule:** a `"use server"` file exports only async functions; put initial states in a sibling `state.ts`.
+  `lib/use-server-exports.test.ts` guards it.
+
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
   Do not add another AI provider or send customer text to a free proxy service.
