@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildReport, computeDueNotifications, DAY_MS, featuresUsed, firstWinAt, type ActivitySnapshot } from "./rules"
+import { buildReport, computeDueNotifications, DAY_MS, featuresUsed, firstWinAt, letterDeadlineDrafts, type ActivitySnapshot, type SnapshotLetter } from "./rules"
 
 const now = new Date("2026-10-11T08:00:00Z")
 const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS).toISOString()
@@ -81,5 +81,58 @@ describe("notification rules", () => {
   it("never produces two drafts with the same dedupe key", () => {
     const due = computeDueNotifications(base({ accountCreatedAt: daysAgo(30), sentLetterDates: [daysAgo(3)] }), now)
     expect(new Set(due.map((draft) => draft.dedupeKey)).size).toBe(due.length)
+  })
+})
+
+describe("letter deadline guard", () => {
+  // now = 2026-10-11
+  const letter = (overrides: Partial<SnapshotLetter> = {}): SnapshotLetter => ({
+    documentId: "doc-1",
+    deadline: "2026-10-16",
+    hasEvidence: true,
+    confidence: 0.9,
+    senderType: "tax_office",
+    done: false,
+    overrideDate: null,
+    ...overrides,
+  })
+  const at = (iso: string, letters: SnapshotLetter[]) =>
+    letterDeadlineDrafts(base({ letters }), new Date(`${iso}T06:00:00Z`)).map((draft) => draft.dedupeKey)
+
+  it("reminds once in the last week, once in the last 2 days, on the day and the day after", () => {
+    const one = [letter()]
+    expect(at("2026-10-08", one)).toEqual([])
+    expect(at("2026-10-09", one)).toEqual(["letter_deadline_7:doc-1:2026-10-16"])
+    expect(at("2026-10-13", one)).toEqual(["letter_deadline_7:doc-1:2026-10-16"])
+    expect(at("2026-10-14", one)).toEqual(["letter_deadline_2:doc-1:2026-10-16"])
+    expect(at("2026-10-16", one)).toEqual(["letter_deadline_0:doc-1:2026-10-16"])
+    expect(at("2026-10-17", one)).toEqual(["letter_deadline_missed:doc-1:2026-10-16"])
+    expect(at("2026-10-18", one)).toEqual([])
+  })
+
+  it("counts calendar days in UTC, whatever the hour of the run", () => {
+    const late = letterDeadlineDrafts(base({ letters: [letter()] }), new Date("2026-10-15T23:30:00Z"))
+    expect(late[0].payload.daysLeft).toBe(1)
+  })
+
+  it("stops after done and needs evidence for a date the letter gave", () => {
+    expect(at("2026-10-14", [letter({ done: true })])).toEqual([])
+    expect(at("2026-10-14", [letter({ hasEvidence: false })])).toEqual([])
+  })
+
+  it("follows a date the user corrected, with a new key", () => {
+    expect(at("2026-10-14", [letter({ hasEvidence: false, overrideDate: "2026-10-20" })])).toEqual(["letter_deadline_7:doc-1:2026-10-20"])
+  })
+
+  it("asks to check the date only for an unsure machine reading", () => {
+    const [unsure] = letterDeadlineDrafts(base({ letters: [letter({ confidence: 0.5 })] }), now)
+    expect(unsure.payload).toMatchObject({ lowConfidence: true, documentId: "doc-1", date: "2026-10-16", senderType: "tax_office" })
+    const [corrected] = letterDeadlineDrafts(base({ letters: [letter({ confidence: 0.5, overrideDate: "2026-10-16" })] }), now)
+    expect(corrected.payload.lowConfidence).toBe(false)
+  })
+
+  it("is part of the daily rules and works without the letters field", () => {
+    expect(kinds(base({ letters: [letter()] }))).toContain("letter_deadline_7")
+    expect(kinds(base())).toEqual([])
   })
 })

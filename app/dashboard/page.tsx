@@ -4,6 +4,7 @@ import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
+import { toDeadlineState } from "@/lib/letters/deadline-guard"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
 import { UUID_PATTERN } from "@/lib/letters/explanation"
 import { loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
@@ -69,8 +70,21 @@ export default async function DashboardPage({
       ? await supabase.from("documents").select("id,original_filename").eq("id", documentId).eq("household_id", householdId).maybeSingle()
       : { data: null }
     if (!letter) redirect(backHref)
-    const stored = await loadStoredLetterExplanation(supabase, { documentId: letter.id, userId: user.id, locale })
-    return <LetterExplainerView key={`${letter.id}-${locale}`} documentId={letter.id} filename={letter.original_filename} initial={stored.data} backHref={backHref} />
+    const [stored, deadlineStatus] = await Promise.all([
+      loadStoredLetterExplanation(supabase, { documentId: letter.id, userId: user.id, locale }),
+      // Owner-only (RLS). Before its migration the table is missing: no actions yet.
+      supabase.from("letter_deadline_status").select("document_id,done_at,override_date").eq("document_id", letter.id).eq("user_id", user.id).maybeSingle(),
+    ])
+    return (
+      <LetterExplainerView
+        key={`${letter.id}-${locale}`}
+        documentId={letter.id}
+        filename={letter.original_filename}
+        initial={stored.data}
+        backHref={backHref}
+        initialDeadline={toDeadlineState(deadlineStatus.error ? null : deadlineStatus.data)}
+      />
+    )
   }
 
   const engine = await createCaseEngine()

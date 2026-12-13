@@ -18,6 +18,10 @@ export type NotificationKind =
   | "inactive_nudge"
   | "deadline_30"
   | "deadline_7"
+  | "letter_deadline_7"
+  | "letter_deadline_2"
+  | "letter_deadline_0"
+  | "letter_deadline_missed"
 
 /** The main functions a report counts, in display order. */
 export const FEATURE_CATALOG = [
@@ -34,6 +38,21 @@ export const FEATURE_CATALOG = [
 export type FeatureId = (typeof FEATURE_CATALOG)[number]
 
 export type SnapshotContract = { id: string; title: string; cancellationDeadline: string | null }
+/**
+ * One explained letter with a deadline. `deadline` is the date the explainer
+ * found, kept only when the letter's own wording backs it (`hasEvidence`);
+ * `overrideDate` is the date the user corrected, which always wins.
+ */
+export type SnapshotLetter = {
+  documentId: string
+  deadline: string | null
+  hasEvidence: boolean
+  /** The lower of the explanation's and the photo reading's confidence, 0..1. */
+  confidence: number
+  senderType: string
+  done: boolean
+  overrideDate: string | null
+}
 export type SnapshotSaving = { status: string; annualSavingCents: number; createdAt: string }
 
 export type ActivitySnapshot = {
@@ -46,6 +65,8 @@ export type ActivitySnapshot = {
   /** Successfully sent letters (provider accepted), oldest first. */
   sentLetterDates: string[]
   savings: SnapshotSaving[]
+  /** Explained letters with a deadline; absent before the letter deadline guard migration. */
+  letters?: SnapshotLetter[]
 }
 
 export type Report = {
@@ -157,6 +178,58 @@ export function hasAnyActivity(snapshot: ActivitySnapshot): boolean {
   )
 }
 
+/** Below this the reminder asks the user to check the date in the letter. */
+export const LETTER_LOW_CONFIDENCE = 0.7
+
+/** The date a letter reminder counts down to, or null when there is none to trust. */
+export function letterDeadline(letter: SnapshotLetter): string | null {
+  if (isIsoDay(letter.overrideDate)) return letter.overrideDate.slice(0, 10)
+  if (letter.hasEvidence && isIsoDay(letter.deadline)) return letter.deadline.slice(0, 10)
+  return null
+}
+
+/**
+ * Deadline reminders for explained letters (Deadline Monitor, SOP-OPS-001):
+ * one reminder in the last week (3 to 7 days left), one in the last 2 days, one
+ * on the day, and one the day after a missed deadline. Each step is a window,
+ * so a missed daily run or a letter that arrives late still gets every step
+ * that is left, each once (the dedupe key holds the step and the date).
+ * Deterministic and without AI: the date comes from the stored explanation or
+ * the user's correction. "Done" stops everything.
+ */
+export function letterDeadlineDrafts(snapshot: ActivitySnapshot, now: Date): NotificationDraft[] {
+  const today = Date.parse(`${day(now)}T00:00:00Z`)
+  const drafts: NotificationDraft[] = []
+  for (const letter of snapshot.letters ?? []) {
+    if (letter.done) continue
+    const date = letterDeadline(letter)
+    if (!date) continue
+    const target = Date.parse(`${date}T00:00:00Z`)
+    if (!Number.isFinite(target)) continue
+    const daysLeft = Math.round((target - today) / DAY_MS)
+    const kind: NotificationKind | null =
+      daysLeft === -1 ? "letter_deadline_missed"
+        : daysLeft === 0 ? "letter_deadline_0"
+          : daysLeft >= 1 && daysLeft <= 2 ? "letter_deadline_2"
+            : daysLeft >= 3 && daysLeft <= 7 ? "letter_deadline_7"
+              : null
+    if (!kind) continue
+    drafts.push({
+      kind,
+      dedupeKey: `${kind}:${letter.documentId}:${date}`,
+      payload: {
+        documentId: letter.documentId,
+        date,
+        daysLeft,
+        senderType: letter.senderType,
+        // A date the user set is checked; only the machine reading can be wrong.
+        lowConfidence: !isIsoDay(letter.overrideDate) && letter.confidence < LETTER_LOW_CONFIDENCE,
+      },
+    })
+  }
+  return drafts
+}
+
 export function computeDueNotifications(snapshot: ActivitySnapshot, now: Date): NotificationDraft[] {
   const drafts: NotificationDraft[] = []
   const age = accountAgeDays(snapshot, now)
@@ -186,6 +259,8 @@ export function computeDueNotifications(snapshot: ActivitySnapshot, now: Date): 
       payload: { contractId: contract.id, title: contract.title, date: contract.date, daysLeft },
     })
   }
+
+  drafts.push(...letterDeadlineDrafts(snapshot, now))
 
   return drafts
 }

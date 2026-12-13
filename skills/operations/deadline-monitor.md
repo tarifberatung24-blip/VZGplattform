@@ -12,6 +12,16 @@
 3. Create or update an internal reminder only through the existing task/notification workflow.
 4. Escalate ambiguous or conflicting dates to human review.
 
+## Letter deadline guard (B2C)
+
+The deadline of an explained letter is watched without AI by the daily
+notifications run (`lib/notifications/rules.ts`, `letterDeadlineDrafts`):
+one reminder in the last week, one in the last 2 days, one on the day and one
+the day after a missed deadline, until the user marks the letter as done.
+The date is the user's correction or the explainer's date with quoted
+evidence; nothing else counts. Reminders carry the date and the sender type
+only, never the sender's name, the subject or letter text.
+
 ## Refusal conditions
 
 - date is inferred rather than evidenced;

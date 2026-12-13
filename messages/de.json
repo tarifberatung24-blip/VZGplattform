@@ -1109,7 +1109,16 @@
       "daysLeft": "noch {days} Tage",
       "today": "heute",
       "overdue": "seit {days} Tagen vorbei",
-      "none": "Keine Frist erkannt"
+      "none": "Keine Frist erkannt",
+      "remind": "Wir erinnern dich vor der Frist.",
+      "done": "Erledigt",
+      "undo": "Rückgängig",
+      "wrong": "Stimmt nicht",
+      "add": "Frist eintragen",
+      "dateLabel": "Datum der Frist",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "saveFailed": "Speichern hat nicht geklappt. Versuch es noch einmal."
     },
     "reply": {
       "heading": "Antwort auf Deutsch",

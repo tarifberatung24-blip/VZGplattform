@@ -77,6 +77,83 @@ export const inboxCopy: Record<
   },
 }
 
+/** Who sent a letter, by the explainer's sender type. The name and subject never go into a reminder. */
+const senderLabels: Record<Locale, Record<string, string>> = {
+  bg: {
+    authority: "държавна служба",
+    tax_office: "данъчната служба",
+    jobcenter: "бюрото по труда",
+    family_benefits: "службата за детски надбавки",
+    health_insurance: "здравната каса",
+    pension: "пенсионното осигуряване",
+    employer: "работодателя",
+    landlord: "наемодателя",
+    energy_provider: "доставчика на ток или газ",
+    telecom: "доставчика на телефон или интернет",
+    insurance: "застрахователя",
+    bank: "банката",
+    debt_collector: "фирма за събиране на дългове",
+    court: "съда",
+  },
+  de: {
+    authority: "einer Behörde",
+    tax_office: "dem Finanzamt",
+    jobcenter: "dem Jobcenter oder der Arbeitsagentur",
+    family_benefits: "der Familienkasse",
+    health_insurance: "der Krankenkasse",
+    pension: "der Rentenversicherung",
+    employer: "dem Arbeitgeber",
+    landlord: "dem Vermieter",
+    energy_provider: "dem Strom- oder Gasanbieter",
+    telecom: "dem Telefon- oder Internetanbieter",
+    insurance: "der Versicherung",
+    bank: "der Bank",
+    debt_collector: "einem Inkassounternehmen",
+    court: "dem Gericht",
+  },
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function letterReminder(kind: NotificationKind, payload: Record<string, unknown>, locale: Locale): RenderedNotification {
+  const de = locale === "de"
+  const when = date(str(payload.date), locale)
+  const daysLeft = num(payload.daysLeft)
+  const sender = senderLabels[locale][str(payload.senderType)]
+  const documentId = str(payload.documentId)
+  const href = UUID.test(documentId) ? `/${locale}/dashboard?view=brief&doc=${documentId}` : `/${locale}/documents`
+  const title = de
+    ? `Frist am ${when}${sender ? `: Brief von ${sender}` : ": dein Brief"}`
+    : `Срок на ${when}${sender ? `: писмо от ${sender}` : ": твоето писмо"}`
+  const doneHint = de
+    ? "Wenn du schon reagiert hast, markiere den Brief als erledigt."
+    : "Ако вече си отговорил, отбележи писмото като готово."
+  let lead: string
+  switch (kind) {
+    case "letter_deadline_missed":
+      lead = de
+        ? "Die Frist ist abgelaufen. Öffne den Brief und sieh nach, was du jetzt noch tun kannst."
+        : "Срокът изтече. Отвори писмото и виж какво можеш да направиш сега."
+      break
+    case "letter_deadline_0":
+      lead = de ? `Die Frist endet heute. ${doneHint}` : `Срокът изтича днес. ${doneHint}`
+      break
+    default:
+      lead = de
+        ? `${daysLeft === 1 ? "Noch 1 Tag" : `Noch ${daysLeft} Tage`} bis zur Frist. ${doneHint}`
+        : `${daysLeft === 1 ? "Остава 1 ден" : `Остават ${daysLeft} дни`} до срока. ${doneHint}`
+  }
+  const check = payload.lowConfidence === true
+    ? de ? "Prüfe das Datum im Brief. Das Foto war nicht ganz deutlich." : "Провери датата в писмото. Снимката не беше съвсем ясна."
+    : ""
+  return {
+    title,
+    body: [lead, check].filter(Boolean).join("\n"),
+    href,
+    cta: de ? "Brief öffnen" : "Отвори писмото",
+  }
+}
+
 function money(cents: number, locale: Locale): string {
   return new Intl.NumberFormat(locale === "bg" ? "bg-BG" : "de-DE", { style: "currency", currency: "EUR" }).format(cents / 100)
 }
@@ -140,6 +217,11 @@ export function renderNotification(kind: NotificationKind, payload: Record<strin
   const contracts = `/${locale}/vertraege`
 
   switch (kind) {
+    case "letter_deadline_7":
+    case "letter_deadline_2":
+    case "letter_deadline_0":
+    case "letter_deadline_missed":
+      return letterReminder(kind, payload, locale)
     case "first_win": {
       const report = asReport(payload)
       const saved = report.securedSavingsCents + report.realizedSavingsCents
