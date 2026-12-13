@@ -1,0 +1,54 @@
+# v0 sandbox internal files
+__v0_runtime_loader.js
+__v0_devtools.tsx
+__v0_jsx-dev-runtime.ts
+.snowflake/
+.v0-trash/
+.vercel/
+
+# Environment variables
+.env*.local
+.env.local.*
+next-env.d.ts
+*.tsbuildinfo
+supabase/.temp/
+
+# Common ignores
+node_modules
+.next/
+.DS_Store
+
+# Tesseract language data downloaded at runtime by tesseract.js
+*.traineddata
+
+# Local agent installer metadata; canonical skills and generated adapters are versioned.
+agent/skills/
+skills-lock.json
+
+.vercel
+.env
+.env.local
+.env*.local
+supabase/.branches/
+.openhands/runtime/
+.openhands/steward-reports/
+
+# System Steward output. Generated reports are uploaded as a workflow artifact,
+# not committed; the workflow's "no repository change" check depends on this
+# being ignored.
+steward-reports/
+
+# HORIZON Ops Console: local snapshots are generated, never committed.
+ops-console/data/
+ops-console/.env*
+# Keep local Claude Code settings ignored while allowing the generated skill mirror.
+.claude/*
+!.claude/skills/
+!.claude/skills/**
+# Shared project settings are tracked; personal overrides stay local.
+!.claude/settings.json
+.claude/settings.local.json
+
+# Playwright output
+/test-results/
+/playwright-report/
