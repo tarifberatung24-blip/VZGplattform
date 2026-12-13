@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Bell, Building2, CalendarClock, FileText, GraduationCap, Home, MessageCircle, ScrollText, type LucideIcon } from "lucide-react"
 import { WorkerInstallButton } from "@/components/welcome-desk/worker-install-button"
 import { WorkerJoin } from "@/components/welcome-desk/worker-join"
+import { WorkerTrainingView } from "@/components/welcome-desk/worker-training-view"
 import { WorkerTrainings } from "@/components/welcome-desk/worker-trainings"
 import { DeskStatusBadge } from "@/components/ui/desk"
 import { cn } from "@/lib/utils"
@@ -13,14 +14,15 @@ import { isInviteToken } from "@/lib/welcome-desk/pilot"
 import { isLocale } from "@/lib/i18n/dictionaries"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import { fill } from "@/lib/welcome-desk/training-copy"
-import { listWorkerTrainings } from "@/lib/welcome-desk/training-server"
+import { isUuid } from "@/lib/welcome-desk/training"
+import { getWorkerTraining, listWorkerTrainings } from "@/lib/welcome-desk/training-server"
 import { WORKER_TABS, buildWorkerFeed, parseWorkerTab, workerBadges, type FeedItem, type WorkerTab } from "@/lib/welcome-desk/worker-app"
 import { workerAppCopy } from "@/lib/welcome-desk/worker-app-copy"
 import { loadWorkerAppData } from "@/lib/welcome-desk/worker-app-server"
 
 export const dynamic = "force-dynamic"
 
-type Params = { params: Promise<{ locale: string; token: string }>; searchParams?: Promise<{ tab?: string }> }
+type Params = { params: Promise<{ locale: string; token: string }>; searchParams?: Promise<{ tab?: string; training?: string }> }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale: raw, token } = await params
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     // The token is in the URL: never send it to another site.
     referrer: "no-referrer",
     title: "HORIZON",
-    ...(isInviteToken(token) ? { manifest: `/${locale}/welcome-desk/join/${encodeURIComponent(token)}/manifest.webmanifest` } : {}),
+    ...(isInviteToken(token) ? { manifest: `/api/horizon/welcome-desk/worker-manifest?locale=${locale}&token=${encodeURIComponent(token)}` } : {}),
     appleWebApp: { capable: true, title: "HORIZON", statusBarStyle: "default" },
   }
 }
@@ -51,7 +53,7 @@ const TAB_ICONS: Record<WorkerTab, LucideIcon> = {
  */
 export default async function WorkerInvitePage({ params, searchParams }: Params) {
   const { locale: raw, token } = await params
-  const { tab: rawTab } = (await searchParams) ?? {}
+  const { tab: rawTab, training: rawTraining } = (await searchParams) ?? {}
   const locale = isLocale(raw) ? raw : "bg"
   const fallback = locale === "de" ? workerCopy.de : workerCopy.bg
   if (!createAdminClient()) {
@@ -73,9 +75,11 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
   const tab = parseWorkerTab(rawTab)
   const language = invite.language
   const app = workerAppCopy[language]
-  const [trainings, data] = await Promise.all([
+  const openTrainingId = tab === "trainings" && typeof rawTraining === "string" && isUuid(rawTraining) ? rawTraining : null
+  const [trainings, data, openTraining] = await Promise.all([
     listWorkerTrainings(invite.caseId, invite.ownerId),
     loadWorkerAppData(invite.caseId, invite.ownerId),
+    openTrainingId ? getWorkerTraining(invite.caseId, invite.ownerId, openTrainingId) : Promise.resolve(null),
   ])
   const steps = renderChecklist(invite.checklist, language)
   const feed = buildWorkerFeed({
@@ -89,9 +93,9 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
   const href = (target: WorkerTab) => (target === "home" ? base : `${base}?tab=${target}`)
   const dateFormat = new Intl.DateTimeFormat(language === "de" ? "de-DE" : language === "ro" ? "ro-RO" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
   const formatDate = (value: string) => dateFormat.format(new Date(`${value}T00:00:00Z`))
-  const titleParts = invite.title.split("·").map((part) => part.trim())
-  const workerName = titleParts[1] ?? ""
-  const employer = titleParts[2] ?? null
+  // Case title: "Welcome Desk · Name · Site". The third part is not a reliable
+  // employer name (onboarding writes the site there), so only the name is used.
+  const workerName = invite.title.split("·").map((part) => part.trim())[1] ?? ""
 
   function feedLabel(item: FeedItem): { title: string; hint: string | null } {
     if (item.kind === "training_due") return { title: item.title, hint: item.dueDate ? fill(app.trainingDue, { date: formatDate(item.dueDate) }) : app.trainingNoDue }
@@ -105,7 +109,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
       {items.map((item) => {
         const label = feedLabel(item)
         const overdue = (item.kind === "training_due" || item.kind === "deadline") && item.overdue
-        const target = item.kind === "training_due" ? `${base}/training/${item.id}` : href(item.tab)
+        const target = item.kind === "training_due" ? `${base}?tab=trainings&training=${item.id}` : href(item.tab)
         return (
           <li key={`${item.kind}:${item.id}`}>
             <Link href={target} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
@@ -150,8 +154,13 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
             <WorkerJoin token={token} language={language} items={invite.checklist} art9OnFile={invite.art9OnFile} view="documents" />
             <p className="text-xs text-slate-500">{app.companyDocsSoon}</p>
           </div>
+        ) : tab === "trainings" && openTraining ? (
+          <WorkerTrainingView training={openTraining} token={token} fallbackLanguage={language} backHref={href("trainings")} />
         ) : tab === "trainings" ? (
-          <WorkerTrainings locale={locale} token={token} language={language} items={trainings ?? []} />
+          <div className="space-y-3">
+            {openTrainingId ? <p role="alert" className="text-sm text-destructive">{fallback.missing}</p> : null}
+            <WorkerTrainings locale={locale} token={token} language={language} items={trainings ?? []} />
+          </div>
         ) : tab === "chat" ? (
           <WorkerJoin token={token} language={language} items={invite.checklist} art9OnFile={invite.art9OnFile} view="chat" />
         ) : tab === "conditions" ? (
@@ -159,7 +168,6 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900"><Building2 className="size-4 text-slate-500" aria-hidden="true" />{app.conditionsTitle}</h2>
               <dl className="space-y-2 text-sm">
-                {employer ? <div><dt className="text-xs text-slate-500">{app.employer}</dt><dd className="text-slate-900">{employer}</dd></div> : null}
                 {invite.institution ? <div><dt className="text-xs text-slate-500">{app.site}</dt><dd className="text-slate-900">{invite.institution}</dd></div> : null}
               </dl>
               <p className="mt-3 text-xs text-slate-500">{app.rulesSoon}</p>

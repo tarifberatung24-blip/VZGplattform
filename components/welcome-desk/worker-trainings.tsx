@@ -23,7 +23,7 @@ export function WorkerTrainings({ locale, token, language, items }: { locale: st
           {ordered.map((item) => (
             <li key={item.assignmentId}>
               <Link
-                href={`/${locale}/welcome-desk/join/${encodeURIComponent(token)}/training/${item.assignmentId}`}
+                href={`/${locale}/welcome-desk/join/${encodeURIComponent(token)}?tab=trainings&training=${item.assignmentId}`}
                 className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 focus-visible:outline-2"
               >
                 <span className="min-w-0">
