@@ -23,3 +23,26 @@ export async function loadStoredLetterExplanation(
   const row = Array.isArray(data) ? data[0] : null
   return { data: row ? readStoredLetterExplanation(row.result) : null, error: false }
 }
+
+/**
+ * The reading confidence recorded with any earlier explanation of this
+ * document (any language): the cap for an explanation made from stored text
+ * once the original photo is deleted. 1 when none is recorded.
+ */
+export async function loadLetterReadingConfidence(
+  supabase: SupabaseClient,
+  input: { documentId: string; userId: string },
+): Promise<number> {
+  const { data, error } = await supabase
+    .from("document_analysis_results")
+    .select("result")
+    .eq("document_id", input.documentId)
+    .eq("user_id", input.userId)
+    .eq("result->>kind", LETTER_EXPLANATION_KIND)
+    .limit(20)
+  if (error || !Array.isArray(data)) return 1
+  const values = data
+    .map((row) => readStoredLetterExplanation(row.result)?.readingConfidence)
+    .filter((value): value is number => typeof value === "number")
+  return values.length > 0 ? Math.min(...values) : 1
+}

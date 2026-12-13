@@ -9,6 +9,7 @@ import { ENHANCE_MODES, frameCorners, type Corners, type EnhanceMode } from "@/l
 import { createStabilityTracker, planScanPageSync, sessionReducer, type SavedPageState, type ScanPage } from "@/lib/scanner/session"
 import { deleteScanPage, deleteScanSession, imageBlobFromUrl, loadSavedScanSessions, saveScanPage, scannerSessionId, startNewScannerSession, updateScanSession } from "@/lib/scanner/pages"
 import type { ScannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
+import { dataUrlToBlob } from "@/lib/scanner/data-url"
 
 /**
  * Live camera scanner. The camera opens only when this component is mounted
@@ -27,6 +28,11 @@ export type DocumentScannerProps = {
   /** Called with the processed page images when the customer confirms. */
   onComplete: (pages: ScanPage[]) => void
   onClose: () => void
+  /**
+   * Keep captured pages on the server so a reload resumes the scan (default).
+   * Off for letters: the pages live only in this browser until they are sent.
+   */
+  persist?: boolean
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -36,15 +42,6 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onerror = () => reject(reader.error ?? new Error("read_failed"))
     reader.readAsDataURL(blob)
   })
-}
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob | null> {
-  try {
-    const response = await fetch(dataUrl)
-    return await response.blob()
-  } catch {
-    return null
-  }
 }
 
 function errorCopy(copy: ScannerCopy, code: CameraErrorCode): string {
@@ -64,7 +61,7 @@ function errorCopy(copy: ScannerCopy, code: CameraErrorCode): string {
   }
 }
 
-export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerProps) {
+export function DocumentScanner({ copy, onComplete, onClose, persist = true }: DocumentScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const processorRef = useRef<PageProcessor | null>(null)
@@ -148,6 +145,7 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
   // re-login resumes the scan instead of losing it. A failure here leaves the
   // scanner working from empty; the 7-day run still clears anything stale.
   useEffect(() => {
+    if (!persist) return
     let cancelled = false
     const sessionId = scannerSessionId()
     sessionIdRef.current = sessionId
@@ -179,7 +177,7 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [persist])
 
   // Mirror the local pages to the server: upload what is new, rewrite order and
   // rotation of what is stored, delete what was removed. Runs after the restore
@@ -188,7 +186,7 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
   // Best effort: a failed save only means the page is not resumable, never a
   // broken scan.
   useEffect(() => {
-    if (restoring) return
+    if (!persist || restoring) return
     const sessionId = sessionIdRef.current || scannerSessionId()
     sessionIdRef.current = sessionId
     let cancelled = false
@@ -199,7 +197,7 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
         for (const upload of plan.uploads) {
           const page = pagesRef.current.find((entry) => entry.id === upload.pageKey)
           if (!page) continue
-          const blob = await dataUrlToBlob(page.dataUrl)
+          const blob = dataUrlToBlob(page.dataUrl)
           if (!blob) continue
           const ok = await saveScanPage({ sessionId, pageKey: upload.pageKey, position: upload.position, rotation: upload.rotation, blob })
           if (ok) savedRef.current[upload.pageKey] = { position: upload.position, rotation: upload.rotation }
@@ -217,7 +215,7 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
     return () => {
       cancelled = true
     }
-  }, [pages, restoring])
+  }, [pages, restoring, persist])
 
   const grabFrame = useCallback((): { data: Uint8ClampedArray; w: number; h: number } | null => {
     const video = videoRef.current
@@ -257,7 +255,7 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
       } finally {
         busyRef.current = false
         setProcessing(false)
-        trackerRef.current.reset()
+        trackerRef.current.hold()
         setDetected(false)
         setCaptureCorners(null)
       }
@@ -457,10 +455,12 @@ export function DocumentScanner({ copy, onComplete, onClose }: DocumentScannerPr
             onClick={async () => {
               // The scan is handed to the wizard, so the saved pages are no
               // longer needed: clear them now rather than leave them for 7 days.
-              const sessionId = sessionIdRef.current
-              savedRef.current = {}
-              if (sessionId) await deleteScanSession(sessionId)
-              startNewScannerSession()
+              if (persist) {
+                const sessionId = sessionIdRef.current
+                savedRef.current = {}
+                if (sessionId) await deleteScanSession(sessionId)
+                startNewScannerSession()
+              }
               onComplete(pages)
             }}
             disabled={pages.length === 0}

@@ -89,7 +89,7 @@ export function VzgDashboard({ firstName, profile, contracts, allCases, claimReq
     .reduce((sum, contract) => sum + (contract.monthly_amount ?? 0), 0)
 
   // One next step, chosen from the data: unfinished paperwork first, then the
-  // first upload, then the everyday case work.
+  // a new letter.
   const nextAction =
     reviewCount > 0
       ? {
@@ -98,19 +98,14 @@ export function VzgDashboard({ firstName, profile, contracts, allCases, claimReq
           cta: t.dashboard.nextAction.reviewCta,
           href: localizedPath("/documents", locale),
         }
-      : documents.length === 0
-        ? {
-            title: t.dashboard.nextAction.uploadTitle,
-            body: t.dashboard.nextAction.uploadBody,
-            cta: t.dashboard.nextAction.uploadCta,
-            href: localizedPath("/documents", locale),
-          }
-        : {
-            title: t.dashboard.nextAction.caseTitle,
-            body: t.dashboard.nextAction.caseBody,
-            cta: t.dashboard.nextAction.caseCta,
-            href: localizedPath("/guide", locale),
-          }
+      : {
+          // A new letter is the usual reason to come back, so the main action
+          // stays "photograph a letter" rather than the case builder.
+          title: t.dashboard.nextAction.uploadTitle,
+          body: t.dashboard.nextAction.uploadBody,
+          cta: t.dashboard.nextAction.uploadCta,
+          href: localizedPath("/documents", locale),
+        }
 
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6">

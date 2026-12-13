@@ -5,7 +5,7 @@ import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { extractLetterText } from "@/lib/letters/letter-text"
 import { explainLetterWithAi, LETTER_EXPLAINER_PROVIDER } from "@/lib/letters/explainer-ai"
-import { loadStoredLetterExplanation } from "@/lib/letters/stored"
+import { loadLetterReadingConfidence, loadStoredLetterExplanation } from "@/lib/letters/stored"
 import {
   LETTER_EXPLANATION_KIND,
   LETTER_EXPLANATION_VERSION,
@@ -71,7 +71,13 @@ export async function POST(request: Request) {
       if (!rate.allowed) return json({ code: "LETTER_RATE_LIMITED", retryAfter: rate.retryAfter }, 429, { "Retry-After": String(rate.retryAfter) })
     }
 
+    let ocrConfidence = 1
+    let readByOcr = false
+    let readCompletely = false
     let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
+    // Stored text of a photo whose original is already deleted: keep the cap
+    // the first reading had.
+    if (text) ocrConfidence = await loadLetterReadingConfidence(supabase, { documentId: document.id, userId: user.id })
     // A photo or a scanned PDF is the normal case for a worker, so images and
     // scans are read with local OCR here instead of being turned away.
     if (!text && document.storage_path && READABLE_TYPES.has(String(document.mime_type))) {
@@ -83,11 +89,21 @@ export async function POST(request: Request) {
         } catch {
           console.error(JSON.stringify({ source: "letter-explain", code: "LETTER_TEXT_EXTRACTION_FAILED" }))
         }
+        if (extracted.status === "too_many_pages") {
+          return json({ status: "too_many_pages", code: "LETTER_TOO_MANY_PAGES", scannedPages: extracted.scannedPages }, 422)
+        }
         if (extracted.status === "extracted") {
           text = extracted.text
-          await supabase.from("documents")
-            .update({ extracted_text: extracted.text, extraction_status: "extracted" })
-            .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
+          ocrConfidence = extracted.ocrConfidence
+          readByOcr = extracted.source === "ocr"
+          readCompletely = extracted.complete
+          // A text layer is exact, so it is cached right away. An OCR reading
+          // is cached only once its explanation (with its confidence) is stored.
+          if (!readByOcr) {
+            await supabase.from("documents")
+              .update({ extracted_text: extracted.text, extraction_status: "extracted" })
+              .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
+          }
         }
       }
     }
@@ -105,6 +121,9 @@ export async function POST(request: Request) {
       console.error(JSON.stringify({ source: "letter-explain", code: "AI_INVALID_ANSWER" }))
       return json({ status: "unavailable", code: "AI_INVALID_ANSWER" }, 503)
     }
+    // A blurry photo can read wrong: the stored confidence never exceeds the
+    // OCR's, and the screen asks the user to check dates and amounts.
+    explanation = { ...explanation, confidence: Math.min(explanation.confidence, ocrConfidence) }
 
     const result: StoredLetterExplanation = {
       kind: LETTER_EXPLANATION_KIND,
@@ -112,10 +131,23 @@ export async function POST(request: Request) {
       locale,
       provider: LETTER_EXPLAINER_PROVIDER,
       explanation,
+      readingConfidence: ocrConfidence,
     }
     const { error: insertError } = await supabase
       .from("document_analysis_results")
       .insert({ document_id: document.id, user_id: user.id, result, source: "ai" })
+    // Store less: once a photo or scan is explained, keep its text and drop
+    // the image. The text is saved first, so a failed step never loses both.
+    if (!insertError && readByOcr) {
+      const { error: textError } = await supabase.from("documents")
+        .update({ extracted_text: text, extraction_status: "extracted" })
+        .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
+      // A page that gave no text may hold the deadline: keep the original then.
+      if (!textError && readCompletely) {
+        const { error: removeError } = await supabase.storage.from("documents").remove([String(document.storage_path)])
+        if (removeError) console.error(JSON.stringify({ source: "letter-explain", code: "LETTER_ORIGINAL_DELETE_FAILED" }))
+      }
+    }
     await recordAuditEvent(supabase, {
       actorId: user.id,
       action: "document.explained",

@@ -84,6 +84,12 @@ export type StoredLetterExplanation = {
   locale: LetterLocale
   provider: string
   explanation: LetterExplanation
+  /**
+   * How sure the text reading was (OCR confidence, 1 for a text PDF). Kept so
+   * an explanation in another language, made later from the stored text once
+   * the photo is gone, carries the same cap. Older rows have none.
+   */
+  readingConfidence?: number
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -180,6 +186,9 @@ export function readStoredLetterExplanation(result: unknown): StoredLetterExplan
     locale: row.locale,
     provider: typeof row.provider === "string" ? row.provider : "ai",
     explanation: { ...e, deadline: parseIsoDate(e.deadline) },
+    ...(typeof row.readingConfidence === "number" && row.readingConfidence >= 0 && row.readingConfidence <= 1
+      ? { readingConfidence: row.readingConfidence }
+      : {}),
   }
 }
 

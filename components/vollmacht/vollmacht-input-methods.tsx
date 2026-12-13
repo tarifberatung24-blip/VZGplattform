@@ -9,6 +9,7 @@ import type { ExtractedField } from "@/lib/scanner/field-extraction"
 import type { ProfilePrefill } from "@/lib/scanner/profile-prefill"
 import { findProfileConflicts } from "@/lib/scanner/profile-conflicts"
 import type { ScanPage } from "@/lib/scanner/session"
+import { dataUrlToBlob } from "@/lib/scanner/data-url"
 import type { ScannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 
 /**
@@ -67,10 +68,10 @@ function applyFields(formId: string, fields: ExtractedField[]) {
   }
 }
 
-function dataUrlToFile(dataUrl: string, index: number): Promise<File> {
-  return fetch(dataUrl)
-    .then((response) => response.blob())
-    .then((blob) => new File([blob], `scan-page-${index + 1}.jpg`, { type: blob.type || "image/jpeg" }))
+async function dataUrlToFile(dataUrl: string, index: number): Promise<File> {
+  // Decoded locally: the CSP blocks fetch() of a data: URL.
+  const blob = dataUrlToBlob(dataUrl) ?? (await (await fetch(dataUrl)).blob())
+  return new File([blob], `scan-page-${index + 1}.jpg`, { type: blob.type || "image/jpeg" })
 }
 
 export function VollmachtInputMethods({ copy, profile, scopes, formId }: VollmachtInputMethodsProps) {

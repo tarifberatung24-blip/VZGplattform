@@ -286,6 +286,17 @@ export type PillButtonProps = {
   "aria-label"?: string
 } & ({ href: string } | ({ href?: undefined } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "className" | "children">))
 
+/** PillButton's look, for a control that must be another element (e.g. a file-picker label). */
+export function pillClassName(variant: "accent" | "glass" | "light" = "accent", className?: string) {
+  return cn(
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold",
+    "transition-colors duration-200 disabled:pointer-events-none disabled:opacity-60",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2",
+    pillVariants[variant],
+    className,
+  )
+}
+
 /** Rounded-full action. Renders a link when `href` is set; pass an already localized path. */
 export function PillButton({
   variant = "accent",
@@ -299,13 +310,7 @@ export function PillButton({
   children,
   ...buttonProps
 }: PillButtonProps) {
-  const classes = cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold",
-    "transition-colors duration-200 disabled:pointer-events-none disabled:opacity-60",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2",
-    pillVariants[variant],
-    className,
-  )
+  const classes = pillClassName(variant, className)
   const content = (
     <>
       {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
