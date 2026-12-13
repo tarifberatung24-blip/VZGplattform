@@ -4,10 +4,8 @@ import { useActionState } from "react"
 import { CircleAlert, FileText, ListChecks, LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  initialUpdateCostReductionDetailsState,
-  updateCostReductionDetails,
-} from "@/lib/horizon/cost-reduction/actions"
+import { updateCostReductionDetails } from "@/lib/horizon/cost-reduction/actions"
+import { initialUpdateCostReductionDetailsState } from "@/lib/horizon/cost-reduction/state"
 import { deriveServiceRequestReadiness } from "@/lib/horizon/service-requests/readiness"
 import type {
   CaseSourceDocument,

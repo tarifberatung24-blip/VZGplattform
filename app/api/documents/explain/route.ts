@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
-import { extractDocumentText } from "@/lib/documents/extraction"
+import { extractLetterText } from "@/lib/letters/letter-text"
 import { explainLetterWithAi, LETTER_EXPLAINER_PROVIDER } from "@/lib/letters/explainer-ai"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
 import {
@@ -21,6 +21,7 @@ const json = (body: Record<string, unknown>, status: number, headers?: Record<st
 /** Per user: a few letters in a row, and a daily ceiling. Re-viewing a stored explanation is free. */
 const BURST = { limit: 5, windowMs: 10 * 60_000 }
 const DAILY = { limit: 20, windowMs: 24 * 60 * 60_000 }
+const READABLE_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"])
 
 /**
  * POST /api/documents/explain — "Brief verstehen".
@@ -71,10 +72,17 @@ export async function POST(request: Request) {
     }
 
     let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
-    if (!text && document.mime_type === "application/pdf" && document.storage_path) {
+    // A photo or a scanned PDF is the normal case for a worker, so images and
+    // scans are read with local OCR here instead of being turned away.
+    if (!text && document.storage_path && READABLE_TYPES.has(String(document.mime_type))) {
       const { data: file } = await supabase.storage.from("documents").download(document.storage_path)
       if (file) {
-        const extracted = await extractDocumentText(file, document.mime_type)
+        let extracted: Awaited<ReturnType<typeof extractLetterText>> = { status: "no_text" }
+        try {
+          extracted = await extractLetterText(new Uint8Array(await file.arrayBuffer()), String(document.mime_type))
+        } catch {
+          console.error(JSON.stringify({ source: "letter-explain", code: "LETTER_TEXT_EXTRACTION_FAILED" }))
+        }
         if (extracted.status === "extracted") {
           text = extracted.text
           await supabase.from("documents")

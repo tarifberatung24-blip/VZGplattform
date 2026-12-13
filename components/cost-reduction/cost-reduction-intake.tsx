@@ -7,10 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { caseStatusLabel } from "@/lib/horizon/guide/copy"
-import {
-  initialCostReductionState,
-  startCostReductionRequest,
-} from "@/lib/horizon/cost-reduction/actions"
+import { startCostReductionRequest } from "@/lib/horizon/cost-reduction/actions"
+import { initialCostReductionState } from "@/lib/horizon/cost-reduction/state"
 
 const WHATSAPP_URL = "https://wa.me/message/JXXTA3JHKDX3L1"
 
