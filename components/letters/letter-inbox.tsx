@@ -9,6 +9,11 @@ import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { Badge, GlassCard, PillButton, pillClassName } from "@/components/ui/desk"
+import { DocumentScanner } from "@/components/scanner/document-scanner"
+import { cameraSupport } from "@/lib/scanner/camera"
+import type { ScanPage } from "@/lib/scanner/session"
+import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
+import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 
 export type InboxLetter = {
   id: string
@@ -38,6 +43,21 @@ export function LetterInbox({ initialLetters, loadError }: { initialLetters: Inb
   const errorText = (code?: string) => (code && code in copy.errors ? copy.errors[code as keyof typeof copy.errors] : copy.errors.generic)
   const letterHref = (id: string) => `${localizedPath("/dashboard", locale)}?view=brief&doc=${id}`
   const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric" })
+
+  const [scanning, setScanning] = useState(false)
+
+  async function sendScan(pages: ScanPage[]) {
+    setScanning(false)
+    if (pages.length === 0) return
+    setBusy("uploading")
+    try {
+      const day = new Date().toISOString().slice(0, 10)
+      await upload(await scanPagesToPdf(pages, `scan-${day}.pdf`))
+    } catch {
+      setMessage(copy.errors.generic)
+      setBusy("idle")
+    }
+  }
 
   async function upload(file?: File) {
     if (!file) return
@@ -96,6 +116,17 @@ export function LetterInbox({ initialLetters, loadError }: { initialLetters: Inb
     />
   )
 
+  if (scanning) {
+    return (
+      <DocumentScanner
+        copy={{ ...scannerCopy[locale], cameraTitle: copy.camera }}
+        persist={false}
+        onComplete={(pages) => void sendScan(pages)}
+        onClose={() => setScanning(false)}
+      />
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <GlassCard hover={false} className="space-y-4">
@@ -104,7 +135,16 @@ export function LetterInbox({ initialLetters, loadError }: { initialLetters: Inb
           <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.lead}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className={pillClassName("accent", cn("min-h-14 cursor-pointer text-base has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)]"))}>
+          <label
+            // The live scanner (edge detection, straightening) where the browser
+            // has a camera API; otherwise the phone's own camera via the input.
+            onClick={(event) => {
+              if (disabled || cameraSupport() !== null) return
+              event.preventDefault()
+              setMessage("")
+              setScanning(true)
+            }}
+            className={pillClassName("accent", cn("min-h-14 cursor-pointer text-base has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)]"))}>
             <Camera className="size-5" aria-hidden="true" />
             {busy === "uploading" ? copy.uploading : busy === "opening" ? copy.opening : copy.camera}
             {picker(true)}

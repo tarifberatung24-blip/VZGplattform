@@ -35,6 +35,7 @@ const state = vi.hoisted(() => ({
   ocrConfidence: 0.9,
   tooManyPages: false,
   updates: [] as Array<Record<string, unknown>>,
+  removed: [] as string[],
 }))
 
 function builder(table: string) {
@@ -51,7 +52,12 @@ function builder(table: string) {
       if (table !== "documents") return { data: null, error: null }
       return { data: state.documents.get(`${filters.id}|${filters.household_id}`) ?? null, error: null }
     },
-    limit: async () => ({ data: filters.user_id === state.user?.id ? state.stored : [], error: null }),
+    limit: async () => ({
+      data: filters.user_id === state.user?.id
+        ? state.stored.filter((row) => !filters["result->>locale"] || (row.result as { locale?: string }).locale === filters["result->>locale"])
+        : [],
+      error: null,
+    }),
     insert: async (row: Record<string, unknown>) => { if (table === "document_analysis_results") state.inserts.push(row); return { error: null } },
   })
   return chain
@@ -61,7 +67,12 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: state.user } }) },
     from: (table: string) => builder(table),
-    storage: { from: () => ({ download: async () => (state.file ? { data: state.file, error: null } : { data: null, error: { message: "none" } }) }) },
+    storage: {
+      from: () => ({
+        download: async () => (state.file ? { data: state.file, error: null } : { data: null, error: { message: "none" } }),
+        remove: async (paths: string[]) => { state.removed.push(...paths); return { data: [], error: null } },
+      }),
+    },
   }),
 }))
 vi.mock("@/lib/supabase/household", () => ({ ensureHousehold: async () => state.household }))
@@ -107,6 +118,7 @@ beforeEach(() => {
   state.ocrConfidence = 0.9
   state.tooManyPages = false
   state.updates = []
+  state.removed = []
   vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
   vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
 })
@@ -196,11 +208,33 @@ describe("POST /api/documents/explain", () => {
     expect(state.extractCalls).toEqual(["image/jpeg"])
     expect(state.aiCalls).toEqual([state.ocrText])
     expect(state.errors.join("\n")).not.toContain("Sehr geehrte")
-    // An OCR reading is not cached, so another language keeps its confidence cap.
-    expect(state.updates).toHaveLength(0)
+    // Once explained, the text is kept and the photo itself is deleted.
+    expect(state.inserts[0].result).toMatchObject({ readingConfidence: 0.9 })
+    expect(state.updates).toEqual([{ extracted_text: state.ocrText, extraction_status: "extracted" }])
+    expect(state.removed).toEqual(["p"])
   })
 
-  it("caps the stored confidence at the OCR's and does not cache an uncertain reading", async () => {
+  it("keeps the photo when the explanation fails, so the user can try again", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "image/jpeg", storage_path: "p", extracted_text: null }]])
+    state.file = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" })
+    state.ocrText = "Sehr geehrte Damen und Herren, bitte zahlen Sie bis zum 20.12.2026."
+    state.aiError = new Error("boom")
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(503)
+    expect(state.updates).toHaveLength(0)
+    expect(state.removed).toHaveLength(0)
+  })
+
+  it("keeps the first reading's confidence cap for another language once the photo is gone", async () => {
+    await call({ documentId: DOC, locale: "de" })
+    state.stored = [{ result: { ...(state.inserts[0].result as object), readingConfidence: 0.4 }, created_at: "2026-12-13T10:00:00Z" }]
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(200)
+    expect((await response.json()).result.explanation.confidence).toBe(0.4)
+    expect(state.removed).toHaveLength(0)
+  })
+
+  it("caps the stored confidence at the OCR's and records it with the explanation", async () => {
     state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "image/png", storage_path: "p", extracted_text: null }]])
     state.file = new Blob([new Uint8Array([0x89])], { type: "image/png" })
     state.ocrText = "Bitte zahlen Sie den offenen Betrag von 120 Euro bis zum 20.12.2026."
@@ -208,7 +242,7 @@ describe("POST /api/documents/explain", () => {
     const response = await call({ documentId: DOC, locale: "bg" })
     expect(response.status).toBe(200)
     expect((await response.json()).result.explanation.confidence).toBe(0.4)
-    expect(state.updates).toHaveLength(0)
+    expect(state.inserts[0].result).toMatchObject({ readingConfidence: 0.4 })
   })
 
   it("asks for fewer pages instead of explaining part of a long scan", async () => {

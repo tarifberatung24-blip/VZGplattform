@@ -64,6 +64,16 @@ Copy this structure for any new "AI explains a user's document" feature.
 - **Rule:** a `"use server"` file exports only async functions; put initial states in a sibling `state.ts`.
   `lib/use-server-exports.test.ts` guards it.
 
+## Lesson: store the text, not the photo (2026-12-13)
+- **Owner decision:** once a photo or scanned PDF is explained, keep its text and delete the image
+  (`app/api/documents/explain/route.ts`). Save the text first, then remove the object, and only after the
+  explanation row is stored, so a failure never loses both.
+- **Rule:** an OCR reading's confidence travels with the explanation (`readingConfidence`), so another
+  language made later from the stored text keeps the same cap and warning.
+- **Rule:** OCR adds to a page's embedded text, never replaces it (exact dates and amounts survive).
+- **Rule:** "Снимай писмо" opens the live scanner (`components/scanner/document-scanner.tsx`) with
+  `persist={false}`; pages stay in the browser and are sent as one PDF (`lib/letters/scan-to-pdf.ts`).
+
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
   Do not add another AI provider or send customer text to a free proxy service.
