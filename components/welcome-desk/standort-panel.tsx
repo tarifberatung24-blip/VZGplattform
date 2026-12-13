@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { BriefcaseBusiness, GraduationCap, LayoutGrid, MessageCircle, Users } from "lucide-react"
+import { BriefcaseBusiness, GraduationCap, LayoutGrid, MessageCircle, ShieldCheck, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { siteCopy, statusLabel } from "@/lib/welcome-desk/pilot-copy"
 import { createClient as createSupabaseBrowserClient } from "@/lib/supabase/client"
@@ -9,6 +9,8 @@ import type { TemplateSendPayload } from "@/lib/welcome-desk/message-templates"
 import { ManagerSidebar } from "./manager/sidebar"
 import { TrainingCenter } from "./manager/training-center"
 import { trainingStaffCopy } from "@/lib/welcome-desk/training-copy"
+import { ComplianceOverview } from "./manager/compliance-overview"
+import { complianceCopy } from "@/lib/welcome-desk/compliance-copy"
 import { ManagerTopbar } from "./manager/topbar"
 import { ManagerOverview } from "./manager/overview"
 import { ManagerPeople } from "./manager/people"
@@ -42,6 +44,7 @@ export function StandortPanel({ locale }: { locale: string }) {
   const isBg = locale === "bg"
   const copy = isBg ? siteCopy.bg : siteCopy.de
   const trainingCopy = isBg ? trainingStaffCopy.bg : trainingStaffCopy.de
+  const complianceText = isBg ? complianceCopy.bg : complianceCopy.de
   const labels = isBg ? statusLabel.bg : statusLabel.de
   const [cases, setCases] = useState<SiteCase[]>([])
   const [orgs, setOrgs] = useState<Org[]>([])
@@ -572,7 +575,8 @@ export function StandortPanel({ locale }: { locale: string }) {
     : view === "people" ? copy.title
       : view === "hiring" ? copy.hiringTitle
         : view === "training" ? trainingCopy.title
-          : copy.liveTitle
+          : view === "compliance" ? complianceText.title
+            : copy.liveTitle
 
   function jumpToLive(caseId: string) {
     setLiveCaseId(caseId)
@@ -585,7 +589,10 @@ export function StandortPanel({ locale }: { locale: string }) {
     ...(canManageHiring ? [{ key: "hiring" as const, label: copy.navHiring, icon: BriefcaseBusiness, count: hiringCount }] : []),
     { key: "live" as const, label: copy.navLiveOps, icon: MessageCircle, count: liveAlerts },
     { key: "training" as const, label: trainingCopy.nav, icon: GraduationCap, count: 0 },
+    { key: "compliance" as const, label: complianceText.nav, icon: ShieldCheck, count: 0 },
   ]
+  const mobileNavGrid = mobileNav.length === 6 ? "grid-cols-3 sm:grid-cols-6"
+    : mobileNav.length === 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-4"
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
@@ -596,6 +603,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         canManageHiring={canManageHiring}
         liveAlerts={liveAlerts}
         trainingLabel={trainingCopy.nav}
+        complianceLabel={complianceText.nav}
         onViewChange={setView}
       />
 
@@ -607,8 +615,8 @@ export function StandortPanel({ locale }: { locale: string }) {
           onQueryChange={setQuery}
           liveAlerts={liveAlerts}
           onOpenAlerts={() => setView("live")}
-          ctaLabel={view === "hiring" ? copy.addCandidate : view === "live" || view === "training" ? null : copy.addEmployee}
-          onCta={view === "hiring" ? () => setCandidateDialogOpen(true) : view === "live" || view === "training" ? null : () => setDialogOpen(true)}
+          ctaLabel={view === "hiring" ? copy.addCandidate : view === "live" || view === "training" || view === "compliance" ? null : copy.addEmployee}
+          onCta={view === "hiring" ? () => setCandidateDialogOpen(true) : view === "live" || view === "training" || view === "compliance" ? null : () => setDialogOpen(true)}
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6">
@@ -618,7 +626,7 @@ export function StandortPanel({ locale }: { locale: string }) {
             </p>
           ) : null}
 
-          <nav className={`mb-5 grid ${mobileNav.length === 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-4"} gap-2 md:hidden`} aria-label={copy.appName}>
+          <nav className={`mb-5 grid ${mobileNavGrid} gap-2 md:hidden`} aria-label={copy.appName}>
             {mobileNav.map(({ key, label, icon: Icon, count }) => (
               <Button
                 key={key}
@@ -666,6 +674,8 @@ export function StandortPanel({ locale }: { locale: string }) {
             />
           ) : view === "training" ? (
             <TrainingCenter locale={locale} cases={cases} orgs={orgs} />
+          ) : view === "compliance" ? (
+            <ComplianceOverview locale={locale} cases={cases} />
           ) : view === "hiring" ? (
             <ManagerHiring
               copy={copy}
