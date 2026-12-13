@@ -87,7 +87,7 @@ describe("extractLetterText", () => {
   })
 
   it("reads ten scanned pages plus a short digital cover without hitting the scan limit", async () => {
-    const ocrPdfPages = vi.fn(async (_bytes: Uint8Array, pageNos: number[]) =>
+    const ocrPdfPages = vi.fn(async (_bytes: Uint8Array | ArrayBuffer, pageNos: number[]) =>
       pageNos.map((pageNo) => ({ pageNo, text: `Gescannte Seite ${pageNo} mit Inhalt.`, confidence: 0.9, needsOcr: false })))
     const pages = [
       { pageNo: 1, text: "Deckblatt Az. 123/45", confidence: 1, needsOcr: false },
