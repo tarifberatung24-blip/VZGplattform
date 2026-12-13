@@ -27,6 +27,7 @@ export const trainingStaffCopy = {
     bodyHint: "Original einfügen. Die Sprache wird automatisch erkannt.",
     quiz: "Verständnistest",
     quizHint: "1 bis 10 Fragen. Markieren Sie die richtige Antwort.",
+    quizOptionalHint: "Optional: Bei Betriebsregeln reicht die Lesebestätigung. Fragen können Sie trotzdem hinzufügen.",
     question: "Frage",
     option: "Antwort",
     correct: "Richtig",
@@ -45,6 +46,7 @@ export const trainingStaffCopy = {
       first_aid: "Erste Hilfe",
       hygiene: "Hygiene",
       other: "Sonstiges",
+      company_rules: "Betriebsregeln",
     },
     legalBases: {
       arbschg_12: "§ 12 ArbSchG",
@@ -124,6 +126,7 @@ export const trainingStaffCopy = {
     bodyHint: "Поставете оригинала. Езикът се разпознава автоматично.",
     quiz: "Тест за разбиране",
     quizHint: "От 1 до 10 въпроса. Отбележете верния отговор.",
+    quizOptionalHint: "По избор: при правилата на фирмата е достатъчно потвърждение „Прочетох“. Може да добавите и въпроси.",
     question: "Въпрос",
     option: "Отговор",
     correct: "Верен",
@@ -142,6 +145,7 @@ export const trainingStaffCopy = {
       first_aid: "Първа помощ",
       hygiene: "Хигиена",
       other: "Друго",
+      company_rules: "Правила на фирмата",
     },
     legalBases: {
       arbschg_12: "§ 12 ArbSchG",
@@ -225,6 +229,11 @@ export const trainingWorkerCopy: Record<TrainingLanguage, {
   tooMany: string
   error: string
   version: string
+  rulesRead: string
+  rulesConfirm: string
+  rulesSubmit: string
+  rulesDone: string
+  rulesBack: string
 }> = {
   bg: {
     title: "Моите обучения",
@@ -247,6 +256,11 @@ export const trainingWorkerCopy: Record<TrainingLanguage, {
     tooMany: "Твърде много опити. Свържете се с работодателя.",
     error: "Не се получи. Опитайте отново.",
     version: "Версия {n}",
+    rulesRead: "Прочетете правилата внимателно.",
+    rulesConfirm: "Прочетох правилата и ще ги спазвам.",
+    rulesSubmit: "Потвърждавам",
+    rulesDone: "Потвърдено. Благодарим!",
+    rulesBack: "Към условията",
   },
   ro: {
     title: "Instruirile mele",
@@ -269,6 +283,11 @@ export const trainingWorkerCopy: Record<TrainingLanguage, {
     tooMany: "Prea multe încercări. Contactați angajatorul.",
     error: "Nu a funcționat. Încercați din nou.",
     version: "Versiunea {n}",
+    rulesRead: "Citiți regulile cu atenție.",
+    rulesConfirm: "Am citit regulile și le voi respecta.",
+    rulesSubmit: "Confirm",
+    rulesDone: "Confirmat. Mulțumim!",
+    rulesBack: "Înapoi la condiții",
   },
   de: {
     title: "Meine Unterweisungen",
@@ -291,6 +310,11 @@ export const trainingWorkerCopy: Record<TrainingLanguage, {
     tooMany: "Zu viele Versuche. Bitte an den Arbeitgeber wenden.",
     error: "Das hat nicht geklappt. Bitte erneut versuchen.",
     version: "Version {n}",
+    rulesRead: "Bitte lesen Sie die Regeln sorgfältig.",
+    rulesConfirm: "Ich habe die Regeln gelesen und halte mich daran.",
+    rulesSubmit: "Bestätigen",
+    rulesDone: "Bestätigt. Danke!",
+    rulesBack: "Zu den Bedingungen",
   },
 }
 

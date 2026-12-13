@@ -105,7 +105,8 @@ export async function POST(request: Request, { params }: Params) {
     const title = cleanTitle(body.title)
     const text = cleanBody(body.body)
     if (!title || !text) return NextResponse.json({ code: "BODY_INVALID" }, { status: 400 })
-    const quiz = parseSourceQuiz(body.quiz)
+    // The topic's minimum (none for company rules) is checked in createNewVersion.
+    const quiz = parseSourceQuiz(body.quiz ?? [], 0)
     if (!quiz.ok) return NextResponse.json({ code: quiz.error }, { status: 400 })
     const sourceLanguage = body.sourceLanguage ?? "de"
     if (!isTrainingLanguage(sourceLanguage)) return NextResponse.json({ code: "LANGUAGE_INVALID" }, { status: 400 })
