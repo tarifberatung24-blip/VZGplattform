@@ -1,6 +1,6 @@
 # HORIZON on Fly.io, Frankfurt. See docs/ops/FLY_DEPLOY.md.
-# Change `app` if the app was created under another name.
-app = "horizon-vzg"
+# App name matches the one created by Fly Launch.
+app = "vzgplatform"
 primary_region = "fra"
 
 [build]

@@ -5,14 +5,14 @@ The app runs as one always-on machine (shared-cpu-2x, 2 GB, region `fra`). The i
 built on a GitHub runner, not on Fly, because `next build` needs about 6 GB of heap.
 
 ## One-time setup (owner)
-1. `fly apps create horizon-vzg` (or change `app` in `fly.toml` to the existing name).
+1. The app `vzgplatform` already exists (created by Fly Launch); no need to create it.
 2. Runtime secrets, set on Fly only (never in Git). Copy the names from the current host;
    at minimum `SUPABASE_SECRET_KEY` plus the existing AI/SMTP/cron keys the app already uses:
-   `fly secrets set NAME=value ... -a horizon-vzg`
+   `fly secrets set NAME=value ... -a vzgplatform`
 3. GitHub repository **variables** (public values): `NEXT_PUBLIC_SUPABASE_URL`,
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `..._ANON_KEY`), `NEXT_PUBLIC_SITE_URL`,
    and `NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS` if used.
-4. GitHub repository **secret** `FLY_API_TOKEN`: `fly tokens create deploy -a horizon-vzg`.
+4. GitHub repository **secret** `FLY_API_TOKEN`: `fly tokens create deploy -a vzgplatform`.
 5. Run the `fly-deploy` workflow manually (Actions tab).
 
 ## Cutover
