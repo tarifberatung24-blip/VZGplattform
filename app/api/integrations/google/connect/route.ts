@@ -21,7 +21,8 @@ export async function GET(request: Request) {
     cookieStore.set("horizon_google_oauth", oauthStateHash(state), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 600, path: "/" })
     cookieStore.set("horizon_google_return_to", returnTo, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 600, path: "/" })
     return NextResponse.redirect(googleConsentUrl(state))
-  } catch {
+  } catch (error) {
+    console.error("[google-oauth] connect not configured", { reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" })
     return NextResponse.json({ code: "GOOGLE_OAUTH_NOT_CONFIGURED" }, { status: 503 })
   }
 }

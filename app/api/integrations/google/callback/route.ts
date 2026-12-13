@@ -25,10 +25,20 @@ export async function GET(request: Request) {
     return NextResponse.redirect(target)
   }
 
-  if (!state || !expected || expected !== oauthStateHash(state)) return finish("email_error", "state_invalid")
+  // Google reports a refusal (the user cancelled, or the app is not allowed for
+  // this account) before anything else: answer it even when the state cookie is
+  // gone, so the user sees "cancelled" rather than a misleading session error.
+  const providerError = url.searchParams.get("error")
+  if (providerError) {
+    console.error("[google-oauth] provider refused", { error: providerError.slice(0, 64) })
+    return finish("email_error", "access_denied")
+  }
+  if (!state || !expected || expected !== oauthStateHash(state)) {
+    console.error("[google-oauth] state mismatch", { hasState: Boolean(state), hasCookie: Boolean(expected) })
+    return finish("email_error", "state_invalid")
+  }
   cookieStore.delete("horizon_google_oauth")
 
-  if (url.searchParams.has("error")) return finish("email_error", "access_denied")
   const code = url.searchParams.get("code")
   if (!code) return finish("email_error", "callback_invalid")
 
@@ -38,14 +48,23 @@ export async function GET(request: Request) {
 
   try {
     const token = await exchangeGoogleCode(code)
-    if (!token.refresh_token) return finish("email_error", "reconnect_required")
+    if (!token.refresh_token) {
+      console.error("[google-oauth] no refresh token returned")
+      return finish("email_error", "reconnect_required")
+    }
     const email = await googleAccount(token.access_token)
     const { error } = await supabase.from("user_email_connections").upsert({ user_id: user.id, provider: "google", email, access_token_ciphertext: sealToken(token.access_token), refresh_token_ciphertext: sealToken(token.refresh_token), access_token_expires_at: new Date(Date.now() + token.expires_in * 1000).toISOString(), scopes: (token.scope ?? "").split(" ").filter(Boolean), updated_at: new Date().toISOString() }, { onConflict: "user_id" })
-    if (error) return finish("email_error", "connection_save_failed")
+    if (error) {
+      console.error("[google-oauth] connection save failed", { code: error.code })
+      return finish("email_error", "connection_save_failed")
+    }
     const eventLocale = localeFromGoogleReturnPath(returnTo) ?? locale
     await writeVollmachtCampaignEvent({ userId: user.id, event: "email_connected", locale: eventLocale, attribution: campaignAttributionFromMetadata(user.user_metadata) })
     return finish("email", "google_connected")
-  } catch {
+  } catch (error) {
+    // Error messages here are fixed codes (`google_token_exchange_failed:invalid_grant`),
+    // never a token or an address.
+    console.error("[google-oauth] callback failed", { reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" })
     return finish("email_error", "provider_unavailable")
   }
 }

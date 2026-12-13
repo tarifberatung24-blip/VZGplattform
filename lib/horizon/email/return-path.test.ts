@@ -7,6 +7,10 @@ describe("Google OAuth return paths", () => {
     expect(safeGoogleReturnPath("/bg/konto/integrationen/email")).toBe("/bg/konto/integrationen/email")
   })
 
+  it("returns to the Vollmacht page that embeds the connect card", () => {
+    expect(safeGoogleReturnPath("/bg/konto/vollmacht")).toBe("/bg/konto/vollmacht")
+  })
+
   it("rejects external, ambiguous, and unapproved paths", () => {
     for (const value of ["https://evil.example", "//evil.example", "/\\evil", "/bg/dashboard", "/de/onboarding/email?next=/", "/bg/onboarding/email#fragment", "/%2f%2fevil.example"]) {
       expect(safeGoogleReturnPath(value)).toBeNull()
