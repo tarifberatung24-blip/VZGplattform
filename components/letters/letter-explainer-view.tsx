@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check, Copy, HelpCircle, Loader2 } from "lucide-react"
+import { ArrowLeft, Check, Copy, HelpCircle, Loader2, TriangleAlert } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -10,10 +10,14 @@ import { localizedPath } from "@/lib/i18n/routing"
 import { DeskCard, DeskPageHeader, DeskSectionHeader, DeskStatusBadge, deskPage, deskRail, type DeskTone } from "@/components/ui/desk"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 
+/** Same floor as the server's OCR check (`LOW_OCR_CONFIDENCE`); kept here to stay client-safe. */
+const LOW_CONFIDENCE = 0.6
+
 type State =
   | { kind: "loading" }
   | { kind: "ready"; result: StoredLetterExplanation }
   | { kind: "no_text" }
+  | { kind: "too_many_pages" }
   | { kind: "unavailable" }
   | { kind: "rate_limited" }
 
@@ -54,6 +58,7 @@ export function LetterExplainerView({
       if (response.ok && payload.status === "ready" && payload.result) setState({ kind: "ready", result: payload.result })
       else if (response.status === 429) setState({ kind: "rate_limited" })
       else if (payload.status === "no_text") setState({ kind: "no_text" })
+      else if (payload.status === "too_many_pages") setState({ kind: "too_many_pages" })
       else setState({ kind: "unavailable" })
     } catch {
       setState({ kind: "unavailable" })
@@ -74,7 +79,7 @@ export function LetterExplainerView({
   )
 
   if (state.kind !== "ready") {
-    const message = state.kind === "loading" ? copy.loading : state.kind === "no_text" ? copy.noText : state.kind === "rate_limited" ? copy.rateLimited : copy.unavailable
+    const message = state.kind === "loading" ? copy.loading : state.kind === "no_text" ? copy.noText : state.kind === "too_many_pages" ? copy.tooManyPages : state.kind === "rate_limited" ? copy.rateLimited : copy.unavailable
     return (
       <div className={deskPage}>
         <div className={cn(deskRail, "max-w-[760px] space-y-4")}>
@@ -141,6 +146,13 @@ export function LetterExplainerView({
             <DeskStatusBadge className="text-xs">{copy.deadline.none}</DeskStatusBadge>
           )}
         </DeskCard>
+
+        {e.confidence < LOW_CONFIDENCE ? (
+          <DeskCard className="flex items-start gap-2 border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p role="status">{copy.lowConfidence}</p>
+          </DeskCard>
+        ) : null}
 
         <DeskCard>
           <DeskSectionHeader title={copy.meaning} />

@@ -18,11 +18,29 @@ import { MAX_OCR_PAGES } from "@/lib/documents/extraction-contract"
  * feeds other analyses, and OCR there would widen what those send onward.
  */
 export type LetterTextResult =
-  | { status: "extracted"; text: string; source: "pdf_text" | "ocr" }
+  | {
+      status: "extracted"
+      text: string
+      source: "pdf_text" | "ocr"
+      /** Lowest OCR confidence (0-1) of the pages read with OCR; 1 for a pure text PDF. */
+      ocrConfidence: number
+    }
   | { status: "no_text" }
+  /** More scanned pages than one OCR run reads: explaining the rest would silently drop pages. */
+  | { status: "too_many_pages"; scannedPages: number }
 
 /** Below this, OCR output is noise (a blank page, a photo of a table edge). */
 const MIN_LETTER_CHARS = 40
+
+/**
+ * A page with less embedded text than this is treated as a scan: a scanned
+ * letter often carries a digital stamp, header or footer, and reading only that
+ * would explain the footer instead of the letter.
+ */
+const SCAN_TEXT_THRESHOLD = 200
+
+/** Below this OCR confidence the explanation is shown as "check the details". */
+export const LOW_OCR_CONFIDENCE = 0.6
 
 type Deps = {
   ocr?: OcrProvider
@@ -30,26 +48,42 @@ type Deps = {
   ocrPdfPages?: typeof ocrScannedPdfPages
 }
 
-export async function extractLetterText(bytes: Uint8Array, mimeType: string, deps: Deps = {}): Promise<LetterTextResult> {
-  const clean = (value: string) => value.replace(/\s+/g, " ").trim()
+const clean = (value: string) => value.replace(/\s+/g, " ").trim()
 
+export async function extractLetterText(bytes: Uint8Array, mimeType: string, deps: Deps = {}): Promise<LetterTextResult> {
   if (mimeType === "image/jpeg" || mimeType === "image/png") {
     const result = await (deps.ocr ?? new TesseractOcrProvider()).recognize(bytes)
     const text = clean(result.text)
-    return text.length >= MIN_LETTER_CHARS ? { status: "extracted", text, source: "ocr" } : { status: "no_text" }
+    return text.length >= MIN_LETTER_CHARS
+      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence }
+      : { status: "no_text" }
   }
 
   if (mimeType !== "application/pdf") return { status: "no_text" }
 
   const pages = await (deps.readPdfPages ?? extractPdfPages)(bytes)
-  const scanned = pages.filter((page) => page.needsOcr).map((page) => page.pageNo).slice(0, MAX_OCR_PAGES)
+  const scanned = pages.filter((page) => page.needsOcr || page.text.length < SCAN_TEXT_THRESHOLD).map((page) => page.pageNo)
+  if (scanned.length > MAX_OCR_PAGES) return { status: "too_many_pages", scannedPages: scanned.length }
+
   const ocrPages = scanned.length > 0 ? await (deps.ocrPdfPages ?? ocrScannedPdfPages)(bytes, scanned) : []
+  const confidences: number[] = []
   const text = clean(
     pages
-      .map((page) => (page.needsOcr ? ocrPages.find((entry) => entry.pageNo === page.pageNo)?.text ?? "" : page.text))
+      .map((page) => {
+        const ocr = ocrPages.find((entry) => entry.pageNo === page.pageNo)
+        if (!ocr) return page.text
+        const ocrText = clean(ocr.text)
+        // Keep whichever reading has more of the page; a blank back side
+        // (no text either way) simply adds nothing.
+        if (ocrText.length <= page.text.length) return page.text
+        confidences.push(ocr.confidence)
+        return ocrText
+      })
       .filter(Boolean)
       .join(" "),
   )
   if (text.length < MIN_LETTER_CHARS) return { status: "no_text" }
-  return { status: "extracted", text, source: scanned.length > 0 ? "ocr" : "pdf_text" }
+  return confidences.length > 0
+    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences) }
+    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1 }
 }

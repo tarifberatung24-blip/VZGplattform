@@ -32,6 +32,9 @@ const state = vi.hoisted(() => ({
   extractCalls: [] as string[],
   ocrText: "" as string,
   file: null as null | Blob,
+  ocrConfidence: 0.9,
+  tooManyPages: false,
+  updates: [] as Array<Record<string, unknown>>,
 }))
 
 function builder(table: string) {
@@ -42,7 +45,7 @@ function builder(table: string) {
     select: self,
     order: self,
     is: self,
-    update: self,
+    update: (row: Record<string, unknown>) => { if (table === "documents") state.updates.push(row); return chain },
     eq: (column: string, value: unknown) => { filters[column] = value; return chain },
     maybeSingle: async () => {
       if (table !== "documents") return { data: null, error: null }
@@ -67,9 +70,11 @@ vi.mock("@/lib/rate-limit-durable", () => ({
   checkRateLimitDurable: async () => (state.rateAllowed ? { allowed: true, remaining: 1, retryAfter: 0 } : { allowed: false, remaining: 0, retryAfter: 60 }),
 }))
 vi.mock("@/lib/letters/letter-text", () => ({
+  LOW_OCR_CONFIDENCE: 0.6,
   extractLetterText: async (_bytes: Uint8Array, mime: string) => {
     state.extractCalls.push(mime)
-    return state.ocrText ? { status: "extracted", text: state.ocrText, source: "ocr" } : { status: "no_text" }
+    if (state.tooManyPages) return { status: "too_many_pages", scannedPages: 12 }
+    return state.ocrText ? { status: "extracted", text: state.ocrText, source: "ocr", ocrConfidence: state.ocrConfidence } : { status: "no_text" }
   },
 }))
 vi.mock("@/lib/letters/explainer-ai", () => ({
@@ -99,6 +104,9 @@ beforeEach(() => {
   state.extractCalls = []
   state.ocrText = ""
   state.file = null
+  state.ocrConfidence = 0.9
+  state.tooManyPages = false
+  state.updates = []
   vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
   vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => { state.errors.push(args.map(String).join(" ")) })
 })
@@ -188,5 +196,26 @@ describe("POST /api/documents/explain", () => {
     expect(state.extractCalls).toEqual(["image/jpeg"])
     expect(state.aiCalls).toEqual([state.ocrText])
     expect(state.errors.join("\n")).not.toContain("Sehr geehrte")
+  })
+
+  it("caps the stored confidence at the OCR's and does not cache an uncertain reading", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "image/png", storage_path: "p", extracted_text: null }]])
+    state.file = new Blob([new Uint8Array([0x89])], { type: "image/png" })
+    state.ocrText = "Bitte zahlen Sie den offenen Betrag von 120 Euro bis zum 20.12.2026."
+    state.ocrConfidence = 0.4
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(200)
+    expect((await response.json()).result.explanation.confidence).toBe(0.4)
+    expect(state.updates).toHaveLength(0)
+  })
+
+  it("asks for fewer pages instead of explaining part of a long scan", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "application/pdf", storage_path: "p", extracted_text: null }]])
+    state.file = new Blob([new Uint8Array([0x25])], { type: "application/pdf" })
+    state.tooManyPages = true
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ status: "too_many_pages", code: "LETTER_TOO_MANY_PAGES" })
+    expect(state.aiCalls).toHaveLength(0)
   })
 })

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
-import { extractLetterText } from "@/lib/letters/letter-text"
+import { extractLetterText, LOW_OCR_CONFIDENCE } from "@/lib/letters/letter-text"
 import { explainLetterWithAi, LETTER_EXPLAINER_PROVIDER } from "@/lib/letters/explainer-ai"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
 import {
@@ -71,6 +71,7 @@ export async function POST(request: Request) {
       if (!rate.allowed) return json({ code: "LETTER_RATE_LIMITED", retryAfter: rate.retryAfter }, 429, { "Retry-After": String(rate.retryAfter) })
     }
 
+    let ocrConfidence = 1
     let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
     // A photo or a scanned PDF is the normal case for a worker, so images and
     // scans are read with local OCR here instead of being turned away.
@@ -83,11 +84,19 @@ export async function POST(request: Request) {
         } catch {
           console.error(JSON.stringify({ source: "letter-explain", code: "LETTER_TEXT_EXTRACTION_FAILED" }))
         }
+        if (extracted.status === "too_many_pages") {
+          return json({ status: "too_many_pages", code: "LETTER_TOO_MANY_PAGES", scannedPages: extracted.scannedPages }, 422)
+        }
         if (extracted.status === "extracted") {
           text = extracted.text
-          await supabase.from("documents")
-            .update({ extracted_text: extracted.text, extraction_status: "extracted" })
-            .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
+          ocrConfidence = extracted.ocrConfidence
+          // An uncertain reading is not cached as the letter's text, so every
+          // explanation of it (another language, a refresh) carries the warning.
+          if (ocrConfidence >= LOW_OCR_CONFIDENCE) {
+            await supabase.from("documents")
+              .update({ extracted_text: extracted.text, extraction_status: "extracted" })
+              .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
+          }
         }
       }
     }
@@ -105,6 +114,9 @@ export async function POST(request: Request) {
       console.error(JSON.stringify({ source: "letter-explain", code: "AI_INVALID_ANSWER" }))
       return json({ status: "unavailable", code: "AI_INVALID_ANSWER" }, 503)
     }
+    // A blurry photo can read wrong: the stored confidence never exceeds the
+    // OCR's, and the screen asks the user to check dates and amounts.
+    explanation = { ...explanation, confidence: Math.min(explanation.confidence, ocrConfidence) }
 
     const result: StoredLetterExplanation = {
       kind: LETTER_EXPLANATION_KIND,
