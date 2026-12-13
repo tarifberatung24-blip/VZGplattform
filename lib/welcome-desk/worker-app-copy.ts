@@ -13,6 +13,7 @@ export const workerAppCopy: Record<TrainingLanguage, {
   deadlineTitle: string
   messageNew: string
   documentsMissing: string
+  receiptsPending: string
   open: string
   conditionsTitle: string
   site: string
@@ -26,7 +27,6 @@ export const workerAppCopy: Record<TrainingLanguage, {
   notificationsEmpty: string
   install: string
   installIos: string
-  companyDocsSoon: string
 }> = {
   bg: {
     tabs: { home: "Начало", documents: "Документи", trainings: "Обучения", chat: "Чат", conditions: "Условия", notifications: "Известия" },
@@ -40,6 +40,7 @@ export const workerAppCopy: Record<TrainingLanguage, {
     deadlineTitle: "Срок: {date}",
     messageNew: "Ново съобщение от работодателя",
     documentsMissing: "Отворени стъпки с документи: {n}",
+    receiptsPending: "Нови документи от работодателя: {n}",
     open: "Отвори",
     conditionsTitle: "Моите условия",
     site: "Работно място",
@@ -53,7 +54,6 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Няма нови известия.",
     install: "Добави на началния екран",
     installIos: "iPhone: Сподели → „Добави към началния екран“.",
-    companyDocsSoon: "Договорите и фирмените документи ще се появят тук.",
   },
   ro: {
     tabs: { home: "Acasă", documents: "Documente", trainings: "Instruiri", chat: "Chat", conditions: "Condiții", notifications: "Notificări" },
@@ -67,6 +67,7 @@ export const workerAppCopy: Record<TrainingLanguage, {
     deadlineTitle: "Termen: {date}",
     messageNew: "Mesaj nou de la angajator",
     documentsMissing: "Pași deschiși cu documente: {n}",
+    receiptsPending: "Documente noi de la angajator: {n}",
     open: "Deschide",
     conditionsTitle: "Condițiile mele",
     site: "Loc de muncă",
@@ -80,7 +81,6 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Nu există notificări noi.",
     install: "Adaugă pe ecranul principal",
     installIos: "iPhone: Partajare → „Adaugă pe ecranul principal”.",
-    companyDocsSoon: "Contractele și documentele firmei vor apărea aici.",
   },
   de: {
     tabs: { home: "Start", documents: "Dokumente", trainings: "Unterweisungen", chat: "Chat", conditions: "Bedingungen", notifications: "Hinweise" },
@@ -94,6 +94,7 @@ export const workerAppCopy: Record<TrainingLanguage, {
     deadlineTitle: "Frist: {date}",
     messageNew: "Neue Nachricht vom Arbeitgeber",
     documentsMissing: "Offene Schritte mit Unterlagen: {n}",
+    receiptsPending: "Neue Dokumente vom Arbeitgeber: {n}",
     open: "Öffnen",
     conditionsTitle: "Meine Bedingungen",
     site: "Einsatzort",
@@ -107,6 +108,5 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Keine neuen Hinweise.",
     install: "Zum Startbildschirm hinzufügen",
     installIos: "iPhone: Teilen → „Zum Home-Bildschirm“.",
-    companyDocsSoon: "Verträge und Firmendokumente erscheinen hier.",
   },
 }
