@@ -2,16 +2,43 @@ import "server-only"
 
 import { generateObject } from "ai"
 import { groq } from "@ai-sdk/groq"
-import { letterExplanationModelSchema, type LetterLocale } from "./explanation"
+import { letterExplanationModelSchema, SENDER_TYPES, type LetterLocale } from "./explanation"
 
 /**
- * The provider that explains a letter. Same provider, model and key as the
- * existing document analysis (`lib/home-office/groq-provider.ts`): Groq with
- * `GROQ_API_KEY`. No new provider, secret or dependency. Without the key this
- * throws `AI_PROVIDER_NOT_CONFIGURED` and the caller shows the fallback.
+ * The provider that explains a letter. The letter text is personal data, so the
+ * provider is chosen by configuration and never switched silently at run time:
+ *
+ * - `MISTRAL_API_KEY` set: Mistral through its EU endpoint (`api.eu.mistral.ai`).
+ *   If Mistral fails, the caller shows the fallback; the text is NOT re-sent to
+ *   another provider.
+ * - otherwise `GROQ_API_KEY` set: Groq, the previous provider (kept for
+ *   environments that have not switched yet).
+ * - neither: `AI_PROVIDER_NOT_CONFIGURED`.
+ *
+ * Mistral may only receive letters once the account has a signed DPA and Zero
+ * Data Retention (see docs/ops/LETTER_EXPLAINER_MISTRAL.md).
  */
-export const LETTER_EXPLAINER_MODEL = "openai/gpt-oss-20b"
-export const LETTER_EXPLAINER_PROVIDER = `groq:${LETTER_EXPLAINER_MODEL}`
+export const MISTRAL_ENDPOINT = "https://api.eu.mistral.ai/v1/chat/completions"
+export const MISTRAL_MODEL = "mistral-small-latest"
+export const GROQ_MODEL = "openai/gpt-oss-20b"
+const MISTRAL_TIMEOUT_MS = 45_000
+
+export type LetterExplainerProvider = "mistral" | "groq"
+type ProviderEnv = Readonly<Record<string, string | undefined>>
+
+export function letterExplainerProvider(env: ProviderEnv = process.env): LetterExplainerProvider | null {
+  if (env.MISTRAL_API_KEY?.trim()) return "mistral"
+  if (env.GROQ_API_KEY?.trim()) return "groq"
+  return null
+}
+
+/** Stored with every explanation, e.g. `mistral:mistral-small-latest`. */
+export function letterExplainerProviderLabel(env: ProviderEnv = process.env): string {
+  const provider = letterExplainerProvider(env)
+  if (provider === "mistral") return `mistral:${MISTRAL_MODEL}`
+  if (provider === "groq") return `groq:${GROQ_MODEL}`
+  return "none"
+}
 
 const LANGUAGE: Record<LetterLocale, string> = { bg: "Bulgarian", de: "simple German (A2 level)" }
 
@@ -32,16 +59,61 @@ export function letterExplainerPrompt(locale: LetterLocale, todayIso: string) {
   ].join("\n")
 }
 
-export async function explainLetterWithAi(text: string, locale: LetterLocale, today: Date = new Date()): Promise<unknown> {
-  if (!process.env.GROQ_API_KEY) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
-  const todayIso = today.toISOString().slice(0, 10)
+/** Mistral has no schema-by-type here, so the JSON shape is spelled out in the prompt. */
+function mistralJsonInstruction() {
+  return [
+    "Answer with ONE JSON object and nothing else, with exactly these keys:",
+    `"senderType" (one of: ${SENDER_TYPES.join(", ")}), "senderName" (string), "subject" (string), "meaning" (string),`,
+    `"deadline" (string, YYYY-MM-DD or ""), "deadlineEvidence" (string), "urgency" ("high" | "medium" | "low"),`,
+    `"consequences" (string), "nextSteps" (array of strings), "replyNeeded" (boolean), "replyDraftDe" (string), "confidence" (number 0-1).`,
+  ].join("\n")
+}
+
+async function explainWithMistral(text: string, system: string): Promise<unknown> {
+  const response = await fetch(MISTRAL_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.MISTRAL_API_KEY}` },
+    body: JSON.stringify({
+      model: MISTRAL_MODEL,
+      temperature: 0.1,
+      max_tokens: 2000,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: `${system}\n${mistralJsonInstruction()}` },
+        { role: "user", content: `LETTER TEXT:\n${text.slice(0, 20000)}` },
+      ],
+    }),
+    signal: AbortSignal.timeout(MISTRAL_TIMEOUT_MS),
+    cache: "no-store",
+  })
+  // Never include the response body or the letter in an error: ids and codes only.
+  if (!response.ok) throw new Error(`AI_FAILED_${response.status}`)
+  const data: unknown = await response.json()
+  const content = (data as { choices?: Array<{ message?: { content?: unknown } }> })?.choices?.[0]?.message?.content
+  if (typeof content !== "string") throw new Error("AI_INVALID_ANSWER")
+  try {
+    return JSON.parse(content)
+  } catch {
+    // The route turns this into the "invalid answer" fallback.
+    return null
+  }
+}
+
+async function explainWithGroq(text: string, system: string): Promise<unknown> {
   const { object } = await generateObject({
-    model: groq(LETTER_EXPLAINER_MODEL),
+    model: groq(GROQ_MODEL),
     schema: letterExplanationModelSchema,
     temperature: 0.1,
     maxOutputTokens: 2000,
-    system: letterExplainerPrompt(locale, todayIso),
+    system,
     prompt: `LETTER TEXT:\n${text.slice(0, 20000)}`,
   })
   return object
+}
+
+export async function explainLetterWithAi(text: string, locale: LetterLocale, today: Date = new Date()): Promise<unknown> {
+  const provider = letterExplainerProvider()
+  if (!provider) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+  const system = letterExplainerPrompt(locale, today.toISOString().slice(0, 10))
+  return provider === "mistral" ? explainWithMistral(text, system) : explainWithGroq(text, system)
 }

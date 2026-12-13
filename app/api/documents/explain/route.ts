@@ -4,7 +4,7 @@ import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { extractLetterText } from "@/lib/letters/letter-text"
-import { explainLetterWithAi, LETTER_EXPLAINER_PROVIDER } from "@/lib/letters/explainer-ai"
+import { explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
 import { loadLetterReadingConfidence, loadStoredLetterExplanation } from "@/lib/letters/stored"
 import {
   LETTER_EXPLANATION_KIND,
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
       kind: LETTER_EXPLANATION_KIND,
       version: LETTER_EXPLANATION_VERSION,
       locale,
-      provider: LETTER_EXPLAINER_PROVIDER,
+      provider: letterExplainerProviderLabel(),
       explanation,
       readingConfidence: ocrConfidence,
     }
