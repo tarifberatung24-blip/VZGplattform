@@ -90,7 +90,7 @@ vi.mock("@/lib/letters/letter-text", () => ({
   },
 }))
 vi.mock("@/lib/letters/explainer-ai", () => ({
-  LETTER_EXPLAINER_PROVIDER: "groq:test",
+  letterExplainerProviderLabel: () => "groq:test",
   explainLetterWithAi: async (text: string) => {
     state.aiCalls.push(text)
     if (state.aiError) throw state.aiError
