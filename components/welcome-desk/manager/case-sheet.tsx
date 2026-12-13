@@ -51,6 +51,7 @@ export function ManagerCaseSheet({
   onNewLink,
   onRevokeLink,
   onSetStatus,
+  onChecklistChanged,
 }: {
   copy: ManagerCopy
   locale: string
@@ -65,6 +66,8 @@ export function ManagerCaseSheet({
   onNewLink: (caseId: string) => void
   onRevokeLink: (caseId: string) => Promise<boolean>
   onSetStatus: (caseId: string, stepKey: string, status: ChecklistStatus) => void
+  /** Called after a due date or assignee is saved, so the site list reloads. */
+  onChecklistChanged?: () => void
 }) {
   const lang = locale === "bg" ? "bg" : "de"
   const shortLabels = stepShortLabel[lang] ?? stepShortLabel.de
@@ -195,6 +198,7 @@ export function ManagerCaseSheet({
                 caseId={selectedCase.id}
                 locale={locale}
                 refreshKey={selectedCase.checklist.map((step) => step.status).join(",")}
+                onChanged={onChecklistChanged}
               />
 
               <section>

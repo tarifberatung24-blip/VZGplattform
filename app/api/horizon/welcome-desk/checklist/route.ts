@@ -43,6 +43,9 @@ export const runtime = "nodejs"
  * through organization membership and the checklist table's case-based RLS.
  */
 
+/** Cases per checklist read: at most 7 steps each keeps a batch far below the 1,000-row API cap. */
+const CHECKLIST_CASE_BATCH = 100
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A missing table means "not applied yet", not an error to surface. */
@@ -220,11 +223,22 @@ export async function GET(request: Request) {
     const ids = listed.map((row) => row.id)
     // Due date and assignee feed the readiness board and the task list; before
     // their migration the columns are absent and the list falls back to status only.
-    const readRows = (columns: string) => supabase
-      .from("welcome_desk_checklist_items")
-      .select(columns)
-      .in("case_id", ids) as unknown as PromiseLike<{ data: StoredMetaRow[] | null; error: { code?: string; message?: string } | null }>
-    let stored: { data: StoredMetaRow[] | null; error: { code?: string; message?: string } | null } = { data: [], error: null }
+    // Cases are read in batches so no response reaches the API row cap (1,000):
+    // a truncated read would show finished steps as open and drop deadlines.
+    type RowsResult = { data: StoredMetaRow[] | null; error: { code?: string; message?: string } | null }
+    const readRows = async (columns: string): Promise<RowsResult> => {
+      const data: StoredMetaRow[] = []
+      for (let start = 0; start < ids.length; start += CHECKLIST_CASE_BATCH) {
+        const batch = await (supabase
+          .from("welcome_desk_checklist_items")
+          .select(columns)
+          .in("case_id", ids.slice(start, start + CHECKLIST_CASE_BATCH)) as unknown as PromiseLike<RowsResult>)
+        if (batch.error) return { data: null, error: batch.error }
+        data.push(...(batch.data ?? []))
+      }
+      return { data, error: null }
+    }
+    let stored: RowsResult = { data: [], error: null }
     if (ids.length > 0) {
       stored = await readRows("case_id,step_key,status,note,due_date,assignee_id")
       if (stored.error && columnMissing(stored.error)) stored = await readRows("case_id,step_key,status,note")

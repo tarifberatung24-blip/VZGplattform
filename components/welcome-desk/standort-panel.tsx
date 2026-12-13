@@ -791,6 +791,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         onNewLink={(caseId) => void copyInvite(caseId, true)}
         onRevokeLink={revokeInvite}
         onSetStatus={(caseId, stepKey, status) => void setStatus(caseId, stepKey, status)}
+        onChecklistChanged={() => void load()}
       />
     </div>
   )
