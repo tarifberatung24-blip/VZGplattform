@@ -4,7 +4,7 @@ name: fly-deploy
 # deploys it to Fly.io. Manual only until the owner has checked the first deploy;
 # then add `push: branches: [main]` under `on:`.
 # Needs the repository secret FLY_API_TOKEN (`fly tokens create deploy`).
-# NEXT_PUBLIC_* values are public and come from repository variables.
+# NEXT_PUBLIC_* build values are public and live in fly.toml [build.args].
 
 on:
   workflow_dispatch:
@@ -30,9 +30,5 @@ jobs:
           if [ -z "$FLY_API_TOKEN" ]; then
             echo "::error::FLY_API_TOKEN is not set"; exit 1
           fi
-          flyctl deploy --local-only --ha=false \
-            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
-            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}" \
-            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
-            --build-arg NEXT_PUBLIC_SITE_URL="${{ vars.NEXT_PUBLIC_SITE_URL }}" \
-            --build-arg NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS="${{ vars.NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS }}"
+          # NEXT_PUBLIC_* build args come from [build.args] in fly.toml.
+          flyctl deploy --local-only --ha=false

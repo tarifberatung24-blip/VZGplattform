@@ -9,9 +9,7 @@ built on a GitHub runner, not on Fly, because `next build` needs about 6 GB of h
 2. Runtime secrets, set on Fly only (never in Git). Copy the names from the current host;
    at minimum `SUPABASE_SECRET_KEY` plus the existing AI/SMTP/cron keys the app already uses:
    `fly secrets set NAME=value ... -a vzgplatform`
-3. GitHub repository **variables** (public values): `NEXT_PUBLIC_SUPABASE_URL`,
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `..._ANON_KEY`), `NEXT_PUBLIC_SITE_URL`,
-   and `NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS` if used.
+3. The public `NEXT_PUBLIC_*` build values are in `fly.toml` `[build.args]` (no GitHub variables needed). Change `NEXT_PUBLIC_SITE_URL` there when a custom domain goes live.
 4. GitHub repository **secret** `FLY_API_TOKEN`: `fly tokens create deploy -a vzgplatform`.
 5. Run the `fly-deploy` workflow manually (Actions tab).
 

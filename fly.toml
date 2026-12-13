@@ -24,3 +24,12 @@ primary_region = "fra"
 [[vm]]
   size = "shared-cpu-2x"
   memory = "2gb"
+
+# Public build-time values (inlined into the browser bundle by Next.js). They are
+# public by design: the Supabase project URL and the *publishable* key. Never put a
+# secret key here. Setting them here makes every build path (Fly builder or the
+# fly-deploy workflow) produce a working image.
+[build.args]
+  NEXT_PUBLIC_SUPABASE_URL = "https://mteguzgbiuexmdcrqajj.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SpNX_OH3IrFky5dQc92pUA_D2OWRWIi"
+  NEXT_PUBLIC_SITE_URL = "https://vzgplatform.fly.dev"
