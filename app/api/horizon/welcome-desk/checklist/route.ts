@@ -52,6 +52,7 @@ function unavailable(error: { message?: string; code?: string } | null): boolean
 }
 
 type StoredRow = { case_id: string; step_key: string; status: string; note: string | null }
+type StoredMetaRow = StoredRow & { due_date?: string | null; assignee_id?: string | null }
 
 function toItems(rows: readonly StoredRow[]): ChecklistItemState[] {
   return rows.map((row) => ({
@@ -217,22 +218,34 @@ export async function GET(request: Request) {
       .filter(isWelcomeDeskCaseRow)
       .map(toSiteCase)
     const ids = listed.map((row) => row.id)
-    const stored = ids.length === 0
-      ? { data: [], error: null }
-      : await supabase
-        .from("welcome_desk_checklist_items")
-        .select("case_id,step_key,status,note")
-        .in("case_id", ids)
+    // Due date and assignee feed the readiness board and the task list; before
+    // their migration the columns are absent and the list falls back to status only.
+    const readRows = (columns: string) => supabase
+      .from("welcome_desk_checklist_items")
+      .select(columns)
+      .in("case_id", ids) as unknown as PromiseLike<{ data: StoredMetaRow[] | null; error: { code?: string; message?: string } | null }>
+    let stored: { data: StoredMetaRow[] | null; error: { code?: string; message?: string } | null } = { data: [], error: null }
+    if (ids.length > 0) {
+      stored = await readRows("case_id,step_key,status,note,due_date,assignee_id")
+      if (stored.error && columnMissing(stored.error)) stored = await readRows("case_id,step_key,status,note")
+    }
     const tableMissing = Boolean(stored.error && unavailable(stored.error))
-    const rows = tableMissing ? [] : ((stored.data ?? []) as StoredRow[])
+    const rows = tableMissing ? [] : ((stored.data ?? []) as StoredMetaRow[])
     const cases = listed.map((row) => {
-      const items = toItems(rows.filter((item) => item.case_id === row.id))
-      const checklist = normalizeChecklistState(items)
+      const caseRows = rows.filter((item) => item.case_id === row.id)
+      const items = toItems(caseRows)
+      const meta = new Map(caseRows.map((item) => [item.step_key, item]))
+      const checklist = normalizeChecklistState(items).map((step) => ({
+        ...step,
+        dueDate: meta.get(step.key)?.due_date ?? null,
+        assigneeId: meta.get(step.key)?.assignee_id ?? null,
+      }))
       return { ...row, owned: row.ownerId === user.id, checklist, progress: summarizeChecklist(checklist), checklistSaved: !tableMissing && items.length > 0 }
     })
     return NextResponse.json({
       available: !tableMissing,
       organizations: staffMemberships,
+      viewerId: user.id,
       cases,
     }, { status: 200, headers: { "Cache-Control": "no-store" } })
   }
