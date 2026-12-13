@@ -25,7 +25,8 @@ describe("LetterInbox", () => {
     expect(markup).toContain("Снимай писмо")
     expect(markup).toContain("Качи файл")
     expect(markup).toContain('capture="environment"')
-    expect(markup.match(/accept="application\/pdf,image\/jpeg,image\/png"/g)).toHaveLength(2)
+    expect(markup).toMatch(/accept="image\/jpeg,image\/png" capture="environment"/)
+    expect(markup.match(/accept="application\/pdf,image\/jpeg,image\/png"/g)).toHaveLength(1)
     expect(markup).toContain("Още нямаш писма.")
   })
 

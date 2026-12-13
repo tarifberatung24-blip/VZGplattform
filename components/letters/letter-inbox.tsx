@@ -18,6 +18,8 @@ export type InboxLetter = {
 }
 
 const ACCEPT = "application/pdf,image/jpeg,image/png"
+// Image-only, so Android Chrome opens the rear camera instead of a file chooser.
+const CAMERA_ACCEPT = "image/jpeg,image/png"
 
 /**
  * The B2C entry: photograph or upload a letter, then the explanation opens on
@@ -84,7 +86,7 @@ export function LetterInbox({ initialLetters, loadError }: { initialLetters: Inb
     <input
       className="sr-only"
       type="file"
-      accept={ACCEPT}
+      accept={capture ? CAMERA_ACCEPT : ACCEPT}
       {...(capture ? { capture: "environment" as const } : {})}
       disabled={disabled}
       onChange={(event) => {

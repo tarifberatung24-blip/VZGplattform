@@ -62,8 +62,15 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   if (mimeType !== "application/pdf") return { status: "no_text" }
 
   const pages = await (deps.readPdfPages ?? extractPdfPages)(bytes)
-  const scanned = pages.filter((page) => page.needsOcr || page.text.length < SCAN_TEXT_THRESHOLD).map((page) => page.pageNo)
-  if (scanned.length > MAX_OCR_PAGES) return { status: "too_many_pages", scannedPages: scanned.length }
+  // Pages without any text layer must be read with OCR; pages with only a
+  // little embedded text (a stamp, a footer) are read too while the budget lasts.
+  const required = pages.filter((page) => page.needsOcr).map((page) => page.pageNo)
+  if (required.length > MAX_OCR_PAGES) return { status: "too_many_pages", scannedPages: required.length }
+  const optional = pages
+    .filter((page) => !page.needsOcr && page.text.length < SCAN_TEXT_THRESHOLD)
+    .map((page) => page.pageNo)
+    .slice(0, MAX_OCR_PAGES - required.length)
+  const scanned = [...required, ...optional].sort((a, b) => a - b)
 
   const ocrPages = scanned.length > 0 ? await (deps.ocrPdfPages ?? ocrScannedPdfPages)(bytes, scanned) : []
   const confidences: number[] = []
@@ -73,11 +80,11 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
         const ocr = ocrPages.find((entry) => entry.pageNo === page.pageNo)
         if (!ocr) return page.text
         const ocrText = clean(ocr.text)
-        // Keep whichever reading has more of the page; a blank back side
-        // (no text either way) simply adds nothing.
+        // OCR only adds to a page: a blank back side adds nothing, and the
+        // exact embedded text (a date, an amount) is always kept beside it.
         if (ocrText.length <= page.text.length) return page.text
         confidences.push(ocr.confidence)
-        return ocrText
+        return page.text ? `${page.text} ${ocrText}` : ocrText
       })
       .filter(Boolean)
       .join(" "),

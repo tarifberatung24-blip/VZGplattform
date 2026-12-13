@@ -77,4 +77,25 @@ describe("extractLetterText", () => {
     })
     expect(result).toEqual({ status: "extracted", text: LETTER.repeat(3), source: "pdf_text", ocrConfidence: 1 })
   })
+  it("keeps the exact embedded text when a longer OCR reading misses it", async () => {
+    const result = await extractLetterText(bytes, "application/pdf", {
+      readPdfPages: async () => [{ pageNo: 1, text: "Frist: 20.12.2026, Az. 123/45", confidence: 1, needsOcr: false }],
+      ocrPdfPages: async () => [{ pageNo: 1, text: "Stempel Eingang Bundesagentur für Arbeit Musterstadt Poststelle Bearbeitung", confidence: 0.8, needsOcr: false }],
+    })
+    expect(result.status === "extracted" && result.text).toContain("20.12.2026")
+    expect(result.status === "extracted" && result.text).toContain("Poststelle")
+  })
+
+  it("reads ten scanned pages plus a short digital cover without hitting the scan limit", async () => {
+    const ocrPdfPages = vi.fn(async (_bytes: Uint8Array, pageNos: number[]) =>
+      pageNos.map((pageNo) => ({ pageNo, text: `Gescannte Seite ${pageNo} mit Inhalt.`, confidence: 0.9, needsOcr: false })))
+    const pages = [
+      { pageNo: 1, text: "Deckblatt Az. 123/45", confidence: 1, needsOcr: false },
+      ...Array.from({ length: 10 }, (_, index) => ({ pageNo: index + 2, text: "", confidence: 0, needsOcr: true })),
+    ]
+    const result = await extractLetterText(bytes, "application/pdf", { readPdfPages: async () => pages, ocrPdfPages })
+    expect(ocrPdfPages).toHaveBeenCalledWith(bytes, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(result.status === "extracted" && result.text).toContain("Deckblatt Az. 123/45")
+    expect(result.status === "extracted" && result.text).toContain("Gescannte Seite 11")
+  })
 })

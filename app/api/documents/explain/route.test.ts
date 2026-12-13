@@ -196,6 +196,8 @@ describe("POST /api/documents/explain", () => {
     expect(state.extractCalls).toEqual(["image/jpeg"])
     expect(state.aiCalls).toEqual([state.ocrText])
     expect(state.errors.join("\n")).not.toContain("Sehr geehrte")
+    // An OCR reading is not cached, so another language keeps its confidence cap.
+    expect(state.updates).toHaveLength(0)
   })
 
   it("caps the stored confidence at the OCR's and does not cache an uncertain reading", async () => {

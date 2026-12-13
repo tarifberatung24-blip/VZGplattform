@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
-import { extractLetterText, LOW_OCR_CONFIDENCE } from "@/lib/letters/letter-text"
+import { extractLetterText } from "@/lib/letters/letter-text"
 import { explainLetterWithAi, LETTER_EXPLAINER_PROVIDER } from "@/lib/letters/explainer-ai"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
 import {
@@ -90,9 +90,10 @@ export async function POST(request: Request) {
         if (extracted.status === "extracted") {
           text = extracted.text
           ocrConfidence = extracted.ocrConfidence
-          // An uncertain reading is not cached as the letter's text, so every
-          // explanation of it (another language, a refresh) carries the warning.
-          if (ocrConfidence >= LOW_OCR_CONFIDENCE) {
+          // Only an exact text layer is cached. An OCR reading is read again
+          // for each explanation, so another language keeps the same
+          // confidence and, below LOW_OCR_CONFIDENCE, the same warning.
+          if (extracted.source === "pdf_text") {
             await supabase.from("documents")
               .update({ extracted_text: extracted.text, extraction_status: "extracted" })
               .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
