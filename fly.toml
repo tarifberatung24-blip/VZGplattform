@@ -1,21 +1,26 @@
-# fly.toml app configuration file generated for vzgplatform on 2026-12-13T17:53:35Z
-#
-# See https://docs.fly.io/reference/configuration for information about how to use this file.
-#
-
-app = 'vzgplatform'
-primary_region = 'fra'
+# HORIZON on Fly.io, Frankfurt. See docs/ops/FLY_DEPLOY.md.
+# App name matches the one created by Fly Launch.
+app = "vzgplatform"
+primary_region = "fra"
 
 [build]
+  dockerfile = "Dockerfile"
+
 [http_service]
   internal_port = 3000
   force_https = true
-  auto_stop_machines = 'stop'
+  # Keep one machine always running: no cold start for users or the 06:00 UTC cron.
+  auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 0
-  processes = ['app']
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "40s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "10s"
 
 [[vm]]
-  memory = '2gb'
-  cpu_kind = 'shared'
-  cpus = 1
+  size = "shared-cpu-2x"
+  memory = "2gb"

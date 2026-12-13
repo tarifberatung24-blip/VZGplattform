@@ -1,49 +1,40 @@
-# syntax = docker/dockerfile:1
+# syntax=docker/dockerfile:1
+#
+# HORIZON production image for Fly.io (see docs/ops/FLY_DEPLOY.md).
+# Debian (glibc), not Alpine: @napi-rs/canvas ships glibc prebuilt binaries.
+FROM node:22-bookworm-slim
 
-# Adjust NODE_VERSION as desired
-ARG NODE_VERSION=22.21.1
-FROM node:${NODE_VERSION}-slim AS base
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
 
-LABEL fly_launch_runtime="Next.js"
-
-# Next.js app lives here
+# pnpm version comes from package.json "packageManager" via corepack.
+RUN corepack enable && mkdir /app && chown node:node /app
+USER node
 WORKDIR /app
 
-# Set production environment
-ENV NODE_ENV="production"
+# devDependencies are needed for the build, so install with NODE_ENV unset.
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN NODE_ENV=development pnpm install --frozen-lockfile
 
-# Install pnpm
-ARG PNPM_VERSION=latest
-RUN npm install -g pnpm@$PNPM_VERSION
+COPY --chown=node:node . .
 
+# NEXT_PUBLIC_* values are inlined into the client bundle at build time, so they
+# must be build args. They are public by design; never pass secrets this way.
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS=$NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS
 
-# Throw-away build stage to reduce size of final image
-FROM base AS build
+# Not `pnpm build`: its script pins a smaller heap (see CLAUDE.md).
+RUN NODE_OPTIONS=--max-old-space-size=6144 pnpm exec next build
 
-# Install packages needed to build node modules
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential node-gyp pkg-config python-is-python3
-
-# Install node modules
-COPY package-lock.json package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --prod=false
-
-# Copy application code
-COPY . .
-
-# Build application
-RUN pnpm run build
-
-# Remove development dependencies
-RUN pnpm prune --prod
-
-
-# Final stage for app image
-FROM base
-
-# Copy built application
-COPY --from=build /app /app
-
-# Start the server by default, this can be overwritten at runtime
 EXPOSE 3000
-CMD [ "pnpm", "run", "start" ]
+CMD ["pnpm", "exec", "next", "start", "-H", "0.0.0.0", "-p", "3000"]

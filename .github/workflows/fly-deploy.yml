@@ -1,0 +1,38 @@
+name: fly-deploy
+
+# Builds the image on a GitHub runner (7 GB RAM, enough for `next build`) and
+# deploys it to Fly.io. Manual only until the owner has checked the first deploy;
+# then add `push: branches: [main]` under `on:`.
+# Needs the repository secret FLY_API_TOKEN (`fly tokens create deploy`).
+# NEXT_PUBLIC_* values are public and come from repository variables.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fly-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::FLY_API_TOKEN is not set"; exit 1
+          fi
+          flyctl deploy --local-only \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
+            --build-arg NEXT_PUBLIC_SITE_URL="${{ vars.NEXT_PUBLIC_SITE_URL }}" \
+            --build-arg NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS="${{ vars.NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS }}"
