@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
   ocrText: "" as string,
   file: null as null | Blob,
   ocrConfidence: 0.9,
+  ocrComplete: true,
   tooManyPages: false,
   updates: [] as Array<Record<string, unknown>>,
   removed: [] as string[],
@@ -85,7 +86,7 @@ vi.mock("@/lib/letters/letter-text", () => ({
   extractLetterText: async (_bytes: Uint8Array, mime: string) => {
     state.extractCalls.push(mime)
     if (state.tooManyPages) return { status: "too_many_pages", scannedPages: 12 }
-    return state.ocrText ? { status: "extracted", text: state.ocrText, source: "ocr", ocrConfidence: state.ocrConfidence } : { status: "no_text" }
+    return state.ocrText ? { status: "extracted", text: state.ocrText, source: "ocr", ocrConfidence: state.ocrConfidence, complete: state.ocrComplete } : { status: "no_text" }
   },
 }))
 vi.mock("@/lib/letters/explainer-ai", () => ({
@@ -116,6 +117,7 @@ beforeEach(() => {
   state.ocrText = ""
   state.file = null
   state.ocrConfidence = 0.9
+  state.ocrComplete = true
   state.tooManyPages = false
   state.updates = []
   state.removed = []
@@ -212,6 +214,17 @@ describe("POST /api/documents/explain", () => {
     expect(state.inserts[0].result).toMatchObject({ readingConfidence: 0.9 })
     expect(state.updates).toEqual([{ extracted_text: state.ocrText, extraction_status: "extracted" }])
     expect(state.removed).toEqual(["p"])
+  })
+
+  it("keeps the original when a scanned page gave no text", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "application/pdf", storage_path: "p", extracted_text: null }]])
+    state.file = new Blob([new Uint8Array([0x25])], { type: "application/pdf" })
+    state.ocrText = "Sehr geehrte Damen und Herren, bitte zahlen Sie bis zum 20.12.2026."
+    state.ocrComplete = false
+    const response = await call({ documentId: DOC, locale: "bg" })
+    expect(response.status).toBe(200)
+    expect(state.updates).toHaveLength(1)
+    expect(state.removed).toHaveLength(0)
   })
 
   it("keeps the photo when the explanation fails, so the user can try again", async () => {

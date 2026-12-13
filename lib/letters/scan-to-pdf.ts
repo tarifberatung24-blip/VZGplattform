@@ -1,4 +1,5 @@
 import type { ScanPage } from "@/lib/scanner/session"
+import { dataUrlToBlob } from "@/lib/scanner/data-url"
 
 /**
  * Turns the camera scanner's pages into one PDF, so a letter of several pages
@@ -10,7 +11,9 @@ export async function scanPagesToPdf(pages: ScanPage[], fileName: string): Promi
   const { PDFDocument, degrees } = await import("pdf-lib")
   const pdf = await PDFDocument.create()
   for (const page of pages) {
-    const blob = await (await fetch(page.dataUrl)).blob()
+    // Decoded locally: the CSP blocks fetch() of a data: URL. A blob: URL
+    // (a restored page) is fetched; connect-src does not cover data: only.
+    const blob = dataUrlToBlob(page.dataUrl) ?? (await (await fetch(page.dataUrl)).blob())
     const bytes = new Uint8Array(await blob.arrayBuffer())
     const image = blob.type === "image/png" ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes)
     const pdfPage = pdf.addPage([image.width, image.height])

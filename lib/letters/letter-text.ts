@@ -24,6 +24,11 @@ export type LetterTextResult =
       source: "pdf_text" | "ocr"
       /** Lowest OCR confidence (0-1) of the pages read with OCR; 1 for a pure text PDF. */
       ocrConfidence: number
+      /**
+       * False when a page without a text layer gave no OCR text: it may be a
+       * blank back side or an unreadable page, so the original must be kept.
+       */
+      complete: boolean
     }
   | { status: "no_text" }
   /** More scanned pages than one OCR run reads: explaining the rest would silently drop pages. */
@@ -55,7 +60,7 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
     const result = await (deps.ocr ?? new TesseractOcrProvider()).recognize(bytes)
     const text = clean(result.text)
     return text.length >= MIN_LETTER_CHARS
-      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence }
+      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence, complete: true }
       : { status: "no_text" }
   }
 
@@ -71,12 +76,14 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
 
   const ocrPages = scanned.length > 0 ? await (deps.ocrPdfPages ?? ocrScannedPdfPages)(bytes, scanned) : []
   const confidences: number[] = []
+  let complete = true
   const text = clean(
     pages
       .map((page) => {
         const ocr = ocrPages.find((entry) => entry.pageNo === page.pageNo)
+        const ocrText = ocr ? clean(ocr.text) : ""
+        if (page.needsOcr && !ocrText) complete = false
         if (!ocr) return page.text
-        const ocrText = clean(ocr.text)
         // OCR only adds to a page: a blank back side adds nothing, and the
         // exact embedded text (a date, an amount) is always kept beside it.
         if (ocrText.length <= page.text.length) return page.text
@@ -88,6 +95,6 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   )
   if (text.length < MIN_LETTER_CHARS) return { status: "no_text" }
   return confidences.length > 0
-    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences) }
-    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1 }
+    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences), complete }
+    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1, complete }
 }

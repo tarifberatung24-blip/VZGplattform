@@ -73,6 +73,7 @@ export async function POST(request: Request) {
 
     let ocrConfidence = 1
     let readByOcr = false
+    let readCompletely = false
     let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
     // Stored text of a photo whose original is already deleted: keep the cap
     // the first reading had.
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
           text = extracted.text
           ocrConfidence = extracted.ocrConfidence
           readByOcr = extracted.source === "ocr"
+          readCompletely = extracted.complete
           // A text layer is exact, so it is cached right away. An OCR reading
           // is cached only once its explanation (with its confidence) is stored.
           if (!readByOcr) {
@@ -140,7 +142,8 @@ export async function POST(request: Request) {
       const { error: textError } = await supabase.from("documents")
         .update({ extracted_text: text, extraction_status: "extracted" })
         .eq("id", document.id).eq("household_id", householdId).is("extracted_text", null)
-      if (!textError) {
+      // A page that gave no text may hold the deadline: keep the original then.
+      if (!textError && readCompletely) {
         const { error: removeError } = await supabase.storage.from("documents").remove([String(document.storage_path)])
         if (removeError) console.error(JSON.stringify({ source: "letter-explain", code: "LETTER_ORIGINAL_DELETE_FAILED" }))
       }

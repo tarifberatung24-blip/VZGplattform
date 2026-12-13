@@ -9,6 +9,7 @@ import { ENHANCE_MODES, frameCorners, type Corners, type EnhanceMode } from "@/l
 import { createStabilityTracker, planScanPageSync, sessionReducer, type SavedPageState, type ScanPage } from "@/lib/scanner/session"
 import { deleteScanPage, deleteScanSession, imageBlobFromUrl, loadSavedScanSessions, saveScanPage, scannerSessionId, startNewScannerSession, updateScanSession } from "@/lib/scanner/pages"
 import type { ScannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
+import { dataUrlToBlob } from "@/lib/scanner/data-url"
 
 /**
  * Live camera scanner. The camera opens only when this component is mounted
@@ -41,15 +42,6 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onerror = () => reject(reader.error ?? new Error("read_failed"))
     reader.readAsDataURL(blob)
   })
-}
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob | null> {
-  try {
-    const response = await fetch(dataUrl)
-    return await response.blob()
-  } catch {
-    return null
-  }
 }
 
 function errorCopy(copy: ScannerCopy, code: CameraErrorCode): string {
@@ -205,7 +197,7 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
         for (const upload of plan.uploads) {
           const page = pagesRef.current.find((entry) => entry.id === upload.pageKey)
           if (!page) continue
-          const blob = await dataUrlToBlob(page.dataUrl)
+          const blob = dataUrlToBlob(page.dataUrl)
           if (!blob) continue
           const ok = await saveScanPage({ sessionId, pageKey: upload.pageKey, position: upload.position, rotation: upload.rotation, blob })
           if (ok) savedRef.current[upload.pageKey] = { position: upload.position, rotation: upload.rotation }
@@ -263,7 +255,7 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
       } finally {
         busyRef.current = false
         setProcessing(false)
-        trackerRef.current.reset()
+        trackerRef.current.hold()
         setDetected(false)
         setCaptureCorners(null)
       }

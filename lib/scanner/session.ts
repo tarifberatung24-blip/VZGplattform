@@ -96,6 +96,11 @@ export type StabilityTracker = {
   /** Feed the current frame's detected quad (null when nothing is detected). */
   update: (corners: Corners | null, frameWidth: number) => boolean
   reset: () => void
+  /**
+   * Called after a capture: no further auto-capture until the sheet leaves the
+   * frame or moves (a new sheet), so a still page is not captured twice.
+   */
+  hold: () => void
 }
 
 /**
@@ -109,20 +114,27 @@ export function createStabilityTracker(
 ): StabilityTracker {
   let previous: Corners | null = null
   let streak = 0
+  let held: Corners | null = null
   return {
     update(corners, frameWidth) {
       if (!corners) {
         previous = null
         streak = 0
+        held = null
         return false
       }
       const limit = (tolerance * Math.max(frameWidth, 1)) / 640
-      if (previous) {
+      const distance = (a: Corners, b: Corners) => {
         let moved = 0
-        for (let i = 0; i < 4; i++) {
-          moved = Math.max(moved, Math.hypot(corners[i][0] - previous[i][0], corners[i][1] - previous[i][1]))
-        }
-        streak = moved <= limit ? streak + 1 : 1
+        for (let i = 0; i < 4; i++) moved = Math.max(moved, Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]))
+        return moved
+      }
+      if (held) {
+        if (distance(corners, held) <= limit * 3) return false
+        held = null
+      }
+      if (previous) {
+        streak = distance(corners, previous) <= limit ? streak + 1 : 1
       } else {
         streak = 1
       }
@@ -130,6 +142,11 @@ export function createStabilityTracker(
       return streak >= required
     },
     reset() {
+      previous = null
+      streak = 0
+    },
+    hold() {
+      held = previous
       previous = null
       streak = 0
     },

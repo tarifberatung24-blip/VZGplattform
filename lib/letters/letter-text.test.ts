@@ -13,7 +13,7 @@ const ocr = (text: string) => ({ recognize: async () => ({ text, confidence: 0.9
 
 describe("extractLetterText", () => {
   it("reads a photo with OCR", async () => {
-    expect(await extractLetterText(bytes, "image/jpeg", { ocr: ocr(`  ${LETTER}\n`) })).toEqual({ status: "extracted", text: LETTER, source: "ocr", ocrConfidence: 0.9 })
+    expect(await extractLetterText(bytes, "image/jpeg", { ocr: ocr(`  ${LETTER}\n`) })).toEqual({ status: "extracted", text: LETTER, source: "ocr", ocrConfidence: 0.9, complete: true })
     expect(await extractLetterText(bytes, "image/png", { ocr: ocr(LETTER) })).toMatchObject({ status: "extracted" })
   })
 
@@ -33,7 +33,7 @@ describe("extractLetterText", () => {
     // Page 1 has a little embedded text only, so it is read with OCR too; the
     // longer reading wins, and OCR here returned nothing for page 1.
     expect(ocrPdfPages).toHaveBeenCalledWith(bytes, [1, 2])
-    expect(result).toEqual({ status: "extracted", text: "Seite eins mit Text. Seite zwei aus dem Scan mit genug Text darauf.", source: "ocr", ocrConfidence: 0.8 })
+    expect(result).toEqual({ status: "extracted", text: "Seite eins mit Text. Seite zwei aus dem Scan mit genug Text darauf.", source: "ocr", ocrConfidence: 0.8, complete: true })
   })
 
   it("does not run OCR for a PDF that has text", async () => {
@@ -43,7 +43,7 @@ describe("extractLetterText", () => {
       ocrPdfPages,
     })
     expect(ocrPdfPages).not.toHaveBeenCalled()
-    expect(result).toEqual({ status: "extracted", text: LETTER.repeat(3), source: "pdf_text", ocrConfidence: 1 })
+    expect(result).toEqual({ status: "extracted", text: LETTER.repeat(3), source: "pdf_text", ocrConfidence: 1, complete: true })
   })
 
   it("refuses other file types", async () => {
@@ -67,7 +67,7 @@ describe("extractLetterText", () => {
     expect(ocrPdfPages).not.toHaveBeenCalled()
   })
 
-  it("treats a blank scanned back side as adding nothing", async () => {
+  it("treats a blank scanned back side as adding nothing, and keeps the original for it", async () => {
     const result = await extractLetterText(bytes, "application/pdf", {
       readPdfPages: async () => [
         { pageNo: 1, text: LETTER.repeat(3), confidence: 1, needsOcr: false },
@@ -75,7 +75,7 @@ describe("extractLetterText", () => {
       ],
       ocrPdfPages: async () => [{ pageNo: 2, text: "", confidence: 0, needsOcr: true }],
     })
-    expect(result).toEqual({ status: "extracted", text: LETTER.repeat(3), source: "pdf_text", ocrConfidence: 1 })
+    expect(result).toEqual({ status: "extracted", text: LETTER.repeat(3), source: "pdf_text", ocrConfidence: 1, complete: false })
   })
   it("keeps the exact embedded text when a longer OCR reading misses it", async () => {
     const result = await extractLetterText(bytes, "application/pdf", {

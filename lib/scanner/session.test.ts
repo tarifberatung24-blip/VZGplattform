@@ -82,6 +82,22 @@ describe("planScanPageSync", () => {
 })
 
 describe("createStabilityTracker", () => {
+  it("does not capture the same still sheet twice, but captures the next one", () => {
+    const tracker = createStabilityTracker(2, 12)
+    tracker.update(corners(0), 640)
+    expect(tracker.update(corners(0), 640)).toBe(true)
+    tracker.hold()
+    for (let i = 0; i < 5; i++) expect(tracker.update(corners(0), 640)).toBe(false)
+    // The sheet leaves the frame, then a new sheet is held still.
+    tracker.update(null, 640)
+    tracker.update(corners(0), 640)
+    expect(tracker.update(corners(0), 640)).toBe(true)
+    tracker.hold()
+    // A new sheet placed elsewhere also counts as a new page.
+    tracker.update(corners(200), 640)
+    expect(tracker.update(corners(200), 640)).toBe(true)
+  })
+
   it("requires a detected quad and a stable streak before firing", () => {
     const tracker = createStabilityTracker(3, 12)
     expect(tracker.update(null, 640)).toBe(false)
