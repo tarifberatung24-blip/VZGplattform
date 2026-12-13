@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useState } from "react"
 import { CheckCircle2, ChevronDown, LoaderCircle, Mail, Plus, ShieldAlert, Unlink } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -47,7 +46,7 @@ export function EmailConnectionCard({
       setNeedsReconnect(true)
       setNotice(copy.reconnectRequired)
     } else if (error) {
-      setNotice(error === "access_denied" ? copy.authorizationDeclined : copy.connectionFailed)
+      setNotice(error === "access_denied" ? copy.authorizationDeclined : `${copy.connectionFailed} (${error})`)
     }
     if (!status && !error) return
     params.delete("email")
@@ -97,7 +96,7 @@ export function EmailConnectionCard({
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.connectedNote}</p>
           {needsReconnect ? <p role="alert" className="mt-3 flex gap-2 text-sm text-amber-700 dark:text-amber-300"><ShieldAlert className="size-4 shrink-0" aria-hidden="true" />{copy.reconnectRequired}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button asChild variant="outline"><Link href={connectHref}><Plus className="mr-2 size-4" aria-hidden="true" />{copy.reconnect}</Link></Button>
+            <Button asChild variant="outline"><a href={connectHref}><Plus className="mr-2 size-4" aria-hidden="true" />{copy.reconnect}</a></Button>
             <Button type="button" variant="ghost" onClick={() => setConfirmDisconnect((value) => !value)}><Unlink className="mr-2 size-4" aria-hidden="true" />{copy.disconnect}</Button>
           </div>
           {confirmDisconnect ? <div className="mt-3 rounded-lg border border-border p-3" role="group" aria-label={copy.disconnectQuestion}>
@@ -109,7 +108,7 @@ export function EmailConnectionCard({
         <div className="mt-5">
           {unavailableReason ? <p role="status" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{unavailableReason === "connection_lookup_failed" ? copy.connectionUnavailable : copy.notConfiguredNotice}</p> : null}
           {needsReconnect ? <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{copy.reconnectRequired}</p> : null}
-          {available ? <Button asChild disabled={connecting}><Link href={connectHref} aria-busy={connecting} onClick={() => setConnecting(true)}>{connecting ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Plus className="mr-2 size-4" aria-hidden="true" />}{connecting ? copy.connecting : copy.connect}</Link></Button> : <p role="status" className="text-sm text-muted-foreground">{copy.notConfiguredNotice}</p>}
+          {available ? <Button asChild disabled={connecting}><a href={connectHref} aria-busy={connecting} onClick={() => setConnecting(true)}>{connecting ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Plus className="mr-2 size-4" aria-hidden="true" />}{connecting ? copy.connecting : copy.connect}</a></Button> : <p role="status" className="text-sm text-muted-foreground">{copy.notConfiguredNotice}</p>}
         </div>
       )}
 

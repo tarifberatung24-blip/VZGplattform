@@ -43,6 +43,13 @@ describe("email connection card", () => {
     expect(source).toContain("/api/integrations/google/connect")
   })
 
+  it("starts OAuth with a full page load, not a prefetching client link", () => {
+    // next/link prefetches and client-routes to the route handler, which then
+    // redirects cross-origin to Google; a plain anchor avoids both.
+    expect(source).not.toContain('from "next/link"')
+    expect(source).toContain("<a href={connectHref}")
+  })
+
   it("renders copy from the lib module, not inline strings", () => {
     expect(source).toContain("emailConnectionCopy")
     expect(source).toContain("copy.heading")

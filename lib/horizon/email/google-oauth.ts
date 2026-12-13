@@ -62,6 +62,21 @@ export function googleConsentUrl(state: string): string {
   return `${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`
 }
 
+/**
+ * Google's OAuth error code (e.g. `invalid_grant`, `redirect_uri_mismatch`,
+ * `invalid_client`). Only the short code is kept: it names the misconfiguration
+ * without carrying a token, a code or any user data, so it is safe to log.
+ */
+async function googleErrorCode(response: Response): Promise<string> {
+  try {
+    const body = await response.json() as { error?: unknown }
+    if (typeof body.error === "string" && /^[a-z_]{1,64}$/.test(body.error)) return body.error
+  } catch {
+    // Non-JSON body: fall through to the status.
+  }
+  return `http_${response.status}`
+}
+
 export async function exchangeGoogleCode(code: string) {
   const config = googleOAuthConfig()
   const response = await fetch(GOOGLE_TOKEN_ENDPOINT, {
@@ -69,7 +84,7 @@ export async function exchangeGoogleCode(code: string) {
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ code, client_id: config.clientId, client_secret: config.clientSecret, redirect_uri: config.redirectUri, grant_type: "authorization_code" }),
   })
-  if (!response.ok) throw new Error("google_token_exchange_failed")
+  if (!response.ok) throw new Error(`google_token_exchange_failed:${await googleErrorCode(response)}`)
   return response.json() as Promise<{ access_token: string; refresh_token?: string; expires_in: number; scope?: string }>
 }
 
@@ -80,7 +95,7 @@ export async function refreshGoogleAccessToken(refreshToken: string) {
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ refresh_token: refreshToken, client_id: config.clientId, client_secret: config.clientSecret, grant_type: "refresh_token" }),
   })
-  if (!response.ok) throw new Error("google_token_refresh_failed")
+  if (!response.ok) throw new Error(`google_token_refresh_failed:${await googleErrorCode(response)}`)
   return response.json() as Promise<{ access_token: string; expires_in: number }>
 }
 

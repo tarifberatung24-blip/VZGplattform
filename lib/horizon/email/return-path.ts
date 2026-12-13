@@ -1,6 +1,6 @@
 import { isLocale, type Locale } from "@/lib/i18n/dictionaries"
 
-const RETURNABLE_SUFFIXES = ["/onboarding/email", "/konto/integrationen/email"] as const
+const RETURNABLE_SUFFIXES = ["/onboarding/email", "/konto/integrationen/email", "/konto/vollmacht"] as const
 
 export function safeGoogleReturnPath(value: string | null | undefined): string | null {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null
