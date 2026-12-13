@@ -8,6 +8,17 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url))
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /** Baseline security response headers for every route (audit M4). The nonce-based Content-Security-Policy is set per request in proxy.ts (lib/security/csp.ts). */
+  async redirects() {
+    // Cookies (Supabase session, Gmail OAuth state) are host-bound, so www must not serve the app.
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.horizon-platform.de" }],
+        destination: "https://horizon-platform.de/:path*",
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {
