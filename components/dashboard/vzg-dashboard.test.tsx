@@ -71,7 +71,8 @@ describe("VzgDashboard in the light theme", () => {
 
   it("picks the next step from the data the page already loaded", () => {
     expect(render({ reviewCount: 3 })).toContain("Unterlagen prüfen")
-    expect(render({ documents: [] })).toContain("Dokument hochladen")
-    expect(render({ documents: [document("1")] })).toContain("Fall starten")
+    expect(render({ documents: [] })).toContain("Brief fotografieren")
+    // With letters already there, the main action is still the next letter.
+    expect(render({ documents: [document("1")] })).toContain("Brief fotografieren")
   })
 })

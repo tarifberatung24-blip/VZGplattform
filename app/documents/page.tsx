@@ -1,11 +1,11 @@
 import { WorkspacePage } from "@/components/layout/workspace-page-header"
 import { redirect } from "next/navigation"
-import { FinanceModulePage } from "@/components/finance/module-page"
-import { DocumentsWorkspace } from "@/components/finance/documents-workspace"
+import { LetterInbox } from "@/components/letters/letter-inbox"
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { getDictionary } from "@/lib/i18n/dictionaries"
 import { requestLocale } from "@/lib/i18n/server-locale"
+import { LETTER_EXPLANATION_KIND } from "@/lib/letters/explanation"
 
 export default async function Page() {
   const text = getDictionary(await requestLocale()).cleanup
@@ -13,16 +13,27 @@ export default async function Page() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login?next=/documents")
   const householdId = await ensureHousehold(supabase)
-  const { data: documents, error } = await supabase
-    .from("documents")
-    .select("id,original_filename,mime_type,size_bytes,processing_status,created_at")
-    .eq("household_id", householdId)
-    .order("created_at", { ascending: false })
+  const [{ data: documents, error }, { data: explained }] = await Promise.all([
+    supabase
+      .from("documents")
+      .select("id,original_filename,created_at")
+      .eq("household_id", householdId)
+      .order("created_at", { ascending: false }),
+    // Own rows only (RLS user_id = auth.uid()); used for the "explained" badge.
+    supabase
+      .from("document_analysis_results")
+      .select("document_id")
+      .eq("user_id", user.id)
+      .eq("result->>kind", LETTER_EXPLANATION_KIND),
+  ])
+  const explainedIds = new Set((explained ?? []).map((row) => String(row.document_id)))
 
   return (
     <WorkspacePage>
-      <FinanceModulePage title={text.documents.title} description={text.documents.description} items={text.documents.items} />
-      <div className="mt-6"><DocumentsWorkspace initialDocuments={documents ?? []} loadError={error ? text.documents.loadError : null} /></div>
+      <LetterInbox
+        initialLetters={(documents ?? []).map((document) => ({ ...document, explained: explainedIds.has(document.id) }))}
+        loadError={error ? text.documents.loadError : null}
+      />
     </WorkspacePage>
   )
 }

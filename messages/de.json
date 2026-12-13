@@ -176,9 +176,9 @@
       "reviewTitle": "Unterlagen warten auf dich",
       "reviewBody": "Prüfe {count} Dokumente, dann geht es weiter.",
       "reviewCta": "Unterlagen prüfen",
-      "uploadTitle": "Erstes Dokument hochladen",
-      "uploadBody": "Lade einen Brief hoch – wir erklären ihn dir.",
-      "uploadCta": "Dokument hochladen",
+      "uploadTitle": "Post bekommen?",
+      "uploadBody": "Fotografiere den Brief. Wir sagen dir, was er bedeutet und was du tun sollst.",
+      "uploadCta": "Brief fotografieren",
       "caseTitle": "Dein nächster Fall",
       "caseBody": "Beschreibe kurz dein Anliegen, dann führen wir dich Schritt für Schritt.",
       "caseCta": "Fall starten"
@@ -1057,6 +1057,32 @@
       "searchPlaceholders": "Nach Namen oder E-Mail suchen",
       "searchAriaLabel": "Mitglieder durchsuchen",
       "noMembers": "Noch niemand."
+    }
+  },
+  "letterInbox": {
+    "title": "Deine Briefe",
+    "lead": "Fotografiere oder lade einen Brief hoch. Wir sagen dir, was er bedeutet und was du tun sollst.",
+    "camera": "Brief fotografieren",
+    "file": "Datei hochladen",
+    "uploading": "Wird hochgeladen …",
+    "opening": "Erklärung wird geöffnet …",
+    "empty": "Noch keine Briefe.",
+    "explained": "Erklärt",
+    "new": "Neu",
+    "delete": "Löschen",
+    "confirmDelete": "Brief endgültig löschen?",
+    "cancel": "Abbrechen",
+    "deleting": "Wird gelöscht …",
+    "deleted": "Der Brief wurde gelöscht.",
+    "errors": {
+      "FILE_TYPE_NOT_ALLOWED": "Erlaubt sind Foto (JPG, PNG) oder PDF.",
+      "FILE_TOO_LARGE": "Die Datei ist größer als 10 MB.",
+      "FILE_EMPTY": "Die Datei ist leer.",
+      "FILE_INVALID_SIGNATURE": "Die Datei ist kein gültiges Foto oder PDF.",
+      "FILE_NAME_INVALID": "Der Dateiname ist ungültig. Benenne die Datei um und versuche es erneut.",
+      "UPLOAD_NOT_AUTHENTICATED": "Bitte melde dich erneut an.",
+      "DELETE_FAILED": "Der Brief konnte nicht gelöscht werden. Bitte versuche es gleich noch einmal.",
+      "generic": "Das Hochladen hat nicht geklappt. Bitte versuche es gleich noch einmal."
     }
   },
   "letterExplainer": {
