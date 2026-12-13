@@ -43,6 +43,9 @@ export const runtime = "nodejs"
  * through organization membership and the checklist table's case-based RLS.
  */
 
+/** Cases per checklist read: at most 7 steps each keeps a batch far below the 1,000-row API cap. */
+const CHECKLIST_CASE_BATCH = 100
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A missing table means "not applied yet", not an error to surface. */
@@ -52,6 +55,7 @@ function unavailable(error: { message?: string; code?: string } | null): boolean
 }
 
 type StoredRow = { case_id: string; step_key: string; status: string; note: string | null }
+type StoredMetaRow = StoredRow & { due_date?: string | null; assignee_id?: string | null }
 
 function toItems(rows: readonly StoredRow[]): ChecklistItemState[] {
   return rows.map((row) => ({
@@ -217,22 +221,45 @@ export async function GET(request: Request) {
       .filter(isWelcomeDeskCaseRow)
       .map(toSiteCase)
     const ids = listed.map((row) => row.id)
-    const stored = ids.length === 0
-      ? { data: [], error: null }
-      : await supabase
-        .from("welcome_desk_checklist_items")
-        .select("case_id,step_key,status,note")
-        .in("case_id", ids)
+    // Due date and assignee feed the readiness board and the task list; before
+    // their migration the columns are absent and the list falls back to status only.
+    // Cases are read in batches so no response reaches the API row cap (1,000):
+    // a truncated read would show finished steps as open and drop deadlines.
+    type RowsResult = { data: StoredMetaRow[] | null; error: { code?: string; message?: string } | null }
+    const readRows = async (columns: string): Promise<RowsResult> => {
+      const data: StoredMetaRow[] = []
+      for (let start = 0; start < ids.length; start += CHECKLIST_CASE_BATCH) {
+        const batch = await (supabase
+          .from("welcome_desk_checklist_items")
+          .select(columns)
+          .in("case_id", ids.slice(start, start + CHECKLIST_CASE_BATCH)) as unknown as PromiseLike<RowsResult>)
+        if (batch.error) return { data: null, error: batch.error }
+        data.push(...(batch.data ?? []))
+      }
+      return { data, error: null }
+    }
+    let stored: RowsResult = { data: [], error: null }
+    if (ids.length > 0) {
+      stored = await readRows("case_id,step_key,status,note,due_date,assignee_id")
+      if (stored.error && columnMissing(stored.error)) stored = await readRows("case_id,step_key,status,note")
+    }
     const tableMissing = Boolean(stored.error && unavailable(stored.error))
-    const rows = tableMissing ? [] : ((stored.data ?? []) as StoredRow[])
+    const rows = tableMissing ? [] : ((stored.data ?? []) as StoredMetaRow[])
     const cases = listed.map((row) => {
-      const items = toItems(rows.filter((item) => item.case_id === row.id))
-      const checklist = normalizeChecklistState(items)
+      const caseRows = rows.filter((item) => item.case_id === row.id)
+      const items = toItems(caseRows)
+      const meta = new Map(caseRows.map((item) => [item.step_key, item]))
+      const checklist = normalizeChecklistState(items).map((step) => ({
+        ...step,
+        dueDate: meta.get(step.key)?.due_date ?? null,
+        assigneeId: meta.get(step.key)?.assignee_id ?? null,
+      }))
       return { ...row, owned: row.ownerId === user.id, checklist, progress: summarizeChecklist(checklist), checklistSaved: !tableMissing && items.length > 0 }
     })
     return NextResponse.json({
       available: !tableMissing,
       organizations: staffMemberships,
+      viewerId: user.id,
       cases,
     }, { status: 200, headers: { "Cache-Control": "no-store" } })
   }

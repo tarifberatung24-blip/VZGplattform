@@ -45,6 +45,7 @@ export function StandortPanel({ locale }: { locale: string }) {
   const labels = isBg ? statusLabel.bg : statusLabel.de
   const [cases, setCases] = useState<SiteCase[]>([])
   const [orgs, setOrgs] = useState<Org[]>([])
+  const [viewerId, setViewerId] = useState<string | null>(null)
   const [view, setView] = useState<ManagerView>("overview")
   const [query, setQuery] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -91,8 +92,9 @@ export function StandortPanel({ locale }: { locale: string }) {
     try {
       const response = await fetch("/api/horizon/welcome-desk/checklist", { cache: "no-store" })
       if (!response.ok) { setError(copy.failed); return }
-      const body = await response.json() as { cases?: SiteCase[]; organizations?: Org[] | null }
+      const body = await response.json() as { cases?: SiteCase[]; organizations?: Org[] | null; viewerId?: string | null }
       setCases(body.cases ?? [])
+      setViewerId(typeof body.viewerId === "string" ? body.viewerId : null)
       const nextOrgs = body.organizations ?? []
       setOrgs(nextOrgs)
       setOrganizationId((current) => nextOrgs.length === 1 ? nextOrgs[0].organizationId : nextOrgs.some((org) => org.organizationId === current) ? current : "")
@@ -656,6 +658,7 @@ export function StandortPanel({ locale }: { locale: string }) {
               cases={cases}
               query={query}
               copiedId={copiedId}
+              viewerId={viewerId}
               onOpenCase={setSelectedCaseId}
               onCycleStatus={(caseId, stepKey, status) => void cycleStatus(caseId, stepKey, status)}
               onCopyInvite={(caseId) => void copyInvite(caseId, false)}
@@ -788,6 +791,7 @@ export function StandortPanel({ locale }: { locale: string }) {
         onNewLink={(caseId) => void copyInvite(caseId, true)}
         onRevokeLink={revokeInvite}
         onSetStatus={(caseId, stepKey, status) => void setStatus(caseId, stepKey, status)}
+        onChecklistChanged={() => void load()}
       />
     </div>
   )

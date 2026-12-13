@@ -54,6 +54,8 @@ export function PayrollSection({
     })
     if (!response.ok) setError(copy.saveFailed)
     await load()
+    // The site list (readiness board, task list) shows due dates and assignees too.
+    if (response.ok) onChanged?.()
   }
 
   async function handOff() {
