@@ -75,15 +75,20 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
   const tab = parseWorkerTab(rawTab)
   const language = invite.language
   const app = workerAppCopy[language]
-  const openTrainingId = tab === "trainings" && typeof rawTraining === "string" && isUuid(rawTraining) ? rawTraining : null
+  // One training or company rule opens on its own tab (`?training=<assignment>`).
+  const openTrainingId = (tab === "trainings" || tab === "conditions") && typeof rawTraining === "string" && isUuid(rawTraining) ? rawTraining : null
   const [trainings, data, openTraining] = await Promise.all([
     listWorkerTrainings(invite.caseId, invite.ownerId),
     loadWorkerAppData(invite.caseId, invite.ownerId),
     openTrainingId ? getWorkerTraining(invite.caseId, invite.ownerId, openTrainingId) : Promise.resolve(null),
   ])
+  const courses = (trainings ?? []).filter((item) => !item.readConfirm)
+  const rules = (trainings ?? []).filter((item) => item.readConfirm)
+  // A link from one tab to an assignment of the other kind lands on the right view.
+  const shownTraining = openTraining && (openTraining.readConfirm ? tab === "conditions" : tab === "trainings") ? openTraining : null
   const steps = renderChecklist(invite.checklist, language)
   const feed = buildWorkerFeed({
-    trainings: (trainings ?? []).map((item) => ({ assignmentId: item.assignmentId, title: item.title, status: item.status, dueDate: item.dueDate })),
+    trainings: (trainings ?? []).map((item) => ({ assignmentId: item.assignmentId, title: item.title, status: item.status, dueDate: item.dueDate, readConfirm: item.readConfirm })),
     deadlines: data.deadlines,
     messages: data.messages,
     steps: steps.map((step) => ({ key: step.key, status: step.status, referralOnly: step.referralOnly })),
@@ -98,6 +103,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
   const workerName = invite.title.split("·").map((part) => part.trim())[1] ?? ""
 
   function feedLabel(item: FeedItem): { title: string; hint: string | null } {
+    if (item.kind === "rule_due") return { title: item.title, hint: item.dueDate ? fill(app.trainingDue, { date: formatDate(item.dueDate) }) : app.ruleDue }
     if (item.kind === "training_due") return { title: item.title, hint: item.dueDate ? fill(app.trainingDue, { date: formatDate(item.dueDate) }) : app.trainingNoDue }
     if (item.kind === "deadline") return { title: app.deadlineKinds[item.deadlineKind] ?? item.deadlineKind, hint: fill(app.deadlineTitle, { date: formatDate(item.dueDate) }) }
     if (item.kind === "message") return { title: app.messageNew, hint: null }
@@ -108,8 +114,8 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
       {items.map((item) => {
         const label = feedLabel(item)
-        const overdue = (item.kind === "training_due" || item.kind === "deadline") && item.overdue
-        const target = item.kind === "training_due" ? `${base}?tab=trainings&training=${item.id}` : href(item.tab)
+        const overdue = (item.kind === "training_due" || item.kind === "rule_due" || item.kind === "deadline") && item.overdue
+        const target = item.kind === "training_due" || item.kind === "rule_due" ? `${base}?tab=${item.tab}&training=${item.id}` : href(item.tab)
         return (
           <li key={`${item.kind}:${item.id}`}>
             <Link href={target} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
@@ -154,23 +160,40 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
             <WorkerJoin token={token} language={language} items={invite.checklist} art9OnFile={invite.art9OnFile} view="documents" />
             <p className="text-xs text-slate-500">{app.companyDocsSoon}</p>
           </div>
-        ) : tab === "trainings" && openTraining ? (
-          <WorkerTrainingView training={openTraining} token={token} fallbackLanguage={language} backHref={href("trainings")} />
+        ) : shownTraining ? (
+          <WorkerTrainingView training={shownTraining} token={token} fallbackLanguage={language} backHref={href(tab)} />
         ) : tab === "trainings" ? (
           <div className="space-y-3">
             {openTrainingId ? <p role="alert" className="text-sm text-destructive">{fallback.missing}</p> : null}
-            <WorkerTrainings locale={locale} token={token} language={language} items={trainings ?? []} />
+            <WorkerTrainings locale={locale} token={token} language={language} items={courses} />
           </div>
         ) : tab === "chat" ? (
           <WorkerJoin token={token} language={language} items={invite.checklist} art9OnFile={invite.art9OnFile} view="chat" />
         ) : tab === "conditions" ? (
           <div className="space-y-4">
+            {openTrainingId ? <p role="alert" className="text-sm text-destructive">{fallback.missing}</p> : null}
+            <section className="rounded-xl border border-slate-200 bg-white">
+              <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900"><ScrollText className="size-4 text-slate-500" aria-hidden="true" />{app.rulesTitle}</h2>
+              {rules.length === 0 ? <p className="px-4 py-4 text-sm text-slate-500">{app.rulesEmpty}</p> : (
+                <ul className="divide-y divide-slate-100">
+                  {rules.map((rule) => (
+                    <li key={rule.assignmentId}>
+                      <Link href={`${base}?tab=conditions&training=${rule.assignmentId}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-slate-50">
+                        <span className="min-w-0 truncate text-slate-900">{rule.title}</span>
+                        {rule.status === "passed"
+                          ? <DeskStatusBadge tone="success">{app.confirmed}</DeskStatusBadge>
+                          : <span className="shrink-0 text-xs font-medium text-slate-600">{app.ruleDue}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900"><Building2 className="size-4 text-slate-500" aria-hidden="true" />{app.conditionsTitle}</h2>
               <dl className="space-y-2 text-sm">
                 {invite.institution ? <div><dt className="text-xs text-slate-500">{app.site}</dt><dd className="text-slate-900">{invite.institution}</dd></div> : null}
               </dl>
-              <p className="mt-3 text-xs text-slate-500">{app.rulesSoon}</p>
             </section>
             <section className="rounded-xl border border-slate-200 bg-white">
               <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900"><CalendarClock className="size-4 text-slate-500" aria-hidden="true" />{app.deadlinesTitle}</h2>

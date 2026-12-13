@@ -9,6 +9,7 @@ import {
   TRAINING_LANGUAGES,
   TRAINING_LEGAL_BASES,
   TRAINING_TOPICS,
+  isReadConfirmTopic,
   type AssignmentStatus,
   type AssignmentSummary,
   type PublicQuizQuestion,
@@ -202,7 +203,7 @@ function TrainingList({ copy, items, loading, onOpen, onCreate }: { copy: Traini
   )
 }
 
-function QuizEditor({ copy, quiz, onChange, fixedShape, showCorrect }: { copy: TrainingStaffCopy; quiz: QuizDraft[]; onChange: (quiz: QuizDraft[]) => void; fixedShape?: boolean; showCorrect: boolean }) {
+function QuizEditor({ copy, quiz, onChange, fixedShape, showCorrect, allowEmpty }: { copy: TrainingStaffCopy; quiz: QuizDraft[]; onChange: (quiz: QuizDraft[]) => void; fixedShape?: boolean; showCorrect: boolean; allowEmpty?: boolean }) {
   const update = (index: number, patch: Partial<QuizDraft>) => onChange(quiz.map((question, i) => (i === index ? { ...question, ...patch } : question)))
   return (
     <div className="space-y-3">
@@ -236,7 +237,7 @@ function QuizEditor({ copy, quiz, onChange, fixedShape, showCorrect }: { copy: T
           {!fixedShape ? (
             <div className="flex flex-wrap gap-2">
               {question.options.length < 5 ? <Button type="button" variant="outline" size="sm" onClick={() => update(index, { options: [...question.options, ""] })}>{copy.addOption}</Button> : null}
-              {quiz.length > 1 ? <Button type="button" variant="ghost" size="sm" onClick={() => onChange(quiz.filter((_, i) => i !== index))}>{copy.remove}</Button> : null}
+              {quiz.length > (allowEmpty ? 0 : 1) ? <Button type="button" variant="ghost" size="sm" onClick={() => onChange(quiz.filter((_, i) => i !== index))}>{copy.remove}</Button> : null}
             </div>
           ) : null}
         </fieldset>
@@ -264,13 +265,28 @@ function SourceForm({ copy, orgs, mode, trainingId, onCancel, onDone, onError }:
   const [sourceLanguage, setSourceLanguage] = useState<TrainingLanguage>("de")
   const [body, setBody] = useState("")
   const [quiz, setQuiz] = useState<QuizDraft[]>([emptyQuestion()])
+  const [versionTopic, setVersionTopic] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  // Company rules are read-and-confirm: the quiz is optional.
+  const readConfirm = isReadConfirmTopic(mode === "create" ? topic : versionTopic)
+
+  function changeTopic(next: TrainingTopic) {
+    setTopic(next)
+    if (isReadConfirmTopic(next)) {
+      setLegalBasis("other")
+      setRecurrence("")
+      setQuiz([])
+    } else if (quiz.length === 0) {
+      setQuiz([emptyQuestion()])
+    }
+  }
 
   useEffect(() => {
     if (mode !== "version" || !trainingId) return
     void fetch(`/api/horizon/welcome-desk/trainings/${trainingId}`, { cache: "no-store" }).then(async (response) => {
       if (!response.ok) return
       const data = (await response.json()) as Detail
+      setVersionTopic(data.training.topic)
       setTitle(data.version.title)
       setBody(data.version.body)
       setSourceLanguage(data.version.sourceLanguage)
@@ -313,7 +329,7 @@ function SourceForm({ copy, orgs, mode, trainingId, onCancel, onDone, onError }:
           {mode === "create" ? (
             <>
               <label className="space-y-1"><span className={label}>{copy.fieldTopic}</span>
-                <select className={field} value={topic} onChange={(event) => setTopic(event.target.value as TrainingTopic)}>
+                <select className={field} value={topic} onChange={(event) => changeTopic(event.target.value as TrainingTopic)}>
                   {TRAINING_TOPICS.map((value) => <option key={value} value={value}>{copy.topics[value]}</option>)}
                 </select>
               </label>
@@ -347,8 +363,8 @@ function SourceForm({ copy, orgs, mode, trainingId, onCancel, onDone, onError }:
         </label>
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-slate-900">{copy.quiz}</h3>
-          <p className="text-xs text-slate-500">{copy.quizHint}</p>
-          <QuizEditor copy={copy} quiz={quiz} onChange={setQuiz} showCorrect />
+          <p className="text-xs text-slate-500">{readConfirm ? copy.quizOptionalHint : copy.quizHint}</p>
+          <QuizEditor copy={copy} quiz={quiz} onChange={setQuiz} showCorrect allowEmpty={readConfirm} />
         </div>
         <p className="text-xs text-slate-500">{copy.legalNote}</p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

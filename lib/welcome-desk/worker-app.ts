@@ -14,13 +14,15 @@ export function parseWorkerTab(value: unknown): WorkerTab {
   return typeof value === "string" && (WORKER_TABS as readonly string[]).includes(value) ? (value as WorkerTab) : "home"
 }
 
-export type FeedTraining = { assignmentId: string; title: string; status: "open" | "passed" | "failed"; dueDate: string | null }
+/** `readConfirm`: company rules, listed on the Conditions tab instead of Trainings. */
+export type FeedTraining = { assignmentId: string; title: string; status: "open" | "passed" | "failed"; dueDate: string | null; readConfirm?: boolean }
 export type FeedDeadline = { kind: string; dueDate: string; status: "open" | "done" | "dismissed" }
 export type FeedMessage = { id: string; senderRole: "manager" | "worker"; createdAt: string }
 export type FeedStep = { key: string; status: string; referralOnly?: boolean }
 
 export type FeedItem =
   | { kind: "training_due"; id: string; title: string; dueDate: string | null; overdue: boolean; tab: "trainings" }
+  | { kind: "rule_due"; id: string; title: string; dueDate: string | null; overdue: boolean; tab: "conditions" }
   | { kind: "deadline"; id: string; deadlineKind: string; dueDate: string; overdue: boolean; tab: "conditions" }
   | { kind: "message"; id: string; createdAt: string; tab: "chat" }
   | { kind: "documents_missing"; id: string; count: number; tab: "documents" }
@@ -52,7 +54,10 @@ export function buildWorkerFeed(input: {
   for (const training of input.trainings) {
     if (training.status !== "open") continue
     const overdue = Boolean(training.dueDate && training.dueDate < today)
-    items.push({ item: { kind: "training_due", id: training.assignmentId, title: training.title, dueDate: training.dueDate, overdue, tab: "trainings" }, sort: training.dueDate ?? "9999-12-31", urgent: overdue })
+    const item: FeedItem = training.readConfirm
+      ? { kind: "rule_due", id: training.assignmentId, title: training.title, dueDate: training.dueDate, overdue, tab: "conditions" }
+      : { kind: "training_due", id: training.assignmentId, title: training.title, dueDate: training.dueDate, overdue, tab: "trainings" }
+    items.push({ item, sort: training.dueDate ?? "9999-12-31", urgent: overdue })
   }
 
   for (const deadline of input.deadlines) {

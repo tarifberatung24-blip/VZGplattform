@@ -134,6 +134,8 @@ export async function draftTrainingTranslation(
     parts.push(translated)
   }
 
+  // Read-and-confirm topics have no quiz: nothing more to translate.
+  if (input.quiz.length === 0) return { ok: true, draft: { title: title.replace(/\s+/g, " ").trim().slice(0, 200), body: parts.join("\n\n"), quiz: [] } }
   // The quiz goes as JSON without the answer key; the answer key stays on the server.
   const quizSource = JSON.stringify(input.quiz.map(({ question, options }) => ({ question, options })))
   const quizRaw = await complete(

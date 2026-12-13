@@ -26,8 +26,25 @@ export const TRAINING_TOPICS = [
   "first_aid",
   "hygiene",
   "other",
+  "company_rules",
 ] as const
 export type TrainingTopic = (typeof TRAINING_TOPICS)[number]
+
+/**
+ * Company rules (house rules, working conditions) reuse the training engine as
+ * read-and-confirm: same versions, approved translations and evidence, but the
+ * quiz is optional. A safety instruction keeps its comprehension quiz.
+ */
+export const READ_CONFIRM_TOPICS: readonly TrainingTopic[] = ["company_rules"]
+
+export function isReadConfirmTopic(topic: unknown): boolean {
+  return typeof topic === "string" && (READ_CONFIRM_TOPICS as readonly string[]).includes(topic)
+}
+
+/** The fewest quiz questions a topic needs: none for read-and-confirm topics. */
+export function minQuestionsFor(topic: unknown): number {
+  return isReadConfirmTopic(topic) ? 0 : TRAINING_LIMITS.questionsMin
+}
 
 export const TRAINING_LEGAL_BASES = ["arbschg_12", "betrsichv_12", "gefstoffv_14", "other"] as const
 export type TrainingLegalBasis = (typeof TRAINING_LEGAL_BASES)[number]
@@ -134,9 +151,9 @@ function cleanText(value: unknown, max: number): string | null {
   return text
 }
 
-function parseQuestions(raw: unknown): { ok: true; questions: PublicQuizQuestion[]; source: unknown[] } | { ok: false; error: QuizError } {
+function parseQuestions(raw: unknown, minQuestions: number): { ok: true; questions: PublicQuizQuestion[]; source: unknown[] } | { ok: false; error: QuizError } {
   if (!Array.isArray(raw)) return { ok: false, error: "QUIZ_INVALID" }
-  if (raw.length < TRAINING_LIMITS.questionsMin) return { ok: false, error: "QUIZ_TOO_SHORT" }
+  if (raw.length < minQuestions) return { ok: false, error: "QUIZ_TOO_SHORT" }
   if (raw.length > TRAINING_LIMITS.questionsMax) return { ok: false, error: "QUIZ_TOO_LONG" }
   const questions: PublicQuizQuestion[] = []
   for (const item of raw) {
@@ -162,9 +179,12 @@ function parseQuestions(raw: unknown): { ok: true; questions: PublicQuizQuestion
   return { ok: true, questions, source: raw }
 }
 
-/** Validates the source quiz, including the answer key. */
-export function parseSourceQuiz(raw: unknown): { ok: true; quiz: QuizQuestion[] } | { ok: false; error: QuizError } {
-  const parsed = parseQuestions(raw)
+/**
+ * Validates the source quiz, including the answer key. `minQuestions` is 0 for
+ * read-and-confirm topics (see `minQuestionsFor`) and when reading stored rows.
+ */
+export function parseSourceQuiz(raw: unknown, minQuestions: number = TRAINING_LIMITS.questionsMin): { ok: true; quiz: QuizQuestion[] } | { ok: false; error: QuizError } {
+  const parsed = parseQuestions(raw, minQuestions)
   if (!parsed.ok) return parsed
   const quiz: QuizQuestion[] = []
   for (const [index, question] of parsed.questions.entries()) {
@@ -183,7 +203,7 @@ export function parseSourceQuiz(raw: unknown): { ok: true; quiz: QuizQuestion[] 
  * answer key scores every language. Any `correct` field is dropped.
  */
 export function parseTranslatedQuiz(raw: unknown, source: readonly QuizQuestion[]): { ok: true; quiz: PublicQuizQuestion[] } | { ok: false; error: QuizError } {
-  const parsed = parseQuestions(raw)
+  const parsed = parseQuestions(raw, source.length === 0 ? 0 : TRAINING_LIMITS.questionsMin)
   if (!parsed.ok) return parsed
   if (parsed.questions.length !== source.length) return { ok: false, error: "QUIZ_INVALID" }
   for (const [index, question] of parsed.questions.entries()) {
@@ -212,7 +232,8 @@ export function scoreAnswers(quiz: readonly QuizQuestion[], raw: unknown, passPe
     answers.push(value)
   }
   const correct = answers.filter((answer, index) => answer === quiz[index].correct).length
-  const scorePercent = quiz.length === 0 ? 0 : Math.round((correct / quiz.length) * 100)
+  // No questions (read-and-confirm): the confirmed read is the whole result.
+  const scorePercent = quiz.length === 0 ? 100 : Math.round((correct / quiz.length) * 100)
   return { ok: true, answers, correct, total: quiz.length, scorePercent, passed: scorePercent >= passPercent }
 }
 
@@ -293,7 +314,7 @@ export function parseTrainingInput(raw: unknown): { ok: true; input: TrainingDra
   }
   const sourceLanguage = body.sourceLanguage ?? "de"
   if (!isTrainingLanguage(sourceLanguage)) return { ok: false, error: "LANGUAGE_INVALID" }
-  const quiz = parseSourceQuiz(body.quiz)
+  const quiz = parseSourceQuiz(body.quiz ?? [], minQuestionsFor(topic))
   if (!quiz.ok) return quiz
   return {
     ok: true,

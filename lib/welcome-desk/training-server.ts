@@ -15,6 +15,8 @@ import type { WelcomeDeskSupabaseClient } from "./server-access"
 import {
   isTrainingLanguage,
   nextDueDate,
+  isReadConfirmTopic,
+  minQuestionsFor,
   parseSourceQuiz,
   parseTranslatedQuiz,
   publicQuiz,
@@ -54,6 +56,7 @@ export type TrainingFailure =
   | "TRAINING_FORBIDDEN"
   | "TRANSLATION_INVALID"
   | "SOURCE_NOT_APPROVED"
+  | "QUIZ_TOO_SHORT"
 
 function failure(error: DbError): TrainingFailure {
   if (isMissingTable(error)) return "TRAINING_NOT_CONFIGURED"
@@ -215,7 +218,8 @@ async function loadTraining(supabase: Db, trainingId: string): Promise<{ ok: tru
 }
 
 function sourceQuiz(version: VersionRow): QuizQuestion[] {
-  const parsed = parseSourceQuiz(version.quiz)
+  // Stored rows were validated on write; an empty quiz is a read-and-confirm topic.
+  const parsed = parseSourceQuiz(version.quiz, 0)
   return parsed.ok ? parsed.quiz : []
 }
 
@@ -390,6 +394,7 @@ export async function createNewVersion(
 ): Promise<{ ok: true; version: number } | { ok: false; error: TrainingFailure }> {
   const loaded = await loadTraining(supabase, trainingId)
   if (!loaded.ok) return loaded
+  if (input.quiz.length < minQuestionsFor(loaded.value.training.topic)) return { ok: false, error: "QUIZ_TOO_SHORT" }
   const next = loaded.value.training.current_version + 1
   const created = await insertVersion(supabase, trainingId, next, { ...input, organizationId: loaded.value.training.organization_id }, detectedLanguage)
   if (!created.ok) return created
@@ -517,6 +522,8 @@ export type WorkerTrainingItem = {
   dueDate: string | null
   scorePercent: number | null
   completedAt: string | null
+  /** Company rules are read-and-confirm; the worker app lists them under "Conditions". */
+  readConfirm: boolean
 }
 
 export type WorkerTrainingContent = {
@@ -529,6 +536,7 @@ export type WorkerTrainingContent = {
   version: number
   language: string
   scorePercent: number | null
+  readConfirm: boolean
 }
 
 type AdminDb = NonNullable<ReturnType<typeof createAdminClient>>
@@ -547,8 +555,10 @@ export async function listWorkerTrainings(caseId: string, ownerId: string): Prom
   const rows = (assignments.data ?? []) as AssignmentRow[]
   if (rows.length === 0) return []
   const titles = await workerTranslations(admin, rows)
-  const trainings = await admin.from("welcome_desk_trainings").select("id, status").in("id", [...new Set(rows.map((row) => row.training_id))])
-  const archived = new Set(((trainings.data ?? []) as Array<{ id: string; status: string }>).filter((row) => row.status === "archived").map((row) => row.id))
+  const trainings = await admin.from("welcome_desk_trainings").select("id, status, topic").in("id", [...new Set(rows.map((row) => row.training_id))])
+  const trainingRows = (trainings.data ?? []) as Array<{ id: string; status: string; topic: string }>
+  const archived = new Set(trainingRows.filter((row) => row.status === "archived").map((row) => row.id))
+  const readConfirm = new Set(trainingRows.filter((row) => isReadConfirmTopic(row.topic)).map((row) => row.id))
   return rows
     .filter((row) => !archived.has(row.training_id) || row.status === "passed")
     .map((row) => ({
@@ -558,6 +568,7 @@ export async function listWorkerTrainings(caseId: string, ownerId: string): Prom
       dueDate: row.due_date,
       scorePercent: row.score_percent,
       completedAt: row.completed_at,
+      readConfirm: readConfirm.has(row.training_id),
     }))
 }
 
@@ -607,6 +618,7 @@ export async function getWorkerTraining(caseId: string, ownerId: string, assignm
     version: loaded.version.version,
     language: loaded.translation.language,
     scorePercent: loaded.assignment.score_percent,
+    readConfirm: isReadConfirmTopic(loaded.training.topic),
   }
 }
 

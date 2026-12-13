@@ -18,7 +18,10 @@ export const workerAppCopy: Record<TrainingLanguage, {
   site: string
   deadlinesTitle: string
   noDeadlines: string
-  rulesSoon: string
+  rulesTitle: string
+  rulesEmpty: string
+  ruleDue: string
+  confirmed: string
   deadlineKinds: Record<string, string>
   notificationsEmpty: string
   install: string
@@ -42,7 +45,10 @@ export const workerAppCopy: Record<TrainingLanguage, {
     site: "Работно място",
     deadlinesTitle: "Важни срокове",
     noDeadlines: "Няма записани срокове.",
-    rulesSoon: "Фирмените правила и работното време ще се появят тук, щом работодателят ги публикува.",
+    rulesTitle: "Правила на фирмата",
+    rulesEmpty: "Работодателят още не е публикувал правила.",
+    ruleDue: "Прочетете и потвърдете",
+    confirmed: "Потвърдено",
     deadlineKinds: { work_permit: "Разрешение за работа", a1: "Удостоверение A1", contract_end: "Край на договора", equal_pay: "Equal Pay (равно заплащане)", hud: "Максимален срок на отстъпване" },
     notificationsEmpty: "Няма нови известия.",
     install: "Добави на началния екран",
@@ -66,7 +72,10 @@ export const workerAppCopy: Record<TrainingLanguage, {
     site: "Loc de muncă",
     deadlinesTitle: "Termene importante",
     noDeadlines: "Nu există termene înregistrate.",
-    rulesSoon: "Regulile firmei și programul de lucru vor apărea aici după ce angajatorul le publică.",
+    rulesTitle: "Regulile firmei",
+    rulesEmpty: "Angajatorul nu a publicat încă reguli.",
+    ruleDue: "Citiți și confirmați",
+    confirmed: "Confirmat",
     deadlineKinds: { work_permit: "Permis de muncă", a1: "Certificat A1", contract_end: "Sfârșitul contractului", equal_pay: "Equal Pay (salarizare egală)", hud: "Durata maximă de detașare" },
     notificationsEmpty: "Nu există notificări noi.",
     install: "Adaugă pe ecranul principal",
@@ -90,7 +99,10 @@ export const workerAppCopy: Record<TrainingLanguage, {
     site: "Einsatzort",
     deadlinesTitle: "Wichtige Fristen",
     noDeadlines: "Keine Fristen erfasst.",
-    rulesSoon: "Betriebsregeln und Arbeitszeiten erscheinen hier, sobald der Arbeitgeber sie veröffentlicht.",
+    rulesTitle: "Betriebsregeln",
+    rulesEmpty: "Der Arbeitgeber hat noch keine Regeln veröffentlicht.",
+    ruleDue: "Lesen und bestätigen",
+    confirmed: "Bestätigt",
     deadlineKinds: { work_permit: "Arbeitserlaubnis", a1: "A1-Bescheinigung", contract_end: "Vertragsende", equal_pay: "Equal Pay", hud: "Höchstüberlassungsdauer" },
     notificationsEmpty: "Keine neuen Hinweise.",
     install: "Zum Startbildschirm hinzufügen",
