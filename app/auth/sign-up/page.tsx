@@ -28,10 +28,11 @@ export default function SignUpPage() {
         create: "Konto mit E-Mail erstellen",
         creating: "Wird erstellt...",
         passwordError: "Das Passwort muss mindestens 8 Zeichen haben.",
-        rateLimited: "Zu viele Registrierungsversuche. Bitte warte einige Minuten oder nutze die Registrierung per Google bzw. SMS.",
+        rateLimited: "Zu viele Registrierungsversuche. Bitte warte einige Minuten oder nutze die Registrierung per Google, Facebook bzw. SMS.",
         invalidEmail: "Bitte prüfe deine E-Mail-Adresse und versuche es erneut.",
         genericError: "Registrierung konnte nicht abgeschlossen werden.",
         google: "Mit Google registrieren",
+        facebook: "Mit Facebook registrieren",
         phone: "Mit Telefonnummer registrieren",
         phoneTitle: "Registrierung per SMS",
         phoneLabel: "Mobilnummer",
@@ -57,10 +58,11 @@ export default function SignUpPage() {
         create: "Създай акаунт с имейл",
         creating: "Създаване...",
         passwordError: "Паролата трябва да е поне 8 знака.",
-        rateLimited: "Има твърде много опити за регистрация. Изчакай няколко минути или използвай Google/SMS регистрация.",
+        rateLimited: "Има твърде много опити за регистрация. Изчакай няколко минути или използвай Google/Facebook/SMS регистрация.",
         invalidEmail: "Провери имейл адреса и опитай отново.",
         genericError: "Регистрацията не можа да бъде завършена.",
         google: "Регистрация с Google",
+        facebook: "Регистрация с Facebook",
         phone: "Регистрация с телефонен номер",
         phoneTitle: "Регистрация със SMS",
         phoneLabel: "Мобилен номер",
@@ -131,7 +133,7 @@ export default function SignUpPage() {
     setLoading(false)
   }
 
-  async function signUpWithGoogle() {
+  async function signUpWithProvider(provider: "google" | "facebook") {
     setEmailError(null)
     if (!termsAccepted) {
       setEmailError(copy.termsRequired)
@@ -140,7 +142,7 @@ export default function SignUpPage() {
     setLoading(true)
     document.cookie = `${TERMS_SIGNUP_COOKIE}=${TERMS_VERSION}; Max-Age=3600; Path=/; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`
     const redirectTo = `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(`/${locale}/dashboard`)}`
-    const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo } })
+    const { error } = await createClient().auth.signInWithOAuth({ provider, options: { redirectTo } })
     if (error) {
       setEmailError(copy.authError)
       setLoading(false)
@@ -230,9 +232,13 @@ export default function SignUpPage() {
 
         <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{copy.or}<span className="h-px flex-1 bg-border" /></div>
         <div className="space-y-3">
-          <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={signUpWithGoogle}>
+          <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={() => signUpWithProvider("google")}>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4"><path fill="#4285F4" d="M21.35 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h5.23a4.47 4.47 0 0 1-1.94 2.93v2.79h3.14c1.84-1.69 2.92-4.18 2.92-7.75Z" /><path fill="#34A853" d="M12 21.76c2.62 0 4.82-.87 6.43-2.35l-3.14-2.79c-.87.59-1.98.94-3.29.94-2.53 0-4.67-1.71-5.44-4.01H3.31v2.88A9.72 9.72 0 0 0 12 21.76Z" /><path fill="#FBBC05" d="M6.56 13.55A5.85 5.85 0 0 1 6.25 12c0-.54.1-1.06.31-1.55V7.57H3.31A9.75 9.75 0 0 0 2.28 12c0 1.57.38 3.06 1.03 4.43l3.25-2.88Z" /><path fill="#EA4335" d="M12 6.44c1.43 0 2.71.49 3.72 1.45l2.79-2.79C16.82 3.54 14.62 2.24 12 2.24a9.72 9.72 0 0 0-8.69 5.33l3.25 2.88c.77-2.3 2.91-4.01 5.44-4.01Z" /></svg>
             {copy.google}
+          </Button>
+          <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={() => signUpWithProvider("facebook")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07c0 6.02 4.39 11.02 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.85v2.27h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.09 24 12.07Z" /></svg>
+            {copy.facebook}
           </Button>
           <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={() => { setPhoneMode((value) => !value); setEmailError(null); setPhoneStep("start") }}>
             {phoneMode ? copy.useEmail : copy.phone}
