@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Bell, Building2, CalendarClock, FileText, GraduationCap, Home, MessageCircle, ScrollText, type LucideIcon } from "lucide-react"
 import { WorkerInstallButton } from "@/components/welcome-desk/worker-install-button"
 import { WorkerJoin } from "@/components/welcome-desk/worker-join"
+import { WorkerSharedDocuments } from "@/components/welcome-desk/worker-shared-documents"
 import { WorkerTrainingView } from "@/components/welcome-desk/worker-training-view"
 import { WorkerTrainings } from "@/components/welcome-desk/worker-trainings"
 import { DeskStatusBadge } from "@/components/ui/desk"
@@ -19,6 +20,8 @@ import { getWorkerTraining, listWorkerTrainings } from "@/lib/welcome-desk/train
 import { WORKER_TABS, buildWorkerFeed, parseWorkerTab, workerBadges, type FeedItem, type WorkerTab } from "@/lib/welcome-desk/worker-app"
 import { workerAppCopy } from "@/lib/welcome-desk/worker-app-copy"
 import { loadWorkerAppData } from "@/lib/welcome-desk/worker-app-server"
+import { pendingReceipts } from "@/lib/welcome-desk/shared-documents"
+import { listWorkerSharedDocuments } from "@/lib/welcome-desk/shared-documents-server"
 
 export const dynamic = "force-dynamic"
 
@@ -77,10 +80,11 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
   const app = workerAppCopy[language]
   // One training or company rule opens on its own tab (`?training=<assignment>`).
   const openTrainingId = (tab === "trainings" || tab === "conditions") && typeof rawTraining === "string" && isUuid(rawTraining) ? rawTraining : null
-  const [trainings, data, openTraining] = await Promise.all([
+  const [trainings, data, openTraining, sharedDocuments] = await Promise.all([
     listWorkerTrainings(invite.caseId, invite.ownerId),
     loadWorkerAppData(invite.caseId, invite.ownerId),
     openTrainingId ? getWorkerTraining(invite.caseId, invite.ownerId, openTrainingId) : Promise.resolve(null),
+    listWorkerSharedDocuments(invite.caseId, invite.ownerId),
   ])
   const courses = (trainings ?? []).filter((item) => !item.readConfirm)
   const rules = (trainings ?? []).filter((item) => item.readConfirm)
@@ -92,6 +96,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
     deadlines: data.deadlines,
     messages: data.messages,
     steps: steps.map((step) => ({ key: step.key, status: step.status, referralOnly: step.referralOnly })),
+    pendingReceipts: pendingReceipts(sharedDocuments),
   })
   const badges = workerBadges(feed)
   const base = `/${locale}/welcome-desk/join/${encodeURIComponent(token)}`
@@ -107,6 +112,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
     if (item.kind === "training_due") return { title: item.title, hint: item.dueDate ? fill(app.trainingDue, { date: formatDate(item.dueDate) }) : app.trainingNoDue }
     if (item.kind === "deadline") return { title: app.deadlineKinds[item.deadlineKind] ?? item.deadlineKind, hint: fill(app.deadlineTitle, { date: formatDate(item.dueDate) }) }
     if (item.kind === "message") return { title: app.messageNew, hint: null }
+    if (item.kind === "receipts_pending") return { title: fill(app.receiptsPending, { n: item.count }), hint: null }
     return { title: fill(app.documentsMissing, { n: item.count }), hint: null }
   }
 
@@ -156,9 +162,9 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
             <WorkerInstallButton label={app.install} iosHint={app.installIos} />
           </div>
         ) : tab === "documents" ? (
-          <div className="space-y-3">
+          <div className="space-y-5">
+            <WorkerSharedDocuments token={token} language={language} items={sharedDocuments} />
             <WorkerJoin token={token} language={language} items={invite.checklist} art9OnFile={invite.art9OnFile} view="documents" />
-            <p className="text-xs text-slate-500">{app.companyDocsSoon}</p>
           </div>
         ) : shownTraining ? (
           <WorkerTrainingView training={shownTraining} token={token} fallbackLanguage={language} backHref={href(tab)} />

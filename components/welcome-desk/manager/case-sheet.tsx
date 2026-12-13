@@ -19,6 +19,7 @@ import {
   type SiteCase,
 } from "./types"
 import { PayrollSection } from "./payroll-section"
+import { SharedDocumentsSection } from "./shared-documents-section"
 
 function evidenceStatus(status: string, copy: ManagerCopy) {
   switch (status) {
@@ -196,6 +197,8 @@ export function ManagerCaseSheet({
                 locale={locale}
                 refreshKey={selectedCase.checklist.map((step) => step.status).join(",")}
               />
+
+              <SharedDocumentsSection caseId={selectedCase.id} locale={locale} />
 
               <section>
                 <h2 className="mb-3 text-sm font-semibold text-slate-900">{copy.documents}</h2>

@@ -26,6 +26,7 @@ export type FeedItem =
   | { kind: "deadline"; id: string; deadlineKind: string; dueDate: string; overdue: boolean; tab: "conditions" }
   | { kind: "message"; id: string; createdAt: string; tab: "chat" }
   | { kind: "documents_missing"; id: string; count: number; tab: "documents" }
+  | { kind: "receipts_pending"; id: string; count: number; tab: "documents" }
 
 /** Deadlines within this many days are shown to the worker. */
 export const DEADLINE_HORIZON_DAYS = 60
@@ -45,6 +46,8 @@ export function buildWorkerFeed(input: {
   deadlines: readonly FeedDeadline[]
   messages: readonly FeedMessage[]
   steps: readonly FeedStep[]
+  /** Documents the employer shared that still wait for the worker's receipt confirmation. */
+  pendingReceipts?: number
   today?: string
 }): FeedItem[] {
   const today = input.today ?? new Date().toISOString().slice(0, 10)
@@ -71,6 +74,8 @@ export function buildWorkerFeed(input: {
   const unanswered = sorted.filter((message) => message.senderRole === "manager" && (!lastWorker || message.createdAt > lastWorker.createdAt))
   const latest = unanswered.at(-1)
   if (latest) items.push({ item: { kind: "message", id: latest.id, createdAt: latest.createdAt, tab: "chat" }, sort: latest.createdAt.slice(0, 10), urgent: true })
+
+  if ((input.pendingReceipts ?? 0) > 0) items.push({ item: { kind: "receipts_pending", id: "receipts", count: input.pendingReceipts ?? 0, tab: "documents" }, sort: "9999-12-29", urgent: false })
 
   const missing = input.steps.filter((step) => !step.referralOnly && (step.status === "todo" || step.status === "blocked")).length
   if (missing > 0) items.push({ item: { kind: "documents_missing", id: "documents", count: missing, tab: "documents" }, sort: "9999-12-30", urgent: false })
