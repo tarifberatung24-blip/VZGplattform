@@ -1,0 +1,5 @@
+{$QWEN_DOMAIN} {
+  @blocked not remote_ip {$HORIZON_ALLOWED_IPS}
+  respond @blocked 403
+  reverse_proxy qwen-extractor:8080
+}
