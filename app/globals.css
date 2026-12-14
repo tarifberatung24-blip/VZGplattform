@@ -2511,54 +2511,87 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 }
 
 /* Feature card demo B. From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/selfish-owl-57
-   MIT License, Copyright (c) gharsh11032000 (Harsh Gupta). Scoped as .fc-flip; a dark counterpart for the dark theme. */
+   MIT License, Copyright (c) gharsh11032000 (Harsh Gupta). Scoped as .fc-flip.
+   Front: a photo. Back: the framed look of demo A (inset border that turns in, centred text,
+   spaced uppercase CTA) in HORIZON navy/blue instead of gold. */
 .fc-flip {
-  --fc-flip-bg: #f2f2f2;
-  --fc-flip-title: #333;
-  --fc-flip-text: #666;
+  --fc-flip-bg: #ffffff;
+  --fc-flip-title: #0b1a33;
+  --fc-flip-text: #475569;
+  --fc-flip-accent: #003f88;
+  --fc-flip-line: rgb(0 63 136 / 0.55);
   position: relative;
   display: flex;
   height: 100%;
-  min-height: 22rem;
+  min-height: 24rem;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 10px;
-  background-color: var(--fc-flip-bg);
+  border-radius: 14px;
+  background-color: #05060f;
   perspective: 1000px;
-  box-shadow: 0 0 0 5px #ffffff80;
+  box-shadow: 0 0 0 1px rgb(0 63 136 / 0.12), 0 18px 40px -24px rgb(0 31 68 / 0.45);
   transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
-.dark .fc-flip { --fc-flip-bg: #10163a; --fc-flip-title: #eef1ff; --fc-flip-text: #a7b0d4; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.06); }
-.fc-flip__front { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; color: var(--fc-flip-title); transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-.fc-flip__icon { width: 48px; height: 48px; }
-.fc-flip__front-label { font-size: 0.875rem; font-weight: 600; color: var(--fc-flip-text); }
-.fc-flip:is(:hover, :focus-within) { transform: scale(1.05); box-shadow: 0 8px 16px rgba(255, 255, 255, 0.2); }
+.dark .fc-flip {
+  --fc-flip-bg: #0b1030;
+  --fc-flip-title: #eef1ff;
+  --fc-flip-text: #a7b0d4;
+  --fc-flip-accent: #9aaeff;
+  --fc-flip-line: rgb(154 174 255 / 0.55);
+  box-shadow: 0 0 0 1px rgb(154 174 255 / 0.14), 0 18px 40px -24px rgb(0 0 0 / 0.8);
+}
+.fc-flip__front { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #eef1ff; transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.fc-flip__front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(5 6 15 / 0) 45%, rgb(5 6 15 / 0.82) 100%); pointer-events: none; }
+.fc-flip__media, .fc-flip__img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fc-flip__img { object-fit: cover; }
+.fc-flip__front:not(:has(picture)) { background: radial-gradient(120% 90% at 50% 30%, #1b2a7a 0%, #0b1030 55%, #05060f 100%); }
+.fc-flip__icon { width: 56px; height: 56px; color: #9aaeff; }
+.fc-flip__front-label { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #eef1ff; }
+.fc-flip:is(:hover, :focus-within) { transform: scale(1.04); }
 .fc-flip__content {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   overflow-y: auto;
-  padding: 1.5rem;
+  padding: 2.25rem 2rem 1.5rem;
+  text-align: center;
   background-color: var(--fc-flip-bg);
   transform: rotateX(-90deg);
   transform-origin: bottom;
   transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
+.fc-flip__border {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--fc-flip-line);
+  opacity: 0;
+  transform: rotate(10deg);
+  transition: all 0.5s ease-in-out 0.2s;
+  pointer-events: none;
+}
 .fc-flip:is(:hover, :focus-within) .fc-flip__content { transform: rotateX(0deg); }
 .fc-flip:is(:hover, :focus-within) .fc-flip__front { scale: 0; }
-.fc-flip__label { font-size: 0.8rem; font-weight: 600; color: var(--fc-flip-text); }
-.fc-flip__title { margin-top: 0.5rem; font-size: 1.35rem; font-weight: 700; line-height: 1.25; color: var(--fc-flip-title); text-wrap: balance; }
-.fc-flip__description { margin-top: 0.65rem; font-size: 0.875rem; line-height: 1.5; color: var(--fc-flip-text); }
-.fc-flip__links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: auto; padding-top: 0.75rem; }
-.fc-flip__cta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; font-size: 0.875rem; font-weight: 700; color: var(--primary-text); }
+.fc-flip:is(:hover, :focus-within) .fc-flip__border { inset: 12px; opacity: 1; transform: rotate(0); }
+.fc-flip__label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fc-flip-accent); }
+.fc-flip__title { margin-top: 0.75rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--fc-flip-title); text-wrap: balance; }
+.fc-flip__description { margin-top: 0.7rem; font-size: 0.875rem; line-height: 1.6; color: var(--fc-flip-text); }
+.fc-flip__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-top: auto; padding-top: 0.9rem; letter-spacing: 6px; transition: letter-spacing 0.5s ease-in-out 0.3s; }
+.fc-flip:is(:hover, :focus-within) .fc-flip__links { letter-spacing: 2.5px; }
+.fc-flip__cta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: inherit; color: var(--fc-flip-accent); }
 .fc-flip__cta:hover, .fc-flip__cta:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+/* No hover on touch screens: photo on top, the open back below it. */
 @media (hover: none) {
-  .fc-flip { display: block; min-height: 0; }
+  .fc-flip { display: block; min-height: 0; background-color: var(--fc-flip-bg); }
+  .fc-flip .fc-flip__front { position: relative; display: flex; aspect-ratio: 16 / 10; scale: 1; }
   .fc-flip .fc-flip__content { position: relative; inset: auto; width: 100%; overflow: visible; transform: none; transition: none; }
-  .fc-flip .fc-flip__front { display: none; }
+  .fc-flip .fc-flip__border { inset: 10px; opacity: 1; transform: none; transition: none; }
+  .fc-flip .fc-flip__links { letter-spacing: 2px; }
+  .fc-flip .fc-flip__label { display: none; }
   .fc-flip:is(:hover, :focus-within) { transform: none; }
+  .fc-flip:is(:hover, :focus-within) .fc-flip__front { scale: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fc-frame, .fc-frame *, .fc-flip, .fc-flip * { transition: none !important; animation: none !important; }

@@ -28,6 +28,7 @@ import { BrandText } from "@/components/brand/horizon-wordmark"
 import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { premiumHomeCopy, type HomeFeatureId, type PlatformNodeId } from "@/lib/home/premium-copy"
 import { FlipCard, FrameCard } from "@/components/marketing/feature-card-variants"
+import type { BrandImage } from "@/components/brand/brand-picture"
 
 /** Card style: the current glass cards, or one of the two Uiverse demos (`/?cards=frame|flip`). */
 export type FeatureCardStyle = "glass" | "frame" | "flip"
@@ -44,6 +45,15 @@ const featureRoutes: Record<HomeFeatureId, string> = {
   letters: "/documents",
   tax: "/steuer",
   radar: "/vertraege",
+}
+
+/**
+ * Front photos of the flip cards. Interim: the two brand photos that already fit;
+ * the other cards show their icon until their own photos are added.
+ */
+const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
+  letters: "documents-desk",
+  tax: "finance-dashboard",
 }
 
 const featureIcons: Record<HomeFeatureId, LucideIcon> = {
@@ -129,6 +139,7 @@ export function HomeDoors() {
                         href={localizedPath(featureRoutes[feature.id], locale)}
                         emailHref={localizedPath(EMAIL_CONNECT_PATH, locale)}
                         headingId={headingId}
+                        image={featureImages[feature.id]}
                       />
                     )
                   })()
