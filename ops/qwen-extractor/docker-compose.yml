@@ -18,14 +18,37 @@ services:
       - "1"
       - --api-key
       - ${QWEN_API_KEY:?Set QWEN_API_KEY in .env}
-    ports:
-      - "127.0.0.1:8080:8080"
+    expose:
+      - "8080"
     volumes:
       - ./models:/models:ro
-    mem_limit: 3500m
+    mem_limit: 2800m
     cpus: 2.0
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
       - /tmp:size=128m
+
+  qwen-gateway:
+    image: caddy:2
+    container_name: horizon-qwen-gateway
+    restart: unless-stopped
+    depends_on:
+      - qwen-extractor
+    environment:
+      QWEN_DOMAIN: ${QWEN_DOMAIN:?Set QWEN_DOMAIN in .env}
+      HORIZON_ALLOWED_IPS: ${HORIZON_ALLOWED_IPS:?Set Horizon egress IP/CIDR in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy_data:
+  caddy_config:
