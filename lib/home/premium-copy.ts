@@ -72,14 +72,14 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     features: [
       {
         id: "scanner",
-        label: "Smart Mobile Scanner",
+        label: "HORIZON Scanner",
         headline: "Всички важни документи. Директно от телефона ти.",
         body: "Сканирай писма, договори и други документи с камерата на телефона си. Автоматичното разпознаване на страниците, корекцията на изображението и многостраничното сканиране превръщат хартиените документи в подредени дигитални файлове.",
         cta: "Сканирай документ",
       },
       {
         id: "intelligence",
-        label: "AI Document Intelligence",
+        label: "HORIZON Document Intelligence",
         headline: "От сложния документ до ясната информация.",
         body: "Качи документ и остави HORIZON да извлече и структурира наличната информация. Разпознавай важни данни, преглеждай съдържанието и откривай липсващи или непотвърдени полета, преди да продължиш.",
         cta: "Качи документ",
@@ -155,14 +155,14 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     features: [
       {
         id: "scanner",
-        label: "Smart Mobile Scanner",
+        label: "HORIZON Scanner",
         headline: "Alle wichtigen Dokumente. Direkt von deinem Handy.",
         body: "Scanne Briefe, Verträge und andere Dokumente mit der Handykamera. Automatische Seitenerkennung, Bildkorrektur und mehrseitiges Scannen machen aus Papier geordnete digitale Dateien.",
         cta: "Dokument scannen",
       },
       {
         id: "intelligence",
-        label: "AI Document Intelligence",
+        label: "HORIZON Document Intelligence",
         headline: "Vom komplexen Dokument zur klaren Information.",
         body: "Lade ein Dokument hoch und lass HORIZON die vorhandenen Informationen auslesen und strukturieren. Erkenne wichtige Daten, prüfe den Inhalt und finde fehlende oder unbestätigte Angaben, bevor du weitermachst.",
         cta: "Dokument hochladen",

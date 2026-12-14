@@ -20,6 +20,7 @@
  */
 
 import Link from "next/link"
+import type { CSSProperties } from "react"
 import { ArrowRight, type LucideIcon } from "lucide-react"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { BrandPicture, type BrandImage } from "@/components/brand/brand-picture"
@@ -35,6 +36,8 @@ export type FeatureCardProps = {
   image?: BrandImage
   /** Daylight photo for the light theme only; the dark theme keeps `image` or the icon. */
   lightImage?: BrandImage
+  /** CSS object-position of the photo (default: right of centre). */
+  imagePosition?: string
 }
 
 export function FrameCard({ feature, Icon, href, emailHref, headingId }: FeatureCardProps) {
@@ -75,9 +78,13 @@ export function FrameCard({ feature, Icon, href, emailHref, headingId }: Feature
 
 const FLIP_SIZES = "(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"
 
-export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lightImage }: FeatureCardProps) {
+export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lightImage, imagePosition }: FeatureCardProps) {
   return (
-    <article aria-labelledby={headingId} className="fc-flip">
+    <article
+      aria-labelledby={headingId}
+      className="fc-flip"
+      style={imagePosition ? ({ "--fc-pos": imagePosition } as CSSProperties) : undefined}
+    >
       <span className="fc-flip__front" aria-hidden="true">
         {lightImage ? (
           <BrandPicture

@@ -53,6 +53,7 @@ const featureRoutes: Record<HomeFeatureId, string> = {
  */
 const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-letter",
+  intelligence: "scanner-letter",
   letters: "documents-desk",
   tax: "finance-dashboard",
 }
@@ -60,7 +61,13 @@ const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
 /** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
 const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-daylight",
+  intelligence: "scanner-daylight",
   radar: "radar-daylight",
+}
+
+/** Crop of a shared photo: Scanner shows the phone (right), Document Intelligence the laptop and documents (left). */
+const featureImagePosition: Partial<Record<HomeFeatureId, string>> = {
+  intelligence: "0% 50%",
 }
 
 const featureIcons: Record<HomeFeatureId, LucideIcon> = {
@@ -148,6 +155,7 @@ export function HomeDoors() {
                         headingId={headingId}
                         image={featureImages[feature.id]}
                         lightImage={featureLightImages[feature.id]}
+                        imagePosition={featureImagePosition[feature.id]}
                       />
                     )
                   })()
