@@ -14,6 +14,7 @@ on the right) that replaced the first WhatsApp upload, so he fits every crop.
 | mobile-app | 640, 1024, 1600 | home, app teaser |
 | scanner-letter | 640, 1024, 1344 | home, flip card "HORIZON Scanner" (owner's image, 1344x756, no upscaling) |
 | radar-daylight | 640, 1024, 1587 | home, flip card "Radar", light theme only (generated in the Berlin daylight style, 1587x2245) |
+| tax-benefits-dark / tax-benefits-light | 640, 1024, 1600 (3:2) | home, flip card "Steuererklärung / Jobcenter / Arbeitsamt", dark and light theme (owner's images, master 2496x1664) |
 | scanner-daylight | 640, 1024, 1600 | home, flip card "HORIZON Scanner", light theme only (owner's daylight image, master 2576x1449) |
 
 How the derived files are made:

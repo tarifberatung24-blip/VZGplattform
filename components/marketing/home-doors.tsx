@@ -55,19 +55,21 @@ const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-letter",
   intelligence: "scanner-letter",
   letters: "documents-desk",
-  tax: "finance-dashboard",
+  tax: "tax-benefits-dark",
 }
 
 /** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
 const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-daylight",
   intelligence: "scanner-daylight",
+  tax: "tax-benefits-light",
   radar: "radar-daylight",
 }
 
-/** Crop of a shared photo: Scanner shows the phone (right), Document Intelligence the laptop and documents (left). */
+/** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence the laptop and documents (left), Tax the laptop screen (centre). */
 const featureImagePosition: Partial<Record<HomeFeatureId, string>> = {
   intelligence: "0% 50%",
+  tax: "44% 50%",
 }
 
 const featureIcons: Record<HomeFeatureId, LucideIcon> = {
