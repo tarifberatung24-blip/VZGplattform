@@ -94,6 +94,11 @@ export type ControlTowerCopy = {
   historyCompactEmpty: string
   moreToolsHeading: string
   moreTools: Record<"inkasso" | "schufa" | "taxes" | "vollmacht" | "email" | "forum" | "dashboard", string>
+  subtitle: string
+  hubLines: [string, string]
+  mapLabel: string
+  pillars: Record<"cases" | "deadlines" | "ai" | "review" | "history", string>
+  titleBlock: { drawing: string; spec: string; sheet: string; scale: string }
   statusLabels: Record<string, string>
 }
 
@@ -229,6 +234,11 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     historyCompactEmpty: "Тук ще виждаш какво е направено, щом започнеш.",
     moreToolsHeading: "Още инструменти",
     moreTools: { inkasso: "Инкасо проверка", schufa: "SCHUFA", taxes: "Данъци", vollmacht: "Пълномощно", email: "Имейл", forum: "Форум", dashboard: "Класически преглед" },
+    subtitle: "Целият ти дигитален живот в Германия. Под един покрив.",
+    hubLines: ["ЦЕНТРАЛЕН", "КОМАНДЕН ЦЕНТЪР"],
+    mapLabel: "Карта на Control Tower",
+    pillars: { cases: "Случаи и документи", deadlines: "Срокове и известия", ai: "AI анализи и задачи", review: "Преглед и потвърждение", history: "История и напредък" },
+    titleBlock: { drawing: "ТЕХНИЧЕСКИ ЧЕРТЕЖ — HORIZON CONTROL TOWER", spec: "СПЕЦИФИКАЦИОНЕН ЧЕРТЕЖ", sheet: "ЛИСТ 01 ОТ 01", scale: "МАЩАБ 1:1" },
     statusLabels: {
       draft: "Чернова",
       active: "Активен",
@@ -381,6 +391,11 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     historyCompactEmpty: "Hier siehst du, was erledigt wurde, sobald du loslegst.",
     moreToolsHeading: "Weitere Werkzeuge",
     moreTools: { inkasso: "Inkasso-Check", schufa: "SCHUFA", taxes: "Steuern", vollmacht: "Vollmacht", email: "E-Mail", forum: "Forum", dashboard: "Klassische Übersicht" },
+    subtitle: "Dein ganzes digitales Leben in Deutschland. Unter einem Dach.",
+    hubLines: ["ZENTRALE", "LEITSTELLE"],
+    mapLabel: "Übersichtskarte der Steuerzentrale",
+    pillars: { cases: "Fälle und Dokumente", deadlines: "Fristen und Hinweise", ai: "KI-Analysen und Aufgaben", review: "Prüfen und bestätigen", history: "Verlauf und Fortschritt" },
+    titleBlock: { drawing: "TECHNISCHE ZEICHNUNG — HORIZON CONTROL TOWER", spec: "SPEZIFIKATIONSZEICHNUNG", sheet: "BLATT 01 VON 01", scale: "MASSSTAB 1:1" },
     statusLabels: {
       draft: "Entwurf",
       active: "Aktiv",
