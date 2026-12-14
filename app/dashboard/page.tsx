@@ -26,7 +26,7 @@ const OVERVIEW_VIEW = "overview"
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -98,9 +98,15 @@ export default async function DashboardPage({
       chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
       supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
     ])
+    // `?case=<id>` continues one of the caller's own cases in the chat. It is read
+    // with the caller's session; anything that is not theirs is simply not shown.
+    const continued = chatEngine.repository && typeof params.case === "string" && UUID_PATTERN.test(params.case)
+      ? await chatEngine.repository.getMine(params.case)
+      : null
     return <ChatDashboard
       firstName={user.user_metadata?.first_name}
       claimRequestId={params.claim ?? null}
+      initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}
       recentCases={(chatCases.data ?? [])
         .filter((item) => item.status !== "completed" && item.status !== "cancelled")
         .slice(0, 3)

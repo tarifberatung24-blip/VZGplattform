@@ -44,25 +44,20 @@ export type NavGroup = {
   items: readonly NavDestination[]
 }
 
+/**
+ * Chat-first consumer dashboard: the chat (`/dashboard`) is the only consumer entry point.
+ * Former consumer destinations for the same functions (Помощник/guide, documents, Inkasso,
+ * SCHUFA, contracts, taxes, forum) are no longer listed; their routes still exist (or redirect
+ * to the chat, see `lib/navigation/chat-first.ts`). Control Tower stays as the admin/B2B layer;
+ * account and service settings stay reachable.
+ */
 export const navGroups: readonly NavGroup[] = [
   {
     id: "workspace",
     labelKey: "workspace",
     items: [
-      { id: "controlTower", href: "/control-tower", labelKey: "controlTower" },
       { id: "dashboard", href: "/dashboard", labelKey: "dashboard" },
-      { id: "guide", href: "/guide", labelKey: "guide" },
-      { id: "documents", href: "/documents", labelKey: "documents" },
-      { id: "inkasso", href: "/pruefung", labelKey: "inkasso" },
-      { id: "schufa", href: "/schufa", labelKey: "schufa" },
-    ],
-  },
-  {
-    id: "finance",
-    labelKey: "finance",
-    items: [
-      { id: "contracts", href: "/vertraege", labelKey: "contracts" },
-      { id: "taxes", href: "/steuer", labelKey: "taxes" },
+      { id: "controlTower", href: "/control-tower", labelKey: "controlTower" },
     ],
   },
   {
@@ -79,22 +74,19 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { id: "email", href: "/konto/integrationen/email", labelKey: "email" },
       { id: "vollmacht", href: "/konto/vollmacht", labelKey: "vollmacht" },
-      { id: "forum", href: "/forum", labelKey: "forum" },
     ],
   },
 ]
 
 /**
  * Mobile bottom bar destinations, in order. Slot 5 is the "More" trigger, which is not a
- * destination and is rendered separately. Steuern, Finanzbildung, Profil, Sicherheit and the app
- * actions live under "More". Inkasso is primary so a letter with a deadline
- * is reachable immediately, without opening another menu.
+ * destination and is rendered separately. The chat comes first: it is the consumer entry point.
  */
 export const mobilePrimaryIds: readonly NavDestinationId[] = [
+  "dashboard",
   "controlTower",
-  "guide",
-  "documents",
-  "inkasso",
+  "vollmacht",
+  "profile",
 ]
 
 export const navDestinations: readonly NavDestination[] = navGroups.flatMap((group) => group.items)

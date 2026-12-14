@@ -8,8 +8,9 @@ export const runtime = "nodejs"
 /**
  * POST /api/horizon/chat — one text turn of the chat-first dashboard.
  *
- * Opens (or continues) the caller's conversation case and asks the Agent Runs
- * Engine for a run. The run is planned by the Conductor and persisted as
+ * Opens (or continues) the caller's conversation case, asks for data the case's
+ * module strictly requires and does not have yet (`status: "missing_fields"`), and
+ * otherwise asks the Agent Runs Engine for a run. The run is planned by the Conductor and persisted as
  * `awaiting_approval`; this route never calls a model and never approves or
  * executes anything. The user's decision goes through the engine's existing
  * `/api/horizon/agent-runs/[id]/decision` route, and execution stays with the
@@ -28,6 +29,7 @@ const STATUS: Record<ChatTurnErrorCode, number> = {
   INVALID_CHAT_REQUEST: 400,
   CASE_NOT_FOUND: 404,
   CASE_UNAVAILABLE: 502,
+  FIELDS_NOT_SAVED: 502,
   RUN_UNAVAILABLE: 502,
 }
 
@@ -56,16 +58,19 @@ export async function POST(request: Request) {
   const turn = await startChatTurn(parsed.data, { cases: engine.service.cases, runs: engine.service })
   if (!turn.ok) return NextResponse.json({ code: turn.code }, { status: STATUS[turn.code] })
 
+  const headers = { "Cache-Control": "no-store" }
+  if (turn.status === "missing_fields") {
+    return NextResponse.json({ status: "missing_fields", caseId: turn.caseId, fields: turn.fields }, { status: 200, headers })
+  }
+
   return NextResponse.json(
     {
+      status: "run",
       caseId: turn.caseId,
       run: { id: turn.run.id, status: turn.run.status, traceId: turn.run.traceId },
       duplicate: turn.duplicate,
       messageFiled: turn.messageFiled,
     },
-    {
-      status: turn.duplicate ? 200 : 201,
-      headers: { "Cache-Control": "no-store", "x-horizon-trace-id": turn.run.traceId },
-    },
+    { status: turn.duplicate ? 200 : 201, headers: { ...headers, "x-horizon-trace-id": turn.run.traceId } },
   )
 }

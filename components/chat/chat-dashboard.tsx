@@ -16,13 +16,15 @@ import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, classifyExplainResponse } from "@/lib/chat/letter-turn"
-import { chatReducer, initialChatState, isRunActive, type ChatItem } from "@/lib/chat/state"
+import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem } from "@/lib/chat/state"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 
 export type ChatDashboardProps = {
   firstName?: string | null
   /** A service request to attach to the account after sign-up (`?claim=`). */
   claimRequestId?: string | null
+  /** A case the user continues here (`?case=<id>`), already checked as theirs on the server. */
+  initialCase?: { id: string; title: string } | null
   recentCases: Array<{ id: string; title: string }>
   recentLetters: Array<{ id: string; original_filename: string }>
 }
@@ -48,14 +50,14 @@ const asJson = (value: unknown): Json => (value && typeof value === "object" && 
  * screen has no file manager. Everything else the old home offered (cases,
  * letters, "Mehr") stays one tap away below the conversation.
  */
-export function ChatDashboard({ firstName, claimRequestId, recentCases, recentLetters }: ChatDashboardProps) {
+export function ChatDashboard({ firstName, claimRequestId, initialCase = null, recentCases, recentLetters }: ChatDashboardProps) {
   const { locale, t } = useLanguage()
   const copy = t.chat
   const [state, dispatch] = useReducer(chatReducer, initialChatState)
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
-  const caseIdRef = useRef<string | null>(null)
+  const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
   const claimStatus = useClaimRequest(claimRequestId, locale)
@@ -110,12 +112,8 @@ export function ChatDashboard({ firstName, claimRequestId, recentCases, recentLe
     }
   }
 
-  async function sendText(text: string) {
-    const message = text.trim()
-    if (!message || sending) return
-    setSending(true)
-    setDraft("")
-    add({ id: nextId(), kind: "user", text: message })
+  /** One turn to the chat route. Returns whether the engine took it, or the server wants data first. */
+  async function postTurn(message: string, clientTurnId: string, options: { fields?: Record<string, string>; missingId?: string } = {}) {
     try {
       const response = await fetch("/api/horizon/chat", {
         method: "POST",
@@ -123,26 +121,57 @@ export function ChatDashboard({ firstName, claimRequestId, recentCases, recentLe
         body: JSON.stringify({
           message,
           locale,
-          clientTurnId: crypto.randomUUID(),
+          clientTurnId,
           ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}),
+          ...(options.fields ? { fields: options.fields } : {}),
         }),
       })
       const payload = asJson(await response.json().catch(() => null))
+      if (response.ok && typeof payload.caseId === "string" && payload.status === "missing_fields") {
+        caseIdRef.current = payload.caseId
+        const keys = Array.isArray(payload.fields)
+          ? payload.fields.map((field) => asJson(field).key).filter((key): key is string => typeof key === "string")
+          : []
+        if (options.missingId) dispatch({ type: "patch_missing", id: options.missingId, patch: { keys, busy: false } })
+        else add({ id: `missing-${clientTurnId}`, kind: "missing", caseId: payload.caseId, message, clientTurnId, keys, busy: false, done: false })
+        return "missing" as const
+      }
       const run = asJson(payload.run)
       if (!response.ok || typeof run.id !== "string" || typeof payload.caseId !== "string") {
         // A conversation that is gone is dropped, so the next message opens a fresh one.
         if (payload.code === "CASE_NOT_FOUND") caseIdRef.current = null
         say(errorText(payload.code))
-        return
+        return "error" as const
       }
       caseIdRef.current = payload.caseId
       add({ id: `run-${run.id}`, kind: "run", runId: run.id, caseId: payload.caseId, status: String(run.status ?? "queued"), busy: false })
       if (payload.messageFiled === false) say(copy.notFiled)
+      return "run" as const
     } catch {
       say(copy.errors.generic)
+      return "error" as const
+    }
+  }
+
+  async function sendText(text: string) {
+    const message = text.trim()
+    if (!message || sending) return
+    setSending(true)
+    setDraft("")
+    add({ id: nextId(), kind: "user", text: message })
+    try {
+      await postTurn(message, crypto.randomUUID())
     } finally {
       setSending(false)
     }
+  }
+
+  /** The answers resend the same turn, so the message and the run stay one and the same. */
+  async function answerMissing(item: MissingItem, values: Record<string, string>) {
+    dispatch({ type: "patch_missing", id: item.id, patch: { busy: true } })
+    const outcome = await postTurn(item.message, item.clientTurnId, { fields: values, missingId: item.id })
+    if (outcome === "run") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false, done: true } })
+    else if (outcome === "error") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false } })
   }
 
   const refreshRun = useCallback(async (runId: string) => {
@@ -230,6 +259,16 @@ export function ChatDashboard({ firstName, claimRequestId, recentCases, recentLe
         <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.welcome}</p>
       </header>
 
+      {initialCase ? (
+        <Link
+          href={localizedPath(`/guide/${initialCase.id}`, locale)}
+          className={cn(glassSurface, "inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-full px-4 text-sm font-medium text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        >
+          <span className="truncate">{copy.caseLabel.replace("{title}", initialCase.title)}</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
+
       {claimStatus ? (
         <p role="status" className={cn(glassSurface, "rounded-[var(--radius)] px-4 py-3 text-sm text-[color:var(--text)]")}>
           {claimStatus}
@@ -238,7 +277,7 @@ export function ChatDashboard({ firstName, claimRequestId, recentCases, recentLe
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
         {state.items.map((item) => (
-          <ChatBubble key={item.id} item={item} onDecide={decide} onRefresh={refreshRun} />
+          <ChatBubble key={item.id} item={item} onDecide={decide} onRefresh={refreshRun} onAnswer={answerMissing} />
         ))}
         <div ref={endRef} />
       </section>
@@ -315,10 +354,12 @@ function ChatBubble({
   item,
   onDecide,
   onRefresh,
+  onAnswer,
 }: {
   item: ChatItem
   onDecide: (runId: string, decision: "approve" | "reject") => void
   onRefresh: (runId: string) => void
+  onAnswer: (item: MissingItem, values: Record<string, string>) => void
 }) {
   const { locale, t } = useLanguage()
   const copy = t.chat
@@ -365,6 +406,8 @@ function ChatBubble({
     )
   }
 
+  if (item.kind === "missing") return <MissingFields item={item} onAnswer={onAnswer} />
+
   const status = item.status as keyof typeof copy.run.status
   const waiting = item.status === "awaiting_approval" || item.status === "paused"
   return (
@@ -401,6 +444,53 @@ function ChatBubble({
         </>
       ) : null}
     </GlassCard>
+  )
+}
+
+/**
+ * The question for data a case strictly needs. It appears in the conversation, one
+ * field per missing key, and the answer resends the same turn.
+ */
+function MissingFields({
+  item,
+  onAnswer,
+}: {
+  item: MissingItem
+  onAnswer: (item: MissingItem, values: Record<string, string>) => void
+}) {
+  const { t } = useLanguage()
+  const copy = t.chat
+  const [values, setValues] = useState<Record<string, string>>({})
+  const labelFor = (key: string) => (key in copy.fields ? copy.fields[key as keyof typeof copy.fields] : copy.fields.generic)
+
+  if (item.done) {
+    return <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>{copy.missing.answered}</p>
+  }
+
+  const ready = item.keys.length > 0 && item.keys.every((key) => (values[key] ?? "").trim().length > 0)
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready && !item.busy) onAnswer(item, Object.fromEntries(item.keys.map((key) => [key, (values[key] ?? "").trim()])))
+      }}
+      className={cn(glassSurface, "max-w-[95%] space-y-3 self-start rounded-[var(--radius)] rounded-bl-md p-4")}
+    >
+      <p className="text-sm font-semibold text-[color:var(--text)]">{copy.missing.title}</p>
+      {item.keys.map((key) => (
+        <label key={key} className="block space-y-1">
+          <span className="text-xs text-[color:var(--text-muted)]">{labelFor(key)}</span>
+          <input
+            value={values[key] ?? ""}
+            onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
+            maxLength={200}
+            disabled={item.busy}
+            className="min-h-11 w-full rounded-2xl border border-white/60 bg-white/70 px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+          />
+        </label>
+      ))}
+      <PillButton type="submit" variant="accent" icon={ArrowRight} disabled={!ready || item.busy}>{copy.missing.submit}</PillButton>
+    </form>
   )
 }
 
@@ -459,7 +549,7 @@ function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCase
         <div className="divide-y divide-white/40">
           <h2 className="px-4 pt-3 pb-1 text-xs font-medium tracking-[0.14em] text-[color:var(--text-muted)] uppercase">{copy.title}</h2>
           {cases.map((item) => (
-            <Link key={item.id} href={localizedPath(`/guide/${item.id}`, locale)} className={link}>
+            <Link key={item.id} href={`${localizedPath("/dashboard", locale)}?case=${item.id}`} className={link}>
               <span className="min-w-0 flex-1 truncate">{item.title}</span>
               <Badge>{copy.cases}</Badge>
             </Link>
@@ -474,6 +564,10 @@ function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCase
         </div>
       ) : null}
       <div className={cn("flex flex-wrap", cases.length > 0 || letters.length > 0 ? "border-t border-white/40" : "")}>
+        <Link href={localizedPath("/documents", locale)} className={cn(link, "flex-1")}>
+          <FileText className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
+          {copy.allLetters}
+        </Link>
         <Link href={`${localizedPath("/dashboard", locale)}?view=overview`} className={cn(link, "flex-1")}>
           <ArrowRight className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
           {copy.overview}

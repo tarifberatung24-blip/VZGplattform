@@ -572,7 +572,7 @@
   },
   "navItems": {
     "controlTower": "Steuerzentrale",
-    "dashboard": "Übersicht",
+    "dashboard": "Chat",
     "business": "Business Consultant",
     "sentinel": "SENTINEL",
     "guide": "Hilfe",
@@ -1103,6 +1103,20 @@
         "dead_letter": "Angehalten"
       }
     },
+    "missing": {
+      "title": "Dafür brauche ich noch kurz diese Angaben:",
+      "submit": "Weiter",
+      "answered": "Danke, die Angaben sind gespeichert."
+    },
+    "fields": {
+      "recipient_institution": "An welche Behörde geht es?",
+      "claim_type": "Worum geht es (Leistung oder Antrag)?",
+      "contract_provider": "Wer ist der Vertragspartner?",
+      "contract_reference": "Vertrags- oder Kundennummer",
+      "tax_year": "Für welches Steuerjahr?",
+      "generic": "Angabe"
+    },
+    "caseLabel": "Fall: {title}",
     "notFiled": "Die Nachricht konnte nicht im Fall gespeichert werden. Der Auftrag enthält sie trotzdem.",
     "errors": {
       "generic": "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.",
@@ -1116,7 +1130,8 @@
       "title": "Zuletzt",
       "cases": "Offene Fälle",
       "letters": "Briefe",
-      "overview": "Übersicht"
+      "overview": "Übersicht",
+      "allLetters": "Alle Briefe"
     }
   },
   "letterInbox": {

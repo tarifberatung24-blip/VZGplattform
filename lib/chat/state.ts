@@ -26,12 +26,26 @@ export type ChatItem =
       uploadCode: string | null
     }
   | { id: string; kind: "run"; runId: string; caseId: string; status: string; busy: boolean }
+  /** A question for data the case strictly needs; the answer resends the same turn. */
+  | {
+      id: string
+      kind: "missing"
+      caseId: string
+      message: string
+      clientTurnId: string
+      keys: string[]
+      busy: boolean
+      done: boolean
+    }
+
+export type MissingItem = Extract<ChatItem, { kind: "missing" }>
 
 export type ChatState = { items: ChatItem[] }
 
 export type ChatAction =
   | { type: "add"; item: ChatItem }
   | { type: "patch_letter"; id: string; patch: Partial<Omit<Extract<ChatItem, { kind: "letter" }>, "id" | "kind">> }
+  | { type: "patch_missing"; id: string; patch: Partial<Pick<MissingItem, "keys" | "busy" | "done">> }
   | { type: "set_run"; runId: string; patch: Partial<Pick<Extract<ChatItem, { kind: "run" }>, "status" | "busy">> }
 
 export const initialChatState: ChatState = { items: [] }
@@ -43,6 +57,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case "patch_letter":
       return {
         items: state.items.map((item) => (item.kind === "letter" && item.id === action.id ? { ...item, ...action.patch } : item)),
+      }
+    case "patch_missing":
+      return {
+        items: state.items.map((item) => (item.kind === "missing" && item.id === action.id ? { ...item, ...action.patch } : item)),
       }
     case "set_run":
       return {

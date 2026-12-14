@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
   userId: "owner-1",
   schemaReady: true,
   service: {
-    cases: { createCase: vi.fn(), addMessage: vi.fn() },
+    cases: { createCase: vi.fn(), addMessage: vi.fn(), getMine: vi.fn(), addFacts: vi.fn(), getMissingInformation: vi.fn() },
     createRun: vi.fn(),
   },
 }))
@@ -39,6 +39,9 @@ beforeEach(() => {
   state.schemaReady = true
   state.service.cases.createCase.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.service.cases.addMessage.mockReset().mockResolvedValue({ data: { id: "m-1" }, error: null })
+  state.service.cases.getMine.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
+  state.service.cases.addFacts.mockReset().mockResolvedValue({ data: [], error: null })
+  state.service.cases.getMissingInformation.mockReset().mockResolvedValue({ data: { missingFactKeys: [] }, error: null })
   state.service.createRun.mockReset().mockResolvedValue({ data: { run, duplicate: false }, error: null })
 })
 
@@ -74,6 +77,7 @@ describe("POST /api/horizon/chat", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store")
     const body = await response.json()
     expect(body).toEqual({
+      status: "run",
       caseId: CASE_ID,
       run: { id: run.id, status: "awaiting_approval", traceId: run.traceId },
       duplicate: false,
@@ -91,8 +95,23 @@ describe("POST /api/horizon/chat", () => {
     expect((await response.json()).duplicate).toBe(true)
   })
 
+  it("asks for missing data with 200 and creates no run", async () => {
+    state.service.cases.getMissingInformation.mockResolvedValue({ data: { missingFactKeys: ["tax_year"] }, error: null })
+    const response = await post({ message: "Steuer", caseId: CASE_ID })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ status: "missing_fields", caseId: CASE_ID, fields: [{ key: "tax_year" }] })
+    expect(state.service.createRun).not.toHaveBeenCalled()
+  })
+
+  it("answers 502 when the answers cannot be stored", async () => {
+    state.service.cases.addFacts.mockResolvedValue({ data: null, error: "rls" })
+    const response = await post({ message: "x", caseId: CASE_ID, fields: { tax_year: "2024" } })
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({ code: "FIELDS_NOT_SAVED" })
+  })
+
   it("answers 404 for a case that is not the caller's, exactly like a missing one", async () => {
-    state.service.createRun.mockResolvedValue({ data: null, error: "x", code: "CASE_NOT_FOUND" })
+    state.service.cases.getMine.mockResolvedValue({ data: null, error: "x" })
     const response = await post({ message: "x", caseId: CASE_ID })
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({ code: "CASE_NOT_FOUND" })

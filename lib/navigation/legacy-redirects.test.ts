@@ -25,7 +25,7 @@ describe("N7 legacy redirects", () => {
     expect(legacyRedirectTarget("/bg/uslugi")).toBe("/forum")
     expect(legacyRedirectTarget("/de/produkte")).toBe("/forum")
     expect(legacyRedirectTarget("/bg/tarife")).toBe("/versicherungen")
-    expect(legacyRedirectTarget("/de/protected/home-office")).toBe("/assistant")
+    expect(legacyRedirectTarget("/de/protected/home-office")).toBe("/dashboard")
     expect(legacyRedirectTarget("/bg/protected/security")).toBe("/konto/sicherheit")
     expect(legacyRedirectTarget("/de/onboarding/language")).toBe("/onboarding/profile")
   })
@@ -57,7 +57,8 @@ describe("N7 legacy redirects", () => {
   })
 
   it("never redirects a canonical destination", () => {
-    for (const path of ["/dashboard", "/guide", "/documents", "/vertraege", "/steuer", "/profil", "/finanzbildung", "/konto/sicherheit"]) {
+    // `/guide` now lands on the chat (chat-first dashboard, see ./chat-first.test.ts).
+    for (const path of ["/dashboard", "/guide/abc-123", "/vertraege", "/steuer", "/profil", "/finanzbildung", "/konto/sicherheit"]) {
       expect(legacyRedirectTarget(path)).toBeNull()
     }
   })

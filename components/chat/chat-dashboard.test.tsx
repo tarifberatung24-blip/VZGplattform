@@ -53,11 +53,19 @@ describe("ChatDashboard", () => {
       recentLetters: [{ id: "d1", original_filename: "brief.pdf" }],
     })
     expect(html).toContain("Kündigung Strom")
-    expect(html).toContain("/de/guide/c1")
+    expect(html).toContain("/de/dashboard?case=c1")
+    expect(html).toContain("/de/documents")
+    expect(html).toContain(de.chat.recent.allLetters)
     expect(html).toContain("brief.pdf")
     expect(html).toContain("view=brief&amp;doc=d1")
     expect(html).toContain("view=overview")
     expect(html).toContain("view=mehr")
+  })
+
+  it("shows the case a user continues, linked to its guide", () => {
+    const html = render({ initialCase: { id: "c9", title: "Steuer 2024" } })
+    expect(html).toContain("Steuer 2024")
+    expect(html).toContain("/de/guide/c9")
   })
 
   it("speaks Bulgarian on the Bulgarian page, with no German interface words", () => {

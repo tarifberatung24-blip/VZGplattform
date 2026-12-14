@@ -16,20 +16,20 @@ import {
 
 describe("auth routing", () => {
   it("keeps authenticated home navigation localized to the Control Tower", () => {
-    expect(authenticatedHomePath("bg")).toBe("/bg/control-tower")
-    expect(authenticatedHomePath("de")).toBe("/de/control-tower")
+    expect(authenticatedHomePath("bg")).toBe("/bg/dashboard")
+    expect(authenticatedHomePath("de")).toBe("/de/dashboard")
   })
 
   it("builds a localized login path with a safe return destination", () => {
     expect(localizedLoginPath("de", "/de/forum?topic=changes")).toBe("/de/auth/login?next=%2Fde%2Fforum%3Ftopic%3Dchanges")
-    expect(localizedLoginPath("bg", "//evil.example")).toBe("/bg/auth/login?next=%2Fbg%2Fcontrol-tower")
+    expect(localizedLoginPath("bg", "//evil.example")).toBe("/bg/auth/login?next=%2Fbg%2Fdashboard")
   })
 
   it("accepts local destinations and rejects external redirects", () => {
     expect(sanitizeNextPath("/protected/home-office")).toBe("/protected/home-office")
-    expect(sanitizeNextPath("//evil.example")).toBe("/control-tower")
-    expect(sanitizeNextPath("/\\evil.example")).toBe("/control-tower")
-    expect(sanitizeNextPath("https://evil.example")).toBe("/control-tower")
+    expect(sanitizeNextPath("//evil.example")).toBe("/dashboard")
+    expect(sanitizeNextPath("/\\evil.example")).toBe("/dashboard")
+    expect(sanitizeNextPath("https://evil.example")).toBe("/dashboard")
   })
 
   it("recognizes protected localized and unlocalized routes", () => {

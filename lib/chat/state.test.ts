@@ -29,6 +29,21 @@ describe("chatReducer", () => {
   })
 })
 
+describe("patch_missing", () => {
+  const missing: ChatItem = { id: "m1", kind: "missing", caseId: "c", message: "x", clientTurnId: "t", keys: ["tax_year"], busy: false, done: false }
+
+  it("updates only the missing-data question it names", () => {
+    const state = chatReducer({ items: [missing, { id: "u1", kind: "user", text: "x" }] }, { type: "patch_missing", id: "m1", patch: { busy: true } })
+    expect(state.items[0]).toMatchObject({ busy: true, done: false })
+    expect(state.items[1]).toEqual({ id: "u1", kind: "user", text: "x" })
+  })
+
+  it("marks a question answered", () => {
+    const state = chatReducer({ items: [missing] }, { type: "patch_missing", id: "m1", patch: { done: true, busy: false } })
+    expect(state.items[0]).toMatchObject({ done: true })
+  })
+})
+
 describe("isRunActive", () => {
   it("polls only while the engine may still change the run itself", () => {
     expect(isRunActive("queued")).toBe(true)

@@ -57,11 +57,20 @@ describe("HORIZON navigation model", () => {
     for (const id of mobilePrimaryIds) {
       expect(navDestinations.some((item) => item.id === id)).toBe(true)
     }
-    // Inkasso is reachable directly; E-Mail and Vollmacht stay under More.
-    expect(mobilePrimaryIds).toContain("inkasso")
-    expect(mobilePrimaryIds).not.toContain("contracts")
-    expect(mobilePrimaryIds).not.toContain("taxes")
+    // Chat-first: the chat is the first mobile destination.
+    expect(mobilePrimaryIds[0]).toBe("dashboard")
     expect(mobilePrimaryIds).not.toContain("email")
+  })
+
+  it("keeps the chat as the only consumer entry point (chat-first dashboard)", () => {
+    expect(navDestinations[0]?.href).toBe("/dashboard")
+    const hrefs = navDestinations.map((item) => item.href)
+    // Former consumer screens for functions the chat now covers are no longer navigation entries.
+    for (const removed of ["/guide", "/documents", "/pruefung", "/schufa", "/vertraege", "/steuer", "/forum"]) {
+      expect(hrefs).not.toContain(removed)
+    }
+    // Control Tower stays as the admin/B2B layer.
+    expect(hrefs).toContain("/control-tower")
   })
 
   it("replaces financial education navigation with email and Vollmacht", () => {
@@ -73,7 +82,7 @@ describe("HORIZON navigation model", () => {
   it("matches a destination and its nested routes, but not the alias parent", () => {
     expect(isDestinationActive("/dashboard", "/dashboard")).toBe(true)
     expect(isDestinationActive("/steuer/review", "/steuer")).toBe(true)
-    expect(isDestinationActive("/guide/case-1", "/guide")).toBe(true)
+    expect(isDestinationActive("/konto/sicherheit/mfa", "/konto/sicherheit")).toBe(true)
     expect(isDestinationActive("/protected", "/konto/sicherheit")).toBe(false)
   })
 
