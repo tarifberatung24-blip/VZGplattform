@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, FileText, ListChecks, TrendingUp } from "lucide-react"
+import { AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCircle2, Clock3, FileSignature, FileText, History, ListChecks, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DeskCard, DeskSectionHeader, DeskStatusBadge } from "@/components/ui/desk"
 import { localizedPath } from "@/lib/i18n/routing"
@@ -7,6 +7,9 @@ import type { Locale } from "@/lib/i18n/dictionaries"
 import { controlTowerCopy, type ControlTowerCopy } from "@/lib/control-tower/copy"
 import type { AttentionItem, ControlTowerSection, ControlTowerViewModel } from "@/lib/control-tower/view-model"
 import { GERMANY_BENCHMARKS, formatEurRange } from "@/lib/roi/germany-benchmarks"
+import { renderNotification } from "@/lib/notifications/copy"
+import type { NotificationKind } from "@/lib/notifications/rules"
+import { RunDecisionButtons } from "@/components/control-tower/run-decision-buttons"
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info"
 
@@ -82,6 +85,12 @@ function groupRuns<T extends { status: string }>(items: T[]) {
   return { attention, inProgress, upcoming: other, completed }
 }
 
+function formatTimestamp(value: string, locale: "bg" | "de"): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }).format(date)
+}
+
 function EmptyState({ text, action }: { text: string; action?: { href: string; label: string } }) {
   return (
     <div className="rounded-lg border border-dashed border-border/70 px-4 py-4">
@@ -146,6 +155,28 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
         )}
       </section>
 
+      {model.approvals.state === "ready" ? (
+        <section className="mb-8 rounded-2xl border border-border/80 bg-card p-5 shadow-[0_8px_30px_-24px_hsl(var(--foreground)/.35)]">
+          <div className="flex items-center gap-2">
+            <ListChecks className="size-4 text-primary" />
+            <h2 className="text-base font-semibold tracking-tight">{copy.approvalsHeading}</h2>
+            <Badge tone="warning">{model.approvals.items.length}</Badge>
+          </div>
+          <ul className="mt-4 space-y-2">
+            {model.approvals.items.map((item) => (
+              <li key={item.id} className="flex flex-col gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0 truncate font-medium">{item.summary}</span>
+                <RunDecisionButtons
+                  runId={item.runId}
+                  labels={{ approve: copy.approvalApprove, reject: copy.approvalReject, working: copy.approvalWorking, failed: copy.approvalFailed }}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {model.showWelcomeDesk ? (
       <DeskCard className="mb-8">
         <DeskSectionHeader
           title={copy.nextActionsHeading}
@@ -179,13 +210,14 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
           )}
         </div>
       </DeskCard>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SectionFrame title={copy.inProgress} icon={<Clock3 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/runs"), label: copy.openRuns }}>
+        <SectionFrame title={copy.inProgress} icon={<Clock3 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/business"), label: copy.openRuns }}>
           {model.runs.state === "unavailable" ? (
             <p className="text-sm text-muted-foreground">{copy.stateUnavailable}</p>
           ) : groupedRuns.inProgress.length === 0 && groupedRuns.attention.length === 0 ? (
-            <EmptyState text={copy.emptyRuns} action={{ href: l("/runs"), label: copy.runsAction }} />
+            <EmptyState text={copy.emptyRuns} action={{ href: l("/business"), label: copy.runsAction }} />
           ) : (
             <div className="space-y-3">
               {groupedRuns.attention.length > 0 ? (
@@ -279,7 +311,49 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
           )}
         </SectionFrame>
 
-        <SectionFrame title={copy.completed} icon={<CheckCircle2 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/runs"), label: copy.openRuns }}>
+        <SectionFrame title={copy.contractsHeading} icon={<FileSignature className="size-4" />} state={model.contracts.state} copy={copy} action={{ href: l("/vertraege"), label: copy.openContracts }}>
+          {model.contracts.state === "ready" ? (
+            <ul className="space-y-2">
+              {model.contracts.items.slice(0, 6).map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{item.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {[item.providerName, item.cancellationDeadline ? `${copy.cancellationDeadlineLabel}: ${item.cancellationDeadline}` : null].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                  </div>
+                  <Badge tone={statusTone(item.status)}>{statusLabel(item.status, copy)}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState text={model.contracts.state === "empty" ? copy.emptyContracts : copy.stateUnavailable} action={{ href: l("/vertraege"), label: copy.openContracts }} />
+          )}
+        </SectionFrame>
+
+        <SectionFrame title={copy.notificationsHeading} icon={<Bell className="size-4" />} state={model.notifications.state} copy={copy}>
+          {model.notifications.state === "ready" ? (
+            <ul className="space-y-2">
+              {model.notifications.items.map((item) => {
+                // A kind this build does not know renders nothing rather than an empty row.
+                const rendered = renderNotification(item.kind as NotificationKind, item.payload, locale) as ReturnType<typeof renderNotification> | undefined
+                if (!rendered) return null
+                return (
+                  <li key={item.id}>
+                    <Link href={rendered.href} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm hover:border-primary/40">
+                      <span className="min-w-0 truncate font-medium">{rendered.title}</span>
+                      {item.readAt === null ? <Badge tone="info">{copy.unreadBadge}</Badge> : null}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <EmptyState text={model.notifications.state === "empty" ? copy.emptyNotifications : copy.stateUnavailable} />
+          )}
+        </SectionFrame>
+
+                <SectionFrame title={copy.completed} icon={<CheckCircle2 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/business"), label: copy.openRuns }}>
           {model.runs.state === "unavailable" ? (
             <p className="text-sm text-muted-foreground">{copy.stateUnavailable}</p>
           ) : groupedRuns.completed.length === 0 && closedDeadlines.length === 0 ? (
@@ -302,6 +376,27 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
           )}
         </SectionFrame>
       </div>
+
+      <section className="mt-6 rounded-2xl border border-border/80 bg-card p-5">
+        <div className="flex items-center gap-2">
+          <History className="size-4 text-muted-foreground" />
+          <h2 className="text-base font-semibold tracking-tight">{copy.historyHeading}</h2>
+        </div>
+        {model.history.state === "ready" ? (
+          <ol className="mt-4 space-y-2 border-l border-border/70 pl-4">
+            {model.history.items.map((item) => (
+              <li key={item.id} className="text-sm">
+                <p className="font-medium">{copy.historyActions[item.action] ?? copy.historyFallback}</p>
+                <p className="text-xs text-muted-foreground">
+                  <time dateTime={item.createdAt}>{formatTimestamp(item.createdAt, locale)}</time>
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">{model.history.state === "empty" ? copy.emptyHistory : copy.stateUnavailable}</p>
+        )}
+      </section>
 
       <section className="mt-6 rounded-2xl border border-border/80 bg-card p-5">
         <div className="flex items-center gap-2">

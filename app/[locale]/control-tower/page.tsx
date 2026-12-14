@@ -19,6 +19,12 @@ import {
 } from "@/lib/welcome-desk/next-actions"
 import { loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import { isWelcomeDeskScope, WELCOME_DESK_MODULE, withModuleColumn } from "@/lib/welcome-desk/case-module"
+import type { WelcomeDeskMembership } from "@/lib/welcome-desk/access"
+import { classifyDeadline, DEADLINE_KINDS, type DeadlineKind } from "@/lib/welcome-desk/deadline-rules"
+import { buildSnapshotLetters, type AnalysisRow, type DeadlineStatusRow } from "@/lib/letters/deadline-guard"
+import { LETTER_EXPLANATION_KIND } from "@/lib/letters/explanation"
+import { controlTowerCopy, type ControlTowerCopy } from "@/lib/control-tower/copy"
+import type { TowerContract, TowerDeadline, TowerDocument, TowerHistoryEvent, TowerNotification } from "@/lib/control-tower/view-model"
 
 type WelcomeDeskCaseRow = {
   id: string
@@ -60,12 +66,15 @@ type SourceDocumentRow = {
   created_at: string
 }
 
+type ServerSupabase = Awaited<ReturnType<typeof createClient>>
+
 async function loadWelcomeDeskNextActions(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: ServerSupabase,
   userId: string,
   now: string,
+  memberships: WelcomeDeskMembership[] | null,
+  state: { hasCases: boolean },
 ): Promise<NextAction[] | null> {
-  const memberships = await loadWelcomeDeskMemberships(supabase, userId)
   if (memberships === null) return null
 
   const privileged = memberships.filter((row) => row.role === "owner" || row.role === "admin")
@@ -115,6 +124,7 @@ async function loadWelcomeDeskNextActions(
   const cases = [...privateCases.data, ...organizationCases.data]
     .filter((row) => row.horizon_module === "unterlagen_erklaeren" && isWelcomeDeskScope(row))
   const caseIds = [...new Set(cases.map((row) => row.id))]
+  state.hasCases = caseIds.length > 0
 
   const checklistResult = caseIds.length > 0
     ? await supabase
@@ -213,6 +223,209 @@ async function loadWelcomeDeskNextActions(
   })
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+const WORKER_DEADLINE_ROLES = new Set(["owner", "admin", "member"])
+
+/** `due` inside the seven-day window or overdue, `open` otherwise (Europe/Berlin calendar days). */
+function deadlineStatus(dueDate: string): "due" | "open" {
+  try {
+    const classification = classifyDeadline(dueDate)
+    return classification === "overdue" || classification === "due_7" ? "due" : "open"
+  } catch {
+    return "open"
+  }
+}
+
+/**
+ * Welcome Desk worker deadlines, only for organizations where the user is an
+ * owner, admin or member (RLS enforces the same rule). A missing table or any
+ * error degrades to an empty list.
+ */
+async function loadWorkerDeadlines(
+  supabase: ServerSupabase,
+  memberships: WelcomeDeskMembership[] | null,
+  copy: ControlTowerCopy,
+): Promise<TowerDeadline[]> {
+  const organizationIds = [...new Set((memberships ?? []).filter((row) => WORKER_DEADLINE_ROLES.has(row.role)).map((row) => row.organizationId))]
+  if (organizationIds.length === 0) return []
+  try {
+    const { data, error } = await supabase
+      .from("welcome_desk_worker_deadlines")
+      .select("id, kind, due_date, status")
+      .in("organization_id", organizationIds)
+      .eq("status", "open")
+      .order("due_date", { ascending: true })
+      .limit(20)
+    if (error || !data) return []
+    return (data as unknown as Array<{ id: string; kind: string; due_date: string; status: string }>)
+      .filter((row) => (DEADLINE_KINDS as readonly string[]).includes(row.kind) && DATE_ONLY.test(row.due_date))
+      .map((row) => ({
+        id: `worker:${row.id}`,
+        title: copy.workerDeadlineKinds[row.kind as DeadlineKind],
+        dueAt: row.due_date,
+        status: deadlineStatus(row.due_date),
+        source: "worker" as const,
+        href: "/welcome-desk/standort?view=people",
+      }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Deadlines HORIZON read from the user's explained letters, minus the ones the
+ * user marked done. Only the date, the document id and the filename are used;
+ * no letter text is read into the tower and nothing leaves the server.
+ */
+async function loadLetterDeadlines(
+  supabase: ServerSupabase,
+  userId: string,
+  householdId: string,
+  copy: ControlTowerCopy,
+): Promise<TowerDeadline[]> {
+  try {
+    const [analyses, statuses] = await Promise.all([
+      supabase
+        .from("document_analysis_results")
+        .select("document_id,created_at,result")
+        .eq("user_id", userId)
+        .eq("result->>kind", LETTER_EXPLANATION_KIND)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase.from("letter_deadline_status").select("document_id,done_at,override_date").eq("user_id", userId).limit(400),
+    ])
+    // Without the status table a "done" could not be honoured, so no letter deadlines are shown.
+    if (analyses.error || statuses.error) return []
+    const letters = buildSnapshotLetters((analyses.data ?? []) as AnalysisRow[], (statuses.data ?? []) as DeadlineStatusRow[])
+      .map((letter) => ({ documentId: letter.documentId, done: letter.done, date: letter.overrideDate ?? letter.deadline }))
+      .filter((letter): letter is { documentId: string; done: boolean; date: string } => !letter.done && typeof letter.date === "string" && DATE_ONLY.test(letter.date))
+      .slice(0, 20)
+    if (letters.length === 0) return []
+    const names = await supabase
+      .from("documents")
+      .select("id,original_filename")
+      .eq("household_id", householdId)
+      .in("id", letters.map((letter) => letter.documentId))
+    const filenames = new Map(((names.error ? [] : names.data) ?? []).map((row) => [row.id as string, row.original_filename as string | null]))
+    return letters.map((letter) => {
+      const filename = filenames.get(letter.documentId)
+      return {
+        id: `letter:${letter.documentId}`,
+        title: filename ? `${copy.letterDeadline}: ${filename}` : copy.letterDeadline,
+        dueAt: letter.date,
+        status: deadlineStatus(letter.date),
+        source: "letter" as const,
+        href: `/dashboard?view=brief&doc=${encodeURIComponent(letter.documentId)}`,
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
+const SOURCE_STATUS: Record<string, string> = {
+  UPLOADED: "pending",
+  EXTRACTING: "running",
+  READY: "processed",
+  NEEDS_CONFIRMATION: "needs_review",
+  FAILED: "failed",
+}
+
+/** Letters attached to the user's own cases (owner-scoped like the case repository). */
+async function loadCaseLetters(
+  supabase: ServerSupabase,
+  userId: string,
+  caseTitles: Map<string, string>,
+  copy: ControlTowerCopy,
+): Promise<TowerDocument[]> {
+  try {
+    const { data, error } = await supabase
+      .from("source_documents")
+      .select("id, case_id, status, created_at")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20)
+    if (error || !data) return []
+    return (data as unknown as Array<{ id: string; case_id: string; status: string; created_at: string }>).map((row) => ({
+      id: `letter:${row.id}`,
+      filename: caseTitles.get(row.case_id) ?? copy.letterFallback,
+      processingStatus: SOURCE_STATUS[row.status] ?? "pending",
+      createdAt: row.created_at,
+      kind: "letter" as const,
+      href: `/guide/${encodeURIComponent(row.case_id)}`,
+    }))
+  } catch {
+    return []
+  }
+}
+
+/** The household's contracts, read exactly as the dashboard reads them (household-scoped, RLS). */
+async function loadContracts(supabase: ServerSupabase, householdId: string): Promise<TowerContract[] | null> {
+  try {
+    const { data, error } = await supabase
+      .from("contracts")
+      .select("id,title,provider_name,status,cancellation_deadline")
+      .eq("household_id", householdId)
+      .order("cancellation_deadline", { ascending: true, nullsFirst: false })
+      .limit(20)
+    if (error || !data) return null
+    return data.map((row) => ({
+      id: row.id as string,
+      title: row.title as string,
+      providerName: (row.provider_name as string | null) ?? null,
+      status: row.status as string,
+      cancellationDeadline: (row.cancellation_deadline as string | null) ?? null,
+    }))
+  } catch {
+    return null
+  }
+}
+
+/** The user's inbox, read like `GET /api/notifications` (own rows, RLS); unread first, ten at most. */
+async function loadNotifications(supabase: ServerSupabase, userId: string): Promise<TowerNotification[] | null> {
+  try {
+    const { data, error } = await supabase
+      .from("user_notifications")
+      .select("id,kind,payload,created_at,read_at")
+      .eq("user_id", userId)
+      .neq("kind", "report_day14")
+      .order("created_at", { ascending: false })
+      .limit(50)
+    if (error || !data) return null
+    const rows = (data as unknown as Array<{ id: string; kind: string; payload: unknown; created_at: string; read_at: string | null }>).map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      payload: row.payload && typeof row.payload === "object" && !Array.isArray(row.payload) ? (row.payload as Record<string, unknown>) : {},
+      createdAt: row.created_at,
+      readAt: row.read_at,
+    }))
+    return [...rows.filter((row) => row.readAt === null), ...rows.filter((row) => row.readAt !== null)].slice(0, 10)
+  } catch {
+    return null
+  }
+}
+
+/** The user's own audit trail (cases and other actions), newest first. Metadata is never read. */
+async function loadHistory(supabase: ServerSupabase, userId: string): Promise<TowerHistoryEvent[] | null> {
+  try {
+    const { data, error } = await supabase
+      .from("audit_events")
+      .select("id,action,case_id,created_at")
+      .eq("actor_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20)
+    if (error || !data) return null
+    return (data as unknown as Array<{ id: string; action: string; case_id: string | null; created_at: string }>).map((row) => ({
+      id: String(row.id),
+      action: row.action,
+      caseId: row.case_id,
+      createdAt: row.created_at,
+    }))
+  } catch {
+    return null
+  }
+}
+
 export const metadata: Metadata = {
   title: "Контролна кула",
   description:
@@ -231,6 +444,11 @@ export const metadata: Metadata = {
  * `unavailable`, never as an empty list. A signed-out visitor is redirected to
  * the localized login exactly like every other protected surface.
  */
+/** Earliest first; an undated deadline sorts last. */
+function sortDeadlines(items: TowerDeadline[]): TowerDeadline[] {
+  return [...items].sort((a, b) => (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999") || a.id.localeCompare(b.id))
+}
+
 export default async function ControlTowerPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: rawLocale } = await params
   const locale: Locale = isLocale(rawLocale) ? rawLocale : defaultLocale
@@ -244,8 +462,11 @@ export default async function ControlTowerPage({ params }: { params: Promise<{ l
   const householdId = await ensureHousehold(supabase)
   const engine = await createCaseEngine()
   const runsContext = await createAgentRunService()
+  const copy = controlTowerCopy[locale]
+  const memberships = await loadWelcomeDeskMemberships(supabase, user.id)
+  const welcomeDeskState = { hasCases: false }
 
-  const [casesResult, deadlinesResult, documentsResult, businessResult, runsResult, runSummary, nextActionsResult] = await Promise.all([
+  const [casesResult, deadlinesResult, documentsResult, businessResult, runsResult, runSummary, nextActionsResult, contracts, notifications, history, workerDeadlines, letterDeadlines] = await Promise.all([
     engine.repository ? engine.repository.listMine(100) : Promise.resolve({ data: null, error: null }),
     supabase.from("deadlines").select("id,title,due_at,status").eq("user_id", user.id).order("due_at", { ascending: true, nullsFirst: false }).limit(20),
     supabase.from("documents").select("id,original_filename,processing_status,created_at").eq("household_id", householdId).order("created_at", { ascending: false }).limit(20),
@@ -254,8 +475,18 @@ export default async function ControlTowerPage({ params }: { params: Promise<{ l
     supabase.from("business_profiles").select("business_name,industry").eq("owner_id", user.id).maybeSingle(),
     runsContext.service ? runsContext.service.runs.listRuns({ limit: 20 }) : Promise.resolve({ data: null, error: null }),
     runsContext.service ? runsContext.service.runs.summarizeRuns() : Promise.resolve({ data: null, error: null }),
-    loadWelcomeDeskNextActions(supabase, user.id, new Date().toISOString()),
+    loadWelcomeDeskNextActions(supabase, user.id, new Date().toISOString(), memberships, welcomeDeskState),
+    loadContracts(supabase, householdId),
+    loadNotifications(supabase, user.id),
+    loadHistory(supabase, user.id),
+    loadWorkerDeadlines(supabase, memberships, copy),
+    loadLetterDeadlines(supabase, user.id, householdId, copy),
   ])
+
+  const caseTitles = new Map(
+    casesResult.error || casesResult.data === null ? [] : (casesResult.data ?? []).map((item) => [item.id, item.title] as const),
+  )
+  const caseLetters = await loadCaseLetters(supabase, user.id, caseTitles, copy)
 
   const cases =
     casesResult.error || casesResult.data === null
@@ -291,8 +522,23 @@ export default async function ControlTowerPage({ params }: { params: Promise<{ l
     firstName: user.user_metadata?.first_name ?? null,
     businessProfile: businessResult.error ? null : businessResult.data ? { businessName: businessResult.data.business_name, industry: businessResult.data.industry } : null,
     cases,
-    deadlines: deadlinesResult.error ? null : (deadlinesResult.data ?? []).map((item) => ({ id: item.id, title: item.title, dueAt: item.due_at, status: item.status })),
-    documents: documentsResult.error ? null : (documentsResult.data ?? []).map((item) => ({ id: item.id, filename: item.original_filename, processingStatus: item.processing_status, createdAt: item.created_at })),
+    deadlines: deadlinesResult.error
+      ? (workerDeadlines.length + letterDeadlines.length > 0 ? sortDeadlines([...letterDeadlines, ...workerDeadlines]) : null)
+      : sortDeadlines([
+          ...(deadlinesResult.data ?? []).map((item) => ({ id: item.id, title: item.title, dueAt: item.due_at, status: item.status, source: "reminder" as const })),
+          ...letterDeadlines,
+          ...workerDeadlines,
+        ]),
+    documents: documentsResult.error
+      ? (caseLetters.length > 0 ? caseLetters : null)
+      : [
+          ...(documentsResult.data ?? []).map((item) => ({ id: item.id, filename: item.original_filename, processingStatus: item.processing_status, createdAt: item.created_at, kind: "upload" as const })),
+          ...caseLetters,
+        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    contracts,
+    notifications,
+    history,
+    showWelcomeDesk: (memberships?.length ?? 0) > 0 || welcomeDeskState.hasCases,
     runs,
     approvals,
     nextActions: nextActionsResult,
