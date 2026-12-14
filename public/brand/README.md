@@ -7,6 +7,7 @@ on the right) that replaced the first WhatsApp upload, so he fits every crop.
 | name | widths | used on |
 | --- | --- | --- |
 | hero-berlin-night | 960, 1440, 1920, 2560 (16:9) | home hero (LCP, eager) |
+| hero-berlin-day | 960, 1440, 1920 (16:9) | home hero, light theme (LCP) |
 | globe-network | 800, 1400 | home globe, static fallback under the canvas |
 | documents-desk | 640, 1024, 1600 | home, door "Behörde / Институция" |
 | finance-dashboard | 640, 1024, 1600 | home, door "Steuern und Leistungen / Данъци и помощи" |
@@ -21,3 +22,5 @@ How the derived files are made:
 3. Encoded with Pillow: AVIF quality 70, WebP quality 85.
 
 Re-run the same steps with the same names when a master changes.
+
+`hero-berlin-day.jpg` is the owner's daylight photo (1280x720), mirrored like the night master (man on the right). Plain Lanczos upscale with light sharpening (no super-resolution); WebP quality 82, AVIF quality 60.
