@@ -1359,6 +1359,8 @@
       "contract_provider": "Wer ist der Vertragspartner?",
       "contract_reference": "Vertrags- oder Kundennummer",
       "tax_year": "Für welches Steuerjahr?"
-    }
+    },
+    "themeLight": "Helles Design",
+    "themeDark": "Dunkles Design"
   }
 }

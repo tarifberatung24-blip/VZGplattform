@@ -1,7 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import Image from "next/image"
 import { Camera, Loader2, Paperclip, SendHorizontal } from "lucide-react"
+
+import { ThemeToggle } from "@/components/theme-toggle"
+import styles from "./chat-dashboard.module.css"
+import { trackMounted } from "./track-mounted"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { cn } from "@/lib/utils"
@@ -51,7 +56,8 @@ export function ChatDashboard({ firstName }: { firstName?: string | null }) {
   const scanRef = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
 
-  useEffect(() => () => { alive.current = false }, [])
+  // Re-arms on every mount: React strict mode runs mount → cleanup → mount in development.
+  useEffect(() => trackMounted(alive), [])
   useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" })
   }, [items])
@@ -153,13 +159,27 @@ export function ChatDashboard({ firstName }: { firstName?: string | null }) {
   }
 
   return (
+    <div className={styles.stage} data-chat-stage="">
+      {/* Same Berlin photos as the Control Tower; CSS picks one by the theme class on <html>. */}
+      <div className={styles.backdrop} aria-hidden="true">
+        <div className={`${styles.photo} ${styles.photoNight}`}>
+          <Image src="/images/control-tower/berlin-night.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+        </div>
+        <div className={`${styles.photo} ${styles.photoDay}`}>
+          <Image src="/images/control-tower/berlin-day.webp" alt="" fill sizes="100vw" className="object-cover" />
+        </div>
+        <div className={styles.shade} />
+      </div>
     <section
       aria-label={copy.title}
-      className="mx-auto flex h-[calc(100dvh-7rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[var(--radius)] border border-[color:var(--glass-border)] bg-[color:var(--glass)] text-[color:var(--text)] backdrop-blur-[20px]"
+      className={cn(styles.panel, "mx-auto flex h-[calc(100dvh-7rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[var(--radius,24px)]")}
     >
-      <header className="border-b border-[color:var(--glass-border)] px-4 py-3">
-        <h1 className="text-sm font-semibold">{copy.title}</h1>
-        <p className="text-xs text-[color:var(--text-muted)]">{copy.subtitle}</p>
+      <header className={cn(styles.header, "flex items-start justify-between gap-3 px-4 py-3")}>
+        <div className="min-w-0">
+          <h1 className={cn(styles.title, "text-base font-semibold")}>{copy.title}</h1>
+          <p className={cn(styles.muted, "text-xs")}>{copy.subtitle}</p>
+        </div>
+        <ThemeToggle className={cn(styles.themeToggle, "rounded-full")} labels={{ light: copy.themeLight, dark: copy.themeDark }} />
       </header>
 
       <ol ref={listRef} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-4">
@@ -168,13 +188,13 @@ export function ChatDashboard({ firstName }: { firstName?: string | null }) {
             <div
               className={cn(
                 "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
-                item.role === "user" ? "bg-[color:var(--accent)] text-white" : "bg-white/70 text-[color:var(--text)]",
+                item.role === "user" ? styles.userBubble : styles.bubble,
               )}
             >
               <span className="sr-only">{item.role === "user" ? copy.you : copy.assistant}: </span>
               {item.role === "user" || item.kind === "text" ? <p className="whitespace-pre-wrap">{item.text}</p> : null}
               {item.role === "assistant" && item.kind === "pending" ? (
-                <p className="flex items-center gap-2 text-[color:var(--text-muted)]">
+                <p className={cn(styles.muted, "flex items-center gap-2")}>
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   {item.text}
                 </p>
@@ -198,10 +218,10 @@ export function ChatDashboard({ firstName }: { firstName?: string | null }) {
                   <p>{copy.awaitingApproval}</p>
                   {!item.done ? (
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => void decide(item, "approve")} className="rounded-full bg-[color:var(--accent)] px-3 py-1.5 text-xs font-semibold text-white">
+                      <button type="button" onClick={() => void decide(item, "approve")} className={cn(styles.primary, "min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold")}>
                         {copy.approve}
                       </button>
-                      <button type="button" onClick={() => void decide(item, "reject")} className="rounded-full border border-[color:var(--glass-border)] px-3 py-1.5 text-xs font-semibold">
+                      <button type="button" onClick={() => void decide(item, "reject")} className={cn(styles.secondary, "min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold")}>
                         {copy.reject}
                       </button>
                     </div>
@@ -213,13 +233,13 @@ export function ChatDashboard({ firstName }: { firstName?: string | null }) {
         ))}
       </ol>
 
-      <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-[color:var(--glass-border)] p-2 sm:p-3">
+      <form onSubmit={onSubmit} className={cn(styles.composer, "flex items-end gap-2 p-2 sm:p-3")}>
         <input ref={fileRef} type="file" accept={CHAT_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => { onFile(event.target.files?.[0]); event.target.value = "" }} />
         <input ref={scanRef} type="file" accept="image/*,application/pdf" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => { onFile(event.target.files?.[0]); event.target.value = "" }} />
-        <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} aria-label={copy.attach} title={copy.attach} className="grid size-11 shrink-0 place-items-center rounded-full text-[color:var(--text-muted)] hover:bg-white/60 disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} aria-label={copy.attach} title={copy.attach} className={cn(styles.iconButton, "grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-50")}>
           <Paperclip className="size-5" aria-hidden="true" />
         </button>
-        <button type="button" disabled={busy} onClick={() => scanRef.current?.click()} aria-label={copy.scan} title={copy.scan} className="grid size-11 shrink-0 place-items-center rounded-full text-[color:var(--text-muted)] hover:bg-white/60 disabled:opacity-50 sm:hidden">
+        <button type="button" disabled={busy} onClick={() => scanRef.current?.click()} aria-label={copy.scan} title={copy.scan} className={cn(styles.iconButton, "grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-50 sm:hidden")}>
           <Camera className="size-5" aria-hidden="true" />
         </button>
         <label className="sr-only" htmlFor="chat-dashboard-message">{copy.placeholder}</label>
@@ -236,13 +256,14 @@ export function ChatDashboard({ firstName }: { firstName?: string | null }) {
           rows={1}
           maxLength={4000}
           placeholder={copy.placeholder}
-          className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl border border-[color:var(--glass-border)] bg-white/60 px-4 py-2.5 text-sm outline-none placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--accent-soft)]"
+          className={cn(styles.field, "max-h-40 min-h-11 flex-1 resize-none rounded-2xl px-4 py-2.5 text-sm outline-none")}
         />
-        <button type="submit" disabled={busy || !message.trim()} aria-label={copy.send} title={copy.send} className="grid size-11 shrink-0 place-items-center rounded-full bg-[color:var(--accent)] text-white disabled:opacity-50">
+        <button type="submit" disabled={busy || !message.trim()} aria-label={copy.send} title={copy.send} className={cn(styles.primary, "grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-50")}>
           <SendHorizontal className="size-5" aria-hidden="true" />
         </button>
       </form>
     </section>
+    </div>
   )
 }
 
@@ -250,7 +271,7 @@ function AnswerBubble({ answer, heading }: { answer: ChatAnswer; heading: string
   return (
     <div className="space-y-2">
       {answer.explanation ? <p>{answer.explanation}</p> : null}
-      <p className="text-xs font-semibold tracking-[0.08em] text-[color:var(--text-muted)] uppercase">{heading}</p>
+      <p className={cn(styles.muted, "text-xs font-semibold tracking-[0.08em] uppercase")}>{heading}</p>
       <ol className="list-decimal space-y-1 pl-5">
         {answer.nextSteps.map((step, index) => (
           <li key={index}>{step}</li>
@@ -288,18 +309,18 @@ function MissingFieldsForm({
       <p>{title}</p>
       {fields.map((field) => (
         <label key={field.key} className="block space-y-1">
-          <span className="text-xs text-[color:var(--text-muted)]">{labels[field.key] ?? field.key}</span>
+          <span className={cn(styles.muted, "text-xs")}>{labels[field.key] ?? field.key}</span>
           <input
             disabled={done}
             value={values[field.key] ?? ""}
             onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
             maxLength={200}
-            className="h-10 w-full rounded-xl border border-[color:var(--glass-border)] bg-white/80 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-soft)]"
+            className={cn(styles.field, "h-10 w-full rounded-xl px-3 text-sm outline-none")}
           />
         </label>
       ))}
       {!done ? (
-        <button type="submit" disabled={!complete} className="rounded-full bg-[color:var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={!complete} className={cn(styles.primary, "min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold disabled:opacity-50")}>
           {submit}
         </button>
       ) : null}

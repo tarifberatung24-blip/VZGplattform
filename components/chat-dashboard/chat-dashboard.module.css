@@ -1,0 +1,196 @@
+/*
+ * Chat-first dashboard: frosted glass over the Control Tower's Berlin photo.
+ *
+ * Scoped: every rule hangs off a class of this module. The blur lives here, in a CSS
+ * module, the same way control-tower.module.css does it: a backdrop-filter declared in
+ * app/globals.css is stripped by the CSS build, a CSS-module declaration is kept.
+ *
+ * Theme: the existing next-themes setting (`class` on <html>, storage key
+ * `horizon-theme`, dark by default). Dark = night photo, darker overlay, dark glass,
+ * white text. Light (html:not(.dark)) = day photo, lighter overlay, light frosted
+ * glass, near-black text.
+ *
+ * Contrast (worst case):
+ * dark:  panel rgba(12,16,24,.62) over the night photo under a .45 shade -> surface
+ *        <= #2a2f3a -> white text >= 12:1, muted rgba(255,255,255,.78) >= 7:1.
+ * light: bubbles rgba(255,255,255,.82) -> surface >= #e9ebee even over the darkest
+ *        photo pixel -> #0f172a text >= 14:1, muted #334155 >= 8:1.
+ */
+
+.stage {
+  --chat-text: #ffffff;
+  --chat-muted: rgba(255, 255, 255, 0.78);
+  --chat-line: rgba(255, 255, 255, 0.16);
+  --chat-panel: rgba(12, 16, 24, 0.5);
+  --chat-bubble: rgba(255, 255, 255, 0.12);
+  --chat-bubble-text: #ffffff;
+  --chat-user: rgba(255, 255, 255, 0.86);
+  --chat-user-text: #0f172a;
+  --chat-field: rgba(255, 255, 255, 0.1);
+  --chat-field-border: rgba(255, 255, 255, 0.22);
+  --chat-primary: #ffffff;
+  --chat-primary-text: #0f172a;
+  --chat-hover: rgba(255, 255, 255, 0.14);
+  --chat-ring: rgba(255, 255, 255, 0.7);
+  --chat-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+  position: relative;
+  color: var(--chat-text);
+}
+
+:global(html:not(.dark)) .stage {
+  --chat-text: #0f172a;
+  --chat-muted: #334155;
+  --chat-line: rgba(15, 23, 42, 0.12);
+  --chat-panel: rgba(255, 255, 255, 0.42);
+  --chat-bubble: rgba(255, 255, 255, 0.82);
+  --chat-bubble-text: #0f172a;
+  --chat-user: rgba(15, 23, 42, 0.84);
+  --chat-user-text: #ffffff;
+  --chat-field: rgba(255, 255, 255, 0.78);
+  --chat-field-border: rgba(15, 23, 42, 0.16);
+  --chat-primary: #0f172a;
+  --chat-primary-text: #ffffff;
+  --chat-hover: rgba(255, 255, 255, 0.6);
+  --chat-ring: rgba(15, 23, 42, 0.55);
+  --chat-shadow: 0 24px 60px -28px rgba(15, 23, 42, 0.45);
+}
+
+/* The workspace shell keeps its chrome, but on the chat page its blush gradient gives
+   way to the photo and its maroon accent gives way to neutral glass tokens, per theme.
+   Scoped with :has(), so every other workspace page keeps the shell as it is. */
+:global(.horizon-light):has(.stage),
+:global(.kintex-workspace):has(.stage) {
+  background: none;
+}
+:global(.horizon-light):has(.stage) {
+  --accent: rgba(255, 255, 255, 0.22);
+  --accent-soft: rgba(255, 255, 255, 0.5);
+  --text: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.78);
+  --glass: rgba(12, 16, 24, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.16);
+}
+:global(html.dark) :global(.horizon-light):has(.stage) [role="search"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+:global(html:not(.dark)) :global(.horizon-light):has(.stage) {
+  --accent: #0f172a;
+  --accent-soft: rgba(15, 23, 42, 0.35);
+  --text: #0f172a;
+  --text-muted: #334155;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.55);
+}
+
+/* Full-bleed Berlin photo behind the whole workspace, as on the Control Tower. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #10141b;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+}
+.photoDay {
+  display: none;
+}
+:global(html:not(.dark)) .photoDay {
+  display: block;
+}
+:global(html:not(.dark)) .photoNight {
+  display: none;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 8, 12, 0.5) 0%, rgba(6, 8, 12, 0.36) 45%, rgba(6, 8, 12, 0.6) 100%);
+}
+:global(html:not(.dark)) .shade {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(15, 23, 42, 0.22) 100%);
+}
+
+.panel {
+  background: var(--chat-panel);
+  border: 1px solid var(--chat-line);
+  box-shadow: var(--chat-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.header {
+  border-bottom: 1px solid var(--chat-line);
+}
+/* Explicit colour: the global heading colour must not win on glass. */
+.stage .title {
+  color: var(--chat-text);
+}
+.muted {
+  color: var(--chat-muted);
+}
+
+.bubble {
+  background: var(--chat-bubble);
+  color: var(--chat-bubble-text);
+  border: 1px solid var(--chat-line);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.userBubble {
+  background: var(--chat-user);
+  color: var(--chat-user-text);
+  border: 1px solid var(--chat-line);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.composer {
+  border-top: 1px solid var(--chat-line);
+}
+
+.field {
+  background: var(--chat-field);
+  color: var(--chat-text);
+  border: 1px solid var(--chat-field-border);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.field::placeholder {
+  color: var(--chat-muted);
+}
+.field:focus-visible,
+.iconButton:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--chat-ring);
+  outline-offset: 2px;
+}
+
+.iconButton {
+  color: var(--chat-text);
+}
+.iconButton:hover:not(:disabled) {
+  background: var(--chat-hover);
+}
+
+.primary {
+  background: var(--chat-primary);
+  color: var(--chat-primary-text);
+}
+.secondary {
+  color: var(--chat-text);
+  border: 1px solid var(--chat-field-border);
+  background: var(--chat-field);
+}
+
+/* The shared ThemeToggle, restyled for the glass header. */
+.stage .themeToggle {
+  color: var(--chat-text);
+  background: var(--chat-field);
+  border-color: var(--chat-field-border) !important;
+}
+.stage .themeToggle:hover {
+  background: var(--chat-hover);
+}
