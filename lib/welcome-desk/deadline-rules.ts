@@ -73,10 +73,15 @@ export function deriveFromAssignmentStart(startIso: string | null | undefined): 
   ]
 }
 
+/** Today's calendar date in Europe/Berlin as `YYYY-MM-DD`; German deadlines are Berlin dates. */
+export function berlinDateOnly(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)
+}
+
 export function classifyDeadline(dueIso: string, now: Date = new Date()): DeadlineClassification {
   const dueDate = parseDateOnly(dueIso)
   if (Number.isNaN(now.getTime())) throw new RangeError("Expected a valid current date")
-  const today = parseDateOnly(now.toISOString().slice(0, 10))
+  const today = parseDateOnly(berlinDateOnly(now))
   const daysUntilDue = (dueDate.getTime() - today.getTime()) / 86_400_000
 
   if (daysUntilDue < 0) return "overdue"

@@ -35,6 +35,10 @@ export type TowerDeadline = {
   title: string
   dueAt: string | null
   status: string
+  /** Where the deadline comes from: a saved reminder, an explained letter or a Welcome Desk worker. */
+  source?: "reminder" | "letter" | "worker"
+  /** Locale-free path to act on the deadline; defaults to the dashboard. */
+  href?: string
 }
 
 export type TowerDocument = {
@@ -42,6 +46,33 @@ export type TowerDocument = {
   filename: string
   /** `needs_review`, `processed`, … as the document system reports it. */
   processingStatus: string
+  createdAt: string
+  /** `upload` for the document inbox, `letter` for a letter attached to a case. */
+  kind?: "upload" | "letter"
+  /** Locale-free path to the document; defaults to the document inbox. */
+  href?: string
+}
+
+export type TowerContract = {
+  id: string
+  title: string
+  providerName: string | null
+  status: string
+  cancellationDeadline: string | null
+}
+
+export type TowerNotification = {
+  id: string
+  kind: string
+  payload: Record<string, unknown>
+  createdAt: string
+  readAt: string | null
+}
+
+export type TowerHistoryEvent = {
+  id: string
+  action: string
+  caseId: string | null
   createdAt: string
 }
 
@@ -69,6 +100,14 @@ export type ControlTowerInput = {
   cases: TowerCase[] | null
   deadlines: TowerDeadline[] | null
   documents: TowerDocument[] | null
+  /** The household's contracts; `null` when they could not be loaded. */
+  contracts?: TowerContract[] | null
+  /** The user's own inbox messages; `null` when they could not be loaded. */
+  notifications?: TowerNotification[] | null
+  /** The user's own audit trail, newest first; `null` when it could not be loaded. */
+  history?: TowerHistoryEvent[] | null
+  /** Whether the user has a Welcome Desk membership or Welcome Desk cases. */
+  showWelcomeDesk?: boolean
   runs: TowerRun[] | null
   approvals: TowerApproval[] | null
   /** Role-scoped Welcome Desk actions; `null` means at least one source was unavailable. */
@@ -96,6 +135,10 @@ export type ControlTowerViewModel = {
   businessCases: ControlTowerSection<TowerCase>
   deadlines: ControlTowerSection<TowerDeadline>
   documents: ControlTowerSection<TowerDocument>
+  contracts: ControlTowerSection<TowerContract>
+  notifications: ControlTowerSection<TowerNotification>
+  history: ControlTowerSection<TowerHistoryEvent>
+  showWelcomeDesk: boolean
   runs: ControlTowerSection<TowerRun>
   approvals: ControlTowerSection<TowerApproval>
   nextActions: ControlTowerSection<NextAction>
@@ -125,15 +168,17 @@ export type AttentionItem = {
 export function buildAttentionList(input: ControlTowerInput): AttentionItem[] {
   const items: AttentionItem[] = []
   for (const approval of input.approvals ?? []) {
-    items.push({ kind: "approval", id: approval.id, title: approval.summary, sortKey: approval.requestedAt, href: `/${input.locale}/runs` })
+    items.push({ kind: "approval", id: approval.id, title: approval.summary, sortKey: approval.requestedAt, href: `/${input.locale}/business` })
   }
   for (const deadline of input.deadlines ?? []) {
     if (deadline.status !== "open" && deadline.status !== "due") continue
-    items.push({ kind: "deadline", id: deadline.id, title: deadline.title, sortKey: deadline.dueAt ?? "", href: `/${input.locale}/dashboard` })
+    // Letter and Welcome Desk deadlines only need attention inside the seven-day window.
+    if ((deadline.source === "letter" || deadline.source === "worker") && deadline.status !== "due") continue
+    items.push({ kind: "deadline", id: deadline.id, title: deadline.title, sortKey: deadline.dueAt ?? "", href: `/${input.locale}${deadline.href ?? "/dashboard"}` })
   }
   for (const document of input.documents ?? []) {
     if (document.processingStatus !== "needs_review") continue
-    items.push({ kind: "document_review", id: document.id, title: document.filename, sortKey: document.createdAt, href: `/${input.locale}/documents` })
+    items.push({ kind: "document_review", id: document.id, title: document.filename, sortKey: document.createdAt, href: `/${input.locale}${document.href ?? "/documents"}` })
   }
   const rank: Record<AttentionKind, number> = { approval: 0, deadline: 1, document_review: 2 }
   return items.sort((a, b) => rank[a.kind] - rank[b.kind] || (a.sortKey || "9999").localeCompare(b.sortKey || "9999") || a.id.localeCompare(b.id))
@@ -154,6 +199,10 @@ export function buildControlTower(input: ControlTowerInput): ControlTowerViewMod
     businessCases: section(input.cases === null ? null : business),
     deadlines: section(input.deadlines),
     documents: section(input.documents),
+    contracts: section(input.contracts === undefined ? [] : input.contracts),
+    notifications: section(input.notifications === undefined ? [] : input.notifications),
+    history: section(input.history === undefined ? [] : input.history),
+    showWelcomeDesk: input.showWelcomeDesk ?? false,
     runs: section(input.runs),
     approvals: section(input.approvals),
     nextActions: section(input.nextActions),

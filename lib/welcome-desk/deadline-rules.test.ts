@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   addCalendarMonths,
+  berlinDateOnly,
   classifyDeadline,
   DEADLINE_KINDS,
   DEADLINE_RULES,
@@ -34,7 +35,8 @@ describe("Welcome Desk deadline rules", () => {
   })
 
   it("classifies date-only deadlines at inclusive reminder boundaries", () => {
-    const now = new Date("2025-01-01T23:59:59.000Z")
+    // 23:59:59 on 1 January in Europe/Berlin (UTC+1).
+    const now = new Date("2025-01-01T22:59:59.000Z")
     expect(classifyDeadline("2025-01-01", now)).toBe("due_7")
     expect(classifyDeadline("2025-01-08", now)).toBe("due_7")
     expect(classifyDeadline("2025-01-09", now)).toBe("due_30")
@@ -43,6 +45,18 @@ describe("Welcome Desk deadline rules", () => {
     expect(classifyDeadline("2025-04-01", now)).toBe("due_90")
     expect(classifyDeadline("2025-04-02", now)).toBe("ok")
     expect(classifyDeadline("2024-12-31", now)).toBe("overdue")
+  })
+
+  it("uses the Europe/Berlin calendar day between 00:00 and 01:00 Berlin time", () => {
+    // 00:30 on 2 January in Berlin is still 1 January in UTC.
+    const winter = new Date("2025-01-01T23:30:00.000Z")
+    expect(berlinDateOnly(winter)).toBe("2025-01-02")
+    expect(classifyDeadline("2025-01-01", winter)).toBe("overdue")
+    expect(classifyDeadline("2025-01-02", winter)).toBe("due_7")
+    // 23:30 on 1 January in Berlin: the deadline day has not passed yet.
+    expect(classifyDeadline("2025-01-01", new Date("2025-01-01T22:30:00.000Z"))).toBe("due_7")
+    // Summer time (UTC+2): 00:30 on 1 July in Berlin is 22:30 UTC on 30 June.
+    expect(classifyDeadline("2025-06-30", new Date("2025-06-30T22:30:00.000Z"))).toBe("overdue")
   })
 
   it("rejects malformed or impossible date-only values", () => {

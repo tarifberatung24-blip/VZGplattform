@@ -23,6 +23,14 @@ const emptySources = {
 }
 
 describe("buildNextActions", () => {
+  it("treats date-only due dates as overdue by the Europe/Berlin calendar day (00:00-01:00 edge)", () => {
+    const items = [item({ id: "edge", dueAt: "2026-12-11" })]
+    // 00:30 on 12 December in Berlin, still 11 December in UTC: the step is overdue.
+    expect(buildNextActions({ ...emptySources, role: "owner", items, now: "2026-12-11T23:30:00.000Z" }).length).toBeGreaterThan(0)
+    // 23:30 on 11 December in Berlin: the due day has not passed yet.
+    expect(buildNextActions({ ...emptySources, role: "owner", items, now: "2026-12-11T22:30:00.000Z" })).toEqual([])
+  })
+
   it.each(["owner", "admin"] as const)("returns urgent manager actions for role %s", (role) => {
     const actions = buildNextActions({
       ...emptySources,
