@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
 import type { NextActionCopyKey } from "@/lib/welcome-desk/next-actions"
+import type { DeadlineKind } from "@/lib/welcome-desk/deadline-rules"
 
 /**
  * Control Tower copy, in both UI languages.
@@ -58,6 +59,24 @@ export type ControlTowerCopy = {
   riskIndicators: string
   benchmarkSource: string
   benchmarkNote: string
+  approvalApprove: string
+  approvalReject: string
+  approvalWorking: string
+  approvalFailed: string
+  contractsHeading: string
+  emptyContracts: string
+  openContracts: string
+  cancellationDeadlineLabel: string
+  notificationsHeading: string
+  emptyNotifications: string
+  unreadBadge: string
+  historyHeading: string
+  emptyHistory: string
+  historyFallback: string
+  historyActions: Record<string, string>
+  letterDeadline: string
+  letterFallback: string
+  workerDeadlineKinds: Record<DeadlineKind, string>
   statusLabels: Record<string, string>
 }
 
@@ -118,7 +137,52 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     riskIndicators: "Ориентири за риск и спестяване",
     benchmarkSource: "Източник",
     benchmarkNote: "Ориентирите са консервативни и не са гаранция.",
+    approvalApprove: "Одобри",
+    approvalReject: "Откажи",
+    approvalWorking: "Записва се…",
+    approvalFailed: "Решението не можа да бъде записано. Опитай отново.",
+    contractsHeading: "Договори",
+    emptyContracts: "Още няма договори.",
+    openContracts: "Отвори договорите",
+    cancellationDeadlineLabel: "Срок за предизвестие",
+    notificationsHeading: "Известия",
+    emptyNotifications: "Няма известия.",
+    unreadBadge: "Ново",
+    historyHeading: "История",
+    emptyHistory: "Още няма записани действия.",
+    historyFallback: "Записано действие",
+    historyActions: {
+      case_created: "Създадено дело",
+      case_status_changed: "Променен статус на дело",
+      document_attached: "Прикачен документ",
+      document_detached: "Премахнат документ",
+      document_text_extracted: "Прочетен текст от документ",
+      document_intake_added: "Добавен документ",
+      text_intake_added: "Добавен текст",
+      facts_added: "Добавени факти",
+      fact_confirmed: "Потвърден факт",
+      draft_saved: "Запазена чернова",
+      draft_reviewed: "Прегледана чернова",
+      draft_approved: "Одобрена чернова",
+      letter_generated: "Създадено писмо",
+      email_send_attempted: "Опит за изпращане на имейл",
+      contract_linked: "Свързан договор",
+      task_created: "Създадена задача",
+      pdf_signature_applied: "Подписан PDF",
+      pdf_form_generated: "Създаден PDF формуляр",
+    },
+    letterDeadline: "Срок по писмо",
+    letterFallback: "Писмо",
+    workerDeadlineKinds: {
+      work_permit: "Разрешение за работа изтича",
+      a1: "Удостоверение A1 изтича",
+      contract_end: "Край на договор на служител",
+      equal_pay: "Equal Pay (9 месеца)",
+      hud: "Максимален срок на отстъпване (18 месеца)",
+    },
     statusLabels: {
+      draft: "Чернова",
+      active: "Активен",
       collecting_data: "Събиране на данни",
       draft_ready: "Чернова готова",
       approved: "Одобрено",
@@ -193,7 +257,52 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     riskIndicators: "Richtwerte für Risiko und Einsparung",
     benchmarkSource: "Quelle",
     benchmarkNote: "Die Richtwerte sind konservativ und keine Garantie.",
+    approvalApprove: "Freigeben",
+    approvalReject: "Ablehnen",
+    approvalWorking: "Wird gespeichert…",
+    approvalFailed: "Die Entscheidung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    contractsHeading: "Verträge",
+    emptyContracts: "Noch keine Verträge.",
+    openContracts: "Verträge öffnen",
+    cancellationDeadlineLabel: "Kündigungsfrist",
+    notificationsHeading: "Benachrichtigungen",
+    emptyNotifications: "Keine Benachrichtigungen.",
+    unreadBadge: "Neu",
+    historyHeading: "Verlauf",
+    emptyHistory: "Noch keine protokollierten Aktionen.",
+    historyFallback: "Aktion protokolliert",
+    historyActions: {
+      case_created: "Vorgang angelegt",
+      case_status_changed: "Vorgangsstatus geändert",
+      document_attached: "Dokument angehängt",
+      document_detached: "Dokument entfernt",
+      document_text_extracted: "Dokumenttext gelesen",
+      document_intake_added: "Dokument hinzugefügt",
+      text_intake_added: "Text hinzugefügt",
+      facts_added: "Fakten hinzugefügt",
+      fact_confirmed: "Fakt bestätigt",
+      draft_saved: "Entwurf gespeichert",
+      draft_reviewed: "Entwurf geprüft",
+      draft_approved: "Entwurf freigegeben",
+      letter_generated: "Schreiben erstellt",
+      email_send_attempted: "E-Mail-Versand versucht",
+      contract_linked: "Vertrag verknüpft",
+      task_created: "Aufgabe angelegt",
+      pdf_signature_applied: "PDF signiert",
+      pdf_form_generated: "PDF-Formular erstellt",
+    },
+    letterDeadline: "Frist aus Schreiben",
+    letterFallback: "Schreiben",
+    workerDeadlineKinds: {
+      work_permit: "Arbeitserlaubnis läuft ab",
+      a1: "A1-Bescheinigung läuft ab",
+      contract_end: "Vertragsende Mitarbeiter",
+      equal_pay: "Equal Pay (9 Monate)",
+      hud: "Höchstüberlassungsdauer (18 Monate)",
+    },
     statusLabels: {
+      draft: "Entwurf",
+      active: "Aktiv",
       collecting_data: "Daten werden gesammelt",
       draft_ready: "Entwurf bereit",
       approved: "Freigegeben",

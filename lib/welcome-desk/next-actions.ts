@@ -1,3 +1,5 @@
+import { berlinDateOnly } from "./deadline-rules"
+
 export type NextActionRole = "owner" | "admin" | "member" | "worker"
 
 export type NextActionCopyKey =
@@ -63,13 +65,16 @@ function dueTime(value: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/** Midnight (as a UTC date-only timestamp) of today's calendar date in Europe/Berlin. */
+function berlinTodayMs(nowMs: number): number {
+  return Date.parse(`${berlinDateOnly(new Date(nowMs))}T00:00:00.000Z`)
+}
+
 function isOverdue(value: string, nowMs: number): boolean {
   const due = dueTime(value)
   if (due === null) return false
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value)
-  const today = new Date(nowMs)
-  if (dateOnly) today.setUTCHours(0, 0, 0, 0)
-  return due < (dateOnly ? today.getTime() : nowMs)
+  return due < (dateOnly ? berlinTodayMs(nowMs) : nowMs)
 }
 
 function isOverdueOrDueSoon(value: string, nowMs: number): boolean {
@@ -77,9 +82,7 @@ function isOverdueOrDueSoon(value: string, nowMs: number): boolean {
   if (due === null) return false
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value)
   if (!dateOnly) return due <= nowMs + 7 * DAY_MS
-  const today = new Date(nowMs)
-  today.setUTCHours(0, 0, 0, 0)
-  return due <= today.getTime() + 7 * DAY_MS
+  return due <= berlinTodayMs(nowMs) + 7 * DAY_MS
 }
 
 function sortAndLimit(actions: RankedAction[]): NextAction[] {

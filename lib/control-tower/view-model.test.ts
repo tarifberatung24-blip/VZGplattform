@@ -103,8 +103,36 @@ describe("buildAttentionList", () => {
 
   it("routes each kind to the right surface", () => {
     const attention = buildAttentionList(base)
-    expect(attention.find((item) => item.kind === "approval")?.href).toBe("/bg/runs")
+    expect(attention.find((item) => item.kind === "approval")?.href).toBe("/bg/business")
     expect(attention.find((item) => item.kind === "document_review")?.href).toBe("/bg/documents")
+  })
+
+  it("routes letter and Welcome Desk deadlines and case letters to their own surfaces", () => {
+    const attention = buildAttentionList({
+      ...base,
+      approvals: [],
+      deadlines: [{ id: "letter:doc-1", title: "Letter", dueAt: "2026-02-01", status: "due", source: "letter", href: "/dashboard?view=brief&doc=doc-1" }],
+      documents: [{ id: "src-1", filename: "Case", processingStatus: "needs_review", createdAt: "2026-01-01", kind: "letter", href: "/guide/case-1" }],
+    })
+    expect(attention.find((item) => item.kind === "deadline")?.href).toBe("/bg/dashboard?view=brief&doc=doc-1")
+    expect(attention.find((item) => item.kind === "document_review")?.href).toBe("/bg/guide/case-1")
+  })
+
+  it("reports the new sections and hides Welcome Desk unless the caller enables it", () => {
+    const tower = buildControlTower(base)
+    expect(tower.showWelcomeDesk).toBe(false)
+    expect(tower.contracts.state).toBe("empty")
+    expect(tower.notifications.state).toBe("empty")
+    expect(tower.history.state).toBe("empty")
+    const loaded = buildControlTower({
+      ...base,
+      showWelcomeDesk: true,
+      contracts: null,
+      history: [{ id: "a1", action: "case_created", caseId: null, createdAt: "2026-01-01" }],
+    })
+    expect(loaded.showWelcomeDesk).toBe(true)
+    expect(loaded.contracts.state).toBe("unavailable")
+    expect(loaded.history.state).toBe("ready")
   })
 
   it("is empty when every source is empty", () => {
