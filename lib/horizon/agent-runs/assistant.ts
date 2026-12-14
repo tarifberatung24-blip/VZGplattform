@@ -1,5 +1,5 @@
 import "server-only"
-import { resolveAgentRunProvider } from "../ai-connect/runtime"
+import { resolveAgentRunProviderChain } from "../ai-connect/runtime"
 import { runAgentRunToolCycle } from "./function-calling"
 import type { CaseEngineRepository } from "../case/repository"
 import { buildCaseAssistantSystemPrompt } from "../ai/prompt"
@@ -62,16 +62,27 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
   const generate =
     deps.generate ??
     (async ({ system, prompt, signal, caseContext }: { system: string; prompt: string; signal: AbortSignal; caseContext?: { caseId: string; documentIds: string[]; conversationLocale: string } }) => {
-      const provider = await resolveAgentRunProvider()
-      if (!provider.apiKey) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
-      resolvedModel = `${provider.id}/${provider.model}`
-      return runAgentRunToolCycle({
-        provider,
-        system,
-        prompt,
-        signal,
-        caseContext: caseContext ?? { caseId: "", documentIds: [], conversationLocale: "de" },
-      })
+      const providers = await resolveAgentRunProviderChain()
+      let lastError: unknown = null
+      for (const provider of providers) {
+        if (!provider.apiKey) continue
+        try {
+          const result = await runAgentRunToolCycle({
+            provider,
+            system,
+            prompt,
+            signal,
+            caseContext: caseContext ?? { caseId: "", documentIds: [], conversationLocale: "de" },
+          })
+          resolvedModel = `${provider.id}/${provider.model}`
+          return result
+        } catch (error) {
+          if (signal.aborted) throw error
+          lastError = error
+        }
+      }
+      if (lastError) throw lastError
+      throw new Error("AI_PROVIDER_NOT_CONFIGURED")
     })
 
   return async (context: StepContext): Promise<StepOutcome> => {
