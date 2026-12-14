@@ -572,7 +572,7 @@
   },
   "navItems": {
     "controlTower": "Steuerzentrale",
-    "dashboard": "Übersicht",
+    "dashboard": "Chat",
     "business": "Business Consultant",
     "sentinel": "SENTINEL",
     "guide": "Hilfe",
@@ -1312,6 +1312,53 @@
       "text": "Wenn jemand HORIZON by VZG missbraucht, um Vertrauen zu erschleichen, möchten wir es sofort wissen. Schreiben Sie uns ausschließlich über unsere offiziellen Kanäle.",
       "cta": "Verdacht melden",
       "officialDomain": "Einzige offizielle Domain: horizon-platform.de"
+    }
+  },
+  "chatDashboard": {
+    "title": "HORIZON Chat",
+    "subtitle": "Lade ein Dokument hoch oder fotografiere es. Ich erkläre dir, was drinsteht, und nenne die nächsten 3 Schritte.",
+    "greeting": "Hallo! Schick mir einen Brief, eine Rechnung oder einen Vertrag – als Foto oder PDF. Du kannst mir auch einfach eine Frage schreiben.",
+    "greetingNamed": "Hallo {name}! Schick mir einen Brief, eine Rechnung oder einen Vertrag – als Foto oder PDF. Du kannst mir auch einfach eine Frage schreiben.",
+    "placeholder": "Nachricht schreiben…",
+    "send": "Senden",
+    "attach": "Datei anhängen",
+    "scan": "Dokument fotografieren",
+    "you": "Du",
+    "assistant": "HORIZON",
+    "attached": "Angehängtes Dokument: {name}",
+    "uploading": "Dokument wird gespeichert…",
+    "thinking": "Ich lese das Dokument…",
+    "nextSteps": "Die nächsten 3 Schritte",
+    "missingTitle": "Ich brauche noch ein paar Angaben, um weiterzumachen:",
+    "missingSubmit": "Weiter",
+    "awaitingApproval": "Ich habe den nächsten Schritt vorbereitet. Soll ich weitermachen?",
+    "approve": "Ja, weiter",
+    "reject": "Nein",
+    "rejected": "In Ordnung, ich höre hier auf.",
+    "approved": "Ich mache weiter…",
+    "failed": "Bei der Verarbeitung ist etwas schiefgelaufen. Bitte versuch es gleich noch einmal.",
+    "slow": "Die Verarbeitung dauert länger. Die Antwort erscheint hier, sobald sie fertig ist – du kannst die Seite schließen.",
+    "fallback": {
+      "CHAT_RUNS_DISABLED": "Das Dokument ist in deinem Konto gespeichert. Die automatische Erklärung ist noch nicht aktiviert – unser Team sieht es sich an.",
+      "ENGINE_MIGRATION_NOT_APPLIED": "Das Dokument ist in deinem Konto gespeichert. Die Erklärung ist vorübergehend nicht verfügbar.",
+      "ENGINE_NOT_CONFIGURED": "Das Dokument ist in deinem Konto gespeichert. Die Erklärung ist vorübergehend nicht verfügbar.",
+      "NO_ANSWER": "Ich konnte zu diesem Dokument keine Erklärung erstellen. Versuch es mit einem schärferen Foto oder schreib deine Frage."
+    },
+    "errors": {
+      "FILE_TOO_LARGE": "Die Datei ist zu groß (bis 10 MB).",
+      "FILE_TYPE_NOT_ALLOWED": "Ich nehme nur PDF, JPG oder PNG an.",
+      "FILE_INVALID_SIGNATURE": "Die Datei sieht nicht wie ein echtes PDF, JPG oder PNG aus.",
+      "FILE_EMPTY": "Die Datei ist leer.",
+      "AUTHENTICATION_REQUIRED": "Bitte melde dich erneut an.",
+      "RATE_LIMITED": "Zu viele Nachrichten in kurzer Zeit. Bitte versuch es gleich noch einmal.",
+      "generic": "Die Nachricht konnte nicht gesendet werden. Bitte versuch es noch einmal."
+    },
+    "fields": {
+      "recipient_institution": "An welche Behörde geht es?",
+      "claim_type": "Worum geht es (Leistung oder Antrag)?",
+      "contract_provider": "Wer ist der Vertragspartner?",
+      "contract_reference": "Vertrags- oder Kundennummer",
+      "tax_year": "Für welches Steuerjahr?"
     }
   }
 }

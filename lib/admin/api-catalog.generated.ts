@@ -24,6 +24,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/contracts/[id]", methods: ["PATCH", "DELETE"], summary: "" },
   { path: "/api/contracts/[id]/reminder", methods: ["POST"], summary: "" },
   { path: "/api/customer-assistant", methods: ["POST"], summary: "" },
+  { path: "/api/dashboard/chat", methods: ["GET", "POST"], summary: "Chat-first consumer dashboard — one turn of the chat." },
   { path: "/api/documents/[id]", methods: ["DELETE"], summary: "Deletes one uploaded document of the signed-in user: the file in storage first, then the row." },
   { path: "/api/documents/[id]/deadline", methods: ["POST"], summary: "A corrected date must be a plausible letter deadline, not a typo years away." },
   { path: "/api/documents/analyze", methods: ["POST"], summary: "" },

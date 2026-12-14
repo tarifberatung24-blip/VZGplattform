@@ -13,6 +13,8 @@ import {
 export type DocumentIntakeState = {
   error: CaseDocumentFailureCode | "missing_case" | "missing_file" | null
   ok: boolean
+  /** The stored `source_documents` id, present on success. */
+  documentId?: string
 }
 
 const CASE_DOCUMENT_BUCKET = "source-documents"
@@ -83,7 +85,7 @@ export async function saveDocumentIntake(input: {
     return { error: "UPLOAD_FAILED", ok: false }
   }
 
-  return { error: null, ok: true }
+  return { error: null, ok: true, documentId: inserted.data.id }
 }
 
 async function computeSha256(file: File): Promise<string> {

@@ -114,7 +114,7 @@ export default async function LocalizedPage({params}: {params: Promise<{locale: 
   if (slug.length === 0 && hasSupabaseConfig()) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (user) redirect(`/${locale}/control-tower`)
+    if (user) redirect(`/${locale}/dashboard`)
   }
   if (slug.join("/") === "protected") redirect("/dashboard")
   if (slug[0] === "onboarding") return <OnboardingOutlet locale={locale} step={slug[1]} />
