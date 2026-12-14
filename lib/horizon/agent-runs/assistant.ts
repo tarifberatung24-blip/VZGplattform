@@ -6,6 +6,7 @@ import { buildCaseAssistantSystemPrompt } from "../ai/prompt"
 import { HORIZON_AI_MODEL, provenance } from "../ai/registry"
 import { evaluateHorizonAgentOperation, type HorizonAgentOperation } from "../agent/safety"
 import type { StepContext, StepOutcome, StepRunner } from "./executor"
+import { extractFactsWithQwen, QwenExtractionError } from "./qwen-extraction"
 
 /**
  * HORIZON Agent Runs Engine — the assistant step runner.
@@ -85,10 +86,6 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
       return { status: "failed", errorCode: "SAFETY_POLICY_DENIED" }
     }
 
-    if (!apiKeyPresent()) {
-      return { status: "failed", errorCode: "ENGINE_NOT_CONFIGURED" }
-    }
-
     // A run without a case has no owner-validated context to work from. That is a
     // blocked run, not a reason to answer from nothing.
     if (!context.plan.caseId) {
@@ -98,6 +95,48 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
     const loaded = await deps.repository.loadCaseContext(context.plan.caseId)
     if (loaded.error || !loaded.data) {
       return { status: "failed", errorCode: "CASE_NOT_FOUND" }
+    }
+
+    if (operation === "extract_proposed_facts") {
+      const pages = await deps.repository.listDocumentPages(context.plan.caseId)
+      if (pages.error || !pages.data) return { status: "failed", errorCode: "STEP_OPERATION_FAILED" }
+      try {
+        const candidates = await extractFactsWithQwen(pages.data, context.signal)
+        if (candidates.length === 0) {
+          return { status: "completed", outputReference: { kind: "fact", count: 0, source: "qwen2.5-1.5b-instruct" } }
+        }
+        const stored = await deps.repository.addFacts(context.plan.caseId, candidates.map((fact) => ({
+          key: fact.key,
+          value: fact.value,
+          evidence: fact.evidence,
+          documentId: fact.documentId,
+          pageNo: fact.pageNo,
+          confidence: fact.confidence,
+          critical: fact.critical,
+        })))
+        if (stored.error || !stored.data) return { status: "failed", errorCode: "STEP_OPERATION_FAILED" }
+        return {
+          status: "completed",
+          outputReference: {
+            kind: "fact",
+            count: stored.data.length,
+            source: "qwen2.5-1.5b-instruct",
+            confirmed: false,
+          },
+        }
+      } catch (error) {
+        if (error instanceof QwenExtractionError && error.code === "NOT_CONFIGURED") {
+          return { status: "failed", errorCode: "ENGINE_NOT_CONFIGURED" }
+        }
+        if (context.signal.aborted || (error instanceof QwenExtractionError && error.code === "ABORTED")) {
+          return { status: "failed", errorCode: "EXECUTION_TIMEOUT" }
+        }
+        return { status: "failed", errorCode: "STEP_OPERATION_FAILED" }
+      }
+    }
+
+    if (!apiKeyPresent()) {
+      return { status: "failed", errorCode: "ENGINE_NOT_CONFIGURED" }
     }
 
     const system = buildCaseAssistantSystemPrompt(loaded.data)
