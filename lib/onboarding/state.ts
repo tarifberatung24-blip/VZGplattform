@@ -73,7 +73,7 @@ export function onboardingPath(step: OnboardingStep, locale: Locale): string | n
  */
 export function postLoginDestination(value: unknown, locale: Locale): string {
   const step = resolveOnboardingStep(value)
-  return onboardingPath(step, locale) ?? `/${locale}/dashboard`
+  return onboardingPath(step, locale) ?? `/${locale}/control-tower`
 }
 
 /**
@@ -82,7 +82,7 @@ export function postLoginDestination(value: unknown, locale: Locale): string {
  */
 export function onboardingRedirect(current: unknown, target: OnboardingStep, locale: Locale): string | null {
   const step = resolveOnboardingStep(current)
-  if (step === completedOnboardingStep) return `/${locale}/dashboard`
+  if (step === completedOnboardingStep) return `/${locale}/control-tower`
   if (canAccessOnboardingStep(step, target)) return null
   return onboardingPath(step, locale)
 }
