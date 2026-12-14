@@ -86,10 +86,6 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
       return { status: "failed", errorCode: "SAFETY_POLICY_DENIED" }
     }
 
-    if (!apiKeyPresent()) {
-      return { status: "failed", errorCode: "ENGINE_NOT_CONFIGURED" }
-    }
-
     // A run without a case has no owner-validated context to work from. That is a
     // blocked run, not a reason to answer from nothing.
     if (!context.plan.caseId) {
@@ -137,6 +133,10 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
         }
         return { status: "failed", errorCode: "STEP_OPERATION_FAILED" }
       }
+    }
+
+    if (!apiKeyPresent()) {
+      return { status: "failed", errorCode: "ENGINE_NOT_CONFIGURED" }
     }
 
     const system = buildCaseAssistantSystemPrompt(loaded.data)
