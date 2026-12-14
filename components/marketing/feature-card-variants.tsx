@@ -38,6 +38,8 @@ export type FeatureCardProps = {
   lightImage?: BrandImage
   /** CSS object-position of the photo (default: right of centre). */
   imagePosition?: string
+  /** Portrait artwork: show it whole instead of cropping it to the card. */
+  imageContain?: boolean
 }
 
 export function FrameCard({ feature, Icon, href, emailHref, headingId }: FeatureCardProps) {
@@ -82,11 +84,11 @@ export function FrameCard({ feature, Icon, href, emailHref, headingId }: Feature
 
 const FLIP_SIZES = "(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"
 
-export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lightImage, imagePosition }: FeatureCardProps) {
+export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lightImage, imagePosition, imageContain }: FeatureCardProps) {
   return (
     <article
       aria-labelledby={headingId}
-      className="fc-flip"
+      className={imageContain ? "fc-flip fc-flip--contain" : "fc-flip"}
       style={imagePosition ? ({ "--fc-pos": imagePosition } as CSSProperties) : undefined}
     >
       <span className="fc-flip__front" aria-hidden="true">
