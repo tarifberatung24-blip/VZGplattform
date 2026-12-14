@@ -59,6 +59,7 @@ const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
 
 /** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
 const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
+  scanner: "scanner-daylight",
   radar: "radar-daylight",
 }
 
