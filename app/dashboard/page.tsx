@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
+import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
@@ -20,6 +21,7 @@ import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
 
 const LETTER_VIEW = "brief"
+const OVERVIEW_VIEW = "overview"
 
 export default async function DashboardPage({
   searchParams,
@@ -85,6 +87,26 @@ export default async function DashboardPage({
         initialDeadline={toDeadlineState(deadlineStatus.error ? null : deadlineStatus.data)}
       />
     )
+  }
+
+  // The home is one chat. The older overview stays reachable as ?view=overview
+  // until the owner has seen the chat and decides what else to retire; "Mehr" and
+  // the worker "Agency" view are unchanged.
+  if (!agencyOrganizationId && params.view !== "mehr" && params.view !== OVERVIEW_VIEW) {
+    const chatEngine = await createCaseEngine()
+    const [chatCases, chatLetters] = await Promise.all([
+      chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
+      supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
+    ])
+    return <ChatDashboard
+      firstName={user.user_metadata?.first_name}
+      claimRequestId={params.claim ?? null}
+      recentCases={(chatCases.data ?? [])
+        .filter((item) => item.status !== "completed" && item.status !== "cancelled")
+        .slice(0, 3)
+        .map((item) => ({ id: item.id, title: item.title }))}
+      recentLetters={chatLetters.data ?? []}
+    />
   }
 
   const engine = await createCaseEngine()
