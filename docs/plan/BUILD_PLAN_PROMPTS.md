@@ -4,6 +4,28 @@ Merged on main (checked 2026-12-12): 0a (PR #305), 0b (PR #304, migration applie
 Open: 1b, 1c, 2b, 3b, 5b, 5c, 6a, 6b, 6c (optional), 7b. Do not redo a merged step.
 Migration timestamps: a new migration must be later than the newest file in supabase/migrations on origin/main when you branch (at the time of writing 20261212140000). If main has moved, bump your timestamp and its rollback name, and tell me.
 
+## Milestone: AI Agent Core · NEXT PRIORITY after Control Tower (added 2026-12-14)
+Order: Control Tower (done, PRs #343–#349) → **AI Agent Core** → remaining HR steps below (1b, 1c, 2b, 3b, 5b, 5c, 6a–6c, 7b) as capacity allows.
+Status: planned only. No code until the owner starts phase AC-1.
+
+**Goal.** One reusable AI agent core that powers sector modules (energy tariffs first, then real estate) and can later be offered to other sites/operating systems via API, without copying all of HORIZON.
+
+**Business model.** Firms in different industries pay a monthly subscription per sector to use the HORIZON agent infrastructure (core + their sector module + their dashboard).
+
+**Constraints (all phases).**
+- Infrastructure limit: max €15/month in total. No new paid services until existing components (Render, Supabase, current LLM setup) are proven insufficient; any exception needs the owner's explicit yes.
+- Build on the existing stack: Next.js 16, Supabase auth/RLS, free Vercel AI SDK (library only, no new paid service), existing LLM provider setup.
+- GDPR: no customer/worker personal data to external LLMs. Until a signed DPA + Zero Data Retention exist, the agent may only use general knowledge and anonymized fields (e.g. tariff type, consumption, price), never names, contracts or documents.
+- Normal repo rules apply: one phase step = one branch = one PR; new migrations only as files with rollback, applied by the owner's workflow.
+
+**Phases (sequential, each starts after the previous one is merged and verified).**
+1. **AC-1 · Agent core skeleton.** Client chat UI (opens as a Control Tower glass panel), conversation memory per user (Supabase, RLS), agent profiles (persona, prompt, allowed tools per sector), external function hooks (typed tool registry the sector modules plug into), and handoff to human support (escalation creates a case/notification for staff). No sector logic yet.
+2. **AC-2 · Energy tariff module ("Tarifberater").** First sector plugged into the core: tools that read the user's own contracts/deadlines from Control Tower modules, answer tariff questions, and suggest optimizations with a clear "no legal/financial advice" boundary. Real tariff comparison data is a separate decision (source and cost to be approved).
+3. **AC-3 · Real estate core variant.** Same core, new profile and tools: listings, viewings, leads, plus a broker-facing dashboard where brokers review conversations, take over (handoff) and serve clients. Target reuse on imoteasy.
+4. **AC-4 · Reusable template / API.** Package the core so other sites or operating systems integrate it via API (and/or an embeddable widget) with per-tenant config, sector profile and tools, without importing HORIZON code. Basis for the per-sector subscription.
+
+**Done when:** each phase has passing typecheck, tests and build, is merged, is live on Render, and has been checked by a real logged-in user.
+
 ## 0A: Стъпка 0а · Синхронизиране на package-lock.json · ГОТОВО (PR #305)
 - Branch: `chore/sync-package-lock`
 - Migration: няма
