@@ -18,19 +18,6 @@ export type PremiumHomeCopy = {
   stepsEyebrow: string
   stepsTitle: string
   steps: { title: string; line: string }[]
-  /** Text inside the mock app window; never real data. */
-  scenes: {
-    uploadFile: string
-    uploadHint: string
-    readTitle: string
-    readLine: string
-    deadline: string
-    deadlineValue: string
-    decideTitle: string
-    decideAction: string
-    decideAlt: string
-    done: string
-  }
   ctaTitle: string
   ctaLine: string
   ctaPrimary: string
@@ -65,18 +52,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { title: "Разбери", line: "Ясно обяснение на твоя език." },
       { title: "Реши", line: "Срок, следваща стъпка и чернова." },
     ],
-    scenes: {
-      uploadFile: "Писмо.pdf",
-      uploadHint: "Снимка или файл",
-      readTitle: "Какво иска институцията",
-      readLine: "Трябва да отговориш с документи.",
-      deadline: "Срок",
-      deadlineValue: "14 дни",
-      decideTitle: "Следваща стъпка",
-      decideAction: "Подготви отговор",
-      decideAlt: "Напомни ми преди срока",
-      done: "Готово",
-    },
     ctaTitle: "Започни безплатно",
     ctaLine: "Първото писмо е за минути.",
     ctaPrimary: "Регистрация",
@@ -109,18 +84,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { title: "Verstehen", line: "Klare Erklärung in deiner Sprache." },
       { title: "Entscheiden", line: "Frist, nächster Schritt und Entwurf." },
     ],
-    scenes: {
-      uploadFile: "Brief.pdf",
-      uploadHint: "Foto oder Datei",
-      readTitle: "Was die Behörde will",
-      readLine: "Du sollst Unterlagen nachreichen.",
-      deadline: "Frist",
-      deadlineValue: "14 Tage",
-      decideTitle: "Nächster Schritt",
-      decideAction: "Antwort vorbereiten",
-      decideAlt: "Vor der Frist erinnern",
-      done: "Fertig",
-    },
     ctaTitle: "Kostenlos starten",
     ctaLine: "Dein erster Brief in Minuten.",
     ctaPrimary: "Registrieren",
