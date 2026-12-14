@@ -65,11 +65,11 @@ export function HomeDoors() {
   const rightDoors = serviceCenterEntries.filter((entry) => !leftIds.has(entry.id))
 
   return (
-    <section className="dark relative overflow-hidden bg-[var(--midnight-0)] px-6 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
+    <section className="home-flow relative overflow-hidden px-6 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
       <div className="relative mx-auto max-w-[1280px]">
         <header className="mx-auto max-w-3xl text-center">
           <span className="eyebrow-brand"><BrandText text={copy.doorsEyebrow} /></span>
-          <h2 id="home-doors-title" className="mt-6 font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-white">
+          <h2 id="home-doors-title" className="mt-6 font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-foreground">
             {copy.doorsTitle}
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground"><BrandText text={copy.doorsIntro} /></p>
@@ -100,9 +100,9 @@ export function HomeDoors() {
                             alt={copy[image.alt]}
                             sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
                             className="absolute inset-0"
-                            imgClassName="h-full w-full object-cover opacity-45 transition duration-700 group-hover:scale-105 group-hover:opacity-60 motion-reduce:transition-none"
+                            imgClassName="h-full w-full object-cover opacity-25 dark:opacity-45 transition duration-700 group-hover:scale-105 group-hover:opacity-40 dark:group-hover:opacity-60 motion-reduce:transition-none"
                           />
-                          <span className="absolute inset-0 bg-gradient-to-t from-[#05060f] via-[#05060f]/85 to-[#05060f]/30" aria-hidden="true" />
+                          <span className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/30" aria-hidden="true" />
                         </>
                       ) : null}
                       <span className="relative flex flex-1 items-start gap-4 p-5">
@@ -110,8 +110,8 @@ export function HomeDoors() {
                           <Icon className="size-5" />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col self-stretch">
-                          <span className="block text-lg font-medium tracking-tight text-white">{entry.name[locale]}</span>
-                          <span className="mt-1.5 block text-sm leading-6 text-[#c0c7e6]"><BrandText text={entry.summary[locale]} /></span>
+                          <span className="block text-lg font-medium tracking-tight text-foreground">{entry.name[locale]}</span>
+                          <span className="mt-1.5 block text-sm leading-6 text-muted-foreground"><BrandText text={entry.summary[locale]} /></span>
                           <span className="mt-auto inline-flex items-center gap-2 pt-3 text-sm font-semibold text-[var(--primary-text)]">
                             {copy.doorOpen}
                             <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
@@ -141,7 +141,7 @@ export function HomeDoors() {
                 <>
                   <Icon className="size-5 shrink-0 text-[var(--primary-text)]" aria-hidden="true" />
                   <span className="block">
-                    <span className="block text-sm font-semibold text-white">{item.title}</span>
+                    <span className="block text-sm font-semibold text-foreground">{item.title}</span>
                     <span className="mt-1 block text-xs leading-5 text-muted-foreground">{item.line}</span>
                   </span>
                 </>

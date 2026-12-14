@@ -16,12 +16,12 @@ function Scene({ index, scenes }: { index: number; scenes: Scenes }) {
           <span className="quick-action-orb size-14" aria-hidden="true">
             <ImageUp className="size-6" />
           </span>
-          <span className="text-sm text-[#c0c7e6]">{scenes.uploadHint}</span>
+          <span className="text-sm text-muted-foreground">{scenes.uploadHint}</span>
         </div>
-        <div className="flex items-center gap-3 rounded-xl bg-[rgb(255_255_255/0.05)] px-4 py-3">
+        <div className="flex items-center gap-3 rounded-xl bg-foreground/5 px-4 py-3">
           <FileText className="size-5 text-[var(--primary-text)]" aria-hidden="true" />
-          <span className="text-sm font-medium text-white">{scenes.uploadFile}</span>
-          <span className="ml-auto h-1.5 w-20 overflow-hidden rounded-full bg-[rgb(255_255_255/0.12)]">
+          <span className="text-sm font-medium text-foreground">{scenes.uploadFile}</span>
+          <span className="ml-auto h-1.5 w-20 overflow-hidden rounded-full bg-foreground/10">
             <span className="block h-full w-full rounded-full bg-[var(--primary-text)]" />
           </span>
         </div>
@@ -31,31 +31,31 @@ function Scene({ index, scenes }: { index: number; scenes: Scenes }) {
   if (index === 1) {
     return (
       <div className="flex h-full flex-col gap-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
+        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Sparkles className="size-4 text-[var(--primary-text)]" aria-hidden="true" />
           {scenes.readTitle}
         </div>
-        <div className="space-y-2 rounded-2xl bg-[rgb(255_255_255/0.05)] p-4" aria-hidden="true">
-          <span className="block h-2 w-11/12 rounded-full bg-[rgb(255_255_255/0.14)]" />
-          <span className="block h-2 w-9/12 rounded-full bg-[rgb(255_255_255/0.14)]" />
+        <div className="space-y-2 rounded-2xl bg-foreground/5 p-4" aria-hidden="true">
+          <span className="block h-2 w-11/12 rounded-full bg-foreground/15" />
+          <span className="block h-2 w-9/12 rounded-full bg-foreground/15" />
           <span className="block h-2 w-10/12 rounded-full bg-[rgb(99_102_241/0.55)]" />
-          <span className="block h-2 w-7/12 rounded-full bg-[rgb(255_255_255/0.14)]" />
+          <span className="block h-2 w-7/12 rounded-full bg-foreground/15" />
         </div>
-        <p className="text-base leading-7 text-white">{scenes.readLine}</p>
+        <p className="text-base leading-7 text-foreground">{scenes.readLine}</p>
         <div className="mt-auto flex items-center justify-between rounded-xl border border-[rgb(165_180_255/0.25)] px-4 py-3">
-          <span className="flex items-center gap-2 text-sm text-[#c0c7e6]">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <CalendarClock className="size-4" aria-hidden="true" />
             {scenes.deadline}
           </span>
-          <span className="text-lg font-semibold tabular-nums text-white">{scenes.deadlineValue}</span>
+          <span className="text-lg font-semibold tabular-nums text-foreground">{scenes.deadlineValue}</span>
         </div>
       </div>
     )
   }
   return (
     <div className="flex h-full flex-col gap-4">
-      <div className="flex items-center gap-2 text-sm font-semibold text-white">
-        <Check className="size-4 text-emerald-300" aria-hidden="true" />
+      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Check className="size-4 text-emerald-500 dark:text-emerald-300" aria-hidden="true" />
         {scenes.decideTitle}
       </div>
       <span className="btn-brand w-full justify-center" aria-hidden="true">
@@ -64,7 +64,7 @@ function Scene({ index, scenes }: { index: number; scenes: Scenes }) {
       <span className="btn-glass w-full justify-center" aria-hidden="true">
         {scenes.decideAlt}
       </span>
-      <div className="mt-auto flex items-center gap-2 rounded-xl bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-200">
+      <div className="mt-auto flex items-center gap-2 rounded-xl bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-200">
         <Check className="size-4" aria-hidden="true" />
         {scenes.done}
       </div>
@@ -76,9 +76,9 @@ function AppWindow({ children }: { children: React.ReactNode }) {
   return (
     <div className="steps-window glass-card h-[22rem] w-full max-w-[26rem] p-6">
       <div className="mb-5 flex gap-1.5" aria-hidden="true">
-        <span className="size-2.5 rounded-full bg-[rgb(255_255_255/0.2)]" />
-        <span className="size-2.5 rounded-full bg-[rgb(255_255_255/0.2)]" />
-        <span className="size-2.5 rounded-full bg-[rgb(255_255_255/0.2)]" />
+        <span className="size-2.5 rounded-full bg-foreground/20" />
+        <span className="size-2.5 rounded-full bg-foreground/20" />
+        <span className="size-2.5 rounded-full bg-foreground/20" />
       </div>
       <div className="relative h-[calc(100%-1.75rem)]">{children}</div>
     </div>
@@ -114,7 +114,7 @@ export function HomeSteps() {
       <div className="mx-auto max-w-[1280px]">
         <header className="max-w-2xl">
           <span className="eyebrow-brand">{copy.stepsEyebrow}</span>
-          <h2 id="home-steps-title" className="mt-6 font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-white">
+          <h2 id="home-steps-title" className="mt-6 font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-foreground">
             {copy.stepsTitle}
           </h2>
         </header>
@@ -146,7 +146,7 @@ export function HomeSteps() {
                 <div className="flex items-start gap-5">
                   <span className="font-display text-5xl font-light tabular-nums text-[var(--primary-text)]">{index + 1}</span>
                   <div>
-                    <h3 className="font-display text-3xl font-light tracking-tight text-white">{step.title}</h3>
+                    <h3 className="font-display text-3xl font-light tracking-tight text-foreground">{step.title}</h3>
                     <p className="mt-2 text-lg leading-7 text-muted-foreground">{step.line}</p>
                   </div>
                 </div>

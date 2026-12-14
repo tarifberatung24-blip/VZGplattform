@@ -18,8 +18,8 @@ export function HomeCta() {
   return (
     <section className="relative px-6 pb-28 sm:px-10 lg:px-16" aria-labelledby="home-cta-title">
       <div className="beam-card mx-auto max-w-3xl">
-        <div className="relative flex flex-col items-center gap-6 rounded-[23px] bg-[#080b22] px-6 py-14 text-center sm:px-12">
-          <h2 id="home-cta-title" className="font-display text-[clamp(2rem,4.5vw,3.4rem)] font-light leading-[1.08] tracking-[-0.03em] text-white">
+        <div className="relative flex flex-col items-center gap-6 rounded-[23px] bg-background px-6 py-14 text-center sm:px-12">
+          <h2 id="home-cta-title" className="font-display text-[clamp(2rem,4.5vw,3.4rem)] font-light leading-[1.08] tracking-[-0.03em] text-foreground">
             {copy.ctaTitle}
           </h2>
           <p className="text-lg leading-8 text-muted-foreground">{copy.ctaLine}</p>
