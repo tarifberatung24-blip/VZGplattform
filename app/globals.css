@@ -2247,18 +2247,20 @@ html:not(.dark) .btn-glass:hover { background: linear-gradient(180deg, #fff 0%, 
     linear-gradient(90deg, rgb(5 6 15 / 0.8) 0%, rgb(5 6 15 / 0.52) 30%, rgb(5 6 15 / 0) 52%),
     linear-gradient(180deg, rgb(5 6 15 / 0.55) 0%, transparent 18%, transparent 78%, var(--midnight-0) 100%);
 }
+/* No sideways scroll on phones: decorative layers may reach past the edge. */
+html { overflow-x: clip; }
 /* Theme switch for the hero photo: night in dark, daylight in light. */
 .premium-hero__media--day { display: none; }
 html:not(.dark) .premium-hero__media--night { display: none; }
 html:not(.dark) .premium-hero__media--day { display: block; }
 /* Light theme: a bright photo, so the hero text turns navy and only the text
-   side gets a soft white veil; the bottom still fades into the midnight
-   sections that follow. */
-html:not(.dark) .premium-hero { background: #dfe8f5; color: #0b1b3a; }
+   side gets a soft white veil; the bottom fades into the white sections that
+   follow, so the page has one colour from top to bottom. */
+html:not(.dark) .premium-hero { background: #ffffff; color: #000; }
 html:not(.dark) .premium-hero::before {
   background:
     linear-gradient(90deg, rgb(255 255 255 / 0.72) 0%, rgb(255 255 255 / 0.4) 32%, rgb(255 255 255 / 0) 54%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.35) 0%, transparent 16%, transparent 86%, rgb(5 6 15 / 0.35) 100%);
+    linear-gradient(180deg, rgb(255 255 255 / 0.35) 0%, transparent 16%, transparent 82%, #ffffff 100%);
 }
 html:not(.dark) .premium-hero h1 { color: #000; }
 html:not(.dark) .premium-hero .text-brand-gradient { background: none; color: #000; }
@@ -2299,7 +2301,7 @@ html:not(.dark) .hero-brandword .horizon-wordmark-display__glyphs { background: 
     background: linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 14%, transparent 42%, var(--midnight-0) 68%, var(--midnight-0) 100%);
   }
   html:not(.dark) .premium-hero::before {
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, transparent 14%, transparent 42%, #dfe8f5 68%, #dfe8f5 100%);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, transparent 14%, transparent 42%, #ffffff 68%, #ffffff 100%);
   }
 }
 
@@ -2428,14 +2430,26 @@ html:not(.dark) .quick-action-orb { color: var(--primary); background: rgb(59 91
    with a fine square grid in both. */
 .home-flow {
   --grid-color: rgb(165 180 255 / 0.07);
+  --flow-bg: var(--midnight-0);
   background-color: var(--midnight-0);
   background-image:
     linear-gradient(0deg, transparent 24%, var(--grid-color) 25%, var(--grid-color) 26%, transparent 27%, transparent 74%, var(--grid-color) 75%, var(--grid-color) 76%, transparent 77%, transparent),
     linear-gradient(90deg, transparent 24%, var(--grid-color) 25%, var(--grid-color) 26%, transparent 27%, transparent 74%, var(--grid-color) 75%, var(--grid-color) 76%, transparent 77%, transparent);
   background-size: 55px 55px;
 }
+/* The first section under the hero: the grid fades in, so hero and sections
+   read as one surface in both themes. */
+.premium-hero + .home-flow {
+  background-image:
+    linear-gradient(180deg, var(--flow-bg) 0, rgb(0 0 0 / 0) 9rem),
+    linear-gradient(0deg, transparent 24%, var(--grid-color) 25%, var(--grid-color) 26%, transparent 27%, transparent 74%, var(--grid-color) 75%, var(--grid-color) 76%, transparent 77%, transparent),
+    linear-gradient(90deg, transparent 24%, var(--grid-color) 25%, var(--grid-color) 26%, transparent 27%, transparent 74%, var(--grid-color) 75%, var(--grid-color) 76%, transparent 77%, transparent);
+  background-size: 100% 100%, 55px 55px, 55px 55px;
+  background-repeat: no-repeat, repeat, repeat;
+}
 html:not(.dark) .home-flow {
   --grid-color: #eaedf2;
+  --flow-bg: #ffffff;
   --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(244 247 255 / 0.9));
   --glass-card-border: rgb(0 63 136 / 0.14);
   --glass-card-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);

@@ -56,6 +56,7 @@ const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-letter",
   intelligence: "document-intelligence-dark",
   tax: "tax-benefits-dark",
+  radar: "radar-dark",
 }
 
 /** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
@@ -63,7 +64,7 @@ const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-daylight",
   intelligence: "document-intelligence-light",
   tax: "tax-benefits-light",
-  radar: "radar-daylight",
+  radar: "radar-light",
 }
 
 /** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence is centred on the laptop screen, Tax the laptop screen (centre). Control Tower has drawn artwork (`ControlTowerArt`) instead of a photo. */
@@ -125,7 +126,7 @@ export function HomeDoors() {
   const copy = premiumHomeCopy[locale]
 
   return (
-    <section className="home-flow relative overflow-hidden px-5 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
+    <section className="home-flow relative overflow-hidden px-5 pt-12 pb-20 sm:pt-24 sm:pb-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
       <div className="relative mx-auto max-w-[1200px]">
         <header className="home-flow__intro relative mx-auto max-w-4xl text-center">
           <p className="text-sm font-medium text-muted-foreground">

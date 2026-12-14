@@ -14,7 +14,8 @@ export type BrandImage =
   | "finance-dashboard"
   | "mobile-app"
   | "scanner-letter"
-  | "radar-daylight"
+  | "radar-dark"
+  | "radar-light"
   | "scanner-daylight"
   | "tax-benefits-dark"
   | "tax-benefits-light"
@@ -29,7 +30,8 @@ const widths: Record<BrandImage, readonly number[]> = {
   "finance-dashboard": [640, 1024, 1600],
   "mobile-app": [640, 1024, 1600],
   "scanner-letter": [640, 1024, 1344],
-  "radar-daylight": [640, 1024, 1587],
+  "radar-dark": [640, 1024, 1600],
+  "radar-light": [640, 1024, 1600],
   "scanner-daylight": [640, 1024, 1600],
   "tax-benefits-dark": [640, 1024, 1600],
   "tax-benefits-light": [640, 1024, 1600],
@@ -46,7 +48,8 @@ const ratio: Record<BrandImage, [number, number]> = {
   "finance-dashboard": [1600, 1008],
   "mobile-app": [1600, 1008],
   "scanner-letter": [1344, 756],
-  "radar-daylight": [1587, 2245],
+  "radar-dark": [1600, 1605],
+  "radar-light": [1600, 1605],
   "scanner-daylight": [1600, 900],
   "tax-benefits-dark": [1600, 1067],
   "tax-benefits-light": [1600, 1067],
