@@ -13,6 +13,7 @@ export type BrandImage =
   | "documents-desk"
   | "finance-dashboard"
   | "mobile-app"
+  | "scanner-letter"
 
 const widths: Record<BrandImage, readonly number[]> = {
   "hero-berlin-night": [960, 1440, 1920, 2560],
@@ -21,6 +22,7 @@ const widths: Record<BrandImage, readonly number[]> = {
   "documents-desk": [640, 1024, 1600],
   "finance-dashboard": [640, 1024, 1600],
   "mobile-app": [640, 1024, 1600],
+  "scanner-letter": [640, 1024, 1344],
 }
 
 /** Intrinsic size of the largest file, so the <img> reserves the right box. */
@@ -31,6 +33,7 @@ const ratio: Record<BrandImage, [number, number]> = {
   "documents-desk": [1600, 1008],
   "finance-dashboard": [1600, 1008],
   "mobile-app": [1600, 1008],
+  "scanner-letter": [1344, 756],
 }
 
 export function BrandPicture({

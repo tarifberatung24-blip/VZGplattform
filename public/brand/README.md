@@ -12,6 +12,7 @@ on the right) that replaced the first WhatsApp upload, so he fits every crop.
 | documents-desk | 640, 1024, 1600 | home, door "Behörde / Институция" |
 | finance-dashboard | 640, 1024, 1600 | home, door "Steuern und Leistungen / Данъци и помощи" |
 | mobile-app | 640, 1024, 1600 | home, app teaser |
+| scanner-letter | 640, 1024, 1344 | home, flip card "Smart Mobile Scanner" (owner's image, 1344x756, no upscaling) |
 
 How the derived files are made:
 
