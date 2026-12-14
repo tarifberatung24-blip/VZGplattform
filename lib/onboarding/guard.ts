@@ -37,5 +37,5 @@ export async function onboardingStepDestination(rawLocale: string): Promise<stri
   const locale: Locale = isLocale(rawLocale) ? rawLocale : "bg"
   const { user, step } = await readOnboardingStep()
   if (!user) return localizedLoginPath(locale, `/${locale}/onboarding`)
-  return onboardingPath(step, locale) ?? `/${locale}/dashboard`
+  return onboardingPath(step, locale) ?? `/${locale}/control-tower`
 }
