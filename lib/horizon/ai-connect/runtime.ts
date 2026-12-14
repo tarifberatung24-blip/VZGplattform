@@ -12,7 +12,7 @@ import {
   type StreamProtocol,
 } from "@/lib/horizon/ai-connect/provider-resilience"
 
-type RuntimeProvider = {
+export type RuntimeProvider = {
   id: AiConnectProviderId | "groq"
   baseUrl: string
   apiKey: string
@@ -28,7 +28,9 @@ const defaults: Record<AiConnectProviderId | "groq", { baseUrl: string; model: s
   hermes: { baseUrl: "", model: "hermes-4-14b", protocol: "openai", envKey: "HORIZON_HERMES_API_KEY", baseEnv: "HORIZON_HERMES_BASE_URL" },
   "lm-studio": { baseUrl: "", model: "local-model", protocol: "openai", envKey: "HORIZON_LM_STUDIO_API_KEY", baseEnv: "HORIZON_LM_STUDIO_BASE_URL" },
   vllm: { baseUrl: "", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "HORIZON_VLLM_API_KEY", baseEnv: "HORIZON_VLLM_BASE_URL" },
-  groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "GROQ_API_KEY", baseEnv: "HORIZON_GROQ_BASE_URL" },
+  groq: { baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", protocol: "openai", envKey: "GROQ_API_KEY", baseEnv: "HORIZON_GROQ_BASE_URL" },
+  cerebras: { baseUrl: "https://api.cerebras.ai/v1", model: "llama-3.3-70b", protocol: "openai", envKey: "CEREBRAS_API_KEY", baseEnv: "HORIZON_CEREBRAS_BASE_URL" },
+  deepseek: { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", protocol: "openai", envKey: "DEEPSEEK_API_KEY", baseEnv: "HORIZON_DEEPSEEK_BASE_URL" },
 }
 
 let adminOwnerCache: { id: string; expiresAt: number } | null = null
@@ -68,8 +70,8 @@ function normalizeBaseUrl(value: string) {
   return value.replace(/\/+$/, "")
 }
 
-async function resolveProvider(requestedRaw?: string): Promise<RuntimeProvider> {
-  const requested = (requestedRaw ?? process.env.HORIZON_AI_ROUTING_PROVIDER ?? "groq").trim() as AiConnectProviderId | "groq"
+export async function resolveAgentRunProvider(requestedRaw?: string): Promise<RuntimeProvider> {
+  const requested = (requestedRaw ?? process.env.HORIZON_AI_ROUTING_PROVIDER ?? "deepseek").trim() as AiConnectProviderId | "groq"
 
   // A provider the owner removed from the console is refused before anything else, so
   // an env var pointing at a removed provider fails loudly instead of quietly calling
@@ -93,7 +95,7 @@ async function resolveProvider(requestedRaw?: string): Promise<RuntimeProvider> 
   }
 
   const spec = defaults[requested]
-  const saved = requested === "groq" ? null : await savedAdminCredential(requested)
+  const saved = await savedAdminCredential(requested)
   const apiKey = saved?.apiKey || process.env[spec.envKey] || ""
   const rawBaseUrl = process.env[spec.baseEnv] || spec.baseUrl
   if (!rawBaseUrl) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
@@ -105,7 +107,7 @@ async function resolveProvider(requestedRaw?: string): Promise<RuntimeProvider> 
   return { id: requested, baseUrl, apiKey, model, protocol: spec.protocol }
 }
 
-const KNOWN_PROVIDER_IDS = new Set(["groq", "ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"])
+const KNOWN_PROVIDER_IDS = new Set(["groq", "cerebras", "deepseek", "ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"])
 
 /** Opt-in only. Empty, the same provider, or a value that is not a provider id means no fallback. */
 function configuredFallbackId(primaryId: string): string | null {
@@ -113,6 +115,19 @@ function configuredFallbackId(primaryId: string): string | null {
   if (!raw || raw === primaryId) return null
   if (KNOWN_PROVIDER_IDS.has(raw) || /^[a-z0-9][a-z0-9-]{1,31}$/.test(raw)) return raw
   return null
+}
+
+/** Resolves the selected Agent Runs provider and its explicitly configured fallback. */
+export async function resolveAgentRunProviderChain(): Promise<RuntimeProvider[]> {
+  const primary = await resolveAgentRunProvider()
+  const fallbackId = configuredFallbackId(primary.id)
+  if (!fallbackId) return [primary]
+  try {
+    const fallback = await resolveAgentRunProvider(fallbackId)
+    return [primary, fallback]
+  } catch {
+    return [primary]
+  }
 }
 
 function chatTarget(
@@ -178,7 +193,7 @@ export async function streamHorizonAssistant(input: {
   messages: Array<{ role: "user" | "assistant"; content: string }>
   signal: AbortSignal
 }): Promise<{ stream: ReadableStream<Uint8Array>; provider: string; model: string; notice: string | null }> {
-  const primary = await resolveProvider()
+  const primary = await resolveAgentRunProvider()
   const resolved = new Map<string, RuntimeProvider>([[primary.id, primary]])
   const opened = await requestWithFallback({
     primary: chatTarget(primary, input),
@@ -186,7 +201,7 @@ export async function streamHorizonAssistant(input: {
       const fallbackId = configuredFallbackId(primary.id)
       if (!fallbackId) return null
       try {
-        const fallback = await resolveProvider(fallbackId)
+        const fallback = await resolveAgentRunProvider(fallbackId)
         resolved.set(fallback.id, fallback)
         return chatTarget(fallback, input)
       } catch {

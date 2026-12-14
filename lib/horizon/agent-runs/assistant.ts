@@ -1,9 +1,9 @@
 import "server-only"
-import { generateText } from "ai"
-import { groq } from "@ai-sdk/groq"
+import { resolveAgentRunProviderChain } from "../ai-connect/runtime"
+import { runAgentRunToolCycle } from "./function-calling"
 import type { CaseEngineRepository } from "../case/repository"
 import { buildCaseAssistantSystemPrompt } from "../ai/prompt"
-import { HORIZON_AI_MODEL, provenance } from "../ai/registry"
+import { provenance } from "../ai/registry"
 import { evaluateHorizonAgentOperation, type HorizonAgentOperation } from "../agent/safety"
 import type { StepContext, StepOutcome, StepRunner } from "./executor"
 
@@ -33,8 +33,8 @@ import type { StepContext, StepOutcome, StepRunner } from "./executor"
 export type AssistantRunnerDeps = {
   /** Owner-scoped case engine, already bound to the authenticated user. */
   repository: CaseEngineRepository
-  /** Overridable for tests; production uses the real Groq call. */
-  generate?: (input: { system: string; prompt: string; signal: AbortSignal }) => Promise<string>
+  /** Overridable for tests; production uses the shared provider router and tool cycle. */
+  generate?: (input: { system: string; prompt: string; signal: AbortSignal; caseContext?: { caseId: string; documentIds: string[]; conversationLocale: string } }) => Promise<string>
   /** Reads the key so a test can run the unconfigured path deterministically. */
   apiKeyPresent?: () => boolean
 }
@@ -56,20 +56,33 @@ function asOperation(value: string): HorizonAgentOperation | null {
 }
 
 export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner {
-  const apiKeyPresent = deps.apiKeyPresent ?? (() => Boolean(process.env.GROQ_API_KEY))
+  const apiKeyPresent = deps.apiKeyPresent ?? (() => true)
+  let resolvedModel: string | null = null
 
   const generate =
     deps.generate ??
-    (async ({ system, prompt, signal }: { system: string; prompt: string; signal: AbortSignal }) => {
-      const { text } = await generateText({
-        model: groq(HORIZON_AI_MODEL),
-        system,
-        prompt,
-        abortSignal: signal,
-        maxOutputTokens: 900,
-        temperature: 0.1,
-      })
-      return text
+    (async ({ system, prompt, signal, caseContext }: { system: string; prompt: string; signal: AbortSignal; caseContext?: { caseId: string; documentIds: string[]; conversationLocale: string } }) => {
+      const providers = await resolveAgentRunProviderChain()
+      let lastError: unknown = null
+      for (const provider of providers) {
+        if (!provider.apiKey) continue
+        try {
+          const result = await runAgentRunToolCycle({
+            provider,
+            system,
+            prompt,
+            signal,
+            caseContext: caseContext ?? { caseId: "", documentIds: [], conversationLocale: "de" },
+          })
+          resolvedModel = `${provider.id}/${provider.model}`
+          return result
+        } catch (error) {
+          if (signal.aborted) throw error
+          lastError = error
+        }
+      }
+      if (lastError) throw lastError
+      throw new Error("AI_PROVIDER_NOT_CONFIGURED")
     })
 
   return async (context: StepContext): Promise<StepOutcome> => {
@@ -110,12 +123,21 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
 
     let text: string
     try {
-      text = await generate({ system, prompt, signal: context.signal })
+      text = await generate({
+        system,
+        prompt,
+        signal: context.signal,
+        caseContext: {
+          caseId: loaded.data.caseId,
+          documentIds: loaded.data.documentIds,
+          conversationLocale: loaded.data.conversationLocale,
+        },
+      })
     } catch (error) {
       if (context.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
         return { status: "failed", errorCode: "EXECUTION_TIMEOUT" }
       }
-      return { status: "failed", errorCode: "STEP_OPERATION_FAILED" }
+      return { status: "failed", errorCode: error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "ENGINE_NOT_CONFIGURED" : "STEP_OPERATION_FAILED" }
     }
 
     const trimmed = text.trim()
@@ -140,7 +162,7 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
         kind: "assistant_message",
         messageId: stored.data.id,
         caseId: context.plan.caseId,
-        model,
+        model: resolvedModel ?? model,
         promptVersion,
         skillVersion: context.step.stepKey,
         chars: trimmed.length,

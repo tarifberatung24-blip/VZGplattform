@@ -19,6 +19,9 @@ export const BUILT_IN_PROVIDER_IDS = [
   "hermes",
   "lm-studio",
   "vllm",
+  "groq",
+  "cerebras",
+  "deepseek",
 ] as const
 
 /**
@@ -27,7 +30,7 @@ export const BUILT_IN_PROVIDER_IDS = [
  * custom `groq` would be silently shadowed by the built-in path, so it is refused
  * up front rather than accepted and then ignored.
  */
-export const RESERVED_PROVIDER_IDS: readonly string[] = [...BUILT_IN_PROVIDER_IDS, "groq"]
+export const RESERVED_PROVIDER_IDS: readonly string[] = [...BUILT_IN_PROVIDER_IDS]
 
 /** A slug: lowercase letters, digits and single hyphens, 2–32 characters. */
 export const PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/
