@@ -2580,6 +2580,8 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .fc-flip__label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fc-flip-accent); }
 .fc-flip__title { margin-top: 0.75rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--fc-flip-title); text-wrap: balance; }
 .fc-flip__description { margin-top: 0.7rem; font-size: 0.875rem; line-height: 1.6; color: var(--fc-flip-text); }
+.fc-flip__points { margin-top: 0.5rem; padding: 0; list-style: none; }
+.fc-flip__points li + li { margin-top: 0.2rem; }
 .fc-flip__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-top: auto; padding-top: 0.9rem; letter-spacing: 6px; transition: letter-spacing 0.5s ease-in-out 0.3s; }
 .fc-flip:is(:hover, :focus-within) .fc-flip__links { letter-spacing: 2.5px; }
 .fc-flip__cta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: inherit; color: var(--fc-flip-accent); }

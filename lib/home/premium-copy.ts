@@ -10,10 +10,9 @@ import type { Locale } from "@/lib/i18n/dictionaries"
  *   (`components/scanner/document-scanner.tsx`, used by the letter inbox);
  * - intelligence: case documents are read on request and missing or
  *   unconfirmed facts are listed (`/guide` case workspace);
- * - letters: the explainer returns meaning, deadline, next steps and an
- *   optional German reply draft; e-mail is the user's own Gmail connection,
- *   send-only, and every send needs the user's explicit confirmation. No
- *   inbox reading is claimed, because the OAuth scope is `gmail.send` only;
+ * - tower: HORIZON Control Tower (`/control-tower`) collects cases, documents,
+ *   deadlines and proposed actions in one place; every action needs the
+ *   user's confirmation;
  * - tax: the 2025 questionnaire has exactly 20 questions; no refund, automatic
  *   calculation or ELSTER filing is claimed;
  * - radar: rules over contracts the user entered (missing amount, unconfirmed
@@ -21,7 +20,7 @@ import type { Locale } from "@/lib/i18n/dictionaries"
  * Trust lines repeat only what the privacy page already states: hosting in
  * Frankfurt, no promise of EU-only processing.
  */
-export type HomeFeatureId = "scanner" | "intelligence" | "letters" | "tax" | "radar"
+export type HomeFeatureId = "scanner" | "intelligence" | "tower" | "tax" | "radar"
 
 export type HomeFeature = {
   id: HomeFeatureId
@@ -30,7 +29,10 @@ export type HomeFeature = {
   headline: string
   body: string
   cta: string
-  /** Letters only: the user's own Gmail connection (send-only). */
+  /** Control Tower only: the short list under the body and the closing line. */
+  points?: string[]
+  closing?: string
+  /** Optional second block with its own link (not used by the current cards). */
   email?: { title: string; line: string; cta: string }
 }
 
@@ -85,16 +87,19 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
         cta: "Качи документ",
       },
       {
-        id: "letters",
-        label: "Behördenpost & Language Bridge",
-        headline: "Разбери какво искат германските институции от теб.",
-        body: "Получавай разбираеми обяснения на писма от Finanzamt, Jobcenter, Krankenkasse и други институции. Виж какво означава писмото, какъв срок е посочен, какво се очаква от теб и кои са следващите стъпки. Подготви проект за отговор на немски и го изпрати през HORIZON, след като го прегледаш.",
-        cta: "Обясни писмо",
-        email: {
-          title: "Твоят имейл",
-          line: "Свържи своя Gmail адрес и изпращай отговорите си до институции и доставчици от собствената си поща. HORIZON ти помага да подготвиш отговора и да прегледаш съдържанието, а изпращането потвърждаваш ти.",
-          cta: "Свържи Gmail",
-        },
+        id: "tower",
+        label: "HORIZON Control Tower",
+        headline: "Целият ти дигитален живот в Германия. Под един покрив.",
+        body: "Твоят централен команден център за документи, административни задачи, договори, срокове и AI асистирани процеси. Следи всичко важно от едно място: кои задачи изискват внимание, какво вече е обработено и каква е следващата стъпка. HORIZON обединява информацията от различните модули и ти помага да запазиш контрол върху личните и бизнес ангажиментите си.",
+        points: [
+          "Всички твои случаи и документи на едно място.",
+          "Важни срокове и персонализирани известия.",
+          "Проследяване на AI анализи и задачи.",
+          "Преглед и потвърждение на предложени действия.",
+          "История на извършените операции и напредъка.",
+        ],
+        closing: "HORIZON организира процесите. Ти вземаш решенията и запазваш контрола.",
+        cta: "Отвори Control Tower",
       },
       {
         id: "tax",
@@ -168,16 +173,19 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
         cta: "Dokument hochladen",
       },
       {
-        id: "letters",
-        label: "Behördenpost & Language Bridge",
-        headline: "Verstehe, was deutsche Behörden von dir wollen.",
-        body: "Erhalte verständliche Erklärungen zu Briefen vom Finanzamt, Jobcenter, von der Krankenkasse und anderen Stellen. Sieh, was der Brief bedeutet, welche Frist genannt ist, was von dir erwartet wird und welche Schritte als Nächstes kommen. Bereite einen Antwortentwurf auf Deutsch vor und sende ihn über HORIZON, nachdem du ihn geprüft hast.",
-        cta: "Brief erklären lassen",
-        email: {
-          title: "Deine E-Mail",
-          line: "Verbinde deine Gmail-Adresse und sende Antworten an Behörden und Anbieter aus deinem eigenen Postfach. HORIZON hilft dir, die Antwort vorzubereiten und den Inhalt zu prüfen — den Versand bestätigst du selbst.",
-          cta: "Gmail verbinden",
-        },
+        id: "tower",
+        label: "HORIZON Control Tower",
+        headline: "Dein ganzes digitales Leben in Deutschland. Unter einem Dach.",
+        body: "Deine zentrale Kommandozentrale für Dokumente, Behördenaufgaben, Verträge, Fristen und KI-gestützte Abläufe. Behalte alles Wichtige an einem Ort im Blick: welche Aufgaben Aufmerksamkeit brauchen, was schon bearbeitet ist und was der nächste Schritt ist. HORIZON führt die Informationen der einzelnen Module zusammen und hilft dir, die Kontrolle über private und geschäftliche Verpflichtungen zu behalten.",
+        points: [
+          "Alle deine Vorgänge und Dokumente an einem Ort.",
+          "Wichtige Fristen und persönliche Benachrichtigungen.",
+          "Verfolgung von KI-Analysen und Aufgaben.",
+          "Vorgeschlagene Aktionen prüfen und bestätigen.",
+          "Verlauf der durchgeführten Vorgänge und des Fortschritts.",
+        ],
+        closing: "HORIZON organisiert die Abläufe. Du entscheidest und behältst die Kontrolle.",
+        cta: "Control Tower öffnen",
       },
       {
         id: "tax",

@@ -54,6 +54,10 @@ export function FrameCard({ feature, Icon, href, emailHref, headingId }: Feature
           <div className="fc-frame__reveal-inner">
             <h3 id={headingId} className="fc-frame__headline">{feature.headline}</h3>
             <p className="fc-frame__body"><BrandText text={feature.body} /></p>
+            {feature.points ? (
+              <ul className="fc-frame__body">{feature.points.map((point) => <li key={point}>{point}</li>)}</ul>
+            ) : null}
+            {feature.closing ? <p className="fc-frame__body"><BrandText text={feature.closing} /></p> : null}
             {feature.email ? (
               <p className="fc-frame__body"><BrandText text={feature.email.line} /></p>
             ) : null}
@@ -117,6 +121,12 @@ export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lig
         <p className="fc-flip__label"><BrandText text={feature.label} /></p>
         <h3 id={headingId} className="fc-flip__title">{feature.headline}</h3>
         <p className="fc-flip__description"><BrandText text={feature.body} /></p>
+        {feature.points ? (
+          <ul className="fc-flip__description fc-flip__points">
+            {feature.points.map((point) => <li key={point}>{point}</li>)}
+          </ul>
+        ) : null}
+        {feature.closing ? <p className="fc-flip__description"><BrandText text={feature.closing} /></p> : null}
         {feature.email ? (
           <p className="fc-flip__description"><BrandText text={feature.email.line} /></p>
         ) : null}
