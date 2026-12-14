@@ -48,10 +48,11 @@ const featureRoutes: Record<HomeFeatureId, string> = {
 }
 
 /**
- * Front photos of the flip cards. Interim: the two brand photos that already fit;
- * the other cards show their icon until their own photos are added.
+ * Front photos of the flip cards. Interim: the owner's scanner photo and two existing
+ * brand photos; the other cards show their icon until their own photos are added.
  */
 const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
+  scanner: "scanner-letter",
   letters: "documents-desk",
   tax: "finance-dashboard",
 }
