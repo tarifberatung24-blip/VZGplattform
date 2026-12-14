@@ -2260,16 +2260,18 @@ html:not(.dark) .hero-brandword {
 @media (forced-colors: active) {
   .hero-brandword { color: CanvasText; background: none; filter: none; }
 }
-/* Phones and tablets: the photo fills the screen with the man in frame (focus
-   ~74%) and the text stacks over its lower part on a bottom gradient. */
+/* Phones and tablets: the photo takes the upper two thirds, wide enough for
+   the Berlin TV tower and skyline as well as the man at the window (focus
+   ~60%); the text stacks below it and the photo fades into the hero colour. */
 @media (max-width: 1023px) {
-  .premium-hero__media img { object-position: 74% 50%; }
+  .premium-hero__media { height: 68%; bottom: auto; }
+  .premium-hero__media img { object-position: 66% 50%; }
   .premium-hero::before {
-    background: linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 16%, transparent 40%, rgb(5 6 15 / 0.72) 66%, var(--midnight-0) 100%);
+    background: linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 14%, transparent 42%, var(--midnight-0) 68%, var(--midnight-0) 100%);
   }
   .hero-brandword { letter-spacing: 0.12em; margin-right: -0.12em; }
   html:not(.dark) .premium-hero::before {
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, transparent 16%, transparent 38%, rgb(255 255 255 / 0.78) 68%, rgb(255 255 255 / 0.92) 100%);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, transparent 14%, transparent 42%, #dfe8f5 68%, #dfe8f5 100%);
   }
 }
 
@@ -2544,10 +2546,7 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .fc-flip__front { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #eef1ff; transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .fc-flip__front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(5 6 15 / 0) 45%, rgb(5 6 15 / 0.82) 100%); pointer-events: none; }
 .fc-flip__media, .fc-flip__img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fc-flip--contain .fc-flip__img { object-fit: contain; object-position: 50% 50%; }
-.fc-flip--contain .fc-flip__front { background: linear-gradient(180deg, #e0e0df 50%, #dfdfe1 50%); }
-.dark .fc-flip--contain .fc-flip__front { background: linear-gradient(180deg, #222c35 50%, #13181e 50%); }
-.fc-flip__img { object-fit: cover; object-position: var(--fc-pos, 62% 50%); }
+.dark .fc-flip__img { object-fit: cover; object-position: var(--fc-pos, 62% 50%); }
 .dark .fc-flip__media--light, .fc-flip__media--dark, .fc-flip__icon--dark { display: none; }
 .dark .fc-flip__media--dark, .dark .fc-flip__icon--dark { display: block; }
 .fc-flip__front { background: radial-gradient(120% 90% at 50% 30%, #1b2a7a 0%, #0b1030 55%, #05060f 100%); }
@@ -2583,6 +2582,17 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .fc-flip__label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fc-flip-accent); }
 .fc-flip__title { margin-top: 0.75rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--fc-flip-title); text-wrap: balance; }
 .fc-flip__description { margin-top: 0.7rem; font-size: 0.875rem; line-height: 1.6; color: var(--fc-flip-text); }
+.ct-art { --ct-bg-a: #f4f7fb; --ct-bg-b: #dbe5f3; --ct-line: #003f88; --ct-soft: #e9f0fb; --ct-accent: #e08a2e; display: block; width: 100%; height: 100%; }
+.dark .ct-art { --ct-bg-a: #0b1030; --ct-bg-b: #05060f; --ct-line: #9aaeff; --ct-soft: #151c4a; --ct-accent: #ff8f5a; }
+.ct-art__bg-a { stop-color: var(--ct-bg-a); }
+.ct-art__bg-b { stop-color: var(--ct-bg-b); }
+.ct-art__grid { fill: none; stroke: var(--ct-line); stroke-opacity: 0.08; stroke-width: 1; }
+.ct-art__arch { stroke: var(--ct-accent); }
+.ct-art__wire { stroke: var(--ct-line); }
+.ct-art__hub { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 3; }
+.ct-art__hub-icon { stroke: var(--ct-accent); }
+.ct-art__tile { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 2.5; }
+.ct-art__icon { fill: none; stroke: var(--ct-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .fc-flip__points { margin-top: 0.5rem; padding: 0; list-style: none; }
 .fc-flip__points li + li { margin-top: 0.2rem; }
 .fc-flip__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-top: auto; padding-top: 0.9rem; letter-spacing: 6px; transition: letter-spacing 0.5s ease-in-out 0.3s; }
@@ -2597,8 +2607,7 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
   .fc-flip .fc-flip__border { inset: 10px; opacity: 1; transform: none; transition: none; }
   .fc-flip .fc-flip__links { letter-spacing: 2px; }
   .fc-flip .fc-flip__label { display: none; }
-  .fc-flip--contain .fc-flip__img { object-fit: cover; object-position: 50% 58%; }
-  .fc-flip:is(:hover, :focus-within) { transform: none; }
+    .fc-flip:is(:hover, :focus-within) { transform: none; }
   .fc-flip:is(:hover, :focus-within) .fc-flip__front { scale: 1; }
 }
 @media (prefers-reduced-motion: reduce) {

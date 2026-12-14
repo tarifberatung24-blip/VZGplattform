@@ -28,6 +28,7 @@ import { localizedPath } from "@/lib/i18n/routing"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { premiumHomeCopy, type HomeFeatureId, type PlatformNodeId } from "@/lib/home/premium-copy"
+import { ControlTowerArt } from "@/components/marketing/control-tower-art"
 import { FlipCard, FrameCard } from "@/components/marketing/feature-card-variants"
 import type { BrandImage } from "@/components/brand/brand-picture"
 
@@ -55,7 +56,6 @@ const featureRoutes: Record<HomeFeatureId, string> = {
 const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-letter",
   intelligence: "scanner-letter",
-  tower: "control-tower-dark",
   tax: "tax-benefits-dark",
 }
 
@@ -63,12 +63,11 @@ const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
 const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-daylight",
   intelligence: "scanner-daylight",
-  tower: "control-tower-light",
   tax: "tax-benefits-light",
   radar: "radar-daylight",
 }
 
-/** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence the laptop and documents (left), Tax the laptop screen (centre). Control Tower is portrait artwork and is shown whole (imageContain). */
+/** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence the laptop and documents (left), Tax the laptop screen (centre). Control Tower has drawn artwork (`ControlTowerArt`) instead of a photo. */
 const featureImagePosition: Partial<Record<HomeFeatureId, string>> = {
   intelligence: "0% 50%",
   tax: "44% 50%",
@@ -160,7 +159,7 @@ export function HomeDoors() {
                         image={featureImages[feature.id]}
                         lightImage={featureLightImages[feature.id]}
                         imagePosition={featureImagePosition[feature.id]}
-                        imageContain={feature.id === "tower"}
+                        art={feature.id === "tower" ? <ControlTowerArt /> : undefined}
                       />
                     )
                   })()
