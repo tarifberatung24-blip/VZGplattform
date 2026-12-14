@@ -2368,3 +2368,53 @@ html:not(.dark) .quick-action-orb { color: var(--primary); background: rgb(59 91
   .glass-card, .btn-brand, .btn-glass, .quick-action-orb { transition: none; }
   a.glass-card:is(:hover, :focus-visible), .btn-brand:hover, .btn-glass:hover { transform: none; }
 }
+
+/* ── Home: three-step scroll demo, cursor spotlight, border beam ─────────── */
+.steps-stage { perspective: 1400px; width: 100%; max-width: 26rem; }
+.steps-stage .steps-window {
+  transform: rotateY(-9deg) rotateX(4deg);
+  transform-origin: 60% 50%;
+  transition: transform 0.9s cubic-bezier(.2,.8,.2,1);
+}
+.steps-stage[data-active="1"] .steps-window { transform: rotateY(0deg) rotateX(0deg); }
+.steps-stage[data-active="2"] .steps-window { transform: rotateY(8deg) rotateX(-3deg); }
+.steps-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+.steps-scene[data-on="true"] { opacity: 1; transform: none; pointer-events: auto; }
+.steps-item { opacity: 0.45; transition: opacity 0.4s ease; }
+.steps-item[data-on="true"] { opacity: 1; }
+@media (max-width: 1023px) { .steps-item { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .steps-stage .steps-window, .steps-scene, .steps-item { transition: none; }
+  .steps-stage .steps-window { transform: none; }
+}
+
+.spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(18rem circle at var(--mx, 50%) var(--my, 0%), rgb(120 140 255 / 0.2), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.spot-card:hover::before { opacity: 1; }
+@media (hover: none) { .spot-card::before { display: none; } }
+
+@property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.beam-card {
+  padding: 1px;
+  border-radius: 24px;
+  background: conic-gradient(from var(--beam-angle), rgb(165 180 255 / 0.18) 0deg, rgb(165 180 255 / 0.18) 300deg, #8ea2ff 330deg, #b490ff 350deg, rgb(165 180 255 / 0.18) 360deg);
+  animation: beam-spin 7s linear infinite;
+  box-shadow: 0 30px 80px -40px rgb(99 102 241 / 0.7);
+}
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .beam-card { animation: none; } }
