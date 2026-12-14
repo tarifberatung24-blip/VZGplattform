@@ -12,6 +12,9 @@ export type AiConnectProviderId =
   | "hermes"
   | "lm-studio"
   | "vllm"
+  | "groq"
+  | "cerebras"
+  | "deepseek"
 
 type ProviderConfig = {
   id: AiConnectProviderId
@@ -39,6 +42,9 @@ const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 const DEFAULT_OPENAI_URL = "https://api.openai.com/v1"
 const DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com/v1"
 const DEFAULT_OPENROUTER_URL = "https://openrouter.ai/api/v1"
+const DEFAULT_GROQ_URL = "https://api.groq.com/openai/v1"
+const DEFAULT_CEREBRAS_URL = "https://api.cerebras.ai/v1"
+const DEFAULT_DEEPSEEK_URL = "https://api.deepseek.com/v1"
 
 function env(name: string, fallback = ""): string {
   return (process.env[name] || fallback).trim()
@@ -56,6 +62,9 @@ function config(): ProviderConfig[] {
   const hermesUrl = normalizeBaseUrl(env("HORIZON_HERMES_BASE_URL"))
   const lmStudioUrl = normalizeBaseUrl(env("HORIZON_LM_STUDIO_BASE_URL"))
   const vllmUrl = normalizeBaseUrl(env("HORIZON_VLLM_BASE_URL"))
+  const groqUrl = normalizeBaseUrl(env("HORIZON_GROQ_BASE_URL", DEFAULT_GROQ_URL))
+  const cerebrasUrl = normalizeBaseUrl(env("HORIZON_CEREBRAS_BASE_URL", DEFAULT_CEREBRAS_URL))
+  const deepseekUrl = normalizeBaseUrl(env("HORIZON_DEEPSEEK_BASE_URL", DEFAULT_DEEPSEEK_URL))
 
   return [
     { id: "ollama", label: "Ollama", kind: "ollama", baseUrl: ollamaUrl, apiKey: env("HORIZON_OLLAMA_API_KEY"), configured: Boolean(ollamaUrl), local: true, modelHint: env("HORIZON_OLLAMA_MODEL") },
@@ -65,6 +74,9 @@ function config(): ProviderConfig[] {
     { id: "hermes", label: "Hermes Agent", kind: "openai-compatible", baseUrl: hermesUrl, apiKey: env("HORIZON_HERMES_API_KEY"), configured: Boolean(hermesUrl), local: true, modelHint: env("HORIZON_HERMES_MODEL") },
     { id: "lm-studio", label: "LM Studio", kind: "openai-compatible", baseUrl: lmStudioUrl, apiKey: env("HORIZON_LM_STUDIO_API_KEY"), configured: Boolean(lmStudioUrl), local: true, modelHint: env("HORIZON_LM_STUDIO_MODEL") },
     { id: "vllm", label: "vLLM", kind: "openai-compatible", baseUrl: vllmUrl, apiKey: env("HORIZON_VLLM_API_KEY"), configured: Boolean(vllmUrl), local: true, modelHint: env("HORIZON_VLLM_MODEL") },
+    { id: "groq", label: "Groq", kind: "openai-compatible", baseUrl: groqUrl, apiKey: env("GROQ_API_KEY"), configured: Boolean(env("GROQ_API_KEY")), local: false, modelHint: env("HORIZON_GROQ_MODEL") },
+    { id: "cerebras", label: "Cerebras", kind: "openai-compatible", baseUrl: cerebrasUrl, apiKey: env("CEREBRAS_API_KEY"), configured: Boolean(env("CEREBRAS_API_KEY")), local: false, modelHint: env("HORIZON_CEREBRAS_MODEL") },
+    { id: "deepseek", label: "DeepSeek", kind: "openai-compatible", baseUrl: deepseekUrl, apiKey: env("DEEPSEEK_API_KEY"), configured: Boolean(env("DEEPSEEK_API_KEY")), local: false, modelHint: env("HORIZON_DEEPSEEK_MODEL") },
   ]
 }
 
@@ -157,7 +169,7 @@ export async function testProviderWithCredential(
 }
 
 export function isAiConnectProviderId(value: unknown): value is AiConnectProviderId {
-  return typeof value === "string" && ["ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"].includes(value)
+  return typeof value === "string" && ["ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm", "groq", "cerebras", "deepseek"].includes(value)
 }
 
 /**
