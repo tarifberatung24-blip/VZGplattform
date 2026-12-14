@@ -31,7 +31,7 @@ export const legalProfile: LegalProfile = {
   businessName: value("LEGAL_BUSINESS_NAME", "Tarifberater24"),
   legalForm: value("LEGAL_FORM", ""),
   representative: value("LEGAL_REPRESENTATIVE", "Svetlozar Gitsov"),
-  street: value("LEGAL_STREET", "[STRASSE UND HAUSNUMMER BITTE AUSFÜLLEN]"),
+  street: value("LEGAL_STREET", "Hospitalstraße 30"),
   postalCode: value("LEGAL_POSTAL_CODE", "66798"),
   city: value("LEGAL_CITY", "Wallerfangen"),
   country: value("LEGAL_COUNTRY", "Deutschland"),
