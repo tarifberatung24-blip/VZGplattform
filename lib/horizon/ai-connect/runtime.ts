@@ -117,6 +117,19 @@ function configuredFallbackId(primaryId: string): string | null {
   return null
 }
 
+/** Resolves the selected Agent Runs provider and its explicitly configured fallback. */
+export async function resolveAgentRunProviderChain(): Promise<RuntimeProvider[]> {
+  const primary = await resolveAgentRunProvider()
+  const fallbackId = configuredFallbackId(primary.id)
+  if (!fallbackId) return [primary]
+  try {
+    const fallback = await resolveAgentRunProvider(fallbackId)
+    return [primary, fallback]
+  } catch {
+    return [primary]
+  }
+}
+
 function chatTarget(
   provider: RuntimeProvider,
   input: { system: string; messages: Array<{ role: "user" | "assistant"; content: string }> },
