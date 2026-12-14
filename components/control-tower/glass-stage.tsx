@@ -216,8 +216,13 @@ export function GlassStage({
 
   return (
     <div className={stageClass} data-ct-stage="">
-      <div className={styles.photo} aria-hidden="true">
-        <Image src="/images/control-tower/berlin-window.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+      {/* Both photos are rendered and CSS picks one by the theme class, so there is
+          no flash after hydration. Dark is the default theme, so only night is priority. */}
+      <div className={`${styles.photo} ${styles.photoNight}`} aria-hidden="true">
+        <Image src="/images/control-tower/berlin-night.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+      </div>
+      <div className={`${styles.photo} ${styles.photoDay}`} aria-hidden="true">
+        <Image src="/images/control-tower/berlin-day.webp" alt="" fill sizes="100vw" className="object-cover" />
       </div>
       <div className={styles.shade} aria-hidden="true" />
 

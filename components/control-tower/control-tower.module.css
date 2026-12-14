@@ -2,9 +2,12 @@
  * Control Tower "glass dashboard over a Berlin photo". Scoped: every rule hangs off a
  * class of this module, so nothing here reaches the global theme or another page.
  *
- * Contrast (white text, worst case, bright part of the photo under the shade):
- * panel rgba(15,15,15,.55) over the photo is darker than #666 -> white >= 5.7:1;
- * muted text is rgba(255,255,255,.92) -> >= 4.8:1 on the same surface.
+ * Two photos of the same Berlin window: night (dark theme) and day (light theme).
+ * Contrast (white text, worst case, brightest sky pixel ~#e6ebf2 under the shade):
+ * day: shade min .42, panel rgba(15,15,15,.55) -> surface <= #4a4c4f -> white >= 8:1;
+ *      strip rgba(20,20,20,.4) -> surface <= #5f6266 -> white >= 6:1.
+ * night: the photo itself is <= #3c4a78 in the sky; shade min .2 keeps the strip
+ *      surface <= #2c3350 -> white >= 12:1. Muted text rgba(255,255,255,.92) stays >= 4.8:1.
  */
 
 .stage {
@@ -39,12 +42,27 @@
   inset: 0;
   z-index: 0;
 }
+/* Theme switch: night photo by default (dark is the default theme), day photo
+   when <html> is not .dark. */
+.photoDay {
+  display: none;
+}
+:global(html:not(.dark)) .photoDay {
+  display: block;
+}
+:global(html:not(.dark)) .photoNight {
+  display: none;
+}
+/* Night photo is already dark: a lighter shade. The bright day photo: a darker one. */
 .shade {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(8, 10, 14, 0.5) 0%, rgba(8, 10, 14, 0.3) 35%, rgba(8, 10, 14, 0.36) 70%, rgba(8, 10, 14, 0.58) 100%);
+  background: linear-gradient(180deg, rgba(8, 10, 14, 0.36) 0%, rgba(8, 10, 14, 0.2) 35%, rgba(8, 10, 14, 0.26) 70%, rgba(8, 10, 14, 0.48) 100%);
+}
+:global(html:not(.dark)) .shade {
+  background: linear-gradient(180deg, rgba(8, 10, 14, 0.6) 0%, rgba(8, 10, 14, 0.42) 35%, rgba(8, 10, 14, 0.48) 70%, rgba(8, 10, 14, 0.68) 100%);
 }
 
 /* ---- Navigation strip ---- */
