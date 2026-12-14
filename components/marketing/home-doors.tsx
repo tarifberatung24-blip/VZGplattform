@@ -50,26 +50,24 @@ const featureRoutes: Record<HomeFeatureId, string> = {
 }
 
 /**
- * Front photos of the flip cards. Interim: the owner's scanner photo and two existing
- * brand photos; the other cards show their icon until their own photos are added.
+ * Front photos of the flip cards (owner's photos and mockups); a card without one shows its icon.
  */
 const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-letter",
-  intelligence: "scanner-letter",
+  intelligence: "document-intelligence-dark",
   tax: "tax-benefits-dark",
 }
 
 /** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
 const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-daylight",
-  intelligence: "scanner-daylight",
+  intelligence: "document-intelligence-light",
   tax: "tax-benefits-light",
   radar: "radar-daylight",
 }
 
-/** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence the laptop and documents (left), Tax the laptop screen (centre). Control Tower has drawn artwork (`ControlTowerArt`) instead of a photo. */
+/** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence is centred on the laptop screen, Tax the laptop screen (centre). Control Tower has drawn artwork (`ControlTowerArt`) instead of a photo. */
 const featureImagePosition: Partial<Record<HomeFeatureId, string>> = {
-  intelligence: "0% 50%",
   tax: "44% 50%",
 }
 
@@ -129,7 +127,7 @@ export function HomeDoors() {
   return (
     <section className="home-flow relative overflow-hidden px-5 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
       <div className="relative mx-auto max-w-[1200px]">
-        <header className="mx-auto max-w-4xl text-center">
+        <header className="home-flow__intro relative mx-auto max-w-4xl text-center">
           <p className="text-sm font-medium text-muted-foreground">
             <BrandText text={copy.featuresBrand} official />
           </p>

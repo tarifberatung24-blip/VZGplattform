@@ -2237,28 +2237,34 @@ html:not(.dark) .premium-hero .btn-glass {
   box-shadow: inset 0 0 0 1px rgb(0 63 136 / 0.28);
 }
 html:not(.dark) .premium-hero .btn-glass:hover { background: #fff; }
-html:not(.dark) .hero-brandword {
-  background: linear-gradient(100deg, #0b1b3a 0%, #003f88 55%, #3b5bff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  filter: drop-shadow(0 1px 18px rgb(255 255 255 / 0.55));
-}
-/* The large hero wordmark: live text, wide-spaced, light, with a soft
-   blue-to-violet gradient and glow. */
+/* The large hero wordmark: the logo letterforms (vector mask), filled with a
+   soft blue-to-violet gradient; the outer span carries the glow. */
 .hero-brandword {
-  font-size: clamp(3.4rem, 7.6vw, 8.75rem);
-  font-weight: 300;
-  line-height: 0.95;
-  letter-spacing: 0.16em;
-  margin-right: -0.16em;
-  background: linear-gradient(100deg, #f4f6ff 0%, #c7d0ff 38%, #8ea2ff 68%, #b490ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  width: clamp(15rem, 40vw, 34rem);
+  max-width: 100%;
   filter: drop-shadow(0 0 28px rgb(99 102 241 / 0.45)) drop-shadow(0 0 2px rgb(180 160 255 / 0.35));
 }
+.horizon-wordmark-display__glyphs {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3716 / 644;
+  background: linear-gradient(100deg, #f4f6ff 0%, #c7d0ff 38%, #8ea2ff 68%, #b490ff 100%);
+  -webkit-mask-image: url("/logo-horizon-wordmark.svg");
+  mask-image: url("/logo-horizon-wordmark.svg");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+html:not(.dark) .hero-brandword {
+  filter: drop-shadow(0 1px 14px rgb(255 255 255 / 0.7));
+}
+html:not(.dark) .hero-brandword .horizon-wordmark-display__glyphs {
+  background: linear-gradient(100deg, #0b1b3a 0%, #003f88 55%, #2747d8 100%);
+}
 @media (forced-colors: active) {
-  .hero-brandword { color: CanvasText; background: none; filter: none; }
+  .hero-brandword { filter: none; }
+  .horizon-wordmark-display__glyphs { background: CanvasText; forced-color-adjust: none; }
 }
 /* Phones and tablets: the photo takes the upper two thirds, wide enough for
    the Berlin TV tower and skyline as well as the man at the window (focus
@@ -2269,7 +2275,6 @@ html:not(.dark) .hero-brandword {
   .premium-hero::before {
     background: linear-gradient(180deg, rgb(5 6 15 / 0.5) 0%, transparent 14%, transparent 42%, var(--midnight-0) 68%, var(--midnight-0) 100%);
   }
-  .hero-brandword { letter-spacing: 0.12em; margin-right: -0.12em; }
   html:not(.dark) .premium-hero::before {
     background: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, transparent 14%, transparent 42%, #dfe8f5 68%, #dfe8f5 100%);
   }
@@ -2407,7 +2412,7 @@ html:not(.dark) .quick-action-orb { color: var(--primary); background: rgb(59 91
   background-size: 55px 55px;
 }
 html:not(.dark) .home-flow {
-  --grid-color: #e1e1e1;
+  --grid-color: #eaedf2;
   --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(244 247 255 / 0.9));
   --glass-card-border: rgb(0 63 136 / 0.14);
   --glass-card-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
@@ -2417,6 +2422,19 @@ html:not(.dark) .home-flow .glass-card { box-shadow: 0 0 0 1px var(--glass-card-
 html:not(.dark) .home-flow a.glass-card:is(:hover, :focus-visible) { box-shadow: 0 0 0 1px rgb(59 91 255 / 0.45), 0 28px 60px -30px rgb(0 63 136 / 0.45); }
 html:not(.dark) .home-flow .btn-glass { background: #fff; color: #0b1b3a; box-shadow: inset 0 0 0 1px rgb(0 63 136 / 0.28); }
 html:not(.dark) .home-flow .eyebrow-brand { color: var(--primary); }
+/* Light theme: text that sits straight on the grid gets a soft white halo and
+   darker ink, so the grid lines do not cut through the letters. */
+.home-flow__intro { isolation: isolate; }
+html:not(.dark) .home-flow__intro::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -3rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, #ffffff 62%, rgb(255 255 255 / 0.85) 80%, rgb(255 255 255 / 0) 100%);
+  pointer-events: none;
+}
+html:not(.dark) .home-flow__intro h2 { color: #0b1b3a; font-weight: 400; }
+html:not(.dark) .home-flow__intro p { color: #334155; }
 html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at var(--mx, 50%) var(--my, 0%), rgb(59 91 255 / 0.12), transparent 65%); }
 
 /* Feature card demo A. From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/spicy-rat-83
@@ -2582,17 +2600,49 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .fc-flip__label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fc-flip-accent); }
 .fc-flip__title { margin-top: 0.75rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--fc-flip-title); text-wrap: balance; }
 .fc-flip__description { margin-top: 0.7rem; font-size: 0.875rem; line-height: 1.6; color: var(--fc-flip-text); }
-.ct-art { --ct-bg-a: #f4f7fb; --ct-bg-b: #dbe5f3; --ct-line: #003f88; --ct-soft: #e9f0fb; --ct-accent: #e08a2e; display: block; width: 100%; height: 100%; }
-.dark .ct-art { --ct-bg-a: #0b1030; --ct-bg-b: #05060f; --ct-line: #9aaeff; --ct-soft: #151c4a; --ct-accent: #ff8f5a; }
-.ct-art__bg-a { stop-color: var(--ct-bg-a); }
-.ct-art__bg-b { stop-color: var(--ct-bg-b); }
-.ct-art__grid { fill: none; stroke: var(--ct-line); stroke-opacity: 0.08; stroke-width: 1; }
-.ct-art__arch { stroke: var(--ct-accent); }
-.ct-art__wire { stroke: var(--ct-line); }
-.ct-art__hub { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 3; }
-.ct-art__hub-icon { stroke: var(--ct-accent); }
-.ct-art__tile { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 2.5; }
-.ct-art__icon { fill: none; stroke: var(--ct-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+/* Control Tower card artwork (components/marketing/control-tower-art.tsx):
+   blueprint paper with a fine grid, a navy drawing frame, and the drawing in
+   navy lines with orange accents (light) or periwinkle and coral (dark). */
+.ct-art {
+  --ct-bg-a: #f4f7fb; --ct-bg-b: #dbe5f3; --ct-line: #003f88; --ct-soft: #e9f0fb; --ct-accent: #e08a2e; --ct-grid: rgb(0 63 136 / 0.07);
+  position: relative;
+  container-type: size;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(var(--ct-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--ct-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(180deg, var(--ct-bg-a), var(--ct-bg-b));
+}
+.ct-art::before { content: ""; position: absolute; inset: 10px; border: 1.5px solid var(--ct-line); border-radius: 4px; opacity: 0.45; pointer-events: none; }
+.dark .ct-art { --ct-bg-a: #0b1030; --ct-bg-b: #05060f; --ct-line: #9aaeff; --ct-soft: #151c4a; --ct-accent: #ff8f5a; --ct-grid: rgb(154 174 255 / 0.07); }
+.ct-art__svg { display: block; width: 100%; height: 100%; padding: 1.5rem 1.25rem 3.5rem; }
+.ct-art__svg--wide { display: none; padding: 1rem 1rem 2.75rem; }
+@container (orientation: landscape) {
+  .ct-art__svg--tall { display: none; }
+  .ct-art__svg--wide { display: block; }
+}
+.ct-art__construct { stroke: var(--ct-line); stroke-opacity: 0.35; stroke-width: 1; stroke-dasharray: 10 4 2 4; }
+.ct-art__dim { stroke: var(--ct-line); stroke-opacity: 0.6; stroke-width: 1.25; }
+.ct-art__arch-band { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 2.5; stroke-linejoin: round; }
+.ct-art__arch-lines { stroke: var(--ct-line); stroke-opacity: 0.55; stroke-width: 1.25; }
+.ct-art__hatch { stroke: var(--ct-line); stroke-width: 1.25; }
+.ct-art__pin { fill: var(--ct-line); }
+.ct-art__hub { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 2.5; }
+.ct-art__bracket { stroke: var(--ct-accent); stroke-width: 2.5; stroke-linecap: round; }
+.ct-art__hub-icon { stroke: var(--ct-line); }
+.ct-art__trace { stroke: var(--ct-line); stroke-width: 1.5; }
+.ct-art__dot { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 1.5; }
+.ct-art__dot--hot { fill: var(--ct-accent); stroke: var(--ct-accent); }
+.ct-art__target { stroke: var(--ct-accent); stroke-width: 1.75; }
+.ct-art__wire { stroke: var(--ct-line); stroke-width: 2; stroke-linejoin: round; }
+.ct-art__arrowhead { fill: var(--ct-line); }
+.ct-art__tile { fill: var(--ct-soft); stroke: var(--ct-line); stroke-width: 2; }
+.ct-art__icon { fill: none; stroke: var(--ct-line); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ct-art__icon :is(path, circle, rect):last-child { stroke: var(--ct-accent); }
+/* The artwork is light: only a short shade behind the front label. */
+.fc-flip__front:has(.ct-art)::after { background: linear-gradient(180deg, rgb(5 6 15 / 0) 78%, rgb(5 6 15 / 0.78) 100%); }
 .fc-flip__points { margin-top: 0.5rem; padding: 0; list-style: none; }
 .fc-flip__points li + li { margin-top: 0.2rem; }
 .fc-flip__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-top: auto; padding-top: 0.9rem; letter-spacing: 6px; transition: letter-spacing 0.5s ease-in-out 0.3s; }

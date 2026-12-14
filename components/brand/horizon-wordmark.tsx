@@ -15,23 +15,23 @@ import { cn } from "@/lib/utils"
  * whatever colour the surrounding text has. Screen readers and copy/paste get
  * the word "Horizon".
  */
-const DISPLAY_WORD = "HORIZON"
-
 export function HorizonWordmark({
   className,
   variant = "logo",
 }: {
   className?: string
   /**
-   * "display" sets the name as large, wide-spaced live text (the home hero, by
-   * owner decision), so it stays sharp at any size and can carry a gradient.
+   * "display" draws the same letterforms large (the home hero): a vector trace
+   * of the logo (`public/logo-horizon-wordmark.svg`) used as a mask, so it stays
+   * sharp at any size and can carry a gradient. The outer span takes the glow,
+   * because a filter on the masked element itself would be cut away by the mask.
    */
   variant?: "logo" | "display"
 }) {
   if (variant === "display") {
     return (
       <span className={cn("horizon-wordmark-display", className)}>
-        <span aria-hidden="true">{DISPLAY_WORD}</span>
+        <span className="horizon-wordmark-display__glyphs" aria-hidden="true" />
         <span className="sr-only">Horizon</span>
       </span>
     )
