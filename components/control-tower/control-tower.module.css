@@ -1,223 +1,494 @@
 /*
- * Control Tower "blueprint on a whiteboard" style. Scoped: every rule hangs off
- * a class of this module, and the colour variables are declared on .wall, so
- * nothing here reaches the global theme or any other page.
- * Text pairs: navy #1E3A5F on white 10.6:1; muted #46607F on white 6.3:1;
- * dark orange #8A4A0B on #FDEBD3 5.9:1. Orange #E08A2E is for lines only.
+ * Control Tower "glass dashboard over a Berlin photo". Scoped: every rule hangs off a
+ * class of this module, so nothing here reaches the global theme or another page.
+ *
+ * Contrast (white text, worst case, bright part of the photo under the shade):
+ * panel rgba(15,15,15,.55) over the photo is darker than #666 -> white >= 5.7:1;
+ * muted text is rgba(255,255,255,.92) -> >= 4.8:1 on the same surface.
  */
-.wall {
-  --ct-navy: #1e3a5f;
-  --ct-muted: #46607f;
-  --ct-orange: #e08a2e;
-  --ct-urgent: #d9541e;
-  --ct-line: rgba(30, 58, 95, 0.45);
-  background: #e3e6ea;
-  border-radius: 16px;
-  padding: 10px;
-  color: var(--ct-navy);
-}
 
-.board {
-  position: relative;
+.stage {
+  --ct-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ct-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ct-text: #fff;
+  --ct-muted: rgba(255, 255, 255, 0.92);
+  --ct-line: rgba(255, 255, 255, 0.14);
+  --ct-strip-h: 60px;
+  position: fixed;
+  inset: 0;
+  z-index: 45;
   overflow: hidden;
-  background: #fff;
-  border-radius: 14px;
-  border: 4px solid;
-  border-color: #d7dbe0 #b9bfc6 #a9afb7 #cdd2d8;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 18px 36px -14px rgba(30, 40, 55, 0.35),
-    0 2px 4px rgba(30, 40, 55, 0.15);
-  padding: 8px;
+  isolation: isolate;
+  color: var(--ct-text);
+  background: #1b1f26;
+  visibility: visible;
 }
 
-/* Soft diagonal light reflection; sits over the board, never takes input. */
-.board::after {
-  content: "";
+/* The app shell stays mounted underneath but is neutralised: no blush gradient, nothing
+   to tab to behind the glass, no page scroll behind the stage. */
+:global(html):has(.stage) {
+  overflow: hidden;
+}
+:global(.horizon-light):has(.stage) {
+  background: none;
+  visibility: hidden;
+}
+
+.photo {
   position: absolute;
   inset: 0;
-  pointer-events: none;
   z-index: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 28%,
-    rgba(196, 208, 224, 0.16) 38%,
-    rgba(255, 255, 255, 0) 48%,
-    rgba(196, 208, 224, 0.1) 58%,
-    transparent 68%
-  );
 }
-
-.sheet {
-  position: relative;
+.shade {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  border: 1px solid var(--ct-navy);
-  padding: 14px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 10, 14, 0.5) 0%, rgba(8, 10, 14, 0.3) 35%, rgba(8, 10, 14, 0.36) 70%, rgba(8, 10, 14, 0.58) 100%);
 }
 
-.labels {
-  display: none;
+/* ---- Navigation strip ---- */
+.strip {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  height: var(--ct-strip-h);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 9999px;
+  background: rgba(20, 20, 20, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.55);
 }
-
-.titleBlock {
-  display: none;
+@media (min-width: 900px) {
+  .strip {
+    top: 14px;
+    left: 50%;
+    right: auto;
+    width: 60%;
+    min-width: 700px;
+    max-width: 900px;
+    transform: translateX(-50%);
+  }
 }
-
+.stripList {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stripItem {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+.tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.tab:hover,
+.tab[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.15);
+}
+.tabLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tabLabelSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 @media (min-width: 640px) {
-  .wall {
-    padding: 28px;
+  .tabLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: hidden;
+    clip-path: none;
+    text-overflow: ellipsis;
   }
-  .board {
-    padding: 26px 28px;
+}
+.moreWrap {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.moreWrap > .tab {
+  flex: none;
+  padding: 0 12px;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 7;
+  min-width: 230px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 24px;
+  background: rgba(20, 20, 20, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+.menu[hidden] {
+  display: none;
+}
+.menuTab {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 14px;
+}
+
+/* ---- Round toggle button ---- */
+.toggle {
+  position: absolute;
+  z-index: 6;
+  width: 60px;
+  height: 60px;
+  left: calc(50% - 30px);
+  top: calc(50% - 30px);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 20, 0.4);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.6);
+  transition:
+    left 0.45s var(--ct-spring),
+    top 0.45s var(--ct-spring),
+    background-color 0.2s ease;
+}
+.toggle:hover {
+  background: rgba(40, 40, 40, 0.55);
+}
+.open .toggle {
+  top: calc(100% - 60px - 20px);
+}
+@media (max-width: 767px) {
+  .open .toggle {
+    left: calc(100% - 60px - 16px);
+    top: calc(100% - 60px - 16px);
   }
-  .sheet {
-    border-width: 2px;
-    padding: 28px 28px 20px;
-  }
-  .sheet::before {
-    content: "";
-    position: absolute;
-    inset: 5px;
-    border: 1px solid var(--ct-line);
-    pointer-events: none;
-  }
-  .labels {
-    display: flex;
-    position: absolute;
-    z-index: 1;
-    color: var(--ct-navy);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    user-select: none;
-  }
-  .labels > span {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .labelsTop,
-  .labelsBottom {
-    left: 28px;
-    right: 28px;
-    height: 26px;
-  }
-  .labelsTop {
-    top: 0;
-  }
-  .labelsBottom {
-    bottom: 0;
-  }
-  .labelsLeft,
-  .labelsRight {
-    top: 26px;
-    bottom: 26px;
-    width: 28px;
-    flex-direction: column;
-  }
-  .labelsLeft {
-    left: 0;
-  }
-  .labelsRight {
-    right: 0;
+}
+.toggleIcon {
+  grid-area: 1 / 1;
+  width: 26px;
+  height: 26px;
+  transition:
+    opacity 0.35s var(--ct-spring),
+    transform 0.35s var(--ct-spring);
+}
+.iconGrid {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.iconClose {
+  opacity: 0;
+  transform: scale(0.4) rotate(-90deg);
+}
+.open .iconGrid {
+  opacity: 0;
+  transform: scale(0.4) rotate(90deg);
+}
+.open .iconClose {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* ---- Glass panel ---- */
+.panel {
+  position: absolute;
+  z-index: 2;
+  top: 84px;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  width: min(88%, 1400px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 28px;
+  background: rgba(15, 15, 15, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.65);
+  transform-origin: 50% 50%;
+  opacity: 0;
+  transform: scale(0.8);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.45s var(--ct-spring),
+    visibility 0s linear 0.45s;
+}
+.panel:focus {
+  outline: none;
+}
+.open .panel {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.45s var(--ct-spring),
+    visibility 0s;
+}
+@media (max-width: 899px) {
+  .panel {
+    top: 84px;
+    bottom: 8px;
+    width: calc(100% - 16px);
+    border-radius: 24px;
   }
 }
 
+.panelHeader {
+  flex: none;
+  padding: 16px 20px 12px;
+}
 @media (min-width: 768px) {
-  .titleBlock {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr;
-    margin-left: auto;
-    margin-top: 28px;
-    width: min(560px, 100%);
-    border: 1.5px solid var(--ct-navy);
-    background: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1.3;
-    color: var(--ct-navy);
+  .panelHeader {
+    padding: 20px 28px 14px;
   }
-  .titleBlock > span {
-    padding: 8px 10px;
-    border: 0 solid var(--ct-navy);
-  }
-  .titleBlock > span:nth-child(1) {
-    grid-column: 1 / -1;
-    border-bottom-width: 1.5px;
-    font-weight: 800;
-  }
-  .titleBlock > span:nth-child(2) {
-    border-right-width: 1.5px;
+}
+.panelBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px;
+}
+@media (min-width: 768px) {
+  .panelBody {
+    flex-direction: row;
+    gap: 20px;
+    padding: 0 20px 20px;
   }
 }
 
-/* Cards: white fill, 1.5px navy outline, small radius. */
+/* Sidebar: a narrow glass rail on desktop, a segmented row on a phone. */
+.side {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--ct-line);
+}
+@media (min-width: 768px) {
+  .side {
+    width: 200px;
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 10px;
+    border-radius: 20px;
+  }
+}
+.sideButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+@media (min-width: 768px) {
+  .sideButton {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    font-size: 14px;
+  }
+}
+.sideButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.sideButton[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the toggle button that floats over the bottom of the panel. */
+  padding: 2px 4px 96px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}
+.leaving {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
+}
+.entering {
+  animation: ctIn 0.25s ease-out both;
+}
+@keyframes ctIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Content surfaces ---- */
 .card {
-  background: #fff;
-  border: 1.5px solid var(--ct-navy);
-  border-radius: 8px;
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--glow, transparent) 0%, transparent 62%),
+    rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+}
+.card[data-tone="purple"] {
+  --glow: rgba(168, 85, 247, 0.24);
+}
+.card[data-tone="green"] {
+  --glow: rgba(52, 211, 153, 0.2);
+}
+.card[data-tone="orange"] {
+  --glow: rgba(251, 146, 60, 0.22);
+}
+.card[data-tone="blue"] {
+  --glow: rgba(96, 165, 250, 0.24);
+}
+
+.moduleGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
 }
 
 .urgent {
-  background: #fff;
-  border: 1.5px solid var(--ct-navy);
-  border-left: 8px solid var(--ct-urgent);
-  border-radius: 8px;
+  background:
+    radial-gradient(110% 120% at 0% 0%, rgba(251, 146, 60, 0.24) 0%, transparent 60%),
+    rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(251, 146, 60, 0.45);
+  border-left: 5px solid #fb923c;
+  border-radius: 16px;
 }
 
 .row {
-  background: #fff;
-  border: 1px solid var(--ct-line);
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+
+.linkRow {
+  border-radius: 10px;
+  transition: background-color 0.2s ease;
+}
+.linkRow:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .iconBox {
-  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1.5px solid var(--ct-navy);
-  border-radius: 6px;
-  color: var(--ct-navy);
-  background: #fff;
-}
-/* Small orange accent on every icon box. */
-.iconBox::after {
-  content: "";
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 8px;
-  height: 8px;
-  background: var(--ct-orange);
-  border-radius: 1px;
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .text {
-  color: var(--ct-navy);
+  color: #fff;
 }
-/* Beats `.kintex-workspace h1`, which would otherwise pick the theme foreground. */
-.wall .title {
-  color: var(--ct-navy);
+.stage .title {
+  color: #fff;
 }
 .muted {
   color: var(--ct-muted);
 }
+.error {
+  color: #fecaca;
+}
 .link {
-  color: var(--ct-navy);
+  color: #fff;
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: var(--ct-orange);
+  text-decoration-color: rgba(255, 255, 255, 0.5);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
-/* Buttons: navy with white text; orange only for hover and focus. */
 .btn,
 .btnGhost {
   display: inline-flex;
@@ -226,39 +497,39 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--ct-navy);
-  border-radius: 6px;
+  border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 .btn {
-  background: var(--ct-navy);
-  color: #fff;
+  background: #fff;
+  color: #101418;
+  border: 1px solid #fff;
+}
+.btn:hover {
+  background: #e6ebf2;
 }
 .btnGhost {
-  background: #fff;
-  color: var(--ct-navy);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
-.btn:hover,
 .btnGhost:hover {
-  box-shadow: 0 0 0 2px var(--ct-orange);
+  background: rgba(255, 255, 255, 0.18);
 }
 .btn:disabled,
 .btnGhost:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
-.btn:focus-visible,
-.btnGhost:focus-visible,
-.link:focus-visible,
-.tile:focus-visible,
-.chip:focus-visible,
-.row a:focus-visible {
-  outline: 3px solid var(--ct-orange);
+
+.stage.stage :is(a, button, summary):focus-visible {
+  outline: 2px solid #fff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--ct-navy);
+  box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.55);
 }
 
 .chip {
@@ -266,73 +537,72 @@
   align-items: center;
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--ct-navy);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--ct-navy);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  transition: background-color 0.2s ease;
 }
 .chip:hover {
-  box-shadow: 0 0 0 2px var(--ct-orange);
+  background: rgba(255, 255, 255, 0.2);
 }
 
-/* Badges: pale fill, navy or dark text, orange outline for what is urgent. */
 .badge {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--ct-navy);
-  border-radius: 4px;
-  padding: 2px 8px;
+  border-radius: 9999px;
+  padding: 2px 10px;
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.4;
-  background: #eef3f9;
-  color: var(--ct-navy);
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 .badgeUrgent {
-  background: #fdebd3;
-  border-color: var(--ct-orange);
-  color: #8a4a0b;
+  background: rgba(251, 146, 60, 0.26);
+  border-color: rgba(251, 146, 60, 0.6);
+  color: #ffe4cc;
 }
 .badgeSuccess {
-  background: #e3f4ea;
-  border-color: #14532d;
-  color: #14532d;
+  background: rgba(52, 211, 153, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #d1fae5;
 }
 .badgeDanger {
-  background: #fde8e8;
-  border-color: #991b1b;
-  color: #991b1b;
+  background: rgba(248, 113, 113, 0.26);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fee2e2;
 }
 
 .history {
-  border-left: 2px solid var(--ct-orange);
+  border-left: 2px solid rgba(251, 146, 60, 0.7);
 }
 
-/* Decorative hub drawing. */
-.hub {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.hubArrows,
-.dimText {
-  display: none;
+/* Pillar tiles (anchor links into the sections). */
+.pillars {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, 1fr);
 }
 @media (min-width: 640px) {
-  .dimText {
-    display: inline;
+  .pillars {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
-@media (min-width: 768px) {
-  .hubArrows {
-    display: inline;
+@media (max-width: 639px) {
+  .tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
-
-/* Pillar map: desktop only. */
+@media (min-width: 1100px) {
+  .pillars {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
 .tile {
   display: flex;
   flex-direction: column;
@@ -340,89 +610,49 @@
   gap: 10px;
   min-height: 44px;
   padding: 14px 8px 12px;
-  background: #fff;
-  border: 1.5px solid var(--ct-navy);
-  border-radius: 8px;
-  color: var(--ct-navy);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
   text-align: center;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
   text-decoration: none;
+  transition: background-color 0.2s ease;
 }
 .tile:hover {
-  box-shadow: 0 0 0 2px var(--ct-orange);
-}
-.cell {
-  position: relative;
-  width: 33.3333%;
-  padding: 0 16px;
-}
-/* Arrow between neighbouring cards, in the 32px gutter. */
-.cell:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -14px;
-  width: 28px;
-  height: 2px;
-  background: var(--ct-orange);
-  pointer-events: none;
-}
-.cell:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: calc(50% - 5px);
-  right: -15px;
-  border-left: 8px solid var(--ct-orange);
-  border-top: 6px solid transparent;
-  border-bottom: 6px solid transparent;
-  pointer-events: none;
-  z-index: 1;
-}
-.connectorDown {
-  width: 2px;
-  height: 22px;
-  margin: 0 auto;
-  background: var(--ct-orange);
-  position: relative;
-}
-.connectorDown::after {
-  content: "";
-  position: absolute;
-  bottom: -6px;
-  left: -5px;
-  border-top: 8px solid var(--ct-orange);
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
+  background: rgba(255, 255, 255, 0.16);
 }
 
-/* Arrows between module cards on the 3-column grid. */
-@media (min-width: 1280px) {
-  .moduleGrid {
-    column-gap: 36px;
+/* ---- Reduced motion: no scale, no spring, no slide. ---- */
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .open .panel {
+    transform: none;
+    transition: opacity 0.15s linear;
   }
-  .moduleGrid > .moduleCard {
-    position: relative;
+  .panel {
+    transition: opacity 0.15s linear, visibility 0s linear 0.15s;
   }
-  .moduleGrid > .moduleCard:not(:nth-child(3n)):not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: -26px;
-    width: 18px;
-    height: 2px;
-    background: var(--ct-orange);
-    pointer-events: none;
+  .toggle {
+    transition: background-color 0.2s ease;
   }
-  .moduleGrid > .moduleCard:not(:nth-child(3n)):not(:last-child)::before {
-    content: "";
-    position: absolute;
-    top: calc(50% - 5px);
-    right: -27px;
-    border-left: 8px solid var(--ct-orange);
-    border-top: 6px solid transparent;
-    border-bottom: 6px solid transparent;
-    pointer-events: none;
+  .toggleIcon {
+    transform: none;
+    transition: opacity 0.15s linear;
+  }
+  .iconGrid,
+  .iconClose,
+  .open .iconGrid,
+  .open .iconClose {
+    transform: none;
+  }
+  .leaving {
+    transform: none;
+    transition: opacity 0.1s linear;
+  }
+  .entering {
+    animation: none;
   }
 }

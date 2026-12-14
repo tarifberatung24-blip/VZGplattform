@@ -50,7 +50,7 @@ export function RunDecisionButtons({ runId, labels }: { runId: string; labels: L
           {busy === "reject" ? labels.working : labels.reject}
         </button>
       </div>
-      {failed ? <p role="alert" className="text-xs font-semibold text-red-800">{labels.failed}</p> : null}
+      {failed ? <p role="alert" className={`text-xs font-semibold ${styles.error}`}>{labels.failed}</p> : null}
     </div>
   )
 }
