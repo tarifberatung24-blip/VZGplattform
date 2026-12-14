@@ -9,7 +9,7 @@ owner-scoped Case Repository.
 
 Place the Qwen2.5-1.5B-Instruct Q4_K_M GGUF at
 `ops/qwen-extractor/models/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf`.
-The model file is intentionally not committed to Git.
+The model file is intentionally not committed to Git. The official Qwen GGUF repository documents the Q4_K_M variant.\n\nDownload it on the VPS (Python 3 and pip required):\n\n```bash\ncd ops/qwen-extractor\nmkdir -p models\npython3 -m pip install --user -U huggingface_hub\nhf download Qwen/Qwen2.5-1.5B-Instruct-GGUF --include "*Q4_K_M.gguf" --local-dir ./models\nfind ./models -type f -iname "*Q4_K_M.gguf" -exec cp {} ./models/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \\;\n```
 
 ## Start
 
