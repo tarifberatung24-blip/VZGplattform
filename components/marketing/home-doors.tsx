@@ -4,43 +4,65 @@ import Link from "next/link"
 import type { PointerEvent } from "react"
 import {
   ArrowRight,
-  BookOpen,
-  Building2,
+  CalendarClock,
+  FileSearch,
   FileText,
+  FolderOpen,
   Globe2,
+  Landmark,
   LockKeyhole,
+  Mail,
+  Radar,
   ReceiptText,
   Scale,
+  ScanLine,
+  ScanText,
+  Send,
   ShieldCheck,
-  WalletCards,
-  Briefcase,
+  UserCheck,
   type LucideIcon,
 } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { BrandText } from "@/components/brand/horizon-wordmark"
-import { BrandPicture, type BrandImage } from "@/components/brand/brand-picture"
-import { serviceCenterEntries, SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
-import { premiumHomeCopy } from "@/lib/home/premium-copy"
-import { NetworkGlobe } from "@/components/marketing/network-globe"
+import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
+import { premiumHomeCopy, type HomeFeatureId, type PlatformNodeId } from "@/lib/home/premium-copy"
 
-const doorIcons: Record<string, LucideIcon> = {
-  letter: FileText,
-  institution: Building2,
+/**
+ * Where each feature card leads. Every path is a live route (see `proxy.ts`):
+ * the letter inbox with the camera scanner, the case workspace that reads
+ * documents and lists missing facts, the 2025 tax questionnaire and the
+ * contracts page that runs HORIZON Radar.
+ */
+const featureRoutes: Record<HomeFeatureId, string> = {
+  scanner: "/documents",
+  intelligence: "/guide",
+  letters: "/documents",
+  tax: "/steuer",
+  radar: "/vertraege",
+}
+
+const featureIcons: Record<HomeFeatureId, LucideIcon> = {
+  scanner: ScanLine,
+  intelligence: FileSearch,
+  letters: Landmark,
   tax: ReceiptText,
-  contract: WalletCards,
-  company: Briefcase,
-  learn: BookOpen,
+  radar: Radar,
 }
 
-/** Two doors carry a photo: the document for the authority door, the dashboard for taxes. */
-const doorImages: Partial<Record<string, { name: BrandImage; alt: "documentsImageAlt" | "financeImageAlt" }>> = {
-  institution: { name: "documents-desk", alt: "documentsImageAlt" },
-  tax: { name: "finance-dashboard", alt: "financeImageAlt" },
-}
+/** The user's own Gmail connection (send-only OAuth). */
+const EMAIL_CONNECT_PATH = "/konto/integrationen/email"
+const CONTROL_TOWER_PATH = "/control-tower"
+const CASE_START_PATH = "/guide"
 
-/** Doors to the left of the globe, in catalog order; the rest sit to the right. */
-const leftIds = new Set(["letter", "institution", "contract"])
+const platformIcons: Record<PlatformNodeId, LucideIcon> = {
+  documents: FileText,
+  analysis: ScanText,
+  cases: FolderOpen,
+  deadlines: CalendarClock,
+  approval: UserCheck,
+  email: Send,
+}
 
 /** Cursor spotlight: the card reads --mx/--my (see `.spot-card` in globals.css). */
 function trackPointer(event: PointerEvent<HTMLElement>) {
@@ -51,88 +73,136 @@ function trackPointer(event: PointerEvent<HTMLElement>) {
 
 const trustIcons = { gdpr: ShieldCheck, hosting: Globe2, encryption: LockKeyhole, preparation: Scale } as const
 
+const ctaLink =
+  "inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--primary-text)] underline-offset-4 hover:underline focus-visible:underline"
+
 /**
- * The five service doors of HORIZON around the glowing globe, then the trust strip.
+ * The five HORIZON features, the "everything is connected" platform block and
+ * the trust strip.
  *
- * The doors are the service catalog's canonical entries (names, summaries and
- * routes unchanged), so this section can only show what the service center shows.
- * The globe is an interactive canvas (`network-globe.tsx`) over a static photo fallback.
+ * Exactly five feature cards; the case assistant and the control tower are
+ * not cards of their own but the platform block below them. Each card links
+ * to the route that does what the card says (see `featureRoutes`); the copy
+ * and its limits are documented in `lib/home/premium-copy.ts`.
  */
 export function HomeDoors() {
   const { locale } = useLanguage()
   const copy = premiumHomeCopy[locale]
-  const leftDoors = serviceCenterEntries.filter((entry) => leftIds.has(entry.id))
-  const rightDoors = serviceCenterEntries.filter((entry) => !leftIds.has(entry.id))
 
   return (
-    <section className="home-flow relative overflow-hidden px-6 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
-      <div className="relative mx-auto max-w-[1280px]">
-        <header className="mx-auto max-w-3xl text-center">
-          <h2 id="home-doors-title" className="font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-foreground">
-            {copy.doorsTitle}
+    <section className="home-flow relative overflow-hidden px-5 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
+      <div className="relative mx-auto max-w-[1200px]">
+        <header className="mx-auto max-w-4xl text-center">
+          <p className="text-sm font-medium text-muted-foreground">
+            <BrandText text={copy.featuresBrand} official />
+          </p>
+          <h2 id="home-doors-title" className="mt-4 text-balance font-display text-[clamp(2rem,4.2vw,3.4rem)] font-light leading-[1.08] tracking-[-0.03em] text-foreground">
+            {copy.featuresTitle}
           </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground"><BrandText text={copy.doorsIntro} /></p>
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-foreground/85">{copy.featuresLead}</p>
+          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-muted-foreground"><BrandText text={copy.featuresIntro} /></p>
         </header>
 
-        <div className="relative mt-16 grid items-center gap-5 lg:grid-cols-[1fr_minmax(22rem,1.45fr)_1fr] lg:gap-6">
-          {/* The globe is the centre of the service doors; the glass tiles sit around it. */}
-          <div className="relative order-first lg:order-none lg:col-start-2 lg:row-start-1">
-            <NetworkGlobe />
-          </div>
+        <ul className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          {copy.features.map((feature) => {
+            const Icon = featureIcons[feature.id]
+            const headingId = `home-feature-${feature.id}`
+            return (
+              <li key={feature.id} className={feature.email ? "md:col-span-2 lg:col-span-1 lg:row-span-2" : undefined}>
+                <article
+                  aria-labelledby={headingId}
+                  onPointerMove={trackPointer}
+                  className="glass-card spot-card flex h-full flex-col p-6 sm:p-7"
+                >
+                  <div className="relative flex items-center gap-3">
+                    <span className="quick-action-orb size-11 shrink-0" aria-hidden="true">
+                      <Icon className="size-5" />
+                    </span>
+                    <p className="text-sm font-semibold tracking-tight text-foreground"><BrandText text={feature.label} /></p>
+                  </div>
+                  <h3 id={headingId} className="relative mt-6 text-balance text-xl font-medium leading-snug tracking-[-0.01em] text-foreground sm:text-[1.35rem]">
+                    {feature.headline}
+                  </h3>
+                  <p className="relative mt-3 text-[0.95rem] leading-7 text-muted-foreground"><BrandText text={feature.body} /></p>
 
-          {[leftDoors, rightDoors].map((doors, column) => (
-            <ul key={column} className={`relative grid gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:row-start-1 ${column === 0 ? "lg:col-start-1" : "lg:col-start-3"}`}>
-              {doors.map((entry) => {
-                const Icon = doorIcons[entry.id] ?? FileText
-                const image = doorImages[entry.id]
-                return (
-                  <li key={entry.id} className="min-w-0">
-                    <Link
-                      href={localizedPath(entry.href ?? SERVICE_CENTER_PATH, locale)}
-                      onPointerMove={trackPointer}
-                      className="glass-card spot-card group relative flex h-full min-h-[11.5rem] flex-col overflow-hidden"
-                    >
-                      {image ? (
-                        <>
-                          <BrandPicture
-                            name={image.name}
-                            alt={copy[image.alt]}
-                            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-                            className="absolute inset-0"
-                            imgClassName="h-full w-full object-cover opacity-25 dark:opacity-45 transition duration-700 group-hover:scale-105 group-hover:opacity-40 dark:group-hover:opacity-60 motion-reduce:transition-none"
-                          />
-                          <span className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/30" aria-hidden="true" />
-                        </>
-                      ) : null}
-                      <span className="relative flex flex-1 items-start gap-4 p-5">
-                        <span className="quick-action-orb size-11 shrink-0" aria-hidden="true">
-                          <Icon className="size-5" />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col self-stretch">
-                          <span className="block text-lg font-medium tracking-tight text-foreground">{entry.name[locale]}</span>
-                          <span className="mt-1.5 block text-sm leading-6 text-muted-foreground"><BrandText text={entry.summary[locale]} /></span>
-                          <span className="mt-auto inline-flex items-center gap-2 pt-3 text-sm font-semibold text-[var(--primary-text)]">
-                            {copy.doorOpen}
-                            <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
-                          </span>
-                        </span>
-                      </span>
+                  {feature.email ? (
+                    <div className="relative mt-6 rounded-2xl border border-border/80 bg-background/50 p-5">
+                      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <Mail className="size-4 text-[var(--primary-text)]" aria-hidden="true" />
+                        {feature.email.title}
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-muted-foreground"><BrandText text={feature.email.line} /></p>
+                      <Link href={localizedPath(EMAIL_CONNECT_PATH, locale)} className={`mt-2 ${ctaLink}`}>
+                        {feature.email.cta}
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ) : null}
+
+                  <div className="relative mt-auto pt-6">
+                    <Link href={localizedPath(featureRoutes[feature.id], locale)} className={ctaLink}>
+                      {feature.cta}
+                      <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          ))}
-        </div>
+                  </div>
+                </article>
+              </li>
+            )
+          })}
+        </ul>
 
-        <div className="mt-10 flex justify-center">
-          <Link href={localizedPath(SERVICE_CENTER_PATH, locale)} className="btn-glass">
+        <div className="mt-6 flex justify-center">
+          <Link href={localizedPath(SERVICE_CENTER_PATH, locale)} className={ctaLink}>
             {copy.allServices}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="mt-20" aria-label={copy.trustTitle} role="region">
+        <section aria-labelledby="home-platform-title" className="glass-card mt-16 grid gap-10 p-6 sm:p-10 lg:mt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16 lg:p-14">
+          <div className="flex flex-col">
+            <h2 id="home-platform-title" className="text-balance font-display text-[clamp(1.75rem,3.2vw,2.6rem)] font-light leading-[1.1] tracking-[-0.03em] text-foreground">
+              {copy.platformTitle}
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"><BrandText text={copy.platformBody} /></p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:mt-auto lg:pt-10">
+              <Link href={localizedPath(CONTROL_TOWER_PATH, locale)} className="btn-brand justify-center">
+                {copy.platformPrimary}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+              <Link href={localizedPath(CASE_START_PATH, locale)} className="btn-glass justify-center">
+                {copy.platformSecondary}
+              </Link>
+            </div>
+          </div>
+
+          {/* The order is the real flow: nothing reaches the e-mail step without the user's approval. */}
+          <ol aria-label={copy.platformFlowLabel} className="relative grid content-center gap-1">
+            <span className="absolute bottom-7 left-[1.625rem] top-7 w-px bg-border" aria-hidden="true" />
+            {copy.platformNodes.map((node) => {
+              const Icon = platformIcons[node.id]
+              const approval = node.id === "approval"
+              return (
+                <li
+                  key={node.id}
+                  className={`relative flex items-center gap-4 rounded-2xl px-1.5 py-2 ${approval ? "bg-primary/5 ring-1 ring-primary/25" : ""}`}
+                >
+                  <span
+                    className={`relative grid size-10 shrink-0 place-items-center rounded-full ${approval ? "bg-primary text-primary-foreground" : "bg-background text-[var(--primary-text)] ring-1 ring-border"}`}
+                    aria-hidden="true"
+                  >
+                    <Icon className="size-[1.125rem]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-foreground">{node.label}</span>
+                    <span className="block text-xs leading-5 text-muted-foreground">{node.line}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+
+        <div className="mt-16" aria-label={copy.trustTitle} role="region">
           <ul className="trust-strip">
             {copy.trust.map((item) => {
               const Icon = trustIcons[item.id]
