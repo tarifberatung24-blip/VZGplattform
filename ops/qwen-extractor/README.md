@@ -13,6 +13,12 @@ The model file is intentionally not committed to Git.
 
 ## Start
 
+1. Point `QWEN_DOMAIN` to this VPS in DNS.
+2. Set `HORIZON_ALLOWED_IPS` to the Horizon application's fixed outbound IP/CIDR.
+   Do not use `0.0.0.0/0`; if the app has no stable egress IP, stop and establish
+   a private authenticated tunnel before deployment.
+3. Generate the shared API secret and start the service:
+
 ```bash
 cd ops/qwen-extractor
 cp .env.example .env
@@ -22,24 +28,24 @@ docker compose up -d
 docker compose logs -f qwen-extractor
 ```
 
-The service binds to loopback only (`127.0.0.1:8080`). Do not publish port 8080
-directly to the public internet. For a remote Horizon application, put it behind
-a TLS reverse proxy with an IP allow-list and keep the llama.cpp bearer key secret.
-Configure the Horizon application with `HORIZON_QWEN_EXTRACTOR_URL` pointing to
-`https://YOUR-PRIVATE-HOST/v1/chat/completions` and
-`HORIZON_QWEN_EXTRACTOR_API_KEY` set to the same secret. Allow only the Horizon
-application's known egress IP. If it has no stable egress IP, use a private
-authenticated tunnel; do not open inference port 8080 globally.
+Caddy terminates HTTPS automatically and rejects source IPs outside the allow-list.
+llama.cpp additionally requires the bearer API key. The inference container itself
+is not published on a host port.
+
+Configure Horizon with:
+- `HORIZON_QWEN_EXTRACTOR_URL=https://YOUR-QWEN-DOMAIN/v1/chat/completions`
+- `HORIZON_QWEN_EXTRACTOR_API_KEY` = the same secret as `QWEN_API_KEY`
 
 ## Resource envelope
 
-The service is capped at 3.5 GB RAM, 2 CPU cores, 4,096 context tokens and one
-parallel slot. On a 4 GB VPS keep the host otherwise idle and enable swap. This is
-a constrained CPU service, not a high-throughput inference server.
+The inference container is capped at 2.8 GB RAM, 2 CPU cores, 4,096 context tokens
+and one parallel slot. On a 4 GB VPS keep the host otherwise idle and enable swap.
+This is a constrained CPU service, not a high-throughput inference server.
 
 ## Security and data handling
 
-- llama.cpp API key is mandatory; the container is read-only except tmpfs.
+- llama.cpp API key is mandatory; the inference container is read-only except tmpfs.
+- Caddy enforces HTTPS and an IP allow-list; port 8080 is internal to Docker.
 - The model directory is mounted read-only.
 - No Supabase credentials, production secrets or customer data belong on this host.
 - The service receives text only after owner-scoped repository reads.
