@@ -16,8 +16,9 @@ import { BrandPicture } from "@/components/brand/brand-picture"
  * the left over the sky, darkened only on that side. On phones the text stacks
  * over the lower part of the photo on a bottom gradient.
  * The photo is the LCP element, so it loads eagerly at high priority as AVIF or
- * WebP. The section is always midnight (`dark`), whatever theme the visitor
- * picked, because the photo is.
+ * WebP. The dark theme shows the night photo, the light theme a daylight view of
+ * the same city (mirrored the same way, man on the right); only the visible one
+ * is downloaded, because the hidden <picture> has `display: none`.
  *
  * The letter demo (`LetterEnvelope`) moved below the five service doors (see
  * `home-showcase.tsx`); the orbit map (`layer0-orbit.tsx`) stays unused until its
@@ -27,13 +28,19 @@ export function AnimatedHero() {
   const { t, locale } = useLanguage()
 
   return (
-    <div className="layer0-hero premium-hero dark flex flex-col">
+    <div className="layer0-hero premium-hero flex flex-col">
       <BrandPicture
         name="hero-berlin-night"
         alt=""
         sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
         priority
-        className="premium-hero__media"
+        className="premium-hero__media premium-hero__media--night"
+      />
+      <BrandPicture
+        name="hero-berlin-day"
+        alt=""
+        sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
+        className="premium-hero__media premium-hero__media--day"
       />
       <main className="relative z-10 flex w-full flex-1 flex-col justify-end px-6 pt-28 pb-8 sm:px-10 sm:pb-16 lg:justify-center lg:px-16 lg:pb-20">
         <div className="flex w-full max-w-[34rem] flex-col items-start gap-5 sm:gap-7 lg:w-[min(36rem,42vw)] lg:max-w-none lg:gap-9">

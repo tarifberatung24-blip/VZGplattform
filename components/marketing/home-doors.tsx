@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { PointerEvent } from "react"
 import {
   ArrowRight,
   BookOpen,
@@ -40,6 +41,13 @@ const doorImages: Partial<Record<string, { name: BrandImage; alt: "documentsImag
 
 /** Doors to the left of the globe, in catalog order; the rest sit to the right. */
 const leftIds = new Set(["letter", "institution", "contract"])
+
+/** Cursor spotlight: the card reads --mx/--my (see `.spot-card` in globals.css). */
+function trackPointer(event: PointerEvent<HTMLElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`)
+  event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`)
+}
 
 const trustIcons = { gdpr: ShieldCheck, hosting: Globe2, encryption: LockKeyhole, preparation: Scale } as const
 
@@ -82,7 +90,8 @@ export function HomeDoors() {
                   <li key={entry.id} className="min-w-0">
                     <Link
                       href={localizedPath(entry.href ?? SERVICE_CENTER_PATH, locale)}
-                      className="glass-card group relative flex h-full min-h-[11.5rem] flex-col overflow-hidden"
+                      onPointerMove={trackPointer}
+                      className="glass-card spot-card group relative flex h-full min-h-[11.5rem] flex-col overflow-hidden"
                     >
                       {image ? (
                         <>

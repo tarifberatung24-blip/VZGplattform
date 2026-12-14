@@ -15,9 +15,26 @@ export type PremiumHomeCopy = {
   allServices: string
   trustTitle: string
   trust: { id: "gdpr" | "hosting" | "encryption" | "preparation"; title: string; line: string }[]
-  showcaseEyebrow: string
-  showcaseTitle: string
-  showcaseIntro: string
+  stepsEyebrow: string
+  stepsTitle: string
+  steps: { title: string; line: string }[]
+  /** Text inside the mock app window; never real data. */
+  scenes: {
+    uploadFile: string
+    uploadHint: string
+    readTitle: string
+    readLine: string
+    deadline: string
+    deadlineValue: string
+    decideTitle: string
+    decideAction: string
+    decideAlt: string
+    done: string
+  }
+  ctaTitle: string
+  ctaLine: string
+  ctaPrimary: string
+  ctaSecondary: string
   appEyebrow: string
   appTitle: string
   appIntro: string
@@ -41,9 +58,29 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { id: "encryption", title: "Криптирана връзка", line: "Данните се пренасят през HTTPS и се пазят криптирани." },
       { id: "preparation", title: "Подготовка, не правен съвет", line: "Нищо не се изпраща без твоето одобрение." },
     ],
-    showcaseEyebrow: "На живо",
-    showcaseTitle: "От писмото до ясна следваща стъпка",
-    showcaseIntro: "Отвори примерното писмо и виж как HORIZON го превръща в задача със срок.",
+    stepsEyebrow: "Как работи",
+    stepsTitle: "Три стъпки.",
+    steps: [
+      { title: "Качи", line: "Снимка или PDF на писмото." },
+      { title: "Разбери", line: "Ясно обяснение на твоя език." },
+      { title: "Реши", line: "Срок, следваща стъпка и чернова." },
+    ],
+    scenes: {
+      uploadFile: "Писмо.pdf",
+      uploadHint: "Снимка или файл",
+      readTitle: "Какво иска институцията",
+      readLine: "Трябва да отговориш с документи.",
+      deadline: "Срок",
+      deadlineValue: "14 дни",
+      decideTitle: "Следваща стъпка",
+      decideAction: "Подготви отговор",
+      decideAlt: "Напомни ми преди срока",
+      done: "Готово",
+    },
+    ctaTitle: "Започни безплатно",
+    ctaLine: "Първото писмо е за минути.",
+    ctaPrimary: "Регистрация",
+    ctaSecondary: "Виж плановете",
     appEyebrow: "Твоето работно място",
     appTitle: "Случаите ти, винаги подръка",
     appIntro: "Статус, срокове и бързи действия на едно място. На компютъра и като приложение на телефона.",
@@ -65,9 +102,29 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { id: "encryption", title: "Verschlüsselte Verbindung", line: "Daten gehen per HTTPS und liegen verschlüsselt gespeichert." },
       { id: "preparation", title: "Vorbereitung, keine Rechtsberatung", line: "Ohne deine Freigabe wird nichts versendet." },
     ],
-    showcaseEyebrow: "Live erleben",
-    showcaseTitle: "Vom Brief zum klaren nächsten Schritt",
-    showcaseIntro: "Öffne den Beispielbrief und sieh, wie HORIZON daraus eine Aufgabe mit Frist macht.",
+    stepsEyebrow: "So funktioniert's",
+    stepsTitle: "Drei Schritte.",
+    steps: [
+      { title: "Hochladen", line: "Foto oder PDF vom Brief." },
+      { title: "Verstehen", line: "Klare Erklärung in deiner Sprache." },
+      { title: "Entscheiden", line: "Frist, nächster Schritt und Entwurf." },
+    ],
+    scenes: {
+      uploadFile: "Brief.pdf",
+      uploadHint: "Foto oder Datei",
+      readTitle: "Was die Behörde will",
+      readLine: "Du sollst Unterlagen nachreichen.",
+      deadline: "Frist",
+      deadlineValue: "14 Tage",
+      decideTitle: "Nächster Schritt",
+      decideAction: "Antwort vorbereiten",
+      decideAlt: "Vor der Frist erinnern",
+      done: "Fertig",
+    },
+    ctaTitle: "Kostenlos starten",
+    ctaLine: "Dein erster Brief in Minuten.",
+    ctaPrimary: "Registrieren",
+    ctaSecondary: "Pläne ansehen",
     appEyebrow: "Dein Arbeitsbereich",
     appTitle: "Deine Vorgänge, immer zur Hand",
     appIntro: "Status, Fristen und Schnellaktionen an einem Ort. Am Computer und als App auf dem Handy.",
