@@ -31,7 +31,7 @@ import { premiumHomeCopy, type HomeFeatureId, type PlatformNodeId } from "@/lib/
 import { FlipCard, FrameCard } from "@/components/marketing/feature-card-variants"
 import type { BrandImage } from "@/components/brand/brand-picture"
 
-/** Card style: the current glass cards, or one of the two Uiverse demos (`/?cards=frame|flip`). */
+/** Card style: the flip cards with photos (default), or the glass cards / frame demo via `/?cards=glass|frame`. */
 export type FeatureCardStyle = "glass" | "frame" | "flip"
 
 /**
@@ -120,10 +120,10 @@ const ctaLink =
 export function HomeDoors() {
   const { locale } = useLanguage()
   // Demo switch, read after mount so the page itself stays static.
-  const [cardStyle, setCardStyle] = useState<FeatureCardStyle>("glass")
+  const [cardStyle, setCardStyle] = useState<FeatureCardStyle>("flip")
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get("cards")
-    if (value === "frame" || value === "flip") setCardStyle(value)
+    if (value === "glass" || value === "frame" || value === "flip") setCardStyle(value)
   }, [])
   const copy = premiumHomeCopy[locale]
 
