@@ -32,6 +32,8 @@ import type { NotificationKind } from "@/lib/notifications/rules"
 import { berlinDateOnly } from "@/lib/welcome-desk/deadline-rules"
 import { RunDecisionButtons } from "@/components/control-tower/run-decision-buttons"
 import { GlassStage, type GlassNavItem } from "@/components/control-tower/glass-stage"
+import { AgentChatPanel } from "@/components/agent-core/agent-chat-panel"
+import { agentChatCopy } from "@/lib/agent-core/copy"
 import styles from "./control-tower.module.css"
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info"
@@ -216,7 +218,8 @@ function attentionIcon(kind: AttentionItem["kind"]) {
   return <Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
 }
 
-export function ControlTower({ model }: { model: ControlTowerViewModel }) {
+/** `agentEnabled`: FEATURE_AGENT_CORE=1 on the server; adds the AI Agent Core chat section. */
+export function ControlTower({ model, agentEnabled = false }: { model: ControlTowerViewModel; agentEnabled?: boolean }) {
   const copy = controlTowerCopy[model.locale as Locale]
   const l = (path: string) => localizedPath(path, model.locale as Locale)
   const locale = model.locale as "bg" | "de"
@@ -470,6 +473,9 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
         { id: "modules", icon: "modules", label: copy.glass.sections.modules, content: modulesSection },
         { id: "history", icon: "history", label: copy.glass.sections.history, content: historySection },
         { id: "tools", icon: "tools", label: copy.glass.sections.tools, content: toolsSection },
+        ...(agentEnabled
+          ? [{ id: "assistant" as const, icon: "assistant" as const, label: agentChatCopy[locale].sectionLabel, content: <AgentChatPanel locale={locale} /> }]
+          : []),
       ]}
     />
   )

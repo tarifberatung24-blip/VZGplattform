@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   Mail,
+  MessageCircle,
   Users,
   UserRound,
   Wrench,
@@ -37,7 +38,7 @@ const SWITCH_OUT_MS = 200
 const SWITCH_IN_MS = 260
 
 export type GlassNavIcon = "letters" | "deadlines" | "documents" | "cases" | "contracts" | "business" | "welcomeDesk" | "account" | "dashboard"
-export type GlassSectionIcon = "overview" | "modules" | "history" | "tools"
+export type GlassSectionIcon = "overview" | "modules" | "history" | "tools" | "assistant"
 
 export type GlassNavItem = { id: string; href: string; label: string; icon: GlassNavIcon }
 export type GlassSection = { id: GlassSectionIcon; label: string; icon: GlassSectionIcon; content: ReactNode }
@@ -67,6 +68,7 @@ const SECTION_ICONS: Record<GlassSectionIcon, LucideIcon> = {
   modules: LayoutGrid,
   history: History,
   tools: Wrench,
+  assistant: MessageCircle,
 }
 
 function prefersReducedMotion(): boolean {

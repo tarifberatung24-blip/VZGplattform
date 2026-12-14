@@ -1,6 +1,7 @@
 import "server-only"
 import { resolveAgentRunProviderChain } from "../ai-connect/runtime"
 import { runAgentRunToolCycle } from "./function-calling"
+import { providerMayReceiveData } from "../ai-connect/data-guard"
 import type { CaseEngineRepository } from "../case/repository"
 import { buildCaseAssistantSystemPrompt } from "../ai/prompt"
 import { provenance } from "../ai/registry"
@@ -66,6 +67,12 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
       let lastError: unknown = null
       for (const provider of providers) {
         if (!provider.apiKey) continue
+        // Case context is real data: a synthetic-only provider (DeepSeek, xAI, Cerebras) is
+        // skipped unless the environment is declared synthetic (HORIZON_AI_SYNTHETIC_DATA_ONLY=1).
+        if (!providerMayReceiveData(provider.id)) {
+          lastError = new Error("AI_PROVIDER_SYNTHETIC_ONLY")
+          continue
+        }
         try {
           const result = await runAgentRunToolCycle({
             provider,
@@ -137,7 +144,7 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
       if (context.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
         return { status: "failed", errorCode: "EXECUTION_TIMEOUT" }
       }
-      return { status: "failed", errorCode: error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "ENGINE_NOT_CONFIGURED" : "STEP_OPERATION_FAILED" }
+      return { status: "failed", errorCode: error instanceof Error && (error.message === "AI_PROVIDER_NOT_CONFIGURED" || error.message === "AI_PROVIDER_SYNTHETIC_ONLY") ? "ENGINE_NOT_CONFIGURED" : "STEP_OPERATION_FAILED" }
     }
 
     const trimmed = text.trim()

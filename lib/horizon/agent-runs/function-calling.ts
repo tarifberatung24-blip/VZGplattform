@@ -65,6 +65,8 @@ function safeToolResult(context: CaseToolContext, args: z.infer<typeof caseConte
  * names never become arbitrary function or URL execution.
  */
 export async function runAgentRunToolCycle(input: ToolCycleInput): Promise<string> {
+  // Only the OpenAI chat-completions protocol speaks this tool format.
+  if (input.provider.protocol !== "openai") throw new Error("AI_PROVIDER_PROTOCOL_UNSUPPORTED")
   const fetcher = input.fetcher ?? fetch
   const endpoint = `${input.provider.baseUrl.replace(/\/+$/, "")}/chat/completions`
   const messages: ChatMessage[] = [
@@ -110,17 +112,26 @@ export async function runAgentRunToolCycle(input: ToolCycleInput): Promise<strin
 
     if (calls.length > 4) throw new Error("AI_TOOL_CALL_LIMIT")
     for (const call of calls) {
-      if (call.type !== "function" || call.function.name !== TOOL_NAME) {
-        throw new Error("AI_TOOL_NOT_ALLOWED")
+      // A rejected call is answered to the model (it may correct itself in the next round);
+      // nothing outside the closed registry is ever executed.
+      const reject = (code: string) => messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ error: code }) })
+      if (call.type !== "function" || call.function?.name !== TOOL_NAME) {
+        reject("tool_not_allowed")
+        continue
       }
       let rawArgs: unknown
       try {
-        rawArgs = JSON.parse(call.function.arguments)
+        // Some providers send "" for a call without arguments.
+        rawArgs = call.function.arguments?.trim() ? JSON.parse(call.function.arguments) : {}
       } catch {
-        throw new Error("AI_TOOL_ARGUMENTS_INVALID")
+        reject("invalid_arguments")
+        continue
       }
       const parsed = caseContextArgs.safeParse(rawArgs)
-      if (!parsed.success) throw new Error("AI_TOOL_ARGUMENTS_INVALID")
+      if (!parsed.success) {
+        reject("invalid_arguments")
+        continue
+      }
       messages.push({
         role: "tool",
         tool_call_id: call.id,

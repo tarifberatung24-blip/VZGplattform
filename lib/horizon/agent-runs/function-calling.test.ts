@@ -9,7 +9,7 @@ const provider: RuntimeProvider = {
   id: "deepseek",
   baseUrl: "https://api.deepseek.com/v1",
   apiKey: "test-key",
-  model: "deepseek-chat",
+  model: "deepseek-flash",
   protocol: "openai",
 }
 
@@ -61,34 +61,47 @@ describe("Agent Runs DeepSeek function calling", () => {
     })
   })
 
-  it("rejects malformed tool arguments before dispatch", async () => {
-    const fetcher = vi.fn().mockResolvedValue(response({
-      role: "assistant",
-      content: null,
-      tool_calls: [{
-        id: "call-1",
-        type: "function",
-        function: { name: "get_case_context", arguments: '{"includeDocumentIds":"yes"}' },
-      }],
-    }))
+  it("answers malformed tool arguments to the model instead of dispatching them", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(response({
+        role: "assistant",
+        content: null,
+        tool_calls: [{ id: "call-1", type: "function", function: { name: "get_case_context", arguments: '{"includeDocumentIds":"yes"}' } }],
+      }))
+      .mockResolvedValueOnce(response({ role: "assistant", content: "Sorry, done." }))
 
-    await expect(runAgentRunToolCycle({ ...input, fetcher })).rejects.toThrow("AI_TOOL_ARGUMENTS_INVALID")
-    expect(fetcher).toHaveBeenCalledTimes(1)
+    await expect(runAgentRunToolCycle({ ...input, fetcher })).resolves.toBe("Sorry, done.")
+    const secondBody = JSON.parse(fetcher.mock.calls[1][1]?.body as string)
+    expect(secondBody.messages.at(-1)).toEqual({ role: "tool", tool_call_id: "call-1", content: JSON.stringify({ error: "invalid_arguments" }) })
   })
 
-  it("rejects unknown tool names instead of dispatching model-supplied functions", async () => {
-    const fetcher = vi.fn().mockResolvedValue(response({
-      role: "assistant",
-      content: null,
-      tool_calls: [{
-        id: "call-1",
-        type: "function",
-        function: { name: "delete_customer", arguments: "{}" },
-      }],
-    }))
+  it("answers unknown tool names to the model instead of dispatching model-supplied functions", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(response({
+        role: "assistant",
+        content: null,
+        tool_calls: [{ id: "call-1", type: "function", function: { name: "delete_customer", arguments: "{}" } }],
+      }))
+      .mockResolvedValueOnce(response({ role: "assistant", content: "I cannot do that." }))
 
-    await expect(runAgentRunToolCycle({ ...input, fetcher })).rejects.toThrow("AI_TOOL_NOT_ALLOWED")
-    expect(fetcher).toHaveBeenCalledTimes(1)
+    await expect(runAgentRunToolCycle({ ...input, fetcher })).resolves.toBe("I cannot do that.")
+    const secondBody = JSON.parse(fetcher.mock.calls[1][1]?.body as string)
+    expect(secondBody.messages.at(-1)).toEqual({ role: "tool", tool_call_id: "call-1", content: JSON.stringify({ error: "tool_not_allowed" }) })
+  })
+
+  it("treats empty-string arguments as an empty object", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(response({ role: "assistant", content: null, tool_calls: [{ id: "call-1", type: "function", function: { name: "get_case_context", arguments: "" } }] }))
+      .mockResolvedValueOnce(response({ role: "assistant", content: "ok" }))
+    await expect(runAgentRunToolCycle({ ...input, fetcher })).resolves.toBe("ok")
+    const secondBody = JSON.parse(fetcher.mock.calls[1][1]?.body as string)
+    expect(JSON.parse(secondBody.messages.at(-1).content)).toEqual({ caseId: "case-123", conversationLocale: "bg" })
+  })
+
+  it("refuses providers that do not speak the OpenAI protocol", async () => {
+    const fetcher = vi.fn()
+    await expect(runAgentRunToolCycle({ ...input, provider: { ...provider, protocol: "anthropic" }, fetcher })).rejects.toThrow("AI_PROVIDER_PROTOCOL_UNSUPPORTED")
+    expect(fetcher).not.toHaveBeenCalled()
   })
 
   it("stops after the configured tool-round limit", async () => {

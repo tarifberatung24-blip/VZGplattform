@@ -39,7 +39,7 @@ describe("listProviderStatuses", () => {
   })
 
   it("returns an empty list when every built-in provider is removed", async () => {
-    removedIds = ["ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"]
+    removedIds = ["ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm", "groq", "cerebras", "deepseek", "xai"]
     expect(await listProviderStatuses()).toEqual([])
   })
 })

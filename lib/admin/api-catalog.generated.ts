@@ -40,6 +40,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/agent-runs/[id]/retry", methods: ["POST"], summary: "Re-queues a failed run so the dispatcher picks it up again." },
   { path: "/api/horizon/agent-runs/dispatch", methods: ["GET", "POST"], summary: "Bounded, so one invocation cannot run indefinitely." },
   { path: "/api/horizon/agent-runs/events", methods: ["POST"], summary: "HORIZON Agent Runs Engine — event intake." },
+  { path: "/api/horizon/agent/chat", methods: ["POST"], summary: "POST /api/horizon/agent/chat — HORIZON AI Agent Core (AC-1)." },
   { path: "/api/horizon/ai-connect", methods: ["GET", "POST"], summary: "" },
   { path: "/api/horizon/ai-credentials", methods: ["GET", "POST", "DELETE"], summary: "" },
   { path: "/api/horizon/ai-credentials/test", methods: ["POST"], summary: "" },
