@@ -20,6 +20,7 @@
  */
 
 import Link from "next/link"
+import type { CSSProperties } from "react"
 import { ArrowRight, type LucideIcon } from "lucide-react"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { BrandPicture, type BrandImage } from "@/components/brand/brand-picture"
@@ -33,6 +34,12 @@ export type FeatureCardProps = {
   headingId: string
   /** Front photo of the flip card; without one the front shows the icon. */
   image?: BrandImage
+  /** Daylight photo for the light theme only; the dark theme keeps `image` or the icon. */
+  lightImage?: BrandImage
+  /** CSS object-position of the photo (default: right of centre). */
+  imagePosition?: string
+  /** Portrait artwork: show it whole instead of cropping it to the card. */
+  imageContain?: boolean
 }
 
 export function FrameCard({ feature, Icon, href, emailHref, headingId }: FeatureCardProps) {
@@ -49,6 +56,10 @@ export function FrameCard({ feature, Icon, href, emailHref, headingId }: Feature
           <div className="fc-frame__reveal-inner">
             <h3 id={headingId} className="fc-frame__headline">{feature.headline}</h3>
             <p className="fc-frame__body"><BrandText text={feature.body} /></p>
+            {feature.points ? (
+              <ul className="fc-frame__body">{feature.points.map((point) => <li key={point}>{point}</li>)}</ul>
+            ) : null}
+            {feature.closing ? <p className="fc-frame__body"><BrandText text={feature.closing} /></p> : null}
             {feature.email ? (
               <p className="fc-frame__body"><BrandText text={feature.email.line} /></p>
             ) : null}
@@ -71,20 +82,35 @@ export function FrameCard({ feature, Icon, href, emailHref, headingId }: Feature
   )
 }
 
-export function FlipCard({ feature, Icon, href, emailHref, headingId, image }: FeatureCardProps) {
+const FLIP_SIZES = "(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"
+
+export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lightImage, imagePosition, imageContain }: FeatureCardProps) {
   return (
-    <article aria-labelledby={headingId} className="fc-flip">
+    <article
+      aria-labelledby={headingId}
+      className={imageContain ? "fc-flip fc-flip--contain" : "fc-flip"}
+      style={imagePosition ? ({ "--fc-pos": imagePosition } as CSSProperties) : undefined}
+    >
       <span className="fc-flip__front" aria-hidden="true">
+        {lightImage ? (
+          <BrandPicture
+            name={lightImage}
+            alt=""
+            sizes={FLIP_SIZES}
+            className="fc-flip__media fc-flip__media--light"
+            imgClassName="fc-flip__img"
+          />
+        ) : null}
         {image ? (
           <BrandPicture
             name={image}
             alt=""
-            sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"
-            className="fc-flip__media"
+            sizes={FLIP_SIZES}
+            className={lightImage ? "fc-flip__media fc-flip__media--dark" : "fc-flip__media"}
             imgClassName="fc-flip__img"
           />
         ) : (
-          <Icon className="fc-flip__icon" />
+          <Icon className={lightImage ? "fc-flip__icon fc-flip__icon--dark" : "fc-flip__icon"} />
         )}
         <span className="fc-flip__front-label">
           <Icon className="size-4" />
@@ -97,6 +123,12 @@ export function FlipCard({ feature, Icon, href, emailHref, headingId, image }: F
         <p className="fc-flip__label"><BrandText text={feature.label} /></p>
         <h3 id={headingId} className="fc-flip__title">{feature.headline}</h3>
         <p className="fc-flip__description"><BrandText text={feature.body} /></p>
+        {feature.points ? (
+          <ul className="fc-flip__description fc-flip__points">
+            {feature.points.map((point) => <li key={point}>{point}</li>)}
+          </ul>
+        ) : null}
+        {feature.closing ? <p className="fc-flip__description"><BrandText text={feature.closing} /></p> : null}
         {feature.email ? (
           <p className="fc-flip__description"><BrandText text={feature.email.line} /></p>
         ) : null}

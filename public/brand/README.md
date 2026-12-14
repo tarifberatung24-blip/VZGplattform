@@ -12,7 +12,11 @@ on the right) that replaced the first WhatsApp upload, so he fits every crop.
 | documents-desk | 640, 1024, 1600 | home, door "Behörde / Институция" |
 | finance-dashboard | 640, 1024, 1600 | home, door "Steuern und Leistungen / Данъци и помощи" |
 | mobile-app | 640, 1024, 1600 | home, app teaser |
-| scanner-letter | 640, 1024, 1344 | home, flip card "Smart Mobile Scanner" (owner's image, 1344x756, no upscaling) |
+| scanner-letter | 640, 1024, 1344 | home, flip card "HORIZON Scanner" (owner's image, 1344x756, no upscaling) |
+| radar-daylight | 640, 1024, 1587 | home, flip card "Radar", light theme only (generated in the Berlin daylight style, 1587x2245) |
+| control-tower-dark / control-tower-light | 640, 1024, 1728 (3:4) | home, flip card "HORIZON Control Tower", dark and light theme (owner's blueprint images, master 1728x2304) |
+| tax-benefits-dark / tax-benefits-light | 640, 1024, 1600 (3:2) | home, flip card "Steuererklärung / Jobcenter / Arbeitsamt", dark and light theme (owner's images, master 2496x1664) |
+| scanner-daylight | 640, 1024, 1600 | home, flip card "HORIZON Scanner", light theme only (owner's daylight image, master 2576x1449) |
 
 How the derived files are made:
 

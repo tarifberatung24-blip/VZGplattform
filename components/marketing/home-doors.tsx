@@ -5,11 +5,12 @@ import { useEffect, useState, type PointerEvent } from "react"
 import {
   ArrowRight,
   CalendarClock,
+  Check,
   FileSearch,
   FileText,
   FolderOpen,
   Globe2,
-  Landmark,
+  LayoutDashboard,
   LockKeyhole,
   Mail,
   Radar,
@@ -42,7 +43,7 @@ export type FeatureCardStyle = "glass" | "frame" | "flip"
 const featureRoutes: Record<HomeFeatureId, string> = {
   scanner: "/documents",
   intelligence: "/guide",
-  letters: "/documents",
+  tower: "/control-tower",
   tax: "/steuer",
   radar: "/vertraege",
 }
@@ -53,14 +54,30 @@ const featureRoutes: Record<HomeFeatureId, string> = {
  */
 const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   scanner: "scanner-letter",
-  letters: "documents-desk",
-  tax: "finance-dashboard",
+  intelligence: "scanner-letter",
+  tower: "control-tower-dark",
+  tax: "tax-benefits-dark",
+}
+
+/** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
+const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
+  scanner: "scanner-daylight",
+  intelligence: "scanner-daylight",
+  tower: "control-tower-light",
+  tax: "tax-benefits-light",
+  radar: "radar-daylight",
+}
+
+/** Crop of a photo in the square card: Scanner shows the phone (right), Document Intelligence the laptop and documents (left), Tax the laptop screen (centre). Control Tower is portrait artwork and is shown whole (imageContain). */
+const featureImagePosition: Partial<Record<HomeFeatureId, string>> = {
+  intelligence: "0% 50%",
+  tax: "44% 50%",
 }
 
 const featureIcons: Record<HomeFeatureId, LucideIcon> = {
   scanner: ScanLine,
   intelligence: FileSearch,
-  letters: Landmark,
+  tower: LayoutDashboard,
   tax: ReceiptText,
   radar: Radar,
 }
@@ -129,7 +146,7 @@ export function HomeDoors() {
             const Icon = featureIcons[feature.id]
             const headingId = `home-feature-${feature.id}`
             return (
-              <li key={feature.id} className={feature.email ? "md:col-span-2 lg:col-span-1 lg:row-span-2" : undefined}>
+              <li key={feature.id} className={feature.points ? "md:col-span-2 lg:col-span-1 lg:row-span-2" : undefined}>
                 {cardStyle !== "glass" ? (
                   (() => {
                     const Card = cardStyle === "frame" ? FrameCard : FlipCard
@@ -141,6 +158,9 @@ export function HomeDoors() {
                         emailHref={localizedPath(EMAIL_CONNECT_PATH, locale)}
                         headingId={headingId}
                         image={featureImages[feature.id]}
+                        lightImage={featureLightImages[feature.id]}
+                        imagePosition={featureImagePosition[feature.id]}
+                        imageContain={feature.id === "tower"}
                       />
                     )
                   })()
@@ -160,6 +180,17 @@ export function HomeDoors() {
                     {feature.headline}
                   </h3>
                   <p className="relative mt-3 text-[0.95rem] leading-7 text-muted-foreground"><BrandText text={feature.body} /></p>
+                  {feature.points ? (
+                    <ul className="relative mt-4 space-y-2 text-sm leading-6 text-muted-foreground">
+                      {feature.points.map((point) => (
+                        <li key={point} className="flex gap-2">
+                          <Check className="mt-1 size-4 shrink-0 text-[var(--primary-text)]" aria-hidden="true" />
+                          <span><BrandText text={point} /></span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {feature.closing ? <p className="relative mt-4 text-sm font-medium leading-6 text-foreground"><BrandText text={feature.closing} /></p> : null}
 
                   {feature.email ? (
                     <div className="relative mt-6 rounded-2xl border border-border/80 bg-background/50 p-5">

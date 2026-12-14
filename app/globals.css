@@ -2544,8 +2544,13 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .fc-flip__front { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #eef1ff; transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .fc-flip__front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(5 6 15 / 0) 45%, rgb(5 6 15 / 0.82) 100%); pointer-events: none; }
 .fc-flip__media, .fc-flip__img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fc-flip__img { object-fit: cover; object-position: 62% 50%; }
-.fc-flip__front:not(:has(picture)) { background: radial-gradient(120% 90% at 50% 30%, #1b2a7a 0%, #0b1030 55%, #05060f 100%); }
+.fc-flip--contain .fc-flip__img { object-fit: contain; object-position: 50% 50%; }
+.fc-flip--contain .fc-flip__front { background: linear-gradient(180deg, #e0e0df 50%, #dfdfe1 50%); }
+.dark .fc-flip--contain .fc-flip__front { background: linear-gradient(180deg, #222c35 50%, #13181e 50%); }
+.fc-flip__img { object-fit: cover; object-position: var(--fc-pos, 62% 50%); }
+.dark .fc-flip__media--light, .fc-flip__media--dark, .fc-flip__icon--dark { display: none; }
+.dark .fc-flip__media--dark, .dark .fc-flip__icon--dark { display: block; }
+.fc-flip__front { background: radial-gradient(120% 90% at 50% 30%, #1b2a7a 0%, #0b1030 55%, #05060f 100%); }
 .fc-flip__icon { width: 56px; height: 56px; color: #9aaeff; }
 .fc-flip__front-label { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; bottom: 1.1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #eef1ff; }
 .fc-flip:is(:hover, :focus-within) { transform: scale(1.04); }
@@ -2578,6 +2583,8 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .fc-flip__label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fc-flip-accent); }
 .fc-flip__title { margin-top: 0.75rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--fc-flip-title); text-wrap: balance; }
 .fc-flip__description { margin-top: 0.7rem; font-size: 0.875rem; line-height: 1.6; color: var(--fc-flip-text); }
+.fc-flip__points { margin-top: 0.5rem; padding: 0; list-style: none; }
+.fc-flip__points li + li { margin-top: 0.2rem; }
 .fc-flip__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-top: auto; padding-top: 0.9rem; letter-spacing: 6px; transition: letter-spacing 0.5s ease-in-out 0.3s; }
 .fc-flip:is(:hover, :focus-within) .fc-flip__links { letter-spacing: 2.5px; }
 .fc-flip__cta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: inherit; color: var(--fc-flip-accent); }
@@ -2590,6 +2597,7 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
   .fc-flip .fc-flip__border { inset: 10px; opacity: 1; transform: none; transition: none; }
   .fc-flip .fc-flip__links { letter-spacing: 2px; }
   .fc-flip .fc-flip__label { display: none; }
+  .fc-flip--contain .fc-flip__img { object-fit: cover; object-position: 50% 58%; }
   .fc-flip:is(:hover, :focus-within) { transform: none; }
   .fc-flip:is(:hover, :focus-within) .fc-flip__front { scale: 1; }
 }
