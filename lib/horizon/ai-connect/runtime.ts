@@ -12,7 +12,7 @@ import {
   type StreamProtocol,
 } from "@/lib/horizon/ai-connect/provider-resilience"
 
-type RuntimeProvider = {
+export type RuntimeProvider = {
   id: AiConnectProviderId | "groq"
   baseUrl: string
   apiKey: string
