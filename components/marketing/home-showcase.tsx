@@ -26,8 +26,7 @@ export function HomeShowcase() {
       <section className="relative overflow-hidden px-6 pb-28 sm:px-10 lg:px-16" aria-labelledby="home-app-title">
         <div className="glass-card mx-auto grid max-w-[1280px] items-center gap-10 overflow-hidden p-8 sm:p-12 lg:grid-cols-2">
           <div>
-            <span className="eyebrow-brand">{copy.appEyebrow}</span>
-            <h2 id="home-app-title" className="mt-6 font-display text-[clamp(2rem,4vw,3.2rem)] font-light leading-[1.08] tracking-[-0.03em] text-foreground">
+            <h2 id="home-app-title" className="font-display text-[clamp(2rem,4vw,3.2rem)] font-light leading-[1.08] tracking-[-0.03em] text-foreground">
               {copy.appTitle}
             </h2>
             <p className="mt-5 max-w-xl text-lg leading-8 text-muted-foreground">{copy.appIntro}</p>

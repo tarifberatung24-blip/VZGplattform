@@ -68,8 +68,7 @@ export function HomeDoors() {
     <section className="home-flow relative overflow-hidden px-6 py-24 text-foreground sm:px-10 lg:px-16 lg:py-32" aria-labelledby="home-doors-title">
       <div className="relative mx-auto max-w-[1280px]">
         <header className="mx-auto max-w-3xl text-center">
-          <span className="eyebrow-brand"><BrandText text={copy.doorsEyebrow} /></span>
-          <h2 id="home-doors-title" className="mt-6 font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-foreground">
+          <h2 id="home-doors-title" className="font-display text-[clamp(2.2rem,5vw,4rem)] font-light leading-[1.05] tracking-[-0.035em] text-foreground">
             {copy.doorsTitle}
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground"><BrandText text={copy.doorsIntro} /></p>

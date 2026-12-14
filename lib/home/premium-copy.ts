@@ -8,21 +8,18 @@ import type { Locale } from "@/lib/i18n/dictionaries"
  * already states: hosting in Frankfurt, no promise of EU-only processing.
  */
 export type PremiumHomeCopy = {
-  doorsEyebrow: string
   doorsTitle: string
   doorsIntro: string
   doorOpen: string
   allServices: string
   trustTitle: string
   trust: { id: "gdpr" | "hosting" | "encryption" | "preparation"; title: string; line: string }[]
-  stepsEyebrow: string
   stepsTitle: string
   steps: { title: string; line: string }[]
   ctaTitle: string
   ctaLine: string
   ctaPrimary: string
   ctaSecondary: string
-  appEyebrow: string
   appTitle: string
   appIntro: string
   appCta: string
@@ -33,7 +30,6 @@ export type PremiumHomeCopy = {
 
 export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
   bg: {
-    doorsEyebrow: "Мозъкът на HORIZON",
     doorsTitle: "Пет услуги. Един спокоен път.",
     doorsIntro: "Избери какво се случва. HORIZON подрежда документите, сроковете и следващата стъпка.",
     doorOpen: "Отвори",
@@ -45,7 +41,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { id: "encryption", title: "Криптирана връзка", line: "Данните се пренасят през HTTPS и се пазят криптирани." },
       { id: "preparation", title: "Подготовка, не правен съвет", line: "Нищо не се изпраща без твоето одобрение." },
     ],
-    stepsEyebrow: "Как работи",
     stepsTitle: "Три стъпки.",
     steps: [
       { title: "Качи", line: "Снимка или PDF на писмото." },
@@ -56,7 +51,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     ctaLine: "Първото писмо е за минути.",
     ctaPrimary: "Регистрация",
     ctaSecondary: "Виж плановете",
-    appEyebrow: "Твоето работно място",
     appTitle: "Случаите ти, винаги подръка",
     appIntro: "Статус, срокове и бързи действия на едно място. На компютъра и като приложение на телефона.",
     appCta: "Инсталирай приложението",
@@ -65,7 +59,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     financeImageAlt: "Финансово табло с графики на лаптоп",
   },
   de: {
-    doorsEyebrow: "Das Gehirn von HORIZON",
     doorsTitle: "Fünf Dienste. Ein ruhiger Weg.",
     doorsIntro: "Wähle, was passiert ist. HORIZON ordnet Unterlagen, Fristen und den nächsten Schritt.",
     doorOpen: "Öffnen",
@@ -77,7 +70,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { id: "encryption", title: "Verschlüsselte Verbindung", line: "Daten gehen per HTTPS und liegen verschlüsselt gespeichert." },
       { id: "preparation", title: "Vorbereitung, keine Rechtsberatung", line: "Ohne deine Freigabe wird nichts versendet." },
     ],
-    stepsEyebrow: "So funktioniert's",
     stepsTitle: "Drei Schritte.",
     steps: [
       { title: "Hochladen", line: "Foto oder PDF vom Brief." },
@@ -88,7 +80,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
     ctaLine: "Dein erster Brief in Minuten.",
     ctaPrimary: "Registrieren",
     ctaSecondary: "Pläne ansehen",
-    appEyebrow: "Dein Arbeitsbereich",
     appTitle: "Deine Vorgänge, immer zur Hand",
     appIntro: "Status, Fristen und Schnellaktionen an einem Ort. Am Computer und als App auf dem Handy.",
     appCta: "App installieren",
