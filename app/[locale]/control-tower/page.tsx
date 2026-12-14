@@ -24,6 +24,7 @@ import { classifyDeadline, DEADLINE_KINDS, type DeadlineKind } from "@/lib/welco
 import { buildSnapshotLetters, type AnalysisRow, type DeadlineStatusRow } from "@/lib/letters/deadline-guard"
 import { LETTER_EXPLANATION_KIND } from "@/lib/letters/explanation"
 import { controlTowerCopy, type ControlTowerCopy } from "@/lib/control-tower/copy"
+import { isAgentCoreEnabled } from "@/lib/agent-core/config"
 import type { TowerContract, TowerDeadline, TowerDocument, TowerHistoryEvent, TowerNotification } from "@/lib/control-tower/view-model"
 
 type WelcomeDeskCaseRow = {
@@ -545,5 +546,5 @@ export default async function ControlTowerPage({ params }: { params: Promise<{ l
     awaitingApprovalCount,
   }
 
-  return <ControlTower model={buildControlTower(input)} />
+  return <ControlTower model={buildControlTower(input)} agentEnabled={isAgentCoreEnabled()} />
 }

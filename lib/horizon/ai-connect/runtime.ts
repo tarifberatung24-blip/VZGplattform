@@ -11,6 +11,9 @@ import {
   type ChatTarget,
   type StreamProtocol,
 } from "@/lib/horizon/ai-connect/provider-resilience"
+import { DEFAULT_TOOL_CALLING_PROVIDER, isToolCallingProviderId } from "@/lib/horizon/ai-connect/pricing"
+import type { ToolCallingTarget } from "@/lib/horizon/ai-connect/tool-calling"
+import { assertProviderMayReceiveData, providerMayReceiveData } from "@/lib/horizon/ai-connect/data-guard"
 
 export type RuntimeProvider = {
   id: AiConnectProviderId | "groq"
@@ -28,9 +31,14 @@ const defaults: Record<AiConnectProviderId | "groq", { baseUrl: string; model: s
   hermes: { baseUrl: "", model: "hermes-4-14b", protocol: "openai", envKey: "HORIZON_HERMES_API_KEY", baseEnv: "HORIZON_HERMES_BASE_URL" },
   "lm-studio": { baseUrl: "", model: "local-model", protocol: "openai", envKey: "HORIZON_LM_STUDIO_API_KEY", baseEnv: "HORIZON_LM_STUDIO_BASE_URL" },
   vllm: { baseUrl: "", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "HORIZON_VLLM_API_KEY", baseEnv: "HORIZON_VLLM_BASE_URL" },
-  groq: { baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", protocol: "openai", envKey: "GROQ_API_KEY", baseEnv: "HORIZON_GROQ_BASE_URL" },
-  cerebras: { baseUrl: "https://api.cerebras.ai/v1", model: "llama-3.3-70b", protocol: "openai", envKey: "CEREBRAS_API_KEY", baseEnv: "HORIZON_CEREBRAS_BASE_URL" },
-  deepseek: { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", protocol: "openai", envKey: "DEEPSEEK_API_KEY", baseEnv: "HORIZON_DEEPSEEK_BASE_URL" },
+  // Unchanged from main: the live case assistant keeps its previous Groq model.
+  groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", protocol: "openai", envKey: "GROQ_API_KEY", baseEnv: "HORIZON_GROQ_BASE_URL" },
+  // gpt-oss-120b is in Cerebras' current catalogue (api.cerebras.ai/public/v1/models, 2026-12-14).
+  cerebras: { baseUrl: "https://api.cerebras.ai/v1", model: "gpt-oss-120b", protocol: "openai", envKey: "CEREBRAS_API_KEY", baseEnv: "HORIZON_CEREBRAS_BASE_URL" },
+  // `deepseek-chat` / `deepseek-reasoner` were retired on 2026-07-24; `deepseek-flash` is current
+  // (api-docs.deepseek.com/quick_start/pricing, 2026-12-14).
+  deepseek: { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-flash", protocol: "openai", envKey: "DEEPSEEK_API_KEY", baseEnv: "HORIZON_DEEPSEEK_BASE_URL" },
+  xai: { baseUrl: "https://api.x.ai/v1", model: "grok-4.7", protocol: "openai", envKey: "XAI_API_KEY", baseEnv: "HORIZON_XAI_BASE_URL" },
 }
 
 let adminOwnerCache: { id: string; expiresAt: number } | null = null
@@ -107,7 +115,7 @@ export async function resolveAgentRunProvider(requestedRaw?: string): Promise<Ru
   return { id: requested, baseUrl, apiKey, model, protocol: spec.protocol }
 }
 
-const KNOWN_PROVIDER_IDS = new Set(["groq", "cerebras", "deepseek", "ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"])
+const KNOWN_PROVIDER_IDS = new Set(["groq", "cerebras", "deepseek", "xai", "ollama", "openai", "anthropic", "openrouter", "hermes", "lm-studio", "vllm"])
 
 /** Opt-in only. Empty, the same provider, or a value that is not a provider id means no fallback. */
 function configuredFallbackId(primaryId: string): string | null {
@@ -193,7 +201,10 @@ export async function streamHorizonAssistant(input: {
   messages: Array<{ role: "user" | "assistant"; content: string }>
   signal: AbortSignal
 }): Promise<{ stream: ReadableStream<Uint8Array>; provider: string; model: string; notice: string | null }> {
-  const primary = await resolveAgentRunProvider()
+  // The live case assistant keeps main's default (groq); only HORIZON_AI_ROUTING_PROVIDER changes it.
+  const primary = await resolveAgentRunProvider(process.env.HORIZON_AI_ROUTING_PROVIDER?.trim() || "groq")
+  // Case text is real data: never to a synthetic-only provider (DeepSeek, xAI, Cerebras).
+  assertProviderMayReceiveData(primary.id)
   const resolved = new Map<string, RuntimeProvider>([[primary.id, primary]])
   const opened = await requestWithFallback({
     primary: chatTarget(primary, input),
@@ -202,6 +213,7 @@ export async function streamHorizonAssistant(input: {
       if (!fallbackId) return null
       try {
         const fallback = await resolveAgentRunProvider(fallbackId)
+        if (!providerMayReceiveData(fallback.id)) return null
         resolved.set(fallback.id, fallback)
         return chatTarget(fallback, input)
       } catch {
@@ -221,4 +233,41 @@ export async function streamHorizonAssistant(input: {
     model: winner.model,
     notice: opened.notice,
   }
+}
+
+export type ToolCallingSelection =
+  | { kind: "mock" }
+  | { kind: "http"; target: ToolCallingTarget; keySource: "agent_env" | "registry" }
+
+/**
+ * Provider router for the Agent Core tool-calling loop: DeepSeek (default), xAI Grok, Cerebras.
+ * Built on `resolveAgentRunProvider`, so it shares the registry, the removed-provider check and
+ * the encrypted credential vault with Agent Runs.
+ *
+ * - Provider: `AGENT_LLM_PROVIDER` (`deepseek` | `xai` | `cerebras` | `mock`); else
+ *   `HORIZON_AI_ROUTING_PROVIDER` when it names one of the three; else `deepseek`.
+ * - Key: `AGENT_LLM_API_KEY`, else the registry (vault, then `DEEPSEEK_API_KEY` /
+ *   `XAI_API_KEY` / `CEREBRAS_API_KEY`). The key is never logged or returned to a client.
+ * - Base URL / model: `AGENT_LLM_BASE_URL` / `AGENT_LLM_MODEL`, else the registry values.
+ */
+export async function resolveToolCallingProvider(env: Readonly<Record<string, string | undefined>> = process.env): Promise<ToolCallingSelection> {
+  const routing = env.HORIZON_AI_ROUTING_PROVIDER?.trim()
+  const requested = (env.AGENT_LLM_PROVIDER?.trim() || (isToolCallingProviderId(routing) ? routing : DEFAULT_TOOL_CALLING_PROVIDER))
+  if (requested === "mock") return { kind: "mock" }
+  if (!isToolCallingProviderId(requested)) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+  const agentKey = (env.AGENT_LLM_API_KEY ?? "").trim()
+  let resolved: RuntimeProvider | null = null
+  try {
+    resolved = await resolveAgentRunProvider(requested)
+  } catch (error) {
+    // Only a missing key may be covered by AGENT_LLM_API_KEY; a removed provider stays refused.
+    if (!agentKey || !(error instanceof Error) || error.message !== "AI_PROVIDER_NOT_CONFIGURED") throw error
+  }
+  const spec = defaults[requested]
+  const apiKey = agentKey || resolved?.apiKey || ""
+  if (!apiKey) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+  const baseUrl = normalizeBaseUrl((env.AGENT_LLM_BASE_URL?.trim() || resolved?.baseUrl || spec.baseUrl))
+  if (!baseUrl.startsWith("https://") && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(baseUrl)) throw new Error("AI_PROVIDER_URL_INVALID")
+  const model = (env.AGENT_LLM_MODEL?.trim() || resolved?.model || spec.model)
+  return { kind: "http", target: { providerId: requested, baseUrl, apiKey, model }, keySource: agentKey ? "agent_env" : "registry" }
 }

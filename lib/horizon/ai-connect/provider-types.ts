@@ -22,6 +22,7 @@ export const BUILT_IN_PROVIDER_IDS = [
   "groq",
   "cerebras",
   "deepseek",
+  "xai",
 ] as const
 
 /**
