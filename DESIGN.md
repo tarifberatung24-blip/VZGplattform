@@ -103,3 +103,10 @@ Two badges exist: `Badge` in `desk.tsx` (workspace pills) and `badge.tsx` (token
 - "Build this workspace screen with GlassCard, StatCard and PillButton; tokens only; mobile first."
 - "Build this Welcome Desk screen with the Desk primitives; flat white cards, slate, status badges."
 - Before finishing: check 375px width, de and bg text length, keyboard focus.
+
+## 10. Control Tower blueprint style
+Scope: `components/control-tower/*` only. The look lives in `control-tower.module.css`; its colour variables are declared on `.wall`, so nothing reaches the global theme or another page.
+- **Surface:** light grey wall, white board with a thin aluminium frame, soft shadow and a faint diagonal reflection. A navy drawing border with coordinates 1–6 (top, bottom) and A–F (sides) from 640px up; below that a plain thin border without labels. A title-block strip closes the sheet from 768px up.
+- **Colour:** navy `#1E3A5F` for text, outlines and primary buttons (white text); muted text `#46607F`. Orange `#E08A2E` only for lines, arrows, icon accents, hover and focus; never for text (text on orange tints uses `#8A4A0B`). The urgent box keeps a navy outline with a red-orange bar `#D9541E`.
+- **Cards:** white fill, 1.5px navy outline, 8px radius, lucide line icons with a small orange square. Arrows between cards and the hub drawing are decorative (`aria-hidden`) and desktop only.
+- **Accessibility:** all text at least 4.5:1, tap targets at least 44px, no animation, focus ring is orange outline plus navy ring.
