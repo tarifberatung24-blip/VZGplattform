@@ -33,6 +33,8 @@ export type FeatureCardProps = {
   headingId: string
   /** Front photo of the flip card; without one the front shows the icon. */
   image?: BrandImage
+  /** Daylight photo for the light theme only; the dark theme keeps `image` or the icon. */
+  lightImage?: BrandImage
 }
 
 export function FrameCard({ feature, Icon, href, emailHref, headingId }: FeatureCardProps) {
@@ -71,20 +73,31 @@ export function FrameCard({ feature, Icon, href, emailHref, headingId }: Feature
   )
 }
 
-export function FlipCard({ feature, Icon, href, emailHref, headingId, image }: FeatureCardProps) {
+const FLIP_SIZES = "(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"
+
+export function FlipCard({ feature, Icon, href, emailHref, headingId, image, lightImage }: FeatureCardProps) {
   return (
     <article aria-labelledby={headingId} className="fc-flip">
       <span className="fc-flip__front" aria-hidden="true">
+        {lightImage ? (
+          <BrandPicture
+            name={lightImage}
+            alt=""
+            sizes={FLIP_SIZES}
+            className="fc-flip__media fc-flip__media--light"
+            imgClassName="fc-flip__img"
+          />
+        ) : null}
         {image ? (
           <BrandPicture
             name={image}
             alt=""
-            sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"
-            className="fc-flip__media"
+            sizes={FLIP_SIZES}
+            className={lightImage ? "fc-flip__media fc-flip__media--dark" : "fc-flip__media"}
             imgClassName="fc-flip__img"
           />
         ) : (
-          <Icon className="fc-flip__icon" />
+          <Icon className={lightImage ? "fc-flip__icon fc-flip__icon--dark" : "fc-flip__icon"} />
         )}
         <span className="fc-flip__front-label">
           <Icon className="size-4" />

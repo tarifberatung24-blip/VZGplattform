@@ -57,6 +57,11 @@ const featureImages: Partial<Record<HomeFeatureId, BrandImage>> = {
   tax: "finance-dashboard",
 }
 
+/** Light-theme daylight photos (style: Berlin daylight, like the light hero). */
+const featureLightImages: Partial<Record<HomeFeatureId, BrandImage>> = {
+  radar: "radar-daylight",
+}
+
 const featureIcons: Record<HomeFeatureId, LucideIcon> = {
   scanner: ScanLine,
   intelligence: FileSearch,
@@ -141,6 +146,7 @@ export function HomeDoors() {
                         emailHref={localizedPath(EMAIL_CONNECT_PATH, locale)}
                         headingId={headingId}
                         image={featureImages[feature.id]}
+                        lightImage={featureLightImages[feature.id]}
                       />
                     )
                   })()
