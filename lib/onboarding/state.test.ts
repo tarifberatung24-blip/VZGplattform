@@ -69,9 +69,9 @@ describe("onboarding transitions", () => {
 })
 
 describe("onboarding destinations", () => {
-  it("sends completed users to the dashboard", () => {
-    expect(postLoginDestination("completed", "bg")).toBe("/bg/dashboard")
-    expect(postLoginDestination("completed", "de")).toBe("/de/dashboard")
+  it("sends completed users to the Control Tower", () => {
+    expect(postLoginDestination("completed", "bg")).toBe("/bg/control-tower")
+    expect(postLoginDestination("completed", "de")).toBe("/de/control-tower")
   })
 
   it("resumes incomplete onboarding from the persisted step", () => {
@@ -85,7 +85,7 @@ describe("onboarding destinations", () => {
   it("treats missing state as a new user and does not reach the dashboard", () => {
     expect(postLoginDestination(null, "bg")).toBe("/bg/onboarding/profile")
     expect(postLoginDestination(undefined, "de")).toBe("/de/onboarding/profile")
-    expect(postLoginDestination("garbage", "bg")).not.toContain("/dashboard")
+    expect(postLoginDestination("garbage", "bg")).not.toContain("/control-tower")
   })
 
   it("renders a path per step and none once completed", () => {
@@ -96,7 +96,7 @@ describe("onboarding destinations", () => {
 
 describe("onboarding route guard", () => {
   it("redirects completed users away from onboarding", () => {
-    expect(onboardingRedirect("completed", "email", "de")).toBe("/de/dashboard")
+    expect(onboardingRedirect("completed", "email", "de")).toBe("/de/control-tower")
   })
 
   it("redirects a user forward into their own current step when skipping ahead", () => {

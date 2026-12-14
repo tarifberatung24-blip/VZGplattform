@@ -1,6 +1,8 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
 import type { NextActionCopyKey } from "@/lib/welcome-desk/next-actions"
 import type { DeadlineKind } from "@/lib/welcome-desk/deadline-rules"
+import type { AttentionKind } from "./view-model"
+import type { ModuleCountKey, ModuleId } from "./modules"
 
 /**
  * Control Tower copy, in both UI languages.
@@ -77,6 +79,21 @@ export type ControlTowerCopy = {
   letterDeadline: string
   letterFallback: string
   workerDeadlineKinds: Record<DeadlineKind, string>
+  todayHeading: string
+  todayEmpty: string
+  todayMore: (count: number) => string
+  attentionActions: Record<AttentionKind, string>
+  modulesHeading: string
+  modulesIntro: string
+  modules: Record<ModuleId, { title: string; description: string; action: string; emptyText: string; emptyAction: string }>
+  moduleCounts: Record<ModuleCountKey, (count: number) => string>
+  businessSetupText: string
+  businessSetupAction: string
+  notificationsAction: string
+  historyShowAll: string
+  historyCompactEmpty: string
+  moreToolsHeading: string
+  moreTools: Record<"inkasso" | "schufa" | "taxes" | "vollmacht" | "email" | "forum" | "dashboard", string>
   statusLabels: Record<string, string>
 }
 
@@ -180,6 +197,38 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
       equal_pay: "Equal Pay (9 месеца)",
       hud: "Максимален срок на отстъпване (18 месеца)",
     },
+    todayHeading: "Нуждае се от вниманието ти днес",
+    todayEmpty: "Всичко е наред. Днес нищо не чака теб.",
+    todayMore: (count) => `Още ${count} в модулите по-долу.`,
+    attentionActions: { approval: "Реши", deadline: "Отвори", document_review: "Прегледай" },
+    modulesHeading: "Твоите модули",
+    modulesIntro: "Всичко в HORIZON на едно място. Всяка карта показва какво е отворено и следващата стъпка.",
+    modules: {
+      letters: { title: "Писма", description: "Обяснение на писма и сроковете в тях.", action: "Отвори писмата", emptyText: "Няма писма със срок.", emptyAction: "Обясни писмо" },
+      deadlines: { title: "Напомняния", description: "Твоите запазени срокове и напомняния.", action: "Прегледай сроковете", emptyText: "Няма отворени напомняния.", emptyAction: "Отвори прегледа" },
+      documents: { title: "Документи", description: "Качени документи и писма към дела.", action: "Отвори документите", emptyText: "Още няма документи.", emptyAction: "Качи документ" },
+      cases: { title: "Дела", description: "Твоите лични дела и следващите стъпки.", action: "Отвори делата", emptyText: "Още няма отворени дела.", emptyAction: "Започни дело" },
+      contracts: { title: "Договори", description: "Договори, срокове за предизвестие и по-добри оферти.", action: "Отвори договорите", emptyText: "Още няма договори.", emptyAction: "Добави договор" },
+      business: { title: "Бизнес и одобрения", description: "Бизнес дела, AI задачи и решения, които чакат теб.", action: "Отвори бизнес пространството", emptyText: "Няма отворени бизнес задачи.", emptyAction: "Отвори бизнес пространството" },
+      welcomeDesk: { title: "Welcome Desk", description: "Въвеждане на служители: стъпки, документи и срокове.", action: "Отвори Welcome Desk", emptyText: "Няма чакащи действия.", emptyAction: "Отвори Welcome Desk" },
+      account: { title: "Профил и сигурност", description: "Лични данни, вход и защита на акаунта.", action: "Отвори профила", emptyText: "", emptyAction: "Отвори профила" },
+    },
+    moduleCounts: {
+      open: (count) => (count === 1 ? "1 отворено" : `${count} отворени`),
+      dueSoon: (count) => (count === 1 ? "1 изтича до 7 дни" : `${count} изтичат до 7 дни`),
+      needsReview: (count) => (count === 1 ? "1 за преглед" : `${count} за преглед`),
+      cancelSoon: (count) => (count === 1 ? "1 срок за предизвестие до 30 дни" : `${count} срока за предизвестие до 30 дни`),
+      awaitingApproval: (count) => (count === 1 ? "1 чака твоето решение" : `${count} чакат твоето решение`),
+      inProgress: (count) => (count === 1 ? "1 AI задача в процес" : `${count} AI задачи в процес`),
+      total: (count) => (count === 1 ? "1 общо" : `${count} общо`),
+    },
+    businessSetupText: "Още нямаш бизнес профил. Създай го за 2 минути, за да управляваш бизнес делата си тук.",
+    businessSetupAction: "Създай бизнес профил",
+    notificationsAction: "Отвори известието",
+    historyShowAll: "Покажи цялата история",
+    historyCompactEmpty: "Тук ще виждаш какво е направено, щом започнеш.",
+    moreToolsHeading: "Още инструменти",
+    moreTools: { inkasso: "Инкасо проверка", schufa: "SCHUFA", taxes: "Данъци", vollmacht: "Пълномощно", email: "Имейл", forum: "Форум", dashboard: "Класически преглед" },
     statusLabels: {
       draft: "Чернова",
       active: "Активен",
@@ -300,6 +349,38 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
       equal_pay: "Equal Pay (9 Monate)",
       hud: "Höchstüberlassungsdauer (18 Monate)",
     },
+    todayHeading: "Braucht heute deine Aufmerksamkeit",
+    todayEmpty: "Alles in Ordnung. Heute wartet nichts auf dich.",
+    todayMore: (count) => `${count} weitere in den Modulen unten.`,
+    attentionActions: { approval: "Entscheiden", deadline: "Öffnen", document_review: "Prüfen" },
+    modulesHeading: "Deine Module",
+    modulesIntro: "Alles in HORIZON an einem Ort. Jede Karte zeigt, was offen ist, und den nächsten Schritt.",
+    modules: {
+      letters: { title: "Briefe", description: "Briefe verstehen und ihre Fristen.", action: "Briefe öffnen", emptyText: "Keine Briefe mit Frist.", emptyAction: "Brief erklären lassen" },
+      deadlines: { title: "Erinnerungen", description: "Deine gespeicherten Fristen und Erinnerungen.", action: "Fristen ansehen", emptyText: "Keine offenen Erinnerungen.", emptyAction: "Übersicht öffnen" },
+      documents: { title: "Dokumente", description: "Hochgeladene Dokumente und Briefe zu Vorgängen.", action: "Dokumente öffnen", emptyText: "Noch keine Dokumente.", emptyAction: "Dokument hochladen" },
+      cases: { title: "Vorgänge", description: "Deine persönlichen Vorgänge und nächsten Schritte.", action: "Vorgänge öffnen", emptyText: "Noch keine offenen Vorgänge.", emptyAction: "Vorgang starten" },
+      contracts: { title: "Verträge", description: "Verträge, Kündigungsfristen und bessere Angebote.", action: "Verträge öffnen", emptyText: "Noch keine Verträge.", emptyAction: "Vertrag hinzufügen" },
+      business: { title: "Business und Freigaben", description: "Geschäftliche Vorgänge, KI-Aufgaben und Entscheidungen, die auf dich warten.", action: "Business-Bereich öffnen", emptyText: "Keine offenen Business-Aufgaben.", emptyAction: "Business-Bereich öffnen" },
+      welcomeDesk: { title: "Welcome Desk", description: "Onboarding von Mitarbeitenden: Schritte, Dokumente und Fristen.", action: "Welcome Desk öffnen", emptyText: "Keine offenen Aktionen.", emptyAction: "Welcome Desk öffnen" },
+      account: { title: "Profil und Sicherheit", description: "Persönliche Daten, Anmeldung und Kontoschutz.", action: "Profil öffnen", emptyText: "", emptyAction: "Profil öffnen" },
+    },
+    moduleCounts: {
+      open: (count) => `${count} offen`,
+      dueSoon: (count) => (count === 1 ? "1 fällig in 7 Tagen" : `${count} fällig in 7 Tagen`),
+      needsReview: (count) => `${count} zu prüfen`,
+      cancelSoon: (count) => (count === 1 ? "1 Kündigungsfrist in 30 Tagen" : `${count} Kündigungsfristen in 30 Tagen`),
+      awaitingApproval: (count) => (count === 1 ? "1 wartet auf deine Entscheidung" : `${count} warten auf deine Entscheidung`),
+      inProgress: (count) => (count === 1 ? "1 KI-Aufgabe läuft" : `${count} KI-Aufgaben laufen`),
+      total: (count) => `${count} insgesamt`,
+    },
+    businessSetupText: "Du hast noch kein Business-Profil. Lege es in 2 Minuten an, um deine geschäftlichen Vorgänge hier zu steuern.",
+    businessSetupAction: "Business-Profil anlegen",
+    notificationsAction: "Benachrichtigung öffnen",
+    historyShowAll: "Ganzen Verlauf anzeigen",
+    historyCompactEmpty: "Hier siehst du, was erledigt wurde, sobald du loslegst.",
+    moreToolsHeading: "Weitere Werkzeuge",
+    moreTools: { inkasso: "Inkasso-Check", schufa: "SCHUFA", taxes: "Steuern", vollmacht: "Vollmacht", email: "E-Mail", forum: "Forum", dashboard: "Klassische Übersicht" },
     statusLabels: {
       draft: "Entwurf",
       active: "Aktiv",

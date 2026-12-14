@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Check } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { pillClassName } from "@/components/ui/desk"
 
 type Decision = "approve" | "reject"
 
@@ -42,15 +42,15 @@ export function RunDecisionButtons({ runId, labels }: { runId: string; labels: L
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy !== null} onClick={() => decide("approve")}>
-          <Check className="mr-1 size-3" aria-hidden="true" />
+        <button type="button" className={pillClassName("accent")} disabled={busy !== null} onClick={() => decide("approve")}>
+          <Check className="size-4" aria-hidden="true" />
           {busy === "approve" ? labels.working : labels.approve}
-        </Button>
-        <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => decide("reject")}>
+        </button>
+        <button type="button" className={pillClassName("glass")} disabled={busy !== null} onClick={() => decide("reject")}>
           {busy === "reject" ? labels.working : labels.reject}
-        </Button>
+        </button>
       </div>
-      {failed ? <p role="alert" className="text-xs text-destructive">{labels.failed}</p> : null}
+      {failed ? <p role="alert" className="text-xs font-medium text-red-800">{labels.failed}</p> : null}
     </div>
   )
 }

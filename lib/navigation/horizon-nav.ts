@@ -91,7 +91,7 @@ export const navGroups: readonly NavGroup[] = [
  * is reachable immediately, without opening another menu.
  */
 export const mobilePrimaryIds: readonly NavDestinationId[] = [
-  "dashboard",
+  "controlTower",
   "guide",
   "documents",
   "inkasso",
