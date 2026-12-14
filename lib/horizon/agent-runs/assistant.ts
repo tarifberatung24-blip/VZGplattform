@@ -1,9 +1,9 @@
 import "server-only"
-import { generateText } from "ai"
-import { groq } from "@ai-sdk/groq"
+import { resolveAgentRunProvider } from "../ai-connect/runtime"
+import { runAgentRunToolCycle } from "./function-calling"
 import type { CaseEngineRepository } from "../case/repository"
 import { buildCaseAssistantSystemPrompt } from "../ai/prompt"
-import { HORIZON_AI_MODEL, provenance } from "../ai/registry"
+import { provenance } from "../ai/registry"
 import { evaluateHorizonAgentOperation, type HorizonAgentOperation } from "../agent/safety"
 import type { StepContext, StepOutcome, StepRunner } from "./executor"
 
@@ -34,7 +34,7 @@ export type AssistantRunnerDeps = {
   /** Owner-scoped case engine, already bound to the authenticated user. */
   repository: CaseEngineRepository
   /** Overridable for tests; production uses the real Groq call. */
-  generate?: (input: { system: string; prompt: string; signal: AbortSignal }) => Promise<string>
+  generate?: (input: { system: string; prompt: string; signal: AbortSignal; caseContext?: { caseId: string; documentIds: string[]; conversationLocale: string } }) => Promise<string>
   /** Reads the key so a test can run the unconfigured path deterministically. */
   apiKeyPresent?: () => boolean
 }
@@ -56,20 +56,20 @@ function asOperation(value: string): HorizonAgentOperation | null {
 }
 
 export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner {
-  const apiKeyPresent = deps.apiKeyPresent ?? (() => Boolean(process.env.GROQ_API_KEY))
+  const apiKeyPresent = deps.apiKeyPresent ?? (() => true)
 
   const generate =
     deps.generate ??
-    (async ({ system, prompt, signal }: { system: string; prompt: string; signal: AbortSignal }) => {
-      const { text } = await generateText({
-        model: groq(HORIZON_AI_MODEL),
+    (async ({ system, prompt, signal, caseContext }: { system: string; prompt: string; signal: AbortSignal; caseContext?: { caseId: string; documentIds: string[]; conversationLocale: string } }) => {
+      const provider = await resolveAgentRunProvider()
+      if (!provider.apiKey) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+      return runAgentRunToolCycle({
+        provider,
         system,
         prompt,
-        abortSignal: signal,
-        maxOutputTokens: 900,
-        temperature: 0.1,
+        signal,
+        caseContext: caseContext ?? { caseId: "", documentIds: [], conversationLocale: "de" },
       })
-      return text
     })
 
   return async (context: StepContext): Promise<StepOutcome> => {
@@ -110,12 +110,21 @@ export function createAssistantStepRunner(deps: AssistantRunnerDeps): StepRunner
 
     let text: string
     try {
-      text = await generate({ system, prompt, signal: context.signal })
+      text = await generate({
+        system,
+        prompt,
+        signal: context.signal,
+        caseContext: {
+          caseId: loaded.data.caseId,
+          documentIds: loaded.data.documentIds,
+          conversationLocale: loaded.data.conversationLocale,
+        },
+      })
     } catch (error) {
       if (context.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
         return { status: "failed", errorCode: "EXECUTION_TIMEOUT" }
       }
-      return { status: "failed", errorCode: "STEP_OPERATION_FAILED" }
+      return { status: "failed", errorCode: error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "ENGINE_NOT_CONFIGURED" : "STEP_OPERATION_FAILED" }
     }
 
     const trimmed = text.trim()
