@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import type { PointerEvent } from "react"
+import { useEffect, useState, type PointerEvent } from "react"
 import {
   ArrowRight,
   CalendarClock,
@@ -27,6 +27,10 @@ import { localizedPath } from "@/lib/i18n/routing"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { premiumHomeCopy, type HomeFeatureId, type PlatformNodeId } from "@/lib/home/premium-copy"
+import { FlipCard, FrameCard } from "@/components/marketing/feature-card-variants"
+
+/** Card style: the current glass cards, or one of the two Uiverse demos (`/?cards=frame|flip`). */
+export type FeatureCardStyle = "glass" | "frame" | "flip"
 
 /**
  * Where each feature card leads. Every path is a live route (see `proxy.ts`):
@@ -87,6 +91,12 @@ const ctaLink =
  */
 export function HomeDoors() {
   const { locale } = useLanguage()
+  // Demo switch, read after mount so the page itself stays static.
+  const [cardStyle, setCardStyle] = useState<FeatureCardStyle>("glass")
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("cards")
+    if (value === "frame" || value === "flip") setCardStyle(value)
+  }, [])
   const copy = premiumHomeCopy[locale]
 
   return (
@@ -109,6 +119,20 @@ export function HomeDoors() {
             const headingId = `home-feature-${feature.id}`
             return (
               <li key={feature.id} className={feature.email ? "md:col-span-2 lg:col-span-1 lg:row-span-2" : undefined}>
+                {cardStyle !== "glass" ? (
+                  (() => {
+                    const Card = cardStyle === "frame" ? FrameCard : FlipCard
+                    return (
+                      <Card
+                        feature={feature}
+                        Icon={Icon}
+                        href={localizedPath(featureRoutes[feature.id], locale)}
+                        emailHref={localizedPath(EMAIL_CONNECT_PATH, locale)}
+                        headingId={headingId}
+                      />
+                    )
+                  })()
+                ) : (
                 <article
                   aria-labelledby={headingId}
                   onPointerMove={trackPointer}
@@ -146,6 +170,7 @@ export function HomeDoors() {
                     </Link>
                   </div>
                 </article>
+                )}
               </li>
             )
           })}

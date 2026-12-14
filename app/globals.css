@@ -2416,3 +2416,151 @@ html:not(.dark) .home-flow a.glass-card:is(:hover, :focus-visible) { box-shadow:
 html:not(.dark) .home-flow .btn-glass { background: #fff; color: #0b1b3a; box-shadow: inset 0 0 0 1px rgb(0 63 136 / 0.28); }
 html:not(.dark) .home-flow .eyebrow-brand { color: var(--primary); }
 html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at var(--mx, 50%) var(--my, 0%), rgb(59 91 255 / 0.12), transparent 65%); }
+
+/* Feature card demo A. From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/spicy-rat-83
+   MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati). Scoped as .fc-frame. */
+.fc-frame {
+  position: relative;
+  display: grid;
+  height: 100%;
+  min-height: 21rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #243137;
+  padding: 2.5rem 2rem 4.5rem;
+  transition: all 0.5s ease-in-out;
+}
+.fc-frame__border {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #bd9f67;
+  opacity: 0;
+  transform: rotate(10deg);
+  transition: all 0.5s ease-in-out;
+  pointer-events: none;
+}
+.fc-frame__content { position: relative; display: flex; min-width: 0; max-width: 100%; flex-direction: column; align-items: center; transition: all 0.5s ease-in-out; }
+.fc-frame__logo {
+  position: relative;
+  display: flex;
+  max-width: 2.25rem;
+  height: 2.4rem;
+  align-items: center;
+  gap: 0.75rem;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #bd9f67;
+  transition: all 1s ease-in-out;
+}
+.fc-frame__icon { display: grid; flex: 0 0 2.25rem; place-items: center; }
+.fc-frame__icon svg { width: 2.1rem; height: 2.1rem; }
+.fc-frame__label { min-width: 0; font-size: 1rem; font-weight: 600; letter-spacing: 0.04em; padding-right: 0.25rem; }
+.fc-frame__trail { position: absolute; right: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.fc-frame__reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s ease-in-out 0.3s, opacity 0.5s ease-in-out 0.5s; }
+.fc-frame__reveal-inner { min-height: 0; overflow: hidden; text-align: center; }
+.fc-frame__headline { margin-top: 1.25rem; font-size: 1.2rem; font-weight: 500; line-height: 1.35; color: #f1e6cf; text-wrap: balance; }
+.fc-frame__body { margin-top: 0.75rem; font-size: 0.875rem; line-height: 1.6; color: #b9c4c9; }
+.fc-frame__bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 13px;
+  display: flex;
+  gap: 1rem;
+  transform: translateX(-50%);
+  padding: 0 5px 0 8px;
+  background: #243137;
+  opacity: 0;
+  letter-spacing: 7px;
+  white-space: nowrap;
+  transition: all 0.5s ease-in-out;
+}
+.fc-frame__cta { display: inline-flex; min-height: 2rem; align-items: center; gap: 0.35rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; color: #bd9f67; letter-spacing: inherit; }
+.fc-frame__cta:hover, .fc-frame__cta:focus-visible { color: #e2c68f; text-decoration: underline; text-underline-offset: 4px; }
+.fc-frame:is(:hover, :focus-within) { z-index: 1; border-radius: 0; transform: scale(1.1); }
+.fc-frame:is(:hover, :focus-within) .fc-frame__logo { max-width: 24rem; animation: fc-frame-opacity 1s ease-in-out; }
+.fc-frame:is(:hover, :focus-within) .fc-frame__border { inset: 15px; opacity: 1; transform: rotate(0); }
+.fc-frame:is(:hover, :focus-within) .fc-frame__bottom { letter-spacing: 3px; opacity: 1; transform: translateX(-50%); }
+.fc-frame:is(:hover, :focus-within) .fc-frame__reveal { grid-template-rows: 1fr; opacity: 1; }
+.fc-frame:is(:hover, :focus-within) .fc-frame__trail { animation: fc-frame-trail 1s ease-in-out; }
+/* No hover on touch screens: show the open card. */
+@media (hover: none) {
+  .fc-frame .fc-frame__logo { max-width: 100%; height: auto; white-space: normal; }
+  .fc-frame .fc-frame__bottom { width: calc(100% - 3rem); flex-wrap: wrap; justify-content: center; white-space: normal; letter-spacing: 2px; }
+  .fc-frame .fc-frame__border { inset: 15px; opacity: 1; transform: rotate(0); }
+  .fc-frame .fc-frame__bottom { opacity: 1; }
+  .fc-frame .fc-frame__reveal { grid-template-rows: 1fr; opacity: 1; }
+  /* A tap leaves :hover stuck on phones; no zoom there. */
+  .fc-frame:is(:hover, :focus-within) { transform: none; border-radius: 10px; }
+  .fc-frame:is(*, :hover, :focus-within) .fc-frame__logo { max-width: 100%; overflow: visible; flex-wrap: wrap; justify-content: center; text-align: center; animation: none; }
+  .fc-frame:is(*, :hover, :focus-within) .fc-frame__bottom { width: calc(100% - 3rem); flex-wrap: wrap; justify-content: center; white-space: normal; letter-spacing: 2px; }
+}
+@keyframes fc-frame-opacity {
+  0% { border-right: 1px solid transparent; }
+  10% { border-right: 1px solid #bd9f67; }
+  80% { border-right: 1px solid #bd9f67; }
+  100% { border-right: 1px solid transparent; }
+}
+@keyframes fc-frame-trail {
+  0% { background: linear-gradient(90deg, rgba(189, 159, 103, 0) 90%, rgb(189, 159, 103) 100%); opacity: 0; }
+  30% { background: linear-gradient(90deg, rgba(189, 159, 103, 0) 70%, rgb(189, 159, 103) 100%); opacity: 1; }
+  70% { background: linear-gradient(90deg, rgba(189, 159, 103, 0) 70%, rgb(189, 159, 103) 100%); opacity: 1; }
+  95% { background: linear-gradient(90deg, rgba(189, 159, 103, 0) 90%, rgb(189, 159, 103) 100%); opacity: 0; }
+}
+
+/* Feature card demo B. From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/selfish-owl-57
+   MIT License, Copyright (c) gharsh11032000 (Harsh Gupta). Scoped as .fc-flip; a dark counterpart for the dark theme. */
+.fc-flip {
+  --fc-flip-bg: #f2f2f2;
+  --fc-flip-title: #333;
+  --fc-flip-text: #666;
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 22rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background-color: var(--fc-flip-bg);
+  perspective: 1000px;
+  box-shadow: 0 0 0 5px #ffffff80;
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.dark .fc-flip { --fc-flip-bg: #10163a; --fc-flip-title: #eef1ff; --fc-flip-text: #a7b0d4; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.06); }
+.fc-flip__front { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; color: var(--fc-flip-title); transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.fc-flip__icon { width: 48px; height: 48px; }
+.fc-flip__front-label { font-size: 0.875rem; font-weight: 600; color: var(--fc-flip-text); }
+.fc-flip:is(:hover, :focus-within) { transform: scale(1.05); box-shadow: 0 8px 16px rgba(255, 255, 255, 0.2); }
+.fc-flip__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 1.5rem;
+  background-color: var(--fc-flip-bg);
+  transform: rotateX(-90deg);
+  transform-origin: bottom;
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.fc-flip:is(:hover, :focus-within) .fc-flip__content { transform: rotateX(0deg); }
+.fc-flip:is(:hover, :focus-within) .fc-flip__front { scale: 0; }
+.fc-flip__label { font-size: 0.8rem; font-weight: 600; color: var(--fc-flip-text); }
+.fc-flip__title { margin-top: 0.5rem; font-size: 1.35rem; font-weight: 700; line-height: 1.25; color: var(--fc-flip-title); text-wrap: balance; }
+.fc-flip__description { margin-top: 0.65rem; font-size: 0.875rem; line-height: 1.5; color: var(--fc-flip-text); }
+.fc-flip__links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: auto; padding-top: 0.75rem; }
+.fc-flip__cta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.4rem; font-size: 0.875rem; font-weight: 700; color: var(--primary-text); }
+.fc-flip__cta:hover, .fc-flip__cta:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: none) {
+  .fc-flip { display: block; min-height: 0; }
+  .fc-flip .fc-flip__content { position: relative; inset: auto; width: 100%; overflow: visible; transform: none; transition: none; }
+  .fc-flip .fc-flip__front { display: none; }
+  .fc-flip:is(:hover, :focus-within) { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-frame, .fc-frame *, .fc-flip, .fc-flip * { transition: none !important; animation: none !important; }
+}
+@media (max-width: 480px) { .fc-frame__label { font-size: 0.875rem; letter-spacing: 0; overflow-wrap: anywhere; } }
