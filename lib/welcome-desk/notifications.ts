@@ -101,27 +101,30 @@ function smtpEmailAdapterFromEnv(): { adapter: EmailAdapter; unavailable: boolea
         if (input.toUserIds.length === 0) return 0
         try {
           // Lazy import so builds/tests without SMTP config do not require transport.
-          const nodemailer = await import("nodemailer") as unknown as { default?: { createTransport: (opts: unknown) => { sendMail: (msg: unknown) => Promise<unknown> } }; createTransport?: (opts: unknown) => { sendMail: (msg: unknown) => Promise<unknown> } }
-          const createTransport = nodemailer.createTransport ?? nodemailer.default?.createTransport
-          if (!createTransport) return 0
           const admin = createAdminClient()
           if (!admin) return 0
           const { data: users } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 })
           const wanted = new Set(input.toUserIds)
-          const emails = (users?.users ?? []).map((u) => ({ id: u.id, email: u.email })).filter((u) => wanted.has(u.id) && typeof u.email === "string" && u.email.includes("@"))
+          const emails = (users?.users ?? []).flatMap((user) =>
+            wanted.has(user.id) && typeof user.email === "string" && user.email.includes("@")
+              ? [user.email]
+              : [],
+          )
           if (emails.length === 0) return 0
-          const transporter = createTransport({
-            host: config.host,
-            port: config.port,
-            secure: config.secure,
-            auth: config.auth,
-            ...(config.heloName ? { name: config.heloName } : {}),
-            requireTLS: !config.secure,
-          })
+
+          // Reuse the same transport as the approval-gated HORIZON send engine
+          // and public lead notifications; no second Nodemailer configuration.
+          const { createSmtpProvider } = await import("@/lib/horizon/send/smtp-provider")
+          const provider = createSmtpProvider({ ok: true, config })
           let sent = 0
-          for (const recipient of emails) {
-            await transporter.sendMail({ from: config.from, to: recipient.email, subject: input.subject, text: input.body })
-            sent += 1
+          for (const to of emails) {
+            const delivery = await provider.send({
+              to,
+              subject: input.subject,
+              body: input.body,
+              attachments: [],
+            })
+            if (delivery.status === "SENT") sent += 1
           }
           return sent
         } catch {
