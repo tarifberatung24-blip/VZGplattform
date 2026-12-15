@@ -35,6 +35,23 @@ export function classifyExplainResponse(status: number, body: unknown): ExplainO
   return { kind: "failed", failure: "unavailable" }
 }
 
+/**
+ * True when a typed message talks about a letter or a notice from an office, so the
+ * chat can point at the upload buttons right away instead of leaving the user with
+ * a generic answer. Deliberately broad: a wrong hint costs one line, a missed one
+ * costs the whole point of the chat.
+ */
+const LETTER_WORDS = [
+  "писм", "известие", "уведомление", "jobcenter", "бюро по труда", "финансамт", "finanzamt", "familienkasse", "kindergeld",
+  "ausländerbehörde", "auslaenderbehoerde", "чужденци", "krankenkasse", "здравна каса", "inkasso", "инкасо", "mahnung", "напомнителн",
+  "bescheid", "решение от", "schreiben", "brief", "kündigung", "наемодател", "vermieter", "работодател", "arbeitgeber",
+]
+
+export function mentionsLetter(message: string): boolean {
+  const text = message.toLowerCase()
+  return LETTER_WORDS.some((word) => text.includes(word))
+}
+
 /** The first steps worth showing in the chat: non-empty, at most three. */
 export function chatSteps(steps: readonly string[], limit: number = CHAT_STEP_LIMIT): string[] {
   return steps.map((step) => step.trim()).filter(Boolean).slice(0, limit)

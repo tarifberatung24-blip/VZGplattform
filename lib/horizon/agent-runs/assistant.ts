@@ -65,7 +65,8 @@ function asOperation(value: string): HorizonAgentOperation | null {
 }
 
 const HISTORY_MESSAGES = 8
-const HISTORY_CHARS = 1200
+// Room for a filed letter answer (sender, deadline, steps, German draft) to stay whole.
+const HISTORY_CHARS = 2500
 
 /** The answer style for the chat: short, plain, explanatory, no legal advice. */
 export function chatAnswerRules(locale: "bg" | "de"): string {
@@ -75,6 +76,8 @@ export function chatAnswerRules(locale: "bg" | "de"): string {
     "- Erklaere Schreiben, Fristen und die naechsten Schritte verstaendlich. Nenne ein Datum nur, wenn es im Kontext oder in der Nachricht der Person steht.",
     "- Gib keine Rechtsberatung und keine Erfolgsgarantie. Bei rechtlichen Fragen verweise auf die Behoerde, eine Beratungsstelle oder eine Anwaltskanzlei.",
     "- Wenn Angaben fehlen, nenne in einem Satz, was du noch brauchst.",
+    "- Erwaehnt die Person ein Schreiben, einen Bescheid oder eine Mahnung (Jobcenter, Finanzamt, Familienkasse, Auslaenderbehoerde, Krankenkasse, Vermieter, Inkasso, Arbeitgeber), antworte NICHT allgemein. Bitte zuerst, das Schreiben als Foto oder PDF hochzuladen (Kamera- oder Bueroklammer-Symbol neben dem Eingabefeld), und erklaere in einem Satz warum: HORIZON liest Absender, Frist und Rechtsgrundlage und gibt dann eine konkrete Antwort. Stelle hoechstens zwei kurze Rueckfragen (Wann kam das Schreiben? Was moechten Sie erreichen?).",
+    "- Steht die Erklaerung eines hochgeladenen Schreibens schon im Gespraech, beantworte Folgefragen nur auf dieser Grundlage. Nenne Paragraphen nur, wenn sie dort stehen, und erfinde keine.",
   ].join("\n")
 }
 

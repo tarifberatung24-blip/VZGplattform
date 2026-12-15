@@ -1138,7 +1138,8 @@
       "cases": "Offene Fälle",
       "letters": "Briefe",
       "overview": "Übersicht"
-    }
+    },
+    "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 oder 📷 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf."
   },
   "letterInbox": {
     "title": "Deine Briefe",
@@ -1234,7 +1235,9 @@
       ],
       "guide": "Zum Ratgeber"
     },
-    "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen."
+    "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen.",
+    "legalBasis": "Rechtsgrundlage",
+    "options": "Deine Möglichkeiten"
   },
   "sicherheit": {
     "title": "Betrugsschutz",

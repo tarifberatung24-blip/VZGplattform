@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { chatSteps, classifyExplainResponse } from "./letter-turn"
+import { chatSteps, classifyExplainResponse, mentionsLetter } from "./letter-turn"
 
 const stored = {
   kind: "letter_explanation",
@@ -21,6 +21,19 @@ const stored = {
     confidence: 0.9,
   },
 }
+
+describe("mentionsLetter", () => {
+  it("recognises a letter or an office in Bulgarian and German", () => {
+    for (const text of ["Получих писмо от Jobcenter", "Какво иска Финансамт от мен?", "Ich habe einen Bescheid bekommen", "Mahnung von Inkasso"]) {
+      expect(mentionsLetter(text)).toBe(true)
+    }
+  })
+
+  it("leaves other questions alone", () => {
+    expect(mentionsLetter("Какви срокове имам в момента?")).toBe(false)
+    expect(mentionsLetter("Мога ли да прекратя договора си?")).toBe(false)
+  })
+})
 
 describe("classifyExplainResponse", () => {
   it("returns the stored explanation for a ready answer", () => {

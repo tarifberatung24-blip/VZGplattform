@@ -52,6 +52,8 @@ export function letterExplainerPrompt(locale: LetterLocale, todayIso: string) {
     `deadline: the date by which the worker must act, as YYYY-MM-DD, only if the letter states it or it is certain (today is ${todayIso}); otherwise an empty string. Never invent a date. deadlineEvidence: the exact wording from the letter that supports it, or an empty string.`,
     "urgency: high if money, a benefit, the job, the home or a court is at stake soon; medium if a reply or payment is needed but not soon; low if it is information only.",
     "consequences: what can realistically happen if the worker ignores the letter. Say plainly if nothing happens.",
+    "legalBasis: the law or paragraph (e.g. SGB II § 31, AO § 355) ONLY if the letter itself cites it, quoted as cited; otherwise an empty string. Never invent or guess a paragraph.",
+    "options: 1-4 realistic choices of the worker (e.g. pay, object within the period the letter names, ask for more time, get advice from a Beratungsstelle), each one short sentence. Mention an objection period only if the letter states it.",
     "nextSteps: 2-6 concrete steps, each one short action the worker can do (e.g. which document to collect, whom to call, what to pay).",
     "replyNeeded: true only if a written reply makes sense. replyDraftDe: a short polite reply letter in German the worker can copy and send themselves, with placeholders in square brackets for unknown data (name, address, reference number), never inventing facts; empty string if replyNeeded is false.",
     "confidence: 0-1, how sure you are that the text was read correctly.",
@@ -65,7 +67,7 @@ function mistralJsonInstruction() {
     "Answer with ONE JSON object and nothing else, with exactly these keys:",
     `"senderType" (one of: ${SENDER_TYPES.join(", ")}), "senderName" (string), "subject" (string), "meaning" (string),`,
     `"deadline" (string, YYYY-MM-DD or ""), "deadlineEvidence" (string), "urgency" ("high" | "medium" | "low"),`,
-    `"consequences" (string), "nextSteps" (array of strings), "replyNeeded" (boolean), "replyDraftDe" (string), "confidence" (number 0-1).`,
+    `"consequences" (string), "legalBasis" (string, "" if none), "options" (array of strings), "nextSteps" (array of strings), "replyNeeded" (boolean), "replyDraftDe" (string), "confidence" (number 0-1).`,
   ].join("\n")
 }
 

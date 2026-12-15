@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { createAssistantStepRunner } from "./assistant"
+import { chatAnswerRules, createAssistantStepRunner } from "./assistant"
 import type { CaseEngineRepository } from "../case/repository"
 import type { CaseContext } from "../ai/context"
 import type { StepContext } from "./executor"
@@ -55,6 +55,15 @@ function makeRepository(options: { context?: CaseContext | null; storeError?: st
 }
 
 const okGenerator = async () => "Draft reply text"
+
+describe("chat answer rules for letters", () => {
+  it("send the user to the upload instead of a generic answer, and forbid invented paragraphs", () => {
+    const rules = chatAnswerRules("bg")
+    expect(rules).toContain("Jobcenter")
+    expect(rules).toContain("hochzuladen")
+    expect(rules).toContain("erfinde keine")
+  })
+})
 
 describe("assistant step runner: safety boundaries", () => {
   it("refuses an operation the runner does not implement", async () => {
