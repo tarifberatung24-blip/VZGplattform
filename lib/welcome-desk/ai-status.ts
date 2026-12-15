@@ -1,3 +1,4 @@
+import { gateEnabled } from "@/lib/build-mode"
 import { resolveDocumentAiConfig } from "./candidate-document-extraction"
 import { resolveAiConfig, resolveSiteMessageTranslationConfig } from "./translation"
 
@@ -18,8 +19,9 @@ export type WelcomeDeskAiStatus = {
   providerHost: string | null
 }
 
+/** Same rule as the gates themselves: explicit flag wins, otherwise build mode (lib/build-mode.ts). */
 function flag(name: string): boolean {
-  return (process.env[name] ?? "").trim().toLowerCase() === "true"
+  return gateEnabled(process.env[name])
 }
 
 function state(enabledFlag: string, resolved: unknown, hasProvider: boolean): AiProcessorState {

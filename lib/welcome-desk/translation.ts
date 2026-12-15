@@ -6,13 +6,18 @@
  * the request fails. The original German/legal source is never replaced.
  *
  * Live Ops messages are worker personal data. Forwarding them to an external
- * provider is OFF by default and needs both `WELCOME_DESK_TRANSLATION_ENABLED=true`
+ * provider is OFF by default in production and needs both `WELCOME_DESK_TRANSLATION_ENABLED=true`
  * and the provider's exact hostname in `WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS`
  * (HTTPS only; HTTP only for loopback). Until the provider is covered by the
  * customer DPA and subprocessor list, messages are stored and shown untranslated.
  * Worker guidance carries only fixed legal copy and document labels, no personal
  * data, so it keeps using the shared provider configuration.
+ *
+ * Build/test mode (lib/build-mode.ts; no real user data) opens the flag gate and the
+ * empty-allow-list case outside production. An explicit `WELCOME_DESK_TRANSLATION_ENABLED=false`
+ * still wins, a non-empty allow-list is still enforced, and a missing key/host still falls back.
  */
+import { gateEnabled, isBuildMode } from "@/lib/build-mode"
 import { CHECKLIST_DOCUMENT_KEYS, type WorkerLanguage } from "./checklist"
 import { REGULATED_SECTOR_PAPER_FORMS } from "./candidate-documents"
 import { checkTranslationOutput } from "./translation-guard"
@@ -66,7 +71,7 @@ export function resolveAiConfig(): { baseUrl: string; apiKey: string; model: str
 
 /** Returns the provider only when personal-data forwarding is explicitly allowed. */
 export function resolveSiteMessageTranslationConfig(): ReturnType<typeof resolveAiConfig> {
-  if (env("WELCOME_DESK_TRANSLATION_ENABLED").toLowerCase() !== "true") return null
+  if (!gateEnabled(env("WELCOME_DESK_TRANSLATION_ENABLED"))) return null
   const cfg = resolveAiConfig()
   if (!cfg) return null
   let hostname: string
@@ -83,7 +88,9 @@ export function resolveSiteMessageTranslationConfig(): ReturnType<typeof resolve
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean)
   const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1"
-  if (!allowedHosts.includes(hostname) || (protocol !== "https:" && !isLoopback)) return null
+  // Build/test mode: no real user data, so an empty allow-list does not block. A non-empty list is still enforced.
+  const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode())
+  if (!hostAllowed || (protocol !== "https:" && !isLoopback)) return null
   return cfg
 }
 
