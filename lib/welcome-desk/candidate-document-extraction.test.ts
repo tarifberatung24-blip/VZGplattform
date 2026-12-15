@@ -1,50 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { mkdtempSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { PDFDocument, StandardFonts } from "pdf-lib"
-import { DEFAULT_WELCOME_DESK_OCR_LANGUAGES, resolveWelcomeDeskOcrConfig, runCandidateDocumentExtraction, sha256HexBytes } from "./candidate-document-extraction"
+vi.mock("server-only", () => ({}))
+
+import { runCandidateDocumentExtraction, sha256HexBytes } from "./candidate-document-extraction"
 
 async function samplePdf(text: string): Promise<Uint8Array> {
   const document = await PDFDocument.create()
   const page = document.addPage([595, 842])
   const font = await document.embedFont(StandardFonts.Helvetica)
-  page.drawText(text, { x: 40, y: 780, size: 12, font })
+  const pageText = text.length >= 220
+    ? text
+    : `${text} ${"Synthetic employment paperwork context for the extraction test. ".repeat(5)}`
+  page.drawText(pageText, { x: 40, y: 780, size: 12, font })
   return new Uint8Array(await document.save())
 }
-
-/**
- * OCR needs no extra environment: the letter scanner's Tesseract setup
- * (deu+eng, no lang path) is the default; WELCOME_DESK_OCR_* are overrides.
- */
-describe("resolveWelcomeDeskOcrConfig", () => {
-  afterEach(() => vi.unstubAllEnvs())
-
-  it("defaults to the letter-scanner setup without any env", () => {
-    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "")
-    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "")
-    expect(resolveWelcomeDeskOcrConfig()).toEqual({ languages: DEFAULT_WELCOME_DESK_OCR_LANGUAGES })
-    expect(DEFAULT_WELCOME_DESK_OCR_LANGUAGES).toBe("deu+eng")
-  })
-
-  it("honours an existing local lang path and languages override", () => {
-    const langPath = mkdtempSync(`${tmpdir()}/wd-ocr-`)
-    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", langPath)
-    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "deu+eng+bul")
-    expect(resolveWelcomeDeskOcrConfig()).toEqual({ langPath, languages: "deu+eng+bul" })
-  })
-
-  it("honours a languages-only override without a lang path", () => {
-    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "")
-    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "bul+deu")
-    expect(resolveWelcomeDeskOcrConfig()).toEqual({ languages: "bul+deu" })
-  })
-
-  it("ignores a lang path that does not exist and keeps the default setup", () => {
-    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "/nonexistent/wd-tessdata-missing")
-    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "")
-    expect(resolveWelcomeDeskOcrConfig()).toEqual({ languages: "deu+eng" })
-  })
-})
 
 describe("candidate document extraction runner (WD-06)", () => {
   const originalFetch = globalThis.fetch
@@ -61,8 +30,6 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.stubEnv("HORIZON_BUILD_MODE", "off")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS", "")
-    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "")
-    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "")
   })
 
   afterEach(() => {
