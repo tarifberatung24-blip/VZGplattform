@@ -10,8 +10,7 @@
  *
  * Output is proposal data only; human approval is required before any decision.
  */
-import { existsSync } from "node:fs"
-import { Buffer } from "node:buffer"
+import { extractLetterText } from "@/lib/letters/letter-text"
 import type { CandidateDocumentKind, CandidateDocumentMime } from "./candidate-documents"
 import { gateEnabled, isBuildMode } from "@/lib/build-mode"
 import { chatCompletionChain, resolveChatProviders, type ChatModelConfig } from "@/lib/horizon/agent-runs/chat-model"
@@ -60,8 +59,6 @@ export type ExtractionInput = {
 }
 
 const MAX_EXCERPT_CHARS = 6000
-const MAX_PDF_PAGES = 20
-const MAX_OCR_PAGES = 3
 
 function env(name: string): string {
   return (process.env[name] ?? "").trim()
@@ -128,159 +125,39 @@ function cleanExcerpt(value: string): string {
     .slice(0, MAX_EXCERPT_CHARS)
 }
 
-/** Same languages the letter scanner's Tesseract provider uses by default. */
-export const DEFAULT_WELCOME_DESK_OCR_LANGUAGES = "deu+eng"
-
-export type WelcomeDeskOcrConfig = {
-  languages: string
-  /**
-   * Local traineddata directory, only when the operator provisioned one via
-   * `WELCOME_DESK_OCR_LANG_PATH` and it exists. Absent means the letter
-   * scanner's default Tesseract setup.
-   */
-  langPath?: string
-}
-
 /**
- * OCR configuration: the letter scanner setup is the default, the
- * `WELCOME_DESK_OCR_*` variables are optional overrides. A lang path that is
- * set but does not exist is ignored (the default setup applies) rather than
- * disabling OCR; an explicit languages value is always honoured.
+ * Candidate-document OCR deliberately uses the same extraction path as
+ * "Brief verstehen". This keeps PDF text layers, scan detection, Tesseract
+ * language setup, confidence and page-completeness handling in one place.
  */
-export function resolveWelcomeDeskOcrConfig(): WelcomeDeskOcrConfig {
-  const langPath = env("WELCOME_DESK_OCR_LANG_PATH")
-  const languages = env("WELCOME_DESK_OCR_LANGUAGES") || DEFAULT_WELCOME_DESK_OCR_LANGUAGES
-  if (langPath && existsSync(langPath)) return { langPath, languages }
-  return { languages }
-}
-
-function isDefaultLetterScannerOcr(config: WelcomeDeskOcrConfig): boolean {
-  return !config.langPath && config.languages === DEFAULT_WELCOME_DESK_OCR_LANGUAGES
-}
-
-async function createLocalOcrWorker(config: WelcomeDeskOcrConfig) {
-  const { createWorker } = await import("tesseract.js")
-  return createWorker(config.languages, 1, config.langPath ? { langPath: config.langPath, gzip: true } : { gzip: true })
-}
-
-async function extractPdfText(bytes: Uint8Array): Promise<{ text: string; pages: number }> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-  const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
-    useSystemFonts: true,
-    verbosity: 0,
-  })
-  const pdf = await loadingTask.promise
-  try {
-    const chunks: string[] = []
-    const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES)
-    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber)
-      const content = await page.getTextContent()
-      const pageText = content.items
-        .map((item) => ("str" in item && typeof item.str === "string" ? item.str : ""))
-        .filter(Boolean)
-        .join(" ")
-      if (pageText) chunks.push(pageText)
-      if (chunks.join(" ").length >= MAX_EXCERPT_CHARS) break
-    }
-    return { text: cleanExcerpt(chunks.join(" ")), pages: pageCount }
-  } finally {
-    await loadingTask.destroy()
-  }
-}
-
-async function ocrImage(bytes: Uint8Array): Promise<string> {
-  const config = resolveWelcomeDeskOcrConfig()
-  if (isDefaultLetterScannerOcr(config)) {
-    // Exact letter-scanner setup (lib/letters/letter-text.ts).
-    const { TesseractOcrProvider } = await import("@/lib/office/workflow/ocr-provider")
-    const result = await new TesseractOcrProvider().recognize(bytes)
-    return cleanExcerpt(result.text)
-  }
-  const worker = await createLocalOcrWorker(config)
-  try {
-    const result = await worker.recognize(Buffer.from(bytes))
-    return cleanExcerpt(result.data.text ?? "")
-  } finally {
-    await worker.terminate()
-  }
-}
-
-async function ocrScannedPdf(bytes: Uint8Array): Promise<string> {
-  const config = resolveWelcomeDeskOcrConfig()
-  if (isDefaultLetterScannerOcr(config)) {
-    // Exact letter-scanner setup (lib/letters/letter-text.ts → pdf-ocr.ts).
-    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-    const { ocrScannedPdfPages } = await import("@/lib/office/workflow/pdf-ocr")
-    const loadingTask = pdfjs.getDocument({
-      data: new Uint8Array(bytes),
-      useSystemFonts: true,
-      verbosity: 0,
-    })
-    const pageCount = Math.min((await loadingTask.promise).numPages, MAX_OCR_PAGES)
-    await loadingTask.destroy()
-    const pages = await ocrScannedPdfPages(bytes, Array.from({ length: pageCount }, (_, index) => index + 1))
-    return cleanExcerpt(pages.map((page) => page.text).join(" "))
-  }
-  const worker = await createLocalOcrWorker(config)
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-  const { createCanvas } = await import("@napi-rs/canvas")
-  const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
-    useSystemFonts: true,
-    verbosity: 0,
-  })
-  const pdf = await loadingTask.promise
-  try {
-    const chunks: string[] = []
-    const pageCount = Math.min(pdf.numPages, MAX_OCR_PAGES)
-    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber)
-      const viewport = page.getViewport({ scale: 1.5 })
-      const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height))
-      const context = canvas.getContext("2d")
-      await page.render({
-        canvas: null,
-        canvasContext: context as unknown as CanvasRenderingContext2D,
-        viewport,
-      }).promise
-      const result = await worker.recognize(canvas.toBuffer("image/png"))
-      if (result.data.text) chunks.push(result.data.text)
-      if (chunks.join(" ").length >= MAX_EXCERPT_CHARS) break
-    }
-    return cleanExcerpt(chunks.join(" "))
-  } finally {
-    await loadingTask.destroy()
-    await worker.terminate()
-  }
+function stripMarkdownCodeFences(text: string): string {
+  const trimmed = text.trim()
+  const whole = trimmed.match(/^\x60\x60\x60[^\n\x60]*\n([\s\S]*?)\n?\x60\x60\x60$/)
+  if (whole) return (whole[1] ?? "").trim()
+  const embedded = trimmed.match(/\x60\x60\x60(?:json)?\\s*\n([\s\S]*?)\n?\x60\x60\x60/i)
+  return embedded ? (embedded[1] ?? "").trim() : trimmed
 }
 
 async function extractDocumentContent(
   bytes: Uint8Array,
   mime: CandidateDocumentMime,
 ): Promise<{ excerpt: string; mode: ExtractionMode }> {
-  if (mime === "application/pdf") {
-    try {
-      const parsed = await extractPdfText(bytes)
-      if (parsed.text) return { excerpt: parsed.text, mode: "pdf_text_extraction" }
-      const ocr = await ocrScannedPdf(bytes)
-      return ocr ? { excerpt: ocr, mode: "image_ocr" } : { excerpt: "", mode: "metadata_classification" }
-    } catch {
+  try {
+    const extracted = await extractLetterText(bytes, mime)
+    if (extracted.status !== "extracted" || !extracted.complete) {
+      // Never send an incomplete multi-page candidate document to the model.
       return { excerpt: "", mode: "metadata_classification" }
     }
-  }
-
-  try {
-    const ocr = await ocrImage(bytes)
-    return ocr ? { excerpt: ocr, mode: "image_ocr" } : { excerpt: "", mode: "metadata_classification" }
+    return {
+      excerpt: cleanExcerpt(extracted.text),
+      mode: extracted.source === "pdf_text" ? "pdf_text_extraction" : "image_ocr",
+    }
   } catch {
     return { excerpt: "", mode: "metadata_classification" }
   }
 }
 
 function deterministicExtraction(input: ExtractionInput, excerpt: string): ExtractedComplianceFields {
-  const p = input.sourceProvenance.toLowerCase()
   const text = excerpt.toLowerCase()
   const isNachwg = text.includes("nachwg") || text.includes("nachweisgesetz") || text.includes("arbeitsvertrag")
   const isSchwarz = text.includes("schwarzarb") || text.includes("§ 2a") || text.includes("ausweispflicht")
@@ -395,7 +272,7 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
     return {
       ...base,
       source: "ai",
-      model: cfg.model,
+      model: completion.model,
       confidence: clampConfidence(parsed.confidence),
       extractionMode: mode,
       extracted,
