@@ -10,17 +10,17 @@ import { isBuildMode } from "@/lib/build-mode"
  * next one, so a free tier running dry does not stop the chat.
  *
  * Default order (override with `HORIZON_AI_PROVIDER_ORDER`, a comma list of ids):
- *   groq, cerebras, nvidia, gemini, openrouter, gateway, mistral, deepseek, generic
+ *   groq, gemini, nvidia, openrouter, gateway, mistral, cerebras, deepseek, generic
  *
- * | id         | key                | model env (default)                                     |
- * | groq       | GROQ_API_KEY       | GROQ_MODEL (openai/gpt-oss-120b)                    |
- * | cerebras   | CEREBRAS_API_KEY   | CEREBRAS_MODEL (gpt-oss-120b)|
- * | nvidia     | NVIDIA_API_KEY     | NVIDIA_MODEL (meta/llama-3.3-70b-instruct)              |
- * | gemini     | GEMINI_API_KEY     | GEMINI_MODEL (gemini-2.5-flash)                         |
- * | openrouter | OPENROUTER_API_KEY | OPENROUTER_MODEL (meta-llama/llama-3.3-70b-instruct:free)|
- * | gateway    | AI_GATEWAY_API_KEY | AI_GATEWAY_MODEL (openai/gpt-4o-mini)                   |
- * | mistral    | MISTRAL_API_KEY    | MISTRAL_MODEL (mistral-small-latest)                    |
- * | deepseek   | DEEPSEEK_API_KEY   | DEEPSEEK_MODEL (deepseek-chat)                          |
+ * | id         | key                | model env (default)                                       |
+ * | groq       | GROQ_API_KEY       | GROQ_MODEL (openai/gpt-oss-120b)                          |
+ * | gemini     | GEMINI_API_KEY     | GEMINI_MODEL (gemini-3.5-flash-lite)                      |
+ * | nvidia     | NVIDIA_API_KEY     | NVIDIA_MODEL (mistralai/mistral-large-4-1t-a52b)|
+ * | openrouter | OPENROUTER_API_KEY | OPENROUTER_MODEL (meta-llama/llama-3.3-70b-instruct:free) |
+ * | gateway    | AI_GATEWAY_API_KEY | AI_GATEWAY_MODEL (openai/gpt-4o-mini)                     |
+ * | mistral    | MISTRAL_API_KEY    | MISTRAL_MODEL (mistral-small-latest)                      |
+ * | cerebras   | CEREBRAS_API_KEY   | CEREBRAS_MODEL (gpt-oss-120b)                             |
+ * | deepseek   | DEEPSEEK_API_KEY   | DEEPSEEK_MODEL (deepseek-chat)                            |
  * | generic    | AI_API_KEY + AI_BASE_URL + AI_MODEL, or OPENAI_API_KEY + HORIZON_OPENAI_BASE_URL (+ OPENAI_MODEL) |
  *
  * Case context and the user's message go to these providers, so every host is
@@ -44,12 +44,12 @@ type CatalogEntry = { id: string; keyEnv: string; baseUrl: string; baseEnv?: str
 
 export const CHAT_PROVIDER_CATALOG: readonly CatalogEntry[] = [
   { id: "groq", keyEnv: "GROQ_API_KEY", baseUrl: "https://api.groq.com/openai/v1", baseEnv: "HORIZON_GROQ_BASE_URL", modelEnv: "GROQ_MODEL", model: "openai/gpt-oss-120b" },
-  { id: "cerebras", keyEnv: "CEREBRAS_API_KEY", baseUrl: "https://api.cerebras.ai/v1", modelEnv: "CEREBRAS_MODEL", model: "gpt-oss-120b" },
-  { id: "nvidia", keyEnv: "NVIDIA_API_KEY", baseUrl: "https://integrate.api.nvidia.com/v1", modelEnv: "NVIDIA_MODEL", model: "meta/llama-3.3-70b-instruct" },
-  { id: "gemini", keyEnv: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", modelEnv: "GEMINI_MODEL", model: "gemini-2.5-flash" },
+  { id: "gemini", keyEnv: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", modelEnv: "GEMINI_MODEL", model: "gemini-3.5-flash-lite" },
+  { id: "nvidia", keyEnv: "NVIDIA_API_KEY", baseUrl: "https://integrate.api.nvidia.com/v1", modelEnv: "NVIDIA_MODEL", model: "mistralai/mistral-large-4-1t-a52b" },
   { id: "openrouter", keyEnv: "OPENROUTER_API_KEY", baseUrl: "https://openrouter.ai/api/v1", baseEnv: "OPENROUTER_BASE_URL", modelEnv: "OPENROUTER_MODEL", model: "meta-llama/llama-3.3-70b-instruct:free" },
   { id: "gateway", keyEnv: "AI_GATEWAY_API_KEY", baseUrl: "https://ai-gateway.vercel.sh/v1", baseEnv: "AI_GATEWAY_BASE_URL", modelEnv: "AI_GATEWAY_MODEL", model: "openai/gpt-4o-mini" },
   { id: "mistral", keyEnv: "MISTRAL_API_KEY", baseUrl: "https://api.mistral.ai/v1", modelEnv: "MISTRAL_MODEL", model: "mistral-small-latest" },
+  { id: "cerebras", keyEnv: "CEREBRAS_API_KEY", baseUrl: "https://api.cerebras.ai/v1", modelEnv: "CEREBRAS_MODEL", model: "gpt-oss-120b" },
   { id: "deepseek", keyEnv: "DEEPSEEK_API_KEY", baseUrl: "https://api.deepseek.com/v1", modelEnv: "DEEPSEEK_MODEL", model: "deepseek-chat" },
 ]
 
