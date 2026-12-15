@@ -14,12 +14,12 @@ describe("resolveChatProviders", () => {
     const env = { ...ON, GROQ_API_KEY: "k", CEREBRAS_API_KEY: "k", NVIDIA_API_KEY: "k", GEMINI_API_KEY: "k", OPENROUTER_API_KEY: "k", AI_GATEWAY_API_KEY: "k", MISTRAL_API_KEY: "k", DEEPSEEK_API_KEY: "k" }
     expect(resolveChatProviders(env).map((p) => [p.id, p.baseUrl, p.model])).toEqual([
       ["groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"],
-      ["cerebras", "https://api.cerebras.ai/v1", "gpt-oss-120b"],
-      ["nvidia", "https://integrate.api.nvidia.com/v1", "meta/llama-3.3-70b-instruct"],
-      ["gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"],
+      ["gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"],
+      ["nvidia", "https://integrate.api.nvidia.com/v1", "mistralai/mistral-large-4-1t-a52b"],
       ["openrouter", "https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"],
       ["gateway", "https://ai-gateway.vercel.sh/v1", "openai/gpt-4o-mini"],
       ["mistral", "https://api.mistral.ai/v1", "mistral-small-latest"],
+      ["cerebras", "https://api.cerebras.ai/v1", "gpt-oss-120b"],
       ["deepseek", "https://api.deepseek.com/v1", "deepseek-chat"],
     ])
   })
