@@ -1,6 +1,6 @@
 > LEGACY COMPATIBILITY INPUT — retained at this path only because `scripts/horizon-context.mjs` extracts its historical phase sections. Do not follow its approval, status, phase, hosting, or review-baseline statements as current facts. Current operational sources: the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`.
 
-# HORIZON by VZG — Build Ledger
+# HORIZON by VZG — Legacy Build Ledger Snapshot
 
 Status: **LEGACY IMPLEMENTATION-STATUS SNAPSHOT** (documentation only; not current status or approval evidence)
 Companion to: [`HORIZON_MASTER_MAP.md`](./HORIZON_MASTER_MAP.md)
@@ -64,6 +64,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 0 — MASTER MAP + GOVERNANCE
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P0
 - **SYSTEM:** Master map and development governance
 - **TARGET ROUTES:** none (governance only)
@@ -97,6 +100,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 1 — PUBLIC LAYER 0
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P1
 - **SYSTEM:** Public Layer 0
@@ -135,6 +141,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 2 — AUTH + FIRST LOGIN + ONBOARDING
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P2
 - **SYSTEM:** Authentication, first login, onboarding
@@ -236,6 +245,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 3 — HORIZON GUIDE
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P3
 - **SYSTEM:** Persistent HORIZON Guide
 - **TARGET ROUTES:** `/{locale}/guide` with task tree: understand a document, reply to an
@@ -272,6 +284,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 4 — HORIZON HOME + FIVE ENTRY MODULES
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P4
 - **SYSTEM:** HORIZON Home and the five entry modules
@@ -316,6 +331,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 5 — SHARED CASE ENGINE
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P5
 - **SYSTEM:** Shared case engine (spine: case → source documents → extracted facts → messages
@@ -406,6 +424,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 6 — DOCUMENT INTAKE / OCR / EXPLANATION
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P6
 - **SYSTEM:** Document intake, OCR, explanation
@@ -538,6 +559,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 7 — CONTEXT AI ASSISTANT
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P7
 - **SYSTEM:** Context AI assistant
 - **TARGET ROUTES:** enhances `/{locale}/assistant` and the case workspace.
@@ -596,6 +620,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 8 — DRAFT / REVIEW / USER APPROVAL
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P8
 - **SYSTEM:** Draft → review → user approval
@@ -666,6 +693,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 9 — OFFICIAL PDF FORM ENGINE
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P9
 - **SYSTEM:** Official PDF form engine
 - **TARGET ROUTES:** consumed by P12, P13, P15; existing readiness endpoint `/api/steuer/pdf`;
@@ -731,6 +761,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 10 — SIGNATURE ENGINE
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P10
 - **SYSTEM:** Signature engine
@@ -833,6 +866,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 11 — EMAIL CONNECTION + SEND ENGINE
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P11
 - **SYSTEM:** Email connection and send engine
 - **TARGET ROUTES:** consumed by P12–P17.
@@ -934,6 +970,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 12 — AGENTUR FÜR ARBEIT
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P12
 - **SYSTEM:** Agentur für Arbeit module
 - **TARGET ROUTES:** a HORIZON module entered from `/{locale}/dashboard`, running on the shared
@@ -980,6 +1019,9 @@ after a module meets the full DONE definition.
 
 ## PHASE 13 — JOBCENTER
 
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
+
 - **ID:** P13
 - **SYSTEM:** Jobcenter module
 - **TARGET ROUTES:** a HORIZON module entered from `/{locale}/dashboard`, sharing the case engine.
@@ -1009,6 +1051,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 14 — KÜNDIGUNG
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P14
 - **SYSTEM:** Kündigung module
@@ -1050,6 +1095,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 15 — STEUERERKLÄRUNG
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P15
 - **SYSTEM:** Steuererklärung module
@@ -1104,6 +1152,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 16 — UNTERLAGEN ERKLÄREN
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P16
 - **SYSTEM:** Unterlagen erklären module
@@ -1160,6 +1211,9 @@ after a module meets the full DONE definition.
 ---
 
 ## PHASE 17 — CONTRACT MANAGEMENT
+
+> Historical record only: status, DONE/FROZEN, blocker, and owner-approval labels below are from a dated phase snapshot. They are not current implementation evidence, release gates, production state, or authorization. Verify the current code/tests and follow AGENTS.md.
+
 
 - **ID:** P17
 - **SYSTEM:** Contract management module
