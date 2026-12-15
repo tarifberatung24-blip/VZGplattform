@@ -150,7 +150,23 @@ describe("startChatTurn", () => {
   it("maps an engine failure to RUN_UNAVAILABLE", async () => {
     const createRun = vi.fn(async () => ({ data: null, error: "boom", code: "ENGINE_UNAVAILABLE" }))
     const d = deps({ createRun })
-    expect(await startChatTurn({ message: "x" }, d.value)).toEqual({ ok: false, code: "RUN_UNAVAILABLE" })
+    expect(await startChatTurn({ message: "x" }, d.value)).toMatchObject({
+      ok: false,
+      code: "RUN_UNAVAILABLE",
+      engineCode: "ENGINE_UNAVAILABLE",
+    })
+  })
+
+  it("keeps the conversation when the engine refuses the run", async () => {
+    const createRun = vi.fn(async () => ({ data: null, error: "permission denied for table agent_runs", code: "42501" }))
+    const d = deps({ createRun })
+    const turn = await startChatTurn({ message: "x" }, d.value)
+    expect(turn.ok).toBe(false)
+    if (turn.ok) return
+    expect(turn.code).toBe("RUN_UNAVAILABLE")
+    expect(typeof turn.caseId).toBe("string")
+    expect(turn.messageFiled).toBe(true)
+    expect(turn.engineCode).toBe("42501")
   })
 
   it("keeps the turn when only the message could not be filed", async () => {

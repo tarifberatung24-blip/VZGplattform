@@ -8,7 +8,9 @@ vi.mock("server-only", () => ({}))
 import { AgentRunRepository } from "./repository"
 import { createDispatcher } from "./dispatcher"
 import { deriveEventIdempotencyKey, deriveRunIdempotencyKey } from "./idempotency"
-import { createFakeDb, type FakeDb } from "./testing/fake-supabase"
+import { AUTHENTICATED_COLUMN_GRANTS, createFakeDb, type FakeDb } from "./testing/fake-supabase"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import type { StepRunner } from "./executor"
 import type { CaseEngineRepository } from "../case/repository"
 
@@ -165,12 +167,15 @@ describe("agent runs repository: lifecycle", () => {
   beforeEach(async () => {
     db = createFakeDb({ ownerId: OWNER_A })
     runs = repo(db, OWNER_A)
+    // A non-default attempt limit is a worker (service-role) capability.
+    db.session.isServiceRole = true
     const created = await runs.createRun({
       objective: "obj",
       leadAgent: "finance-tax",
       idempotencyKey: "k",
       maxAttempts: 2,
     })
+    db.session.isServiceRole = false
     runId = created.data!.run.id
   })
 
@@ -273,11 +278,14 @@ describe("agent runs repository: events", () => {
   })
 
   it("backs off a failed event and dead-letters it at the attempt limit", async () => {
+    // A non-default attempt limit is a worker (service-role) capability.
+    db.session.isServiceRole = true
     const recorded = await runs.recordEvent({
       eventType: "CASE_UPDATED",
       idempotencyKey: "e1",
       maxAttempts: 1,
     })
+    db.session.isServiceRole = false
     const eventId = recorded.data!.event.id
     await runs.claimEvents(10) // attempt becomes 1
 
@@ -287,11 +295,14 @@ describe("agent runs repository: events", () => {
   })
 
   it("requeues a failed event while attempts remain", async () => {
+    // A non-default attempt limit is a worker (service-role) capability.
+    db.session.isServiceRole = true
     const recorded = await runs.recordEvent({
       eventType: "CASE_UPDATED",
       idempotencyKey: "e1",
       maxAttempts: 3,
     })
+    db.session.isServiceRole = false
     const eventId = recorded.data!.event.id
     await runs.claimEvents(10)
 
@@ -459,6 +470,8 @@ describe("agent runs dispatcher", () => {
   })
 
   it("dead-letters a run when its attempts are exhausted", async () => {
+    // A non-default attempt limit is a worker (service-role) capability.
+    db.session.isServiceRole = true
     const created = await runs.createRun({
       objective: "подготви отговор до jobcenter",
       leadAgent: "social-benefits",
@@ -466,6 +479,7 @@ describe("agent runs dispatcher", () => {
       caseId: CASE_A,
       maxAttempts: 1,
     })
+    db.session.isServiceRole = false
     const runId = created.data!.run.id
     const failing: StepRunner = async () => ({ status: "failed", errorCode: "STEP_OPERATION_FAILED" })
 
@@ -620,5 +634,66 @@ describe("agent runs dispatcher: worker recovery", () => {
     // cannot silently sweep across owners.
     const sweep = await workerRepo.claimEvents(10)
     expect(sweep.data).toHaveLength(0)
+  })
+})
+
+describe("agent runs repository: user-session writes stay inside the column grants", () => {
+  it("keeps the fake's grants identical to the engine migration", () => {
+    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261107000000_horizon_agent_runs_engine.sql"), "utf8")
+    for (const [table, grants] of Object.entries(AUTHENTICATED_COLUMN_GRANTS)) {
+      for (const mode of ["insert", "update"] as const) {
+        const match = new RegExp(String.raw`grant ${mode} \(([^)]*)\)\s+on public\.${table} to authenticated`).exec(sql)
+        expect(match, `${mode} grant on ${table}`).not.toBeNull()
+        const columns = match![1].split(",").map((column) => column.trim()).sort()
+        expect(columns).toEqual([...grants[mode]].sort())
+      }
+    }
+  })
+
+  it("creates a run that needs approval with a user session, held as awaiting_approval", async () => {
+    const db = createFakeDb({ ownerId: OWNER_A })
+    const created = await repo(db, OWNER_A).createRun({
+      objective: "обясни писмото",
+      leadAgent: "conductor",
+      idempotencyKey: "chat:1",
+      caseId: CASE_A,
+      approvalRequired: true,
+    })
+    expect(created.error).toBeNull()
+    expect(created.data?.run.status).toBe("awaiting_approval")
+    expect(created.data?.run.maxAttempts).toBe(5)
+    expect(db.tables.agent_runs[0]?.status).toBe("awaiting_approval")
+  })
+
+  it("creates a run without approval as queued", async () => {
+    const db = createFakeDb({ ownerId: OWNER_A })
+    const created = await repo(db, OWNER_A).createRun({ objective: "o", leadAgent: "conductor", idempotencyKey: "k" })
+    expect(created.data?.run.status).toBe("queued")
+  })
+
+  it("records a step's outcome columns through the granted update", async () => {
+    const db = createFakeDb({ ownerId: OWNER_A })
+    const runs = repo(db, OWNER_A)
+    const run = await runs.createRun({ objective: "o", leadAgent: "conductor", idempotencyKey: "k" })
+    const step = await runs.recordStep({
+      runId: run.data!.run.id,
+      stepKey: "s1",
+      agentId: "conductor",
+      status: "failed",
+      outputReference: { kind: "assistant_message", messageId: "m1" },
+      errorCode: "STEP_OPERATION_FAILED",
+    })
+    expect(step.error).toBeNull()
+    expect(step.data?.errorCode).toBe("STEP_OPERATION_FAILED")
+    expect(step.data?.outputReference).toEqual({ kind: "assistant_message", messageId: "m1" })
+    expect(step.data?.startedAt).toBeTruthy()
+    expect(step.data?.completedAt).toBeTruthy()
+  })
+
+  it("records an event with a user session", async () => {
+    const db = createFakeDb({ ownerId: OWNER_A })
+    const recorded = await repo(db, OWNER_A).recordEvent({ eventType: "CASE_UPDATED", idempotencyKey: "e" })
+    expect(recorded.error).toBeNull()
+    expect(recorded.data?.event.maxAttempts).toBe(5)
   })
 })

@@ -52,6 +52,30 @@ export type FakeDb = {
   claimCalls: () => number
 }
 
+/**
+ * The column grants `authenticated` holds on the engine's tables, exactly as
+ * `supabase/migrations/20261107000000_horizon_agent_runs_engine.sql` grants them
+ * (a test keeps the two in step). A user-session write that names any other
+ * column is refused with `42501`, the way Postgres refuses it, so a repository
+ * payload that only works for the service role cannot pass these tests.
+ */
+export const AUTHENTICATED_COLUMN_GRANTS: Record<keyof Tables, { insert: readonly string[]; update: readonly string[] }> = {
+  agent_runs: {
+    insert: ["owner_id", "case_id", "service_request_id", "trace_id", "objective", "lead_agent",
+      "idempotency_key", "prompt_version", "model_version", "skill_version", "input_references"],
+    update: ["status", "output_references", "error_code", "error_message_safe", "attempt",
+      "next_attempt_at", "started_at", "completed_at"],
+  },
+  agent_steps: {
+    insert: ["run_id", "owner_id", "step_key", "agent_id", "status", "attempt", "input_reference"],
+    update: ["status", "output_reference", "error_code", "error_message_safe", "started_at", "completed_at"],
+  },
+  agent_run_events: {
+    insert: ["owner_id", "run_id", "event_type", "idempotency_key", "payload", "available_at"],
+    update: ["status", "attempt", "available_at", "last_error_code", "processed_at", "updated_at"],
+  },
+}
+
 export function createFakeDb(
   options: { ownerId?: string | null; isServiceRole?: boolean } = {},
 ): FakeDb {
@@ -144,6 +168,14 @@ export function createFakeDb(
       }
 
       const rows = tables[table]
+
+      if ((mode === "insert" || mode === "update") && payload && !session.isServiceRole) {
+        const granted = AUTHENTICATED_COLUMN_GRANTS[table][mode]
+        const denied = Object.keys(payload).filter((column) => !granted.includes(column))
+        if (denied.length > 0) {
+          return { data: null, error: { code: "42501", message: `permission denied for table ${table}` } }
+        }
+      }
 
       if (mode === "insert" && payload) {
         const candidate = withDefaults(table, payload)

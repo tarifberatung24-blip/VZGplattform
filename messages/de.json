@@ -1125,7 +1125,10 @@
       "CASE_NOT_FOUND": "Dieses Gespräch wurde nicht gefunden. Starte ein neues.",
       "AUTHENTICATION_REQUIRED": "Bitte melde dich erneut an.",
       "CHAT_RUNS_DISABLED": "Das Chatten mit dem Assistenten ist in dieser Umgebung noch nicht freigeschaltet.",
-      "INVALID_CHAT_REQUEST": "Die Nachricht ist leer oder zu lang (höchstens 2000 Zeichen)."
+      "INVALID_CHAT_REQUEST": "Die Nachricht ist leer oder zu lang (höchstens 2000 Zeichen).",
+      "RUN_UNAVAILABLE": "Deine Nachricht ist gespeichert, aber der Assistent konnte die Aufgabe nicht starten. Bitte versuche es gleich noch einmal – das Gespräch geht hier weiter.",
+      "CASE_UNAVAILABLE": "Ein neues Gespräch konnte nicht geöffnet werden. Bitte versuche es gleich noch einmal.",
+      "FIELDS_NOT_SAVED": "Deine Antworten wurden nicht gespeichert. Bitte versuche es noch einmal."
     },
     "themeLight": "Helles Design",
     "themeDark": "Dunkles Design",

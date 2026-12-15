@@ -141,10 +141,17 @@ describe("POST /api/horizon/chat", () => {
     expect(await response.json()).toEqual({ code: "CASE_NOT_FOUND" })
   })
 
-  it("answers 502 when the engine is unavailable", async () => {
-    state.service.createRun.mockResolvedValue({ data: null, error: "boom", code: "ENGINE_UNAVAILABLE" })
+  it("answers a retryable 503 that keeps the conversation when the engine is unavailable", async () => {
+    state.service.createRun.mockResolvedValue({ data: null, error: "boom", code: "42501" })
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {})
     const response = await post({ message: "x" })
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(503)
+    expect(response.headers.get("Retry-After")).toBe("30")
+    const body = await response.json()
+    expect(body.code).toBe("RUN_UNAVAILABLE")
+    expect(typeof body.caseId).toBe("string")
+    expect(errors).toHaveBeenCalledWith("[horizon/chat] run_unavailable", { engineCode: "42501" })
+    errors.mockRestore()
   })
 
   it("rate limits one user's burst with Retry-After", async () => {

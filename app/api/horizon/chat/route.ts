@@ -31,7 +31,8 @@ const STATUS: Record<ChatTurnErrorCode, number> = {
   CASE_NOT_FOUND: 404,
   CASE_UNAVAILABLE: 502,
   FIELDS_NOT_SAVED: 502,
-  RUN_UNAVAILABLE: 502,
+  // Retryable and already filed in the case: "try again shortly", not a dead gateway error.
+  RUN_UNAVAILABLE: 503,
 }
 
 export async function POST(request: Request) {
@@ -65,7 +66,17 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ code: "INVALID_CHAT_REQUEST" }, { status: 400 })
 
   const turn = await startChatTurn(parsed.data, { cases: engine.service.cases, runs: engine.service })
-  if (!turn.ok) return NextResponse.json({ code: turn.code }, { status: STATUS[turn.code] })
+  if (!turn.ok) {
+    if (turn.code === "RUN_UNAVAILABLE") {
+      // Only the safe engine code is logged (e.g. 42501), never the message text.
+      console.error("[horizon/chat] run_unavailable", { engineCode: turn.engineCode ?? null })
+      return NextResponse.json(
+        { code: turn.code, ...(turn.caseId ? { caseId: turn.caseId, messageFiled: turn.messageFiled ?? false } : {}) },
+        { status: STATUS[turn.code], headers: { "Cache-Control": "no-store", "Retry-After": "30" } },
+      )
+    }
+    return NextResponse.json({ code: turn.code }, { status: STATUS[turn.code] })
+  }
 
   const headers = { "Cache-Control": "no-store" }
   if (turn.status === "missing_fields") {

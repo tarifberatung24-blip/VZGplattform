@@ -143,6 +143,9 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
       if (!response.ok || typeof run.id !== "string" || typeof payload.caseId !== "string") {
         // A conversation that is gone is dropped, so the next message opens a fresh one.
         if (payload.code === "CASE_NOT_FOUND") caseIdRef.current = null
+        // The message was filed in a case before the engine failed: keep that
+        // conversation so "try again" continues it instead of opening a new one.
+        else if (typeof payload.caseId === "string") caseIdRef.current = payload.caseId
         say(errorText(payload.code))
         return "error" as const
       }
