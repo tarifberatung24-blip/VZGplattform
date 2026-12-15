@@ -17,10 +17,8 @@ Classify data, minimize fields, redact tokens and identifiers, and use synthetic
 
 ## Gotchas
 
-- **Never read or print `.env*`, tokens, keys, or customer data** (AGENTS.md hard stop). `GET` on
-  Render's `/v1/services/{id}/env-vars` returns values — never paste the output into a prompt or a commit.
-- The AI router journal (`.openhands/runtime/ai-runs/`) and `steward-reports/` are the safe observability
-  surfaces: they carry IDs and status, never prompts, documents, images, or tokens.
+- **Never read or print `.env*`, tokens, keys, or customer data** (AGENTS.md hard stop). The optional legacy Render collector's `GET /v1/services/{id}/env-vars` endpoint returns values — never paste its output into a prompt or a commit.
+- Use only the redacted observability surfaces implemented by the current runtime (for example, System Steward reports). Do not assume a local `.openhands/runtime/ai-runs/` journal exists; verify the actual logging path in code. Never persist prompts, documents, images, tokens, or provider responses in a diagnostic journal.
 - Service-role keys (`SUPABASE_SECRET_KEY`) and the connector vault keyring
   (`HORIZON_CONNECTOR_KEYRING` → `HORIZON_AI_CREDENTIAL_KEYRING` → HKDF from `SUPABASE_SECRET_KEY`) must
   never leave the server. `envelope.ts` and `connectors/store.ts` are `server-only` for this reason.
