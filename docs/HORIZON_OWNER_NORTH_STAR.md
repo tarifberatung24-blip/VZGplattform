@@ -86,7 +86,7 @@ error handling.
 This North Star does not authorise database changes, external integrations, institution access,
 provider portal access, submission of user data, electronic signing, investment activity, regulated
 financial advice, or automatic decisions. Each must be separately researched, approved, implemented,
-tested, and governed under the Master Map and project rules.
+tested, and governed under current repository instructions, implementation contracts, applicable law, and the required user/owner authorization boundaries.
 
 ## Founder statement
 
