@@ -37,6 +37,11 @@ after a module meets the full DONE definition.
 
 ## Ledger index
 
+The table below is a historical status snapshot. Its DONE, VERIFIED, BLOCKED, FROZEN,
+owner-approval, and deployment statements do not describe the current branch or production
+state and are not current release gates. Verify present behavior in code, tests, and live
+workflows.
+
 | ID | SYSTEM | CURRENT STATUS | FROZEN | OWNER APPROVAL REQUIRED |
 | --- | --- | --- | --- | --- |
 | P0 | MASTER MAP + GOVERNANCE | DONE — CRITERIA MET 2026-09-25 (master map + ledger + checklist exist; this is a historical governance snapshot; current operating authority is the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`; phase sequence is not a gate; future Capital research is archived outside the current build sequence); FROZEN pending owner acceptance | NO | YES |
@@ -79,19 +84,21 @@ after a module meets the full DONE definition.
   stays preserved outside the active build sequence. `git diff --check` passed for the original P0
   work. The remaining owner acceptance is a governance record, not a build blocker.
   (No application code, Supabase, package, lockfile, env or deployment file was touched by P0.)
-- **CURRENT IMPLEMENTATION:** `AGENTS.md`, `archive/root/DOCUMENT_FEASIBILITY_AUDIT.md`, `README.md`,
-  `archive/root/SUPABASE_CONSOLIDATION_PLAN.md`, `archive/root/REPOSITORY_AUDIT_BG.md`.
+- **CURRENT IMPLEMENTATION:** `AGENTS.md`, `docs/archive/root/DOCUMENT_FEASIBILITY_AUDIT.md`, `README.md`,
+  `docs/archive/root/SUPABASE_CONSOLIDATION_PLAN.md`, `docs/archive/root/REPOSITORY_AUDIT_BG.md`.
   `PROJECT_RULES.md`, `AI_WORKFLOW.md`, and `docs/TERRA_START.md` are retired/removed.
-  The active product authority is `docs/HORIZON_CONSTITUTION.md`; `AGENTS.md` is the binding
-  entry point for agent/repository execution. This task added the Master Map and Build Ledger as
-  supporting architecture and evidence records; neither is a mandatory phase gate.
+  At the time this historical P0 record was written, `docs/HORIZON_CONSTITUTION.md` was treated
+  as product-authority documentation and `AGENTS.md` as the agent/repository entry point.
+  The Constitution is now a legacy context-loader input only; current operational sources are
+  the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and
+  `CLAUDE.md`. This ledger is retained for phase-loader compatibility, not as current evidence.
 - **REUSE:** existing governance documents; canonical identity rules.
 - **MISSING:** (at P0 start) no prior canonical target map; no implementation ledger; no DONE → FROZEN model; no ACTIVE_PHASE / ALLOWED_FILES / FROZEN_FILES / OUT_OF_SCOPE declaration requirement.
 - **DEPENDENCIES:** none.
 - **BLOCKERS:** none.
-- **DONE CRITERIA:** Master Map and Ledger exist; `docs/HORIZON_CONSTITUTION.md` defines product
-  identity and architecture invariants; `AGENTS.md` defines agent/repository workflow and safety;
-  legacy `PROJECT_RULES.md` and `AI_WORKFLOW.md` are not required; phase sequencing is not a gate;
+- **HISTORICAL DONE CRITERIA:** Master Map and Ledger exist; the documents then in use described
+  product identity, agent/repository workflow, and safety; legacy `PROJECT_RULES.md` and
+  `AI_WORKFLOW.md` were not required; phase sequencing was not a gate;
   Capital is preserved outside the active build sequence; validation (`git diff --check`) passes;
   no application code, Supabase, package, lockfile, env, or deployment file changed.
 - **FROZEN:** NO
