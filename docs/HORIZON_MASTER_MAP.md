@@ -1,6 +1,6 @@
 > LEGACY COMPATIBILITY INPUT — retained at this path only because `scripts/horizon-context.mjs` extracts its historical phase sections. Do not follow its approval, status, phase, hosting, or review-baseline statements as current facts. Current operational sources: the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`.
 
-# HORIZON by VZG — Canonical Master Map
+# HORIZON by VZG — Legacy Master Map Snapshot
 
 Status: **LEGACY TARGET-ARCHITECTURE SNAPSHOT** (documentation only; not current operational authority)
 Owner: Tarifberater24 (VZG CONSULT)
@@ -30,8 +30,10 @@ This document does not authorize implementation. It records facts and target des
 HORIZON by VZG is a unified, Germany-first SaaS operating system for life, administration, and
 business. It is built around two strictly data-isolated customer workspaces: Personal Workspace
 (B2C) for individuals/households and Business Workspace (B2B) for employers and workforce service
-providers. The shared platform foundation must preserve the workspace, evidence, case, language,
-AI-routing, and human-approval invariants defined in the approved Constitution.
+providers. The original target design described shared workspace, evidence, case, language, AI-routing,
+and human-approval invariants. This historical description is not a current operational rule;
+verify the running implementation and follow `AGENTS.md`, `docs/REPO_MAP.md`, Copilot instructions,
+and `CLAUDE.md` where they differ.
 
 The contract, recurring-cost, and personal-finance control loop described below is the B2C CONTROL
 and OPTIMIZE scope; it does not narrow or replace the B2B Business Workspace.
@@ -144,8 +146,9 @@ Separate later layer for analysis, scenarios, risk and long-term wealth planning
 
 The Phase 0–17 sequence is a historical implementation index and planning aid, not a mandatory
 phase gate or prerequisite. The owner may authorize a useful feature or integration directly.
-Every change remains subject to the Product Constitution, `AGENTS.md`, applicable law, security,
-tenant/RLS, evidence, and human-approval requirements.
+For current work, follow the running code, `AGENTS.md`, `docs/REPO_MAP.md`,
+`.github/copilot-instructions.md`, and `CLAUDE.md`, plus applicable security, tenant/RLS,
+evidence, and user-authorization requirements. The legacy Constitution is not a separate gate.
 
 The owner's detailed long-term destination and partnership standard are recorded in
 [`HORIZON_OWNER_NORTH_STAR.md`](./HORIZON_OWNER_NORTH_STAR.md). It is a strategic target, not a
@@ -155,7 +158,11 @@ claim that a provider, public institution, regulated service, or integration is 
 
 ## 0. First principle — state model
 
-The project is developed sequentially from this one Master Map. Every system moves through:
+The following state model and phase labels are retained as a historical planning snapshot.
+They do not sequence current tasks, create an approval gate, or override an owner-authorized change.
+Any old DONE/FROZEN/BLOCKED/approval label below must be rechecked against current code and tests.
+
+Historical state model:
 
 ```text
 NOT_STARTED → AUDITED → PLANNED → IN_PROGRESS → TESTING → DONE → FROZEN
@@ -184,19 +191,20 @@ A module is **NOT DONE merely because code exists.** DONE requires all applicabl
 
 If a flow has not been verified end-to-end, it is not DONE.
 
-### Definition of FROZEN
+### Historical definition of FROZEN
 
-Once a module is DONE and is explicitly accepted by the owner, it is marked **FROZEN**.
-A FROZEN module must not be modified, renamed, refactored, redesigned, extended, migrated,
-or replaced unless the owner explicitly reopens it. A FROZEN module must never be modified
-silently as collateral work for another task.
+Some old phase records use the label FROZEN. It is not a current branch-protection rule,
+approval gate, or blanket restriction on owner-authorized work. Follow the current owner
+instruction and `AGENTS.md`; preserve unrelated working behavior and document the reason for
+any requested change.
 
 ---
 
-## 1. Canonical phase sequence
+## 1. Historical phase sequence
 
-The active build sequence is exactly this order. A later phase must not be started merely
-because its files already exist.
+The table below preserves old phase labels for navigation and optional context-loader
+compatibility only. It is not an active build order, does not impose dependencies, and does
+not prevent work on a requested feature outside this sequence.
 
 | Phase | System |
 | --- | --- |
@@ -239,7 +247,7 @@ are not completed. No UI route exposes Capital.
 
 ## 2. Current-state route inventory
 
-Facts only. This inventory records route and compatibility reality; it is not a product-branding authority. Product-facing names and new agent instructions must follow `docs/HORIZON_CONSTITUTION.md` and `AGENTS.md`. Historical/runtime identifiers are not product identity and must not be bulk-renamed without dependency and migration review.
+Historical route inventory only. Verify each route and access boundary against current page, handler, proxy, and authorization code. Product identity and current agent instructions come from the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`. Historical/runtime identifiers are not product identity and must not be bulk-renamed without dependency and migration review.
 
 ### 2.1 Routing mechanics (as implemented)
 
@@ -385,7 +393,7 @@ destinations; the rest stay reachable. See `archive/FINAL_SITE_MAP.md` §7–§8
 Legacy names and compatibility references — classification, not a blanket cleanup directive:
 
 - Product-facing copy, new AI-agent names, and new product surfaces must use the canonical HORIZON
-  identity defined in `docs/HORIZON_CONSTITUTION.md`; do not introduce KintexBG, HAMMAL, or Tera
+  identity described in the current repository entry docs; do not introduce KintexBG, HAMMAL, or Tera
   as active product/agent branding.
 - Historical names in runtime/database contracts (for example `lib/kintex-*.ts`,
   `ensure_kintex_household`, migration/test filenames, CSS selectors, or retained storage names)
@@ -909,8 +917,8 @@ Contract management remains distinct from Kündigung (Phase 14) but shares the s
 
 Historical naming snapshot recorded 2026-10-16. The figures below are archival counts, not a
 current repository scan, not a source of product direction, and not a deletion/rename instruction.
-Use a fresh scoped search when current counts are needed. Product-facing identity follows the
-approved Constitution; technical compatibility identifiers remain until separately migrated.
+Use a fresh scoped search when current counts are needed. Product-facing identity follows the current repository entry docs; technical compatibility
+identifiers remain until separately migrated.
 
 | Term | Approx. occurrences in `app components lib i18n messages public` | Where |
 | --- | ---: | --- |
@@ -1008,8 +1016,8 @@ Prepared (not part of the normal migration flow): `supabase/prepared/*`, `supaba
 
 - `docs/HORIZON_MASTER_MAP.md` (this file) records the target architecture. It is not a phase gate.
 - [`docs/HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md) records implementation evidence. It is not a phase gate.
-- Product identity, workspace boundaries, and architecture invariants live in
-  `docs/HORIZON_CONSTITUTION.md`.
+- Current product/runtime behavior is verified in code; repository execution and product
+  boundaries are guided by `AGENTS.md`, `docs/REPO_MAP.md`, Copilot instructions, and `CLAUDE.md`.
 - AI-agent repository behavior, Git workflow, and engineering guardrails live in `AGENTS.md`.
 - P0–P17 sequencing is not a prerequisite. The owner may authorize a change directly.
 - A phase declaration or a context-loader run is optional and must not block that work.
