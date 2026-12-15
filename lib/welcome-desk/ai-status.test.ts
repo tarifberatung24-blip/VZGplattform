@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { welcomeDeskAiStatus } from "./ai-status"
 
+vi.mock("server-only", () => ({}))
+
 afterEach(() => vi.unstubAllEnvs())
 
 function stubProvider() {

@@ -25,13 +25,11 @@ const requestSchema = z.object({
   userLanguage: z.enum(["bg", "de"]).optional(),
 })
 
-/**
- * Model output wrapped in Markdown code fences (```json ... ```) despite the
- * "return only valid JSON" instruction: strip the fence before parsing so a
- * well-formed letter is not rejected as LETTER_OUTPUT_INVALID. Handles a
- * whole-output fence and a single fenced block embedded in surrounding text;
- * anything else is returned trimmed and left for JSON.parse to judge.
- */
+// Model output wrapped in Markdown code fences (```json ... ```) despite the
+// "return only valid JSON" instruction: strip the fence before parsing so a
+// well-formed letter is not rejected as LETTER_OUTPUT_INVALID. Handles a
+// whole-output fence and a single fenced block embedded in surrounding text;
+// anything else is returned trimmed and left for JSON.parse to judge.
 export function stripMarkdownCodeFences(text: string): string {
   const trimmed = text.trim()
   const whole = trimmed.match(/^```[^\n`]*\n([\s\S]*?)\n?```$/)

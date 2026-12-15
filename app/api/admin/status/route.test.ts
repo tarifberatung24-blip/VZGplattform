@@ -23,6 +23,8 @@ vi.mock("@/lib/horizon/connectors/store", () => ({
 
 import { GET } from "./route"
 
+vi.mock("server-only", () => ({}))
+
 const call = (authorization?: string) =>
   GET(new Request("https://example.test/api/admin/status", { headers: authorization ? { authorization } : {} }))
 

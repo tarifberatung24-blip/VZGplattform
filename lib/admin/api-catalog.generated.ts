@@ -131,7 +131,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/radar", methods: ["GET"], summary: "" },
   { path: "/api/schufa/analyze", methods: ["POST"], summary: "Turns the text of a SCHUFA data copy into a recovery plan." },
   { path: "/api/schufa/extract", methods: ["POST"], summary: "Reads the text out of an uploaded SCHUFA data copy." },
-  { path: "/api/service-requests", methods: ["POST"], summary: "" },
+  { path: "/api/service-requests", methods: ["POST"], summary: "What actually happened to a persisted request after saving." },
   { path: "/api/service-requests/claim", methods: ["POST"], summary: "" },
   { path: "/api/steuer/pdf", methods: ["POST"], summary: "Readiness-only endpoint for the legacy Steuer PDF path." },
   { path: "/api/vollmacht/campaign-events", methods: ["POST"], summary: "" },
