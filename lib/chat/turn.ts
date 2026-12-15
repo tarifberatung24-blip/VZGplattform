@@ -73,7 +73,15 @@ export type ChatTurnDeps = {
 export type ChatTurnResult =
   | { ok: true; status: "run"; caseId: string; run: AgentRun; duplicate: boolean; messageFiled: boolean }
   | { ok: true; status: "missing_fields"; caseId: string; fields: { key: string }[] }
-  | { ok: false; code: ChatTurnErrorCode }
+  | {
+      ok: false
+      code: ChatTurnErrorCode
+      /** The conversation the message was filed in, when it got that far, so the screen keeps it. */
+      caseId?: string
+      messageFiled?: boolean
+      /** The engine's safe failure code (e.g. a Postgres SQLSTATE), for the server log only. */
+      engineCode?: string | null
+    }
 
 export type ChatTurnErrorCode =
   | "INVALID_CHAT_REQUEST"
@@ -152,7 +160,10 @@ export async function startChatTurn(input: ChatTurnInput, deps: ChatTurnDeps): P
     if (created.code === "CASE_NOT_FOUND" || created.code === "DOCUMENT_NOT_FOUND") {
       return { ok: false, code: "CASE_NOT_FOUND" }
     }
-    return { ok: false, code: created.code === "INVALID_RUN_REQUEST" ? "INVALID_CHAT_REQUEST" : "RUN_UNAVAILABLE" }
+    if (created.code === "INVALID_RUN_REQUEST") return { ok: false, code: "INVALID_CHAT_REQUEST" }
+    // The message is already in the case: hand the conversation back so the
+    // screen keeps it and a retry continues the same case instead of a new one.
+    return { ok: false, code: "RUN_UNAVAILABLE", caseId, messageFiled: Boolean(stored.data), engineCode: created.code ?? null }
   }
 
   // The run carries the text as its objective, so a message that could not be

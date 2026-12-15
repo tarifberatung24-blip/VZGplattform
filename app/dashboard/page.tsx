@@ -14,6 +14,7 @@ import { AGENCY_VIEW, agencyViewDecision, resolveAgencyAccess } from "@/lib/welc
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { readOnboardingStep } from "@/lib/onboarding/profile"
+import { greetingFirstName } from "@/lib/onboarding/display-name"
 import { onboardingPath } from "@/lib/onboarding/state"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
@@ -99,9 +100,10 @@ export default async function DashboardPage({
   // the worker "Agency" view are unchanged.
   if (!agencyOrganizationId && params.view !== "mehr" && params.view !== OVERVIEW_VIEW) {
     const chatEngine = await createCaseEngine()
-    const [chatCases, chatLetters] = await Promise.all([
+    const [chatCases, chatLetters, chatProfile] = await Promise.all([
       chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
       supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
+      supabase.from("profiles").select("first_name").eq("id", user.id).maybeSingle(),
     ])
     // `?case=<id>` continues one of the caller's own cases in the chat. It is read
     // with the caller's session; anything that is not theirs is simply not shown.
@@ -109,7 +111,7 @@ export default async function DashboardPage({
       ? await chatEngine.repository.getMine(params.case)
       : null
     return <ChatDashboard
-      firstName={user.user_metadata?.first_name}
+      firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}
       recentCases={(chatCases.data ?? [])
@@ -122,7 +124,7 @@ export default async function DashboardPage({
 
   const engine = await createCaseEngine()
   const [profileResult, contractsResult, documentsResult, reviewDocumentsResult, deadlinesResult, casesResult, errorParam, energyResult, savingsResult] = await Promise.all([
-    supabase.from("profiles").select("completeness,employment_status,household_size,monthly_income,monthly_fixed_costs").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("first_name,completeness,employment_status,household_size,monthly_income,monthly_fixed_costs").eq("id", user.id).maybeSingle(),
     supabase.from("contracts").select("id,title,category,provider_name,monthly_amount,status,created_at,end_date,cancellation_deadline,review_status").eq("household_id", householdId).order("created_at", { ascending: false }).limit(100),
     supabase.from("documents").select("id,original_filename,processing_status,created_at,size_bytes").eq("household_id", householdId).order("created_at", { ascending: false }).limit(6),
     supabase.from("documents").select("id", { count: "exact", head: true }).eq("household_id", householdId).eq("processing_status", "needs_review"),
@@ -161,7 +163,7 @@ export default async function DashboardPage({
   }
 
   return <VzgDashboard
-    firstName={user.user_metadata?.first_name}
+    firstName={greetingFirstName(profileResult.data?.first_name, user.user_metadata)}
     profile={profileResult.data}
     contracts={contractsResult.data ?? []}
     documents={documentsResult.data ?? []}
