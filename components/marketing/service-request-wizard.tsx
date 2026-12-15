@@ -222,6 +222,11 @@ export function ServiceRequestWizard({ initialKind }: { initialKind?: ServiceReq
   const [message, setMessage] = useState<string | null>(null)
   const [requestId, setRequestId] = useState<string | null>(null)
   const [caseId, setCaseId] = useState<string | null>(null)
+  // Real hand-off outcome from the API: "forwarded" only when the automation
+  // webhook accepted the request. "saved_not_forwarded" / "forward_failed"
+  // mean the request is stored here but was not handed on — shown honestly
+  // instead of a generic "queued".
+  const [handoff, setHandoff] = useState<string | null>(null)
   // A stable idempotency key for the current submission. Generated once and
   // reused on every retry, so a transient failure cannot create a second case.
   const clientRequestId = useRef<string | null>(null)
@@ -278,6 +283,7 @@ export function ServiceRequestWizard({ initialKind }: { initialKind?: ServiceReq
     setMessage(null)
     setRequestId(null)
     setCaseId(null)
+    setHandoff(null)
     if (!clientRequestId.current) {
       clientRequestId.current = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
@@ -302,15 +308,27 @@ export function ServiceRequestWizard({ initialKind }: { initialKind?: ServiceReq
           consent: answers.privacyConsent === "yes",
         }),
       })
-      const payload = await response.json().catch(() => ({})) as { requestId?: string; caseId?: string | null; case?: { id?: string | null }; code?: string }
-      if (!response.ok) throw new Error(payload.code ?? "REQUEST_FAILED")
+      const payload = await response.json().catch(() => ({})) as { requestId?: string; caseId?: string | null; case?: { id?: string | null }; code?: string; handoff?: string; status?: string }
+      const savedHandoff = payload.handoff ?? (payload.status === "saved_not_forwarded" ? "saved_not_forwarded" : null)
+      // A 503/502 with a requestId means the request WAS saved — only the
+      // hand-off to the automation webhook failed or is not configured. Show
+      // the honest saved state (with the reference) instead of an error that
+      // invites a duplicate submission.
+      const savedButNotForwarded = Boolean(payload.requestId) && (
+        savedHandoff === "saved_not_forwarded" || savedHandoff === "forward_failed"
+        || payload.code === "AUTOMATION_WEBHOOK_NOT_CONFIGURED" || payload.code === "AUTOMATION_WEBHOOK_FAILED"
+      )
+      if (!response.ok && !savedButNotForwarded) throw new Error(payload.code ?? "REQUEST_FAILED")
       setRequestId(payload.requestId ?? null)
       setCaseId(payload.caseId ?? payload.case?.id ?? null)
-      setMessage(de ? "Anfrage ist eingegangen. Wir melden uns mit Angebot oder klarer Rueckfrage." : "Заявката е приета. Ще получиш оферта или ясен уточняващ въпрос.")
+      setHandoff(savedButNotForwarded ? (savedHandoff ?? "saved_not_forwarded") : (payload.handoff ?? "forwarded"))
+      setMessage(savedButNotForwarded
+        ? (de ? "Die Anfrage ist bei uns gespeichert, wurde aber noch nicht an die Bearbeitung weitergeleitet. Sie geht nicht verloren – wir nehmen sie manuell auf." : "Заявката е запазена при нас, но все още не е изпратена към обработката. Няма да се изгуби – ще я поемем ръчно.")
+        : (de ? "Anfrage ist eingegangen. Wir melden uns mit Angebot oder klarer Rueckfrage." : "Заявката е приета. Ще получиш оферта или ясен уточняващ въпрос."))
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : "REQUEST_FAILED"
       setMessage(code === "AUTOMATION_WEBHOOK_NOT_CONFIGURED"
-        ? (de ? "Die Anfrageverarbeitung ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut." : "Обработката на заявката временно не е налична. Опитай отново по-късно.")
+        ? (de ? "Die Anfrage ist gespeichert, aber noch nicht weitergeleitet. Sie geht nicht verloren – wir nehmen sie manuell auf." : "Заявката е запазена, но все още не е изпратена към обработката. Няма да се изгуби – ще я поемем ръчно.")
         : (de ? "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut." : "Заявката не можа да бъде изпратена. Опитай отново."))
     } finally {
       setSubmitting(false)
@@ -444,6 +462,9 @@ export function ServiceRequestWizard({ initialKind }: { initialKind?: ServiceReq
 
           {requestId && <div className="paper paper-note paper-note-success mt-5 space-y-3 p-3 text-sm text-foreground">
             <p>{de ? "Referenz" : "Референция"}: {requestId}</p>
+            {handoff && handoff !== "forwarded" ? (
+              <p role="status">{de ? "Gespeichert, aber noch nicht weitergeleitet – wir nehmen die Anfrage manuell auf." : "Запазена е, но все още не е изпратена към обработката – ще я поемем ръчно."}</p>
+            ) : null}
             {caseId ? (
               <Link className="inline-flex font-semibold text-primary underline-offset-4 hover:underline" href={`/${locale}/guide/${caseId}`}>
                 {de ? "HORIZON-Fall öffnen" : "Отвори HORIZON case"}<ArrowRight className="ml-1 size-4" />

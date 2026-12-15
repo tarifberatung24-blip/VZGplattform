@@ -1,9 +1,12 @@
 /**
  * Provider-agnostic candidate document extraction/review runner (WD-06).
  *
- * PDFs are parsed with PDF.js. Image and scanned-PDF OCR is available only when
- * locally provisioned Tesseract language data is configured. No language packs
- * are downloaded at runtime. AI forwarding is separately opt-in.
+ * PDFs are parsed with PDF.js. Image and scanned-PDF OCR uses the same local
+ * Tesseract setup as the letter scanner (lib/letters/letter-text.ts →
+ * lib/office/workflow/{ocr-provider,pdf-ocr}.ts) by default, so it works with
+ * no extra environment. `WELCOME_DESK_OCR_LANG_PATH` /
+ * `WELCOME_DESK_OCR_LANGUAGES` remain optional overrides for deployments with
+ * pre-provisioned local language data. AI forwarding is separately opt-in.
  *
  * Output is proposal data only; human approval is required before any decision.
  */
@@ -11,6 +14,7 @@ import { existsSync } from "node:fs"
 import { Buffer } from "node:buffer"
 import type { CandidateDocumentKind, CandidateDocumentMime } from "./candidate-documents"
 import { gateEnabled, isBuildMode } from "@/lib/build-mode"
+import { chatCompletionChain, resolveChatProviders, type ChatModelConfig } from "@/lib/horizon/agent-runs/chat-model"
 import { detectCandidateDocumentMime } from "./candidate-documents"
 import { redactIdentifiers } from "./redact-identifiers"
 
@@ -63,44 +67,47 @@ function env(name: string): string {
   return (process.env[name] ?? "").trim()
 }
 
-export function resolveDocumentAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
-  // Candidate CV/identity data must not leave the configured environment unless
-  // an operator explicitly enables this processor after privacy/vendor review.
-  // Build/test mode (lib/build-mode.ts, no real user data) opens this gate outside
-  // production unless the flag is explicitly set to false.
-  if (!gateEnabled(env("WELCOME_DESK_DOCUMENT_AI_ENABLED"))) return null
+type EnvLike = Readonly<Record<string, string | undefined>>
 
-  const baseUrl = env("AI_BASE_URL").replace(/\/+$/, "")
-  const apiKey = env("AI_API_KEY")
-  const model = env("AI_MODEL")
-  const compatBase = env("HORIZON_OPENAI_BASE_URL").replace(/\/+$/, "") || env("OPENAI_BASE_URL").replace(/\/+$/, "")
-  const compatKey = env("OPENAI_API_KEY")
-  const compatModel = env("OPENAI_MODEL") || "gpt-4.1-mini"
-  const endpoint = baseUrl && apiKey && model
-    ? { baseUrl, apiKey, model }
-    : compatBase && compatKey
-      ? { baseUrl: compatBase, apiKey: compatKey, model: compatModel }
-      : null
-  if (!endpoint) return null
-
+function hostAllowedForWelcomeDesk(baseUrl: string, allowedHostsRaw: string | undefined, envLike: EnvLike): boolean {
   let hostname: string
   let protocol: string
   try {
-    const parsed = new URL(endpoint.baseUrl)
+    const parsed = new URL(baseUrl)
     hostname = parsed.hostname.toLowerCase()
     protocol = parsed.protocol
   } catch {
-    return null
+    return false
   }
-  const allowedHosts = env("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS")
+  const allowedHosts = (allowedHostsRaw ?? "")
     .split(",")
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean)
   const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
   // Build/test mode: an empty allow-list does not block; a non-empty list is still enforced.
-  const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode())
-  if (!hostAllowed || (protocol !== "https:" && !isLoopback)) return null
-  return endpoint
+  const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode(envLike))
+  return hostAllowed && (protocol === "https:" || isLoopback)
+}
+
+/**
+ * Chain providers candidate document content may be forwarded to: the shared
+ * provider chain (any configured key, generic AI_* last), further restricted
+ * by the document-AI flag and allow-list. Empty means deterministic fallback.
+ */
+export function resolveDocumentAiProviders(envLike: EnvLike = process.env): ChatModelConfig[] {
+  // Candidate CV/identity data must not leave the configured environment unless
+  // an operator explicitly enables this processor after privacy/vendor review.
+  // Build/test mode (lib/build-mode.ts, no real user data) opens this gate outside
+  // production unless the flag is explicitly set to false.
+  if (!gateEnabled(envLike.WELCOME_DESK_DOCUMENT_AI_ENABLED, envLike)) return []
+  return resolveChatProviders(envLike).filter((provider) =>
+    hostAllowedForWelcomeDesk(provider.baseUrl, envLike.WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS, envLike),
+  )
+}
+
+export function resolveDocumentAiConfig(envLike: EnvLike = process.env): { baseUrl: string; apiKey: string; model: string } | null {
+  const [first] = resolveDocumentAiProviders(envLike)
+  return first ? { baseUrl: first.baseUrl, apiKey: first.apiKey, model: first.model } : null
 }
 
 function toHex(bytes: ArrayBuffer): string {
@@ -121,22 +128,39 @@ function cleanExcerpt(value: string): string {
     .slice(0, MAX_EXCERPT_CHARS)
 }
 
-function getLocalOcrConfig(): { langPath: string; languages: string } | null {
-  const langPath = env("WELCOME_DESK_OCR_LANG_PATH")
-  const languages = env("WELCOME_DESK_OCR_LANGUAGES")
-  // Require pre-provisioned local language files; never fall back to a public CDN.
-  if (!langPath || !languages || !existsSync(langPath)) return null
-  return { langPath, languages }
+/** Same languages the letter scanner's Tesseract provider uses by default. */
+export const DEFAULT_WELCOME_DESK_OCR_LANGUAGES = "deu+eng"
+
+export type WelcomeDeskOcrConfig = {
+  languages: string
+  /**
+   * Local traineddata directory, only when the operator provisioned one via
+   * `WELCOME_DESK_OCR_LANG_PATH` and it exists. Absent means the letter
+   * scanner's default Tesseract setup.
+   */
+  langPath?: string
 }
 
-async function createLocalOcrWorker() {
-  const config = getLocalOcrConfig()
-  if (!config) return null
+/**
+ * OCR configuration: the letter scanner setup is the default, the
+ * `WELCOME_DESK_OCR_*` variables are optional overrides. A lang path that is
+ * set but does not exist is ignored (the default setup applies) rather than
+ * disabling OCR; an explicit languages value is always honoured.
+ */
+export function resolveWelcomeDeskOcrConfig(): WelcomeDeskOcrConfig {
+  const langPath = env("WELCOME_DESK_OCR_LANG_PATH")
+  const languages = env("WELCOME_DESK_OCR_LANGUAGES") || DEFAULT_WELCOME_DESK_OCR_LANGUAGES
+  if (langPath && existsSync(langPath)) return { langPath, languages }
+  return { languages }
+}
+
+function isDefaultLetterScannerOcr(config: WelcomeDeskOcrConfig): boolean {
+  return !config.langPath && config.languages === DEFAULT_WELCOME_DESK_OCR_LANGUAGES
+}
+
+async function createLocalOcrWorker(config: WelcomeDeskOcrConfig) {
   const { createWorker } = await import("tesseract.js")
-  return createWorker(config.languages, 1, {
-    langPath: config.langPath,
-    gzip: true,
-  })
+  return createWorker(config.languages, 1, config.langPath ? { langPath: config.langPath, gzip: true } : { gzip: true })
 }
 
 async function extractPdfText(bytes: Uint8Array): Promise<{ text: string; pages: number }> {
@@ -167,8 +191,14 @@ async function extractPdfText(bytes: Uint8Array): Promise<{ text: string; pages:
 }
 
 async function ocrImage(bytes: Uint8Array): Promise<string> {
-  const worker = await createLocalOcrWorker()
-  if (!worker) return ""
+  const config = resolveWelcomeDeskOcrConfig()
+  if (isDefaultLetterScannerOcr(config)) {
+    // Exact letter-scanner setup (lib/letters/letter-text.ts).
+    const { TesseractOcrProvider } = await import("@/lib/office/workflow/ocr-provider")
+    const result = await new TesseractOcrProvider().recognize(bytes)
+    return cleanExcerpt(result.text)
+  }
+  const worker = await createLocalOcrWorker(config)
   try {
     const result = await worker.recognize(Buffer.from(bytes))
     return cleanExcerpt(result.data.text ?? "")
@@ -178,8 +208,22 @@ async function ocrImage(bytes: Uint8Array): Promise<string> {
 }
 
 async function ocrScannedPdf(bytes: Uint8Array): Promise<string> {
-  const worker = await createLocalOcrWorker()
-  if (!worker) return ""
+  const config = resolveWelcomeDeskOcrConfig()
+  if (isDefaultLetterScannerOcr(config)) {
+    // Exact letter-scanner setup (lib/letters/letter-text.ts → pdf-ocr.ts).
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
+    const { ocrScannedPdfPages } = await import("@/lib/office/workflow/pdf-ocr")
+    const loadingTask = pdfjs.getDocument({
+      data: new Uint8Array(bytes),
+      useSystemFonts: true,
+      verbosity: 0,
+    })
+    const pageCount = Math.min((await loadingTask.promise).numPages, MAX_OCR_PAGES)
+    await loadingTask.destroy()
+    const pages = await ocrScannedPdfPages(bytes, Array.from({ length: pageCount }, (_, index) => index + 1))
+    return cleanExcerpt(pages.map((page) => page.text).join(" "))
+  }
+  const worker = await createLocalOcrWorker(config)
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
   const { createCanvas } = await import("@napi-rs/canvas")
   const loadingTask = pdfjs.getDocument({
@@ -308,46 +352,34 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
     extracted: deterministicExtraction(input, excerpt),
   })
 
-  const cfg = resolveDocumentAiConfig()
-  if (!cfg || !excerpt) return fallback()
+  const providers = resolveDocumentAiProviders()
+  if (providers.length === 0 || !excerpt) return fallback()
 
   try {
-    const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
-      method: "POST",
-      // Never follow a redirect with the bearer key and document excerpt attached (audit M3).
-      redirect: "error",
-      headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
-      body: JSON.stringify({
-        model: cfg.model,
-        temperature: 0,
-        max_tokens: 500,
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content:
-              "You extract compliance metadata from workforce onboarding document content. Return JSON only. Never make hiring decisions, never reject candidates, never rank candidates. Use only the provided content excerpt and verified metadata. Fields: paperSignedDetected (boolean|null), hasNachwgContractSignal (boolean), hasSchwarzArbGNoticeSignal (boolean), identitySignal (boolean), missingFields (string[]), summary (string), confidence (number 0..1).",
-          },
-          {
-            role: "user",
-            content: JSON.stringify({
-              document_kind: input.documentKind,
-              source_provenance: input.sourceProvenance,
-              mime: input.mime,
-              size_bytes: input.sizeBytes,
-              sha256: input.sha256,
-              // ID, IBAN and MRZ numbers are masked before the excerpt leaves the platform (audit M3).
-              content_excerpt: redactIdentifiers(excerpt),
-              content_verified: true,
-            }),
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(15_000),
+    // Shared provider chain (lib/horizon/agent-runs/chat-model.ts): redirect
+    // refusal and per-provider fall-through come with it. The chain has no
+    // response_format knob, so the JSON-only instruction stays in the prompt
+    // and fenced output is unwrapped before parsing below.
+    const completion = await chatCompletionChain(providers, {
+      system:
+        "You extract compliance metadata from workforce onboarding document content. Return JSON only. Never make hiring decisions, never reject candidates, never rank candidates. Use only the provided content excerpt and verified metadata. Fields: paperSignedDetected (boolean|null), hasNachwgContractSignal (boolean), hasSchwarzArbGNoticeSignal (boolean), identitySignal (boolean), missingFields (string[]), summary (string), confidence (number 0..1).",
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({
+            document_kind: input.documentKind,
+            source_provenance: input.sourceProvenance,
+            mime: input.mime,
+            size_bytes: input.sizeBytes,
+            sha256: input.sha256,
+            // ID, IBAN and MRZ numbers are masked before the excerpt leaves the platform (audit M3).
+            content_excerpt: redactIdentifiers(excerpt),
+            content_verified: true,
+          }),
+        },
+      ],
     })
-    if (!response.ok) return fallback()
-    const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
-    const raw = payload.choices?.[0]?.message?.content?.trim()
+    const raw = stripMarkdownCodeFences(completion.text)
     if (!raw) return fallback()
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const deterministic = deterministicExtraction(input, excerpt)

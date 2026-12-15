@@ -44,6 +44,25 @@ function addMinutes(date: Date, minutes: number) {
   return new Date(date.getTime() + minutes * 60_000)
 }
 
+/**
+ * What actually happened to a persisted request after saving. The request row
+ * (and any HORIZON case) is the business-critical artefact, so a missing or
+ * failing automation webhook must never be reported as a plain "queued":
+ * `saved_not_forwarded` / `forward_failed` say the request is stored but the
+ * hand-off did not happen, and only `forwarded` means the webhook accepted it.
+ */
+export type ServiceRequestHandoff = "forwarded" | "saved_not_forwarded" | "forward_failed"
+
+function horizonServiceBody(handoff: ServiceRequestHandoff, requestId: string, caseId: string | null) {
+  return {
+    status: handoff === "forwarded" ? "queued" : "saved_not_forwarded",
+    handoff,
+    requestId,
+    caseId,
+    case: caseId ? { id: caseId, status: "waiting_for_user", dashboardRoute: "/dashboard" } : null,
+  }
+}
+
 export async function POST(request: Request) {
   const rate = await checkRateLimitDurable(getRequestKey(request, "service-request"), { limit: 5, windowMs: 10 * 60_000 })
   if (!rate.allowed) {
@@ -196,12 +215,13 @@ export async function POST(request: Request) {
   const webhookUrl = getWebhookUrl()
   const secret = process.env.AUTOMATION_WEBHOOK_SECRET?.trim()
   if (!webhookUrl || !secret) {
-    // The request is safely stored; only the hand-off is missing.
+    // The request is safely stored; only the hand-off is missing. Report that
+    // honestly instead of a generic "queued" the customer would read as sent.
     await markServiceRequestForward(analytics, requestId, "not_configured")
     if (horizonService) {
-      return NextResponse.json({ status: "queued", requestId, caseId, case: caseId ? { id: caseId, status: "waiting_for_user", dashboardRoute: "/dashboard" } : null }, { status: 202 })
+      return NextResponse.json(horizonServiceBody("saved_not_forwarded", requestId, caseId), { status: 202 })
     }
-    return NextResponse.json({ code: "AUTOMATION_WEBHOOK_NOT_CONFIGURED", requestId }, { status: 503 })
+    return NextResponse.json({ code: "AUTOMATION_WEBHOOK_NOT_CONFIGURED", status: "saved_not_forwarded", handoff: "saved_not_forwarded", requestId }, { status: 503 })
   }
 
   // Provider-neutral: this route only knows "an automation webhook that accepts
@@ -216,22 +236,22 @@ export async function POST(request: Request) {
     if (!response.ok) {
       await markServiceRequestForward(analytics, requestId, "failed", `HTTP ${response.status}`)
       if (horizonService) {
-        return NextResponse.json({ status: "queued", requestId, caseId, case: caseId ? { id: caseId, status: "waiting_for_user", dashboardRoute: "/dashboard" } : null }, { status: 202 })
+        return NextResponse.json(horizonServiceBody("forward_failed", requestId, caseId), { status: 202 })
       }
-      return NextResponse.json({ code: "AUTOMATION_WEBHOOK_FAILED", requestId }, { status: 502 })
+      return NextResponse.json({ code: "AUTOMATION_WEBHOOK_FAILED", status: "saved_not_forwarded", handoff: "forward_failed", requestId }, { status: 502 })
     }
     await markServiceRequestForward(analytics, requestId, "forwarded")
     if (horizonService) {
       // Same shape as the other HORIZON branches so the wizard always receives
       // the case link, whether or not the hand-off succeeded.
-      return NextResponse.json({ status: "queued", requestId, caseId, case: caseId ? { id: caseId, status: "waiting_for_user", dashboardRoute: "/dashboard" } : null }, { status: 202 })
+      return NextResponse.json(horizonServiceBody("forwarded", requestId, caseId), { status: 202 })
     }
-    return NextResponse.json({ status: "queued", requestId }, { status: 202 })
+    return NextResponse.json({ status: "queued", handoff: "forwarded", requestId }, { status: 202 })
   } catch (error) {
     await markServiceRequestForward(analytics, requestId, "failed", error instanceof Error ? error.message : "unknown")
     if (horizonService) {
-      return NextResponse.json({ status: "queued", requestId, caseId, case: caseId ? { id: caseId, status: "waiting_for_user", dashboardRoute: "/dashboard" } : null }, { status: 202 })
+      return NextResponse.json(horizonServiceBody("forward_failed", requestId, caseId), { status: 202 })
     }
-    return NextResponse.json({ code: "AUTOMATION_WEBHOOK_FAILED", requestId }, { status: 502 })
+    return NextResponse.json({ code: "AUTOMATION_WEBHOOK_FAILED", status: "saved_not_forwarded", handoff: "forward_failed", requestId }, { status: 502 })
   }
 }

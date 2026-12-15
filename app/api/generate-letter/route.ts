@@ -25,6 +25,21 @@ const requestSchema = z.object({
   userLanguage: z.enum(["bg", "de"]).optional(),
 })
 
+/**
+ * Model output wrapped in Markdown code fences (```json ... ```) despite the
+ * "return only valid JSON" instruction: strip the fence before parsing so a
+ * well-formed letter is not rejected as LETTER_OUTPUT_INVALID. Handles a
+ * whole-output fence and a single fenced block embedded in surrounding text;
+ * anything else is returned trimmed and left for JSON.parse to judge.
+ */
+export function stripMarkdownCodeFences(text: string): string {
+  const trimmed = text.trim()
+  const whole = trimmed.match(/^```[^\n`]*\n([\s\S]*?)\n?```$/)
+  if (whole) return (whole[1] ?? "").trim()
+  const embedded = trimmed.match(/```(?:json)?\s*\n([\s\S]*?)\n?```/i)
+  return embedded ? (embedded[1] ?? "").trim() : trimmed
+}
+
 function missingProviderError() {
   return NextResponse.json(
     {
@@ -119,7 +134,14 @@ export async function POST(request: Request) {
 
   let result: z.infer<typeof letterSchema>
   try {
-    result = letterSchema.parse(JSON.parse(completion.text))
+    let json: unknown
+    try {
+      json = JSON.parse(completion.text)
+    } catch {
+      // Models sometimes wrap the JSON in Markdown fences despite the prompt.
+      json = JSON.parse(stripMarkdownCodeFences(completion.text))
+    }
+    result = letterSchema.parse(json)
   } catch {
     console.error("[generate-letter] output rejected", { code: "LETTER_OUTPUT_INVALID" })
     return NextResponse.json(

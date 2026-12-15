@@ -183,3 +183,78 @@ describe("buildSmtpConfig", () => {
     if (!result.ok) expect(result.invalid).toContain("HORIZON_SMTP_PORT")
   })
 })
+
+/**
+ * `HORIZON_SMTP_*` is canonical; the legacy `SMTP_*` set Welcome Desk used to
+ * read directly is a per-field fallback in the same helper.
+ */
+describe("readSmtpConfig legacy SMTP_* fallback", () => {
+  const LEGACY = {
+    SMTP_HOST: "legacy.example.test",
+    SMTP_PORT: "465",
+    SMTP_USER: "legacy@example.test",
+    SMTP_PASS: "legacy-password",
+    SMTP_FROM: "legacy-from@example.test",
+  }
+
+  it("accepts a complete legacy SMTP_* set on its own", () => {
+    const result = readSmtpConfig({ ...LEGACY } as unknown as NodeJS.ProcessEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.config.host).toBe("legacy.example.test")
+    expect(result.config.port).toBe(465)
+    expect(result.config.secure).toBe(true)
+    expect(result.config.auth).toEqual({ user: "legacy@example.test", pass: "legacy-password" })
+    expect(result.config.from).toBe("legacy-from@example.test")
+  })
+
+  it("also accepts SMTP_PASSWORD for the password", () => {
+    const { SMTP_PASS: _pass, ...rest } = LEGACY
+    const result = readSmtpConfig({ ...rest, SMTP_PASSWORD: "legacy-password-2" } as unknown as NodeJS.ProcessEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.config.auth.pass).toBe("legacy-password-2")
+  })
+
+  it("prefers the canonical HORIZON_SMTP_* value per field over the legacy twin", () => {
+    const result = readSmtpConfig({
+      ...LEGACY,
+      HORIZON_SMTP_HOST: "canonical.example.test",
+    } as unknown as NodeJS.ProcessEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.config.host).toBe("canonical.example.test")
+    expect(result.config.auth.user).toBe("legacy@example.test")
+  })
+
+  it("fills only the missing canonical fields from the legacy set", () => {
+    const result = readSmtpConfig({
+      HORIZON_SMTP_HOST: "canonical.example.test",
+      HORIZON_SMTP_PORT: "587",
+      ...LEGACY,
+    } as unknown as NodeJS.ProcessEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.config.host).toBe("canonical.example.test")
+    expect(result.config.port).toBe(587)
+  })
+
+  it("treats a blank canonical value as unset and falls back to the legacy twin", () => {
+    const result = readSmtpConfig({
+      ...LEGACY,
+      HORIZON_SMTP_HOST: "   ",
+    } as unknown as NodeJS.ProcessEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.config.host).toBe("legacy.example.test")
+  })
+
+  it("still names the canonical variables when neither set is complete", () => {
+    const result = readSmtpConfig({ SMTP_HOST: "legacy.example.test" } as unknown as NodeJS.ProcessEnv)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.missing).not.toContain("HORIZON_SMTP_HOST")
+    expect(result.missing).toEqual(expect.arrayContaining(["HORIZON_SMTP_PORT", "HORIZON_SMTP_USER", "HORIZON_SMTP_PASSWORD", "HORIZON_SMTP_FROM"]))
+    expect(JSON.stringify(result)).not.toContain("legacy.example.test")
+  })
+})
