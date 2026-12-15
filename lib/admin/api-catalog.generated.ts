@@ -13,6 +13,7 @@ export type ApiRoute = {
 
 export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/admin/connectors/smtp", methods: ["GET", "POST"], summary: "The admin write path for the SMTP connector." },
+  { path: "/api/admin/status", methods: ["GET"], summary: "Operator diagnostics: what this deployment has configured and what it is missing." },
   { path: "/api/affiliate/callback", methods: ["POST"], summary: "Operator callback: the automation/orchestrator advances a stored request" },
   { path: "/api/affiliate/conversions", methods: ["POST", "PATCH"], summary: "Commission ledger: the money end of the affiliate loop." },
   { path: "/api/affiliate/reconcile", methods: ["POST"], summary: "Daily Awin reconciliation (GitHub Actions cron, see .github/workflows/affiliate-reconcile.yml)." },
