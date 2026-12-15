@@ -1161,6 +1161,27 @@
       "retry": "Erneut versuchen",
       "disconnect": "Trennen",
       "disconnectFailed": "Die Gmail-Verbindung konnte nicht getrennt werden. Versuche es erneut."
+    },
+    "documentRouter": {
+      "reading": "Dokument wird gelesen …",
+      "upload": "Dokument hochladen oder aufnehmen",
+      "kinds": {
+        "letter": "Brief",
+        "contract": "Vertrag",
+        "schufa": "SCHUFA",
+        "invoice": "Rechnung",
+        "other": "Sonstiges Dokument"
+      },
+      "notThis": "Nicht das?",
+      "pickKind": "Richtige Art wählen:",
+      "error": "Das Dokument konnte nicht verarbeitet werden. Versuche es erneut.",
+      "schufaOcrRequired": "Das sieht nach einem Scan ohne Textebene aus. Bitte ein PDF mit Textlayer hochladen.",
+      "schufaPlanTitle": "Dein Sanierungsplan",
+      "schufaPlanEmpty": "Im Text wurden keine erkennbaren Einträge gefunden. Prüfe, ob die vollständige Datenkopie hochgeladen wurde.",
+      "schufaFound": "Gefundene Einträge",
+      "schufaActions": "Schritte",
+      "schufaHorizon": "Orientierung",
+      "schufaNotes": "Wichtig"
     }
   },
   "letterInbox": {

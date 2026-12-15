@@ -1161,6 +1161,27 @@
       "retry": "Опитай отново",
       "disconnect": "Изключи",
       "disconnectFailed": "Връзката с Gmail не можа да се прекъсне. Опитай отново."
+    },
+    "documentRouter": {
+      "reading": "Разчитам документа…",
+      "upload": "Качи или снимай документ",
+      "kinds": {
+        "letter": "Писмо",
+        "contract": "Договор",
+        "schufa": "SCHUFA",
+        "invoice": "Фактура",
+        "other": "Друг документ"
+      },
+      "notThis": "Не е това?",
+      "pickKind": "Избери правилния вид:",
+      "error": "Документът не можа да бъде обработен. Опитай отново.",
+      "schufaOcrRequired": "Това изглежда сканирано PDF без текст. Качи PDF с текстов слой.",
+      "schufaPlanTitle": "Твоят план за възстановяване",
+      "schufaPlanEmpty": "В текста не открихме разпознаваеми записи. Провери дали си качил пълния текст от Datenkopie.",
+      "schufaFound": "Открити записи",
+      "schufaActions": "Стъпки",
+      "schufaHorizon": "Ориентир",
+      "schufaNotes": "Важно"
     }
   },
   "letterInbox": {

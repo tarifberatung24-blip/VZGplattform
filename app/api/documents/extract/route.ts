@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ code: "EXTRACTION_NOT_AUTHENTICATED" }, { status: 401 })
-    const body = await request.json() as { documentId?: unknown }
+    const body = await request.json() as { documentId?: unknown; preview?: unknown }
     if (typeof body.documentId !== "string") return NextResponse.json({ code: "DOCUMENT_ID_INVALID" }, { status: 400 })
     const householdId = await ensureHousehold(supabase)
     const { data: document, error } = await supabase.from("documents")
@@ -22,6 +22,12 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ code: "SCHEMA_NOT_VERIFIED" }, { status: 503 })
     if (!document) return NextResponse.json({ code: "HOUSEHOLD_ACCESS_DENIED" }, { status: 403 })
     if (!document.storage_path || !document.mime_type) return NextResponse.json({ code: "DOCUMENT_FILE_UNAVAILABLE" }, { status: 409 })
+    if (body.preview === true) {
+      const { data: previewFile, error: previewError } = await supabase.storage.from("documents").download(document.storage_path)
+      if (previewError || !previewFile) return NextResponse.json({ code: "DOCUMENT_FILE_UNAVAILABLE" }, { status: 502 })
+      const preview = await extractDocumentText(previewFile, document.mime_type)
+      return NextResponse.json({ documentId: document.id, ...preview })
+    }
     if (!["uploaded", "failed"].includes(document.processing_status)) return NextResponse.json({ code: "EXTRACTION_ALREADY_RUNNING" }, { status: 409 })
 
     const claimed = await supabase.from("documents").update({ processing_status: "extracting" })

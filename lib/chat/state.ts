@@ -8,6 +8,8 @@
 
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
+import type { DocumentKind } from "./document-kind"
+import type { RoutedDocumentData } from "./document-router"
 import type { LetterFailure } from "./letter-turn"
 
 export type LetterPhase = "uploading" | "reading" | "ready" | "failed"
@@ -15,6 +17,17 @@ export type LetterPhase = "uploading" | "reading" | "ready" | "failed"
 export type ChatItem =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "assistant"; text: string }
+  | {
+      id: string
+      kind: "document"
+      filename: string
+      documentId: string | null
+      phase: "uploading" | "reading" | "ready" | "failed"
+      documentKind: DocumentKind | null
+      result: RoutedDocumentData | null
+      failure: string | null
+      uploadCode: string | null
+    }
   | {
       id: string
       kind: "letter"
@@ -60,11 +73,13 @@ export type ChatItem =
 
 export type MissingItem = Extract<ChatItem, { kind: "missing" }>
 export type TaskItem = Extract<ChatItem, { kind: "task" }>
+export type DocumentItem = Extract<ChatItem, { kind: "document" }>
 
 export type ChatState = { items: ChatItem[] }
 
 export type ChatAction =
   | { type: "add"; item: ChatItem }
+  | { type: "patch_document"; id: string; patch: Partial<Omit<DocumentItem, "id" | "kind">> }
   | { type: "patch_letter"; id: string; patch: Partial<Omit<Extract<ChatItem, { kind: "letter" }>, "id" | "kind">> }
   | { type: "patch_missing"; id: string; patch: Partial<Pick<MissingItem, "keys" | "busy" | "done">> }
   | { type: "patch_task"; id: string; patch: Partial<Omit<TaskItem, "id" | "kind">> }
@@ -76,6 +91,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "add":
       return state.items.some((item) => item.id === action.item.id) ? state : { items: [...state.items, action.item] }
+    case "patch_document":
+      return {
+        items: state.items.map((item) => (item.kind === "document" && item.id === action.id ? { ...item, ...action.patch } : item)),
+      }
     case "patch_letter":
       return {
         items: state.items.map((item) => (item.kind === "letter" && item.id === action.id ? { ...item, ...action.patch } : item)),
