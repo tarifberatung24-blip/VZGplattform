@@ -4,6 +4,8 @@ import { checkRateLimit } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 import { checkNoNewIdentifiers } from "@/lib/welcome-desk/translation-guard"
 import { ChatModelError, chatCompletionChain, resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
+import { createCaseEngine } from "@/lib/horizon/case"
+import { chatCaseTitle } from "@/lib/chat/turn"
 
 const letterSchema = z.object({
   german: z.string().trim().min(1).max(8_000),
@@ -23,6 +25,7 @@ const requestSchema = z.object({
     "Other",
   ]),
   userLanguage: z.enum(["bg", "de"]).optional(),
+  caseId: z.string().trim().uuid().optional(),
 })
 
 // Model output wrapped in Markdown code fences (```json ... ```) despite the
@@ -36,6 +39,12 @@ export function stripMarkdownCodeFences(text: string): string {
   if (whole) return (whole[1] ?? "").trim()
   const embedded = trimmed.match(/```(?:json)?\s*\n([\s\S]*?)\n?```/i)
   return embedded ? (embedded[1] ?? "").trim() : trimmed
+}
+
+function contentFingerprint(text: string): string {
+  let hash = 5381
+  for (let index = 0; index < text.length; index += 1) hash = ((hash * 33) ^ text.charCodeAt(index)) >>> 0
+  return hash.toString(36)
 }
 
 function missingProviderError() {
@@ -73,6 +82,15 @@ export async function POST(request: Request) {
       { error: "Invalid request. Please provide a description and recipient." },
       { status: 400 },
     )
+  }
+
+  const locale = parsed.userLanguage ?? "bg"
+  const engine = await createCaseEngine().catch(() => null)
+  let validatedCaseId: string | null = null
+  if (parsed.caseId && engine?.repository) {
+    const owned = await engine.repository.getMine(parsed.caseId)
+    if (owned.error || !owned.data) return NextResponse.json({ code: "CASE_NOT_FOUND" }, { status: 404 })
+    validatedCaseId = owned.data.id
   }
 
   const providers = resolveChatProviders()
@@ -157,10 +175,46 @@ export async function POST(request: Request) {
     )
   }
 
+  let caseId: string | null = validatedCaseId
+  try {
+    if (engine?.userId && engine.repository) {
+      if (!caseId) {
+        const created = await engine.repository.createCase({
+          title: chatCaseTitle(description),
+          module: "general",
+          intent: "explanation",
+          uiLocale: locale,
+          conversationLocale: locale,
+        })
+        if (created.error || !created.data) console.error("[generate-letter] case_failed")
+        else caseId = created.data.id
+      }
+      if (caseId) {
+        const userMessage = await engine.repository.addMessage(caseId, {
+          role: "user",
+          locale,
+          content: description,
+          idempotencyKey: `generate-letter:user:${caseId}:${contentFingerprint(description)}`,
+        })
+        if (userMessage.error) console.error("[generate-letter] message_failed", { role: "user" })
+        const assistantMessage = await engine.repository.addMessage(caseId, {
+          role: "assistant",
+          locale,
+          content: result.german,
+          idempotencyKey: `generate-letter:german:${caseId}:${contentFingerprint(result.german)}`,
+        })
+        if (assistantMessage.error) console.error("[generate-letter] message_failed", { role: "assistant" })
+      }
+    }
+  } catch {
+    console.error("[generate-letter] case_failed")
+  }
+
   return NextResponse.json(
     {
       german: result.german,
       bulgarian: result.bulgarian,
+      ...(caseId ? { caseId } : {}),
       placeholders: {
         name: userName ?? "[Name]",
         address: "[Your Address]",
