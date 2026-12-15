@@ -4,11 +4,11 @@ import type { Locale } from "@/lib/i18n/dictionaries"
  * Ordered first-login onboarding steps. `completed` is terminal: the user has
  * finished onboarding and must never be routed back into it.
  */
-export const onboardingSteps = ["profile", "email", "finish", "completed"] as const
+export const onboardingSteps = ["language", "services", "profile", "email", "finish", "completed"] as const
 
 export type OnboardingStep = (typeof onboardingSteps)[number]
 
-export const firstOnboardingStep: OnboardingStep = "profile"
+export const firstOnboardingStep: OnboardingStep = "language"
 export const completedOnboardingStep: OnboardingStep = "completed"
 
 export const onboardingSegment = "onboarding"
@@ -27,8 +27,8 @@ export function isOnboardingStep(value: unknown): value is OnboardingStep {
 export function resolveOnboardingStep(value: unknown): OnboardingStep {
   // Previously saved tour progress maps to the new optional email step.
   if (value === "tour") return "email"
-  // Legacy profiles created before the language card was removed resume at profile.
-  if (value === "language") return "profile"
+  // "language" is the first step again; legacy profiles resume there safely.
+  // "completed" is a known step, so finished accounts are never sent back.
   return isOnboardingStep(value) ? value : firstOnboardingStep
 }
 

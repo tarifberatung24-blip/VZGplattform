@@ -74,11 +74,12 @@ describe("auth routing", () => {
 })
 
 describe("first-login onboarding routing", () => {
-  it("accepts current steps and the legacy language value", () => {
-    for (const step of ["language", "profile", "email", "tour", "finish", "completed"]) {
+  it("accepts current steps and the legacy tour value", () => {
+    for (const step of ["language", "services", "profile", "email", "tour", "finish", "completed"]) {
       expect(isKnownOnboardingStep(step)).toBe(true)
     }
-    expect(normalizeOnboardingStep("language")).toBe("profile")
+    expect(normalizeOnboardingStep("language")).toBe("language")
+    expect(normalizeOnboardingStep("services")).toBe("services")
     expect(normalizeOnboardingStep("tour")).toBe("email")
     expect(normalizeOnboardingStep("profile")).toBe("profile")
     expect(normalizeOnboardingStep("../../evil")).toBeNull()
@@ -100,6 +101,8 @@ describe("first-login onboarding routing", () => {
   it("recognizes onboarding routes with and without a locale", () => {
     expect(isOnboardingPath("/onboarding")).toBe(true)
     expect(isOnboardingPath("/bg/onboarding/tour")).toBe(true)
+    expect(isOnboardingPath("/bg/onboarding/language")).toBe(true)
+    expect(isOnboardingPath("/de/onboarding/services")).toBe(true)
     expect(isOnboardingPath("/de/onboarding/finish")).toBe(true)
     expect(isOnboardingPath("/dashboard")).toBe(false)
     expect(isOnboardingPath("/onboarding-extra")).toBe(false)

@@ -14,8 +14,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: vollmachtCopy[locale].protectedTitle, robots: { index: false, follow: false } }
 }
 
-export default async function VollmachtCenterPage() {
+export default async function VollmachtCenterPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ purpose?: string }>
+}) {
   const locale = await requestLocale()
+  const purpose = searchParams ? (await searchParams).purpose : undefined
+  const initialPurpose = purpose === "kuendigung" || purpose === "tarifwechsel" || purpose === "auskunft" ? purpose : undefined
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(localizedLoginPath(locale, `/${locale}/konto/vollmacht`))
@@ -40,6 +46,7 @@ export default async function VollmachtCenterPage() {
         documentsUnavailable={Boolean(documentsResult.error)}
         emailConnection={emailConnection}
         profilePrefill={profilePrefill}
+        initialPurpose={initialPurpose}
       />
     </WorkspacePage>
   )

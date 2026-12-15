@@ -23,7 +23,7 @@ export const kintexModules = [
 // the admin sidebar — two rails on one page.
 export function isKintexWorkspacePath(pathname: string) {
   const path = stripLocale(pathname)
-  return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa"]
+  return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa", "/onboarding"]
     .some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 

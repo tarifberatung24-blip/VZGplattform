@@ -22,7 +22,7 @@ function makeCases(stored: Stored[]): CaseEngineRepository {
         caseId: CASE, module: "general", caseStatus: "collecting_data", title: "Jobcenter", intent: "explanation",
         institution: null, deadline: null, conversationLocale: "bg", outputLocale: "de", confirmedFacts: [],
         unconfirmedFacts: [], missingFactKeys: [], unconfirmedCriticalFactKeys: [], draftSummaries: [],
-        documentCount: 0, documentIds: [], empty: true,
+        documentCount: 0, documentIds: [], empty: true, servicePriorities: [], serviceNeedText: null,
       } satisfies CaseContext,
       error: null,
     }),

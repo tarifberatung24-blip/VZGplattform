@@ -293,3 +293,39 @@ describe("serializeCaseContext", () => {
     expect(serialized).not.toContain(baseCase.id)
   })
 })
+
+describe("onboarding service preferences in the case context", () => {
+  it("includes only the service priorities and need text", () => {
+    const context = buildCaseContext({
+      case: baseCase,
+      facts: [],
+      missing: null,
+      drafts: [],
+      approvedDraftIds: [],
+      documentCount: 0,
+      servicePriorities: ["contracts", "steuer"],
+      serviceNeedText: "  Vertrag kündigen und Steuer prüfen  ",
+    })
+    expect(context.servicePriorities).toEqual(["contracts", "steuer"])
+    expect(context.serviceNeedText).toBe("Vertrag kündigen und Steuer prüfen")
+    const payload = JSON.parse(serializeCaseContext(context))
+    expect(payload.service_priorities).toEqual(["contracts", "steuer"])
+    expect(payload.service_need_text).toBe("Vertrag kündigen und Steuer prüfen")
+    expect(serializeCaseContext(context)).not.toContain(baseCase.ownerId)
+  })
+
+  it("limits priorities to four and leaves absent preferences empty", () => {
+    const context = buildCaseContext({
+      case: baseCase,
+      facts: [],
+      missing: null,
+      drafts: [],
+      approvedDraftIds: [],
+      documentCount: 0,
+      servicePriorities: ["a", "b", "c", "d", "e"],
+      serviceNeedText: "   ",
+    })
+    expect(context.servicePriorities).toEqual(["a", "b", "c", "d"])
+    expect(context.serviceNeedText).toBeNull()
+  })
+})

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 import { ChatDashboard, type ChatDashboardProps } from "./chat-dashboard"
 import { LanguageProvider } from "@/lib/i18n/language-context"
 import { getDictionary } from "@/lib/i18n/dictionaries"
+import { firstTaskUiCopy } from "@/lib/onboarding/first-task"
 
 const de = getDictionary("de")
 const bg = getDictionary("bg")
@@ -31,6 +32,15 @@ describe("ChatDashboard", () => {
     expect(html).toContain(`aria-label="${de.chat.send}"`)
     expect(html).toContain('role="log"')
     expect(html).toContain(`${de.dashboard.greeting}, Ana`)
+  })
+
+  it("starts directly with the first onboarding task and its needed data", () => {
+    const html = render({ startServiceId: "contracts" })
+    expect(html).toContain(firstTaskUiCopy.de.taskEyebrow)
+    expect(html).toContain("Fotografiere oder lade den Vertrag hoch.")
+    expect(html).toContain("Vertragsnummer")
+    expect(html).toContain(firstTaskUiCopy.de.camera)
+    expect(html).toContain(firstTaskUiCopy.de.upload)
   })
 
   it("shows the stored conversation of an opened case, answer included", () => {

@@ -44,6 +44,19 @@ describe("patch_missing", () => {
   })
 })
 
+describe("patch_task", () => {
+  const task: ChatItem = {
+    id: "t1", kind: "task", serviceId: "contracts", initialMessage: "x", neededData: [],
+    uploadKind: "contract", phase: "prompt", filename: null, documentId: null, fields: null,
+    holderName: null, holderDiffers: false, holderAcknowledged: false, failure: null,
+  }
+
+  it("patches only the named task", () => {
+    const state = chatReducer({ items: [task] }, { type: "patch_task", id: "t1", patch: { phase: "reading", documentId: "d1" } })
+    expect(state.items[0]).toMatchObject({ phase: "reading", documentId: "d1" })
+  })
+})
+
 describe("isRunActive", () => {
   it("polls only while the engine may still change the run itself", () => {
     expect(isRunActive("queued")).toBe(true)

@@ -22,7 +22,6 @@ export const legacyRedirects: Readonly<Record<string, string>> = {
   // `/assistant` itself now lands on the chat (see ./chat-first), so go there directly.
   "/protected/home-office": "/dashboard",
   "/protected/security": "/konto/sicherheit",
-  "/onboarding/language": "/onboarding/profile",
   // Chat-first consumer dashboard: former consumer screens land on the chat.
   ...chatFirstRedirects,
 }

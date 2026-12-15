@@ -54,7 +54,7 @@ function isKnownLocalizedPath(pathname: string) {
   // Same reason as the guide slugs: the template page cannot set the status once the
   // layout has begun streaming, so an unknown letter is rejected here and answered 404.
   if (segments[0] === "vorlagen" && segments.length === 2 && isVorlageSlug(segments[1])) return true
-  if (segments[0] === "onboarding" && ["profile", "email", "tour", "finish"].includes(segments[1] ?? "")) return true
+  if (segments[0] === "onboarding" && ["language", "services", "profile", "email", "tour", "finish"].includes(segments[1] ?? "")) return true
   return false
 }
 

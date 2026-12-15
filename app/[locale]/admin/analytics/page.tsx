@@ -5,6 +5,7 @@ import { AnalyticsView } from "@/components/admin/analytics-view"
 import { getAdmin } from "@/lib/admin/access"
 import { toAdminLocale } from "@/lib/admin/locale"
 import { loadAnalytics } from "@/lib/admin/analytics"
+import { loadOnboardingServiceStats } from "@/lib/admin/onboarding-analytics"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { robots: { index: false, follow: false } }
@@ -16,6 +17,6 @@ export default async function AdminAnalyticsPage({ params }: Props) {
   if (locale !== "bg" && locale !== "de") notFound()
   const admin = await getAdmin()
   if (!admin) notFound()
-  const data = await loadAnalytics(admin)
-  return <AnalyticsView locale={toAdminLocale(locale)} data={data} />
+  const [data, onboarding] = await Promise.all([loadAnalytics(admin), loadOnboardingServiceStats(admin)])
+  return <AnalyticsView locale={toAdminLocale(locale)} data={data} onboarding={onboarding} />
 }

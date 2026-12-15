@@ -7,6 +7,7 @@
  */
 
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
+import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
 import type { LetterFailure } from "./letter-turn"
 
 export type LetterPhase = "uploading" | "reading" | "ready" | "failed"
@@ -39,8 +40,26 @@ export type ChatItem =
       busy: boolean
       done: boolean
     }
+  /** The first task opened by onboarding, with its upload and extracted data. */
+  | {
+      id: string
+      kind: "task"
+      serviceId: string
+      initialMessage: string
+      neededData: string[]
+      uploadKind: "contract" | "document" | "bill" | null
+      phase: "prompt" | "uploading" | "reading" | "ready" | "failed"
+      filename: string | null
+      documentId: string | null
+      fields: ContractExtractedData | null
+      holderName: string | null
+      holderDiffers: boolean
+      holderAcknowledged: boolean
+      failure: string | null
+    }
 
 export type MissingItem = Extract<ChatItem, { kind: "missing" }>
+export type TaskItem = Extract<ChatItem, { kind: "task" }>
 
 export type ChatState = { items: ChatItem[] }
 
@@ -48,6 +67,7 @@ export type ChatAction =
   | { type: "add"; item: ChatItem }
   | { type: "patch_letter"; id: string; patch: Partial<Omit<Extract<ChatItem, { kind: "letter" }>, "id" | "kind">> }
   | { type: "patch_missing"; id: string; patch: Partial<Pick<MissingItem, "keys" | "busy" | "done">> }
+  | { type: "patch_task"; id: string; patch: Partial<Omit<TaskItem, "id" | "kind">> }
   | { type: "set_run"; runId: string; patch: Partial<Pick<Extract<ChatItem, { kind: "run" }>, "status" | "busy">> }
 
 export const initialChatState: ChatState = { items: [] }
@@ -63,6 +83,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case "patch_missing":
       return {
         items: state.items.map((item) => (item.kind === "missing" && item.id === action.id ? { ...item, ...action.patch } : item)),
+      }
+    case "patch_task":
+      return {
+        items: state.items.map((item) => (item.kind === "task" && item.id === action.id ? { ...item, ...action.patch } : item)),
       }
     case "set_run":
       return {

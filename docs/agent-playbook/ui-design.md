@@ -71,3 +71,11 @@
 1. Are you using components from `components/ui/desk.tsx`?
 2. Is the main screen limited to the few actions the user needs?
 3. Is all text in `messages/de.json` and `messages/bg.json`, short, and in the right language?
+
+## Lesson: new onboarding steps live inside the glass workspace (2026-12-15)
+- Onboarding is part of the authenticated workspace: `isKintexWorkspacePath` includes `/onboarding`,
+  so `WorkspaceShell` supplies the `.horizon-light` tokens and the glass shell just like the dashboard.
+- New onboarding screens (language, service priorities) use `GlassCard`, `glassSurface`, `Badge` and
+  `PillButton` from `components/ui/desk.tsx`; no `.paper`, hex colours or separate card style.
+- Every service offered in onboarding comes from `lib/navigation/service-catalog.ts` and has a chat
+  start in `lib/onboarding/first-task.ts`, so onboarding and chat cannot drift apart.

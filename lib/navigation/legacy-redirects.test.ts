@@ -27,7 +27,7 @@ describe("N7 legacy redirects", () => {
     expect(legacyRedirectTarget("/bg/tarife")).toBe("/versicherungen")
     expect(legacyRedirectTarget("/de/protected/home-office")).toBe("/dashboard")
     expect(legacyRedirectTarget("/bg/protected/security")).toBe("/konto/sicherheit")
-    expect(legacyRedirectTarget("/de/onboarding/language")).toBe("/onboarding/profile")
+    expect(legacyRedirectTarget("/de/onboarding/language")).toBeNull()
   })
 
   it("works without a locale prefix, which the proxy adds", () => {
