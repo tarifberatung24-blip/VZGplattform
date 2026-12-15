@@ -48,6 +48,12 @@ describe("chatTurnSchema", () => {
   it("rejects a case id that is not a uuid", () => {
     expect(chatTurnSchema.safeParse({ message: "x", caseId: "../../etc" }).success).toBe(false)
   })
+
+  it("keeps a known onboarding service id and ignores an unknown one", () => {
+    expect(chatTurnSchema.parse({ message: "x", serviceId: "documents" }).serviceId).toBe("documents")
+    expect(chatTurnSchema.parse({ message: "x", serviceId: "nope" }).serviceId).toBeUndefined()
+    expect(chatTurnSchema.safeParse({ message: "x", serviceId: "x".repeat(41) }).success).toBe(false)
+  })
 })
 
 describe("chat helpers", () => {
@@ -80,6 +86,18 @@ describe("startChatTurn", () => {
     expect(result).toMatchObject({ ok: true, status: "run", caseId: CASE_ID, duplicate: false, messageFiled: true })
   })
 
+  it("maps an onboarding service to its case module when opening the conversation", async () => {
+    const d = deps()
+    await startChatTurn({ message: "Meine Steuer", serviceId: "steuer" }, d.value)
+    expect(d.createCase).toHaveBeenCalledWith(expect.objectContaining({ module: "steuererklaerung", intent: "explanation" }))
+  })
+
+  it("falls back to general for an unknown service id", async () => {
+    const d = deps()
+    await startChatTurn({ message: "Hallo", serviceId: "not-a-service" }, d.value)
+    expect(d.createCase).toHaveBeenCalledWith(expect.objectContaining({ module: "general", intent: "explanation" }))
+  })
+
   it("continues an existing conversation without opening a second case", async () => {
     const d = deps()
     const result = await startChatTurn({ message: "Und danach?", caseId: CASE_ID }, d.value)
@@ -87,6 +105,13 @@ describe("startChatTurn", () => {
     expect(d.createCase).not.toHaveBeenCalled()
     expect(d.createRun).toHaveBeenCalledWith(expect.objectContaining({ caseId: CASE_ID, locale: "bg" }))
     expect(result).toMatchObject({ ok: true, caseId: CASE_ID })
+  })
+
+  it("ignores serviceId when continuing an existing case", async () => {
+    const d = deps()
+    await startChatTurn({ message: "Weiter", caseId: CASE_ID, serviceId: "documents" }, d.value)
+    expect(d.createCase).not.toHaveBeenCalled()
+    expect(d.createRun).toHaveBeenCalledWith(expect.objectContaining({ caseId: CASE_ID }))
   })
 
   it("reports a foreign or missing case as CASE_NOT_FOUND and files nothing", async () => {

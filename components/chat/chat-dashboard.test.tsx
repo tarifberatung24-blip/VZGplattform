@@ -43,6 +43,16 @@ describe("ChatDashboard", () => {
     expect(html).toContain(firstTaskUiCopy.de.upload)
   })
 
+  it("shows the email generator with recipient pills and a description field", () => {
+    const html = render({ startServiceId: "email-generator" }, "bg")
+    for (const recipient of ["Finanzamt", "Jobcenter", "Familienkasse", "Health Insurance", "Other"]) {
+      expect(html).toContain(recipient)
+    }
+    expect(html).toContain("<textarea")
+    expect(html).toContain(bg.chat.emailGenerator.descriptionPlaceholder)
+    expect(html).toContain(bg.chat.emailGenerator.generate)
+  })
+
   it("shows the stored conversation of an opened case, answer included", () => {
     const html = render({
       initialCase: { id: "c1", title: "Jobcenter" },

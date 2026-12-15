@@ -23,6 +23,7 @@ import { chatReducer, initialChatState, isRunActive, type ChatItem, type Missing
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
+import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 
 export type ChatDashboardProps = {
   firstName?: string | null
@@ -44,6 +45,7 @@ const ACCEPT = "application/pdf,image/jpeg,image/png"
 // Image-only, so Android Chrome opens the rear camera instead of a file chooser.
 const CAMERA_ACCEPT = "image/jpeg,image/png"
 const POLL_MS = 6000
+const EMAIL_RECIPIENTS: readonly Recipient[] = ["Finanzamt", "Jobcenter", "Familienkasse", "Health Insurance", "Other"]
 
 const urgencyTone: Record<Urgency, BadgeTone> = { high: "negative", medium: "accent", low: "positive" }
 
@@ -90,6 +92,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
   const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
+  const serviceIdRef = useRef<string | null>(startServiceId)
   const taskTargetRef = useRef<string | null>(null)
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
@@ -260,6 +263,8 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
   /** One turn to the chat route. Returns whether the engine took it, or the server wants data first. */
   async function postTurn(message: string, clientTurnId: string, options: { fields?: Record<string, string>; missingId?: string } = {}) {
     try {
+      const serviceId = caseIdRef.current ? null : serviceIdRef.current
+      serviceIdRef.current = null
       const response = await fetch("/api/horizon/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -267,6 +272,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
           message,
           locale,
           clientTurnId,
+          ...(serviceId ? { serviceId } : {}),
           ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}),
           ...(options.fields ? { fields: options.fields } : {}),
         }),
@@ -457,6 +463,8 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
             onDecide={decide}
             onRefresh={refreshRun}
             onAnswer={answerMissing}
+            getCaseId={() => caseIdRef.current}
+            onCaseId={rememberCase}
             onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
             onTaskScan={(taskId) => {
               taskTargetRef.current = taskId
@@ -614,6 +622,8 @@ function ChatBubble({
   onDecide,
   onRefresh,
   onAnswer,
+  getCaseId,
+  onCaseId,
   onContractFile,
   onTaskScan,
   onTaskAcknowledge,
@@ -623,6 +633,8 @@ function ChatBubble({
   onDecide: (runId: string, decision: "approve" | "reject") => void
   onRefresh: (runId: string) => void
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
+  getCaseId: () => string | null
+  onCaseId: (caseId: string) => void
   onContractFile: (taskId: string, file: File) => void
   onTaskScan: (taskId: string) => void
   onTaskAcknowledge: (taskId: string) => void
@@ -647,7 +659,16 @@ function ChatBubble({
   }
 
   if (item.kind === "task") {
-    return <TaskCard item={item} onFile={onContractFile} onScan={onTaskScan} onAcknowledge={onTaskAcknowledge} />
+    return (
+      <TaskCard
+        item={item}
+        getCaseId={getCaseId}
+        onCaseId={onCaseId}
+        onFile={onContractFile}
+        onScan={onTaskScan}
+        onAcknowledge={onTaskAcknowledge}
+      />
+    )
   }
 
   if (item.kind === "letter") {
@@ -723,11 +744,15 @@ function ChatBubble({
 /** The onboarding first task: asks for its data, runs the existing upload/scanner and shows what was found. */
 function TaskCard({
   item,
+  getCaseId,
+  onCaseId,
   onFile,
   onScan,
   onAcknowledge,
 }: {
   item: TaskItem
+  getCaseId: () => string | null
+  onCaseId: (caseId: string) => void
   onFile: (taskId: string, file: File) => void
   onScan: (taskId: string) => void
   onAcknowledge: (taskId: string) => void
@@ -735,6 +760,9 @@ function TaskCard({
   const { locale, t } = useLanguage()
   const ui = firstTaskUiCopy[locale]
   const copy = t.chat
+  if (item.serviceId === "email-generator") {
+    return <EmailGeneratorTask item={item} getCaseId={getCaseId} onCaseId={onCaseId} />
+  }
   const isContract = item.uploadKind === "contract"
   const busy = item.phase === "uploading" || item.phase === "reading"
   const rows: Array<[string, string | null]> = item.fields
@@ -833,6 +861,148 @@ function TaskCard({
         </>
       ) : null}
     </GlassCard>
+  )
+}
+
+/** The email-generator first task: recipient + description, using the existing generator API. */
+function EmailGeneratorTask({
+  item,
+  getCaseId,
+  onCaseId,
+}: {
+  item: TaskItem
+  getCaseId: () => string | null
+  onCaseId: (caseId: string) => void
+}) {
+  const { locale, t } = useLanguage()
+  const ui = firstTaskUiCopy[locale]
+  const copy = t.chat
+  const eg = copy.emailGenerator
+  const [recipient, setRecipient] = useState<Recipient>("Finanzamt")
+  const [description, setDescription] = useState("")
+  const [output, setOutput] = useState<null | { loading: true } | LetterResult>(null)
+  const [copied, setCopied] = useState(false)
+
+  const loading = output !== null && "loading" in output
+  const result = output && !("loading" in output) && !("error" in output) ? output : null
+  const errorCode = output && !("loading" in output) && "error" in output ? output.code : undefined
+  const errorMessage = errorCode === "AUTHENTICATION_REQUIRED"
+    ? copy.errors.AUTHENTICATION_REQUIRED
+    : errorCode === "RATE_LIMITED"
+      ? copy.errors.RATE_LIMITED
+      : eg.error
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const trimmed = description.trim()
+    if (!trimmed || loading) return
+    setOutput({ loading: true })
+    setCopied(false)
+    try {
+      const letter = await requestLetter({ description: trimmed, recipient, locale, caseId: getCaseId() })
+      setOutput(letter)
+      if (!("error" in letter) && letter.caseId) onCaseId(letter.caseId)
+    } catch {
+      setOutput({ error: true })
+    }
+  }
+
+  const copyGerman = async () => {
+    if (!result?.german) return
+    try {
+      await navigator.clipboard.writeText(result.german)
+      setCopied(true)
+    } catch {
+      // Clipboard access can be refused; the text stays selectable on screen.
+    }
+  }
+
+  const downloadGerman = () => {
+    if (!result?.german) return
+    const blob = new Blob([result.german], { type: "text/plain;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = "brief.txt"
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="flex max-w-[95%] flex-col gap-3 self-start">
+      <GlassCard hover={false} className="space-y-3 rounded-bl-md p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent)]">{ui.taskEyebrow}</p>
+        <p className="text-sm font-medium text-[color:var(--text)]">{item.initialMessage}</p>
+        <div>
+          <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {item.neededData.map((entry) => (
+              <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+                {entry}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <form onSubmit={submit} className="space-y-3">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[color:var(--text-muted)]">{eg.recipientLabel}</p>
+            <div className="flex flex-wrap gap-2">
+              {EMAIL_RECIPIENTS.map((value) => (
+                <PillButton
+                  key={value}
+                  type="button"
+                  variant={recipient === value ? "accent" : "glass"}
+                  aria-pressed={recipient === value}
+                  disabled={loading}
+                  onClick={() => setRecipient(value)}
+                  className="min-h-10 px-3 text-xs sm:text-sm"
+                >
+                  {value}
+                </PillButton>
+              ))}
+            </div>
+          </div>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[color:var(--text-muted)]">{eg.descriptionLabel}</span>
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              required
+              rows={4}
+              maxLength={4000}
+              disabled={loading}
+              placeholder={eg.descriptionPlaceholder}
+              className="min-h-28 w-full resize-none rounded-2xl border border-white/60 bg-white/70 px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+            />
+          </label>
+          {loading ? (
+            <p role="status" className="text-sm text-[color:var(--text-muted)]">{eg.generating}</p>
+          ) : null}
+          {output && !loading && "error" in output ? (
+            <p role="alert" className="text-sm text-destructive">{errorMessage}</p>
+          ) : null}
+          <PillButton type="submit" variant="accent" disabled={loading || !description.trim()}>{eg.generate}</PillButton>
+        </form>
+      </GlassCard>
+      {result ? (
+        <GlassCard hover={false} className="space-y-3 rounded-bl-md p-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[color:var(--text)]">{eg.germanVersion}</h3>
+            <pre lang="de" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-white/60 bg-white/50 px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.german}</pre>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[color:var(--text)]">{eg.bulgarianVersion}</h3>
+            <pre lang="bg" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-white/60 bg-white/50 px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.bulgarian}</pre>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <PillButton variant="glass" onClick={() => void copyGerman()}>{copied ? eg.copied : eg.copy}</PillButton>
+            <PillButton variant="glass" onClick={downloadGerman}>{eg.downloadTxt}</PillButton>
+          </div>
+        </GlassCard>
+      ) : null}
+    </div>
   )
 }
 

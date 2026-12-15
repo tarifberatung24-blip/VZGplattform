@@ -1140,7 +1140,20 @@
       "overview": "Übersicht"
     },
     "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 oder 📷 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf.",
-    "thinking": "Ich denke nach …"
+    "thinking": "Ich denke nach …",
+    "emailGenerator": {
+      "recipientLabel": "Empfänger",
+      "descriptionLabel": "Was soll im Brief stehen?",
+      "descriptionPlaceholder": "Beschreibe kurz die Situation und was du fragen oder beantragen möchtest...",
+      "generate": "Brief generieren",
+      "generating": "Brief wird generiert...",
+      "germanVersion": "Deutsche Version",
+      "bulgarianVersion": "Bulgarische Übersetzung",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "downloadTxt": "Als .txt herunterladen",
+      "error": "Der Brief konnte nicht erstellt werden. Versuche es gleich noch einmal."
+    }
   },
   "letterInbox": {
     "title": "Deine Briefe",

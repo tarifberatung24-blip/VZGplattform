@@ -21,7 +21,9 @@ import { z } from "zod"
 import type { AgentRun, EngineResult } from "@/lib/horizon/agent-runs/contract"
 import type { Case, CaseMessage, MissingInformation } from "@/lib/horizon/case/contract"
 import type { NewCaseInput, NewFactInput, RepoResult } from "@/lib/horizon/case/repository"
+import { isOnboardingServiceId } from "@/lib/navigation/service-catalog"
 import { sanitizeFieldAnswers } from "./fields"
+import { serviceCaseMapping } from "./service-case-map"
 
 export const CHAT_MESSAGE_MAX = 2000
 const CASE_TITLE_MAX = 60
@@ -32,6 +34,13 @@ export const chatTurnSchema = z
     message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX),
     /** Continue an existing conversation. Validated against the owner's own cases. */
     caseId: z.string().trim().uuid().optional(),
+    /** The onboarding service that opened this conversation; unknown ids are ignored. */
+    serviceId: z
+      .string()
+      .trim()
+      .max(40)
+      .optional()
+      .transform((value) => (value && isOnboardingServiceId(value) ? value : undefined)),
     locale: z.enum(["bg", "de"]).optional(),
     /** Client-generated id of this send; makes a double submit one run. */
     clientTurnId: z.string().trim().uuid().optional(),
@@ -113,12 +122,14 @@ export async function startChatTurn(input: ChatTurnInput, deps: ChatTurnDeps): P
     if (owned.error || !owned.data) return { ok: false, code: "CASE_NOT_FOUND" }
     caseId = owned.data.id
   } else {
-    // The first message opens the conversation. `general` is the module for work
-    // that belongs to no specific procedure; the Conductor still plans from the text.
+    // The first message opens the conversation. A service chosen in onboarding
+    // picks its existing case module; everything else stays `general` and the
+    // Conductor still plans from the text.
+    const mapped = serviceCaseMapping(input.serviceId)
     const created = await deps.cases.createCase({
       title: chatCaseTitle(message),
-      module: "general",
-      intent: "explanation",
+      module: mapped.module,
+      intent: mapped.intent,
       uiLocale: locale,
       conversationLocale: locale,
     })
