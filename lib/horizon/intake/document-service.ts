@@ -1,6 +1,7 @@
 import "server-only"
 
 import { randomUUID } from "node:crypto"
+import { serviceCaseMapping } from "@/lib/chat/service-case-map"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { createAdminClient } from "@/lib/office/supabase/admin"
 import {
@@ -11,8 +12,10 @@ import {
 } from "./document"
 
 export type DocumentIntakeState = {
-  error: CaseDocumentFailureCode | "missing_case" | "missing_file" | null
+  error: CaseDocumentFailureCode | "missing_case" | "missing_file" | "CASE_UNAVAILABLE" | null
   ok: boolean
+  caseId?: string
+  documentId?: string
 }
 
 const CASE_DOCUMENT_BUCKET = "source-documents"
@@ -27,8 +30,13 @@ export async function saveDocumentIntake(input: {
   caseId: unknown
   kind: unknown
   file: unknown
+  createCaseIfMissing?: boolean
+  serviceId?: unknown
+  locale?: unknown
+  title?: unknown
 }): Promise<DocumentIntakeState> {
-  if (typeof input.caseId !== "string" || input.caseId.length === 0) {
+  const rawCaseId = typeof input.caseId === "string" && input.caseId.length > 0 ? input.caseId : null
+  if (!rawCaseId && !input.createCaseIfMissing) {
     return { error: "missing_case", ok: false }
   }
   if (!(input.file instanceof File)) return { error: "missing_file", ok: false }
@@ -36,11 +44,34 @@ export async function saveDocumentIntake(input: {
   const engine = await createCaseEngine()
   if (!engine.repository || !engine.userId) return { error: "UNAUTHORIZED", ok: false }
 
-  const owned = await engine.repository.getMine(input.caseId)
-  if (owned.error || !owned.data) return { error: "CASE_NOT_FOUND", ok: false }
+  let caseId: string
+  if (rawCaseId) {
+    const owned = await engine.repository.getMine(rawCaseId)
+    if (owned.error || !owned.data) return { error: "CASE_NOT_FOUND", ok: false }
+    caseId = owned.data.id
+  } else {
+    caseId = ""
+  }
 
   const validated = await validateCaseDocumentFile(input.file)
   if (!validated.ok) return { error: validated.code, ok: false }
+
+  if (!caseId) {
+    const mapping = serviceCaseMapping(typeof input.serviceId === "string" ? input.serviceId : null)
+    const locale = input.locale === "de" ? "de" : "bg"
+    const title = typeof input.title === "string" && input.title.trim()
+      ? input.title.trim().slice(0, 80)
+      : validated.value.name.slice(0, 80)
+    const created = await engine.repository.createCase({
+      title,
+      module: mapping.module,
+      intent: mapping.intent,
+      uiLocale: locale,
+      conversationLocale: locale,
+    })
+    if (created.error || !created.data) return { error: "CASE_UNAVAILABLE", ok: false }
+    caseId = created.data.id
+  }
 
   const admin = createAdminClient()
   if (!admin) return { error: "STORAGE_NOT_CONFIGURED", ok: false }
@@ -48,17 +79,17 @@ export async function saveDocumentIntake(input: {
   const documentId = randomUUID()
   const path = caseDocumentStoragePath({
     ownerId: engine.userId,
-    caseId: input.caseId,
+    caseId,
     documentId,
     fileName: validated.value.name,
   })
   const uploaded = await admin.storage
     .from(CASE_DOCUMENT_BUCKET)
     .upload(path, input.file, { contentType: validated.value.mime, upsert: false })
-  if (uploaded.error) return { error: "UPLOAD_FAILED", ok: false }
+  if (uploaded.error) return { error: "UPLOAD_FAILED", ok: false, caseId }
 
   const inserted = await engine.repository.attachSourceDocument({
-    caseId: input.caseId,
+    caseId,
     path,
     mime: validated.value.mime,
     sizeBytes: validated.value.sizeBytes,
@@ -67,10 +98,10 @@ export async function saveDocumentIntake(input: {
 
   if (inserted.error || !inserted.data) {
     await admin.storage.from(CASE_DOCUMENT_BUCKET).remove([path])
-    return { error: "UPLOAD_FAILED", ok: false }
+    return { error: "UPLOAD_FAILED", ok: false, caseId }
   }
 
-  const audited = await engine.repository.appendAudit(input.caseId, "document_intake_added", {
+  const audited = await engine.repository.appendAudit(caseId, "document_intake_added", {
     document_id: inserted.data.id,
     input_type: classifyCaseDocumentKind(input.kind, validated.value.mime),
     mime: validated.value.mime,
@@ -80,10 +111,10 @@ export async function saveDocumentIntake(input: {
   if (audited.error) {
     await admin.storage.from(CASE_DOCUMENT_BUCKET).remove([path])
     await admin.from("source_documents").delete().eq("id", inserted.data.id).eq("owner_id", engine.userId)
-    return { error: "UPLOAD_FAILED", ok: false }
+    return { error: "UPLOAD_FAILED", ok: false, caseId }
   }
 
-  return { error: null, ok: true }
+  return { error: null, ok: true, caseId, documentId: inserted.data.id }
 }
 
 async function computeSha256(file: File): Promise<string> {

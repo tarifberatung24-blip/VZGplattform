@@ -19,9 +19,13 @@ import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
-import { chatSteps, classifyExplainResponse, mentionsLetter } from "@/lib/chat/letter-turn"
-import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
+import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
+import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
+import { routeDocument } from "@/lib/chat/document-router"
+import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
+import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
+import { SCHUFA_CATEGORY_LABEL, type SchufaCategory, type SchufaPlan } from "@/lib/schufa/plan"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
@@ -127,6 +131,7 @@ export function ChatDashboard({
   const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
   const serviceIdRef = useRef<string | null>(startServiceId)
   const taskTargetRef = useRef<string | null>(null)
+  const documentFilesRef = useRef<Map<string, File>>(new Map())
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
   const claimStatus = useClaimRequest(claimRequestId, locale)
@@ -199,12 +204,64 @@ export function ChatDashboard({
   const busy = sending || state.items.some(
     (item) =>
       (item.kind === "letter" && (item.phase === "uploading" || item.phase === "reading")) ||
+      (item.kind === "document" && (item.phase === "uploading" || item.phase === "reading")) ||
       (item.kind === "task" && (item.phase === "uploading" || item.phase === "reading")),
   )
 
+  async function attachToCase(file: File): Promise<string | null> {
+    const form = new FormData()
+    form.append("file", file)
+    form.append("kind", file.type === "application/pdf" ? "pdf" : "photo")
+    form.append("locale", locale)
+    if (caseIdRef.current) form.append("caseId", caseIdRef.current)
+    if (startServiceId) form.append("serviceId", startServiceId)
+    form.append("title", file.name)
+    const url = `/api/horizon/cases/${caseIdRef.current ?? "new"}/documents`
+    const response = await fetch(url, { method: "POST", body: form })
+    const payload = asJson(await response.json().catch(() => null))
+    if (response.ok && payload.ok === true && typeof payload.caseId === "string") {
+      rememberCase(payload.caseId)
+      return payload.caseId
+    }
+    return typeof payload.caseId === "string" ? payload.caseId : null
+  }
+
+  async function routeDocumentItem(id: string, file: File, documentId: string, kind?: DocumentKind) {
+    dispatch({
+      type: "patch_document",
+      id,
+      patch: { documentId, phase: "reading", failure: null, result: null, ...(kind ? { documentKind: kind } : {}) },
+    })
+    try {
+      const outcome = await routeDocument({
+        file,
+        documentId,
+        locale,
+        caseId: caseIdRef.current,
+        serviceId: startServiceId,
+        kind,
+        attach: kind
+          ? undefined
+          : async (input) => {
+              const caseId = await attachToCase(input.file)
+              return { ok: Boolean(caseId), caseId: caseId ?? undefined, error: caseId ? null : "UPLOAD_FAILED" }
+            },
+      })
+      if (outcome.caseId) rememberCase(outcome.caseId)
+      if (!outcome.ok) {
+        dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: outcome.code, documentKind: outcome.kind } })
+        return
+      }
+      dispatch({ type: "patch_document", id, patch: { phase: "ready", documentKind: outcome.kind, result: outcome.data, failure: null } })
+    } catch {
+      dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "unavailable" } })
+    }
+  }
+
   async function sendFile(file: File) {
     const id = nextId()
-    add({ id, kind: "letter", filename: file.name, documentId: null, phase: "uploading", result: null, failure: null, uploadCode: null })
+    documentFilesRef.current.set(id, file)
+    add({ id, kind: "document", filename: file.name, documentId: null, phase: "uploading", documentKind: null, result: null, failure: null, uploadCode: null })
     try {
       const form = new FormData()
       form.append("file", file)
@@ -212,42 +269,20 @@ export function ChatDashboard({
       const uploaded = asJson(await upload.json().catch(() => null))
       const document = asJson(uploaded.document)
       if (!upload.ok || typeof document.id !== "string") {
-        dispatch({ type: "patch_letter", id, patch: { phase: "failed", failure: "upload", uploadCode: typeof uploaded.code === "string" ? uploaded.code : null } })
+        dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "upload", uploadCode: typeof uploaded.code === "string" ? uploaded.code : null } })
         return
       }
-      dispatch({ type: "patch_letter", id, patch: { documentId: document.id, phase: "reading" } })
-      const explained = await fetch("/api/documents/explain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: document.id, locale }),
-      })
-      const outcome = classifyExplainResponse(explained.status, await explained.json().catch(() => null))
-      // File the answer in the conversation (a new case when there is none yet), so it
-      // survives a reload and the assistant knows the letter in the next question.
-      if (outcome.kind === "ready") await fileLetter(document.id)
-      dispatch(
-        outcome.kind === "ready"
-          ? { type: "patch_letter", id, patch: { phase: "ready", result: outcome.result, suggestedRecipient: outcome.suggestedRecipient } }
-          : { type: "patch_letter", id, patch: { phase: "failed", failure: outcome.failure } },
-      )
+      await routeDocumentItem(id, file, document.id)
     } catch {
-      dispatch({ type: "patch_letter", id, patch: { phase: "failed", failure: "unavailable" } })
+      dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "unavailable" } })
     }
   }
 
-  /** Best effort: the explanation is already on screen, so a failure here loses nothing the user sees. */
-  async function fileLetter(documentId: string) {
-    try {
-      const response = await fetch("/api/horizon/chat/letter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId, locale, ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}) }),
-      })
-      const payload = asJson(await response.json().catch(() => null))
-      if (typeof payload.caseId === "string") rememberCase(payload.caseId)
-    } catch {
-      // The next question simply opens its own conversation.
-    }
+  async function rerouteDocument(id: string, kind: DocumentKind) {
+    const file = documentFilesRef.current.get(id)
+    const item = state.items.find((entry): entry is DocumentItem => entry.kind === "document" && entry.id === id)
+    if (!file || !item?.documentId) return
+    await routeDocumentItem(id, file, item.documentId, kind)
   }
 
   async function uploadContractTask(taskId: string, file: File) {
@@ -267,6 +302,7 @@ export function ChatDashboard({
         return
       }
       dispatch({ type: "patch_task", id: taskId, patch: { phase: "reading", documentId: document.id } })
+      await attachToCase(file)
       const response = await fetch("/api/horizon/onboarding/contract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -532,6 +568,8 @@ export function ChatDashboard({
             onAnswer={answerMissing}
             getCaseId={() => caseIdRef.current}
             onCaseId={rememberCase}
+            onDocumentReroute={(id, kind) => void rerouteDocument(id, kind)}
+            onDocumentFile={(file) => void sendFile(file)}
             onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
             onTaskScan={(taskId) => {
               taskTargetRef.current = taskId
@@ -693,6 +731,8 @@ function ChatBubble({
   onAnswer,
   getCaseId,
   onCaseId,
+  onDocumentReroute,
+  onDocumentFile,
   onContractFile,
   onTaskScan,
   onTaskAcknowledge,
@@ -706,6 +746,8 @@ function ChatBubble({
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
   getCaseId: () => string | null
   onCaseId: (caseId: string) => void
+  onDocumentReroute: (id: string, kind: DocumentKind) => void
+  onDocumentFile: (file: File) => void
   onContractFile: (taskId: string, file: File) => void
   onTaskScan: (taskId: string) => void
   onTaskAcknowledge: (taskId: string) => void
@@ -737,11 +779,16 @@ function ChatBubble({
         connectHref={connectHref}
         getCaseId={getCaseId}
         onCaseId={onCaseId}
+        onDocumentFile={onDocumentFile}
         onFile={onContractFile}
         onScan={onTaskScan}
         onAcknowledge={onTaskAcknowledge}
       />
     )
+  }
+
+  if (item.kind === "document") {
+    return <DocumentCard item={item} gmailConnected={gmailConnected} onReroute={onDocumentReroute} />
   }
 
   if (item.kind === "letter") {
@@ -821,6 +868,7 @@ function TaskCard({
   connectHref,
   getCaseId,
   onCaseId,
+  onDocumentFile,
   onFile,
   onScan,
   onAcknowledge,
@@ -830,6 +878,7 @@ function TaskCard({
   connectHref: string
   getCaseId: () => string | null
   onCaseId: (caseId: string) => void
+  onDocumentFile: (file: File) => void
   onFile: (taskId: string, file: File) => void
   onScan: (taskId: string) => void
   onAcknowledge: (taskId: string) => void
@@ -843,19 +892,11 @@ function TaskCard({
   if (item.serviceId === "email") {
     return <EmailConnectTask item={item} connection={emailConnection} connectHref={connectHref} />
   }
+  if (item.serviceId === "documents") {
+    return <DocumentsTaskCard item={item} onFile={onDocumentFile} />
+  }
   const isContract = item.uploadKind === "contract"
   const busy = item.phase === "uploading" || item.phase === "reading"
-  const rows: Array<[string, string | null]> = item.fields
-    ? [
-        [ui.provider, item.fields.provider],
-        [ui.contractNumber, item.fields.contractNumber],
-        [ui.startDate, item.fields.startDate],
-        [ui.endDate, item.fields.endDate],
-        [ui.noticePeriod, item.fields.noticePeriod],
-        [ui.cancellationDeadline, item.fields.cancellationDeadline],
-        [ui.holder, item.fields.customerName ?? item.holderName],
-      ]
-    : []
 
   return (
     <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
@@ -912,34 +953,247 @@ function TaskCard({
             <p role="alert" className="text-sm text-destructive">{ui.uploadFailed}</p>
           ) : null}
           {item.phase === "ready" && item.fields ? (
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[color:var(--text)]">{ui.extractedTitle}</h3>
-              <dl className="space-y-1.5">
-                {rows.map(([label, value]) => (
-                  <div key={label} className="flex flex-wrap justify-between gap-2 text-sm">
-                    <dt className="text-[color:var(--text-muted)]">{label}</dt>
-                    <dd className={value ? "font-medium text-[color:var(--text)]" : "text-[color:var(--text-muted)]"}>
-                      {value ?? ui.missingValue}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {item.holderDiffers && !item.holderAcknowledged ? (
-                <div role="alert" className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-[color:var(--text)]">
-                  <p>{ui.holderMismatch.replace("{name}", item.holderName ?? ui.missingValue)}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <PillButton variant="accent" onClick={() => onAcknowledge(item.id)}>{ui.holderWillSign}</PillButton>
-                    <PillButton variant="glass" href={`/${locale}/konto/vollmacht?purpose=kuendigung`}>{ui.makeVollmacht}</PillButton>
-                  </div>
-                </div>
-              ) : null}
-              {item.holderDiffers && item.holderAcknowledged ? (
-                <p role="status" className="text-xs text-[color:var(--text-muted)]">{ui.holderAcknowledged}</p>
-              ) : null}
-            </div>
+            <ContractFields
+              fields={item.fields}
+              holderName={item.holderName}
+              holderDiffers={item.holderDiffers}
+              acknowledged={item.holderAcknowledged}
+              onAcknowledge={() => onAcknowledge(item.id)}
+            />
           ) : null}
         </>
       ) : null}
+    </GlassCard>
+  )
+}
+
+/** The documents first task: one upload/scan button routed through the shared document router. */
+function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: File) => void }) {
+  const { locale, t } = useLanguage()
+  const ui = firstTaskUiCopy[locale]
+  const copy = t.chat.documentRouter
+  return (
+    <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent)]">{ui.taskEyebrow}</p>
+      <p className="text-sm font-medium text-[color:var(--text)]">{item.initialMessage}</p>
+      <div>
+        <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
+        <ul className="mt-1 flex flex-wrap gap-1.5">
+          {item.neededData.map((entry) => (
+            <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+              {entry}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <FilePickButton
+        accept={ACCEPT}
+        disabled={false}
+        label={copy.upload}
+        onFile={onFile}
+        className={pillClassName("accent", "min-h-11 cursor-pointer text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+      >
+        <FileText className="size-4" aria-hidden="true" />
+        {copy.upload}
+      </FilePickButton>
+    </GlassCard>
+  )
+}
+
+/** The extracted contract fields and holder warning, shared by the task card and the router card. */
+function ContractFields({
+  fields,
+  holderName,
+  holderDiffers,
+  acknowledged,
+  onAcknowledge,
+}: {
+  fields: ContractExtractedData
+  holderName: string | null
+  holderDiffers: boolean
+  acknowledged: boolean
+  onAcknowledge: () => void
+}) {
+  const { locale } = useLanguage()
+  const ui = firstTaskUiCopy[locale]
+  const rows: Array<[string, string | null]> = [
+    [ui.provider, fields.provider],
+    [ui.contractNumber, fields.contractNumber],
+    [ui.startDate, fields.startDate],
+    [ui.endDate, fields.endDate],
+    [ui.noticePeriod, fields.noticePeriod],
+    [ui.cancellationDeadline, fields.cancellationDeadline],
+    [ui.holder, fields.customerName ?? holderName],
+  ]
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold text-[color:var(--text)]">{ui.extractedTitle}</h3>
+      <dl className="space-y-1.5">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-2 text-sm">
+            <dt className="text-[color:var(--text-muted)]">{label}</dt>
+            <dd className={value ? "font-medium text-[color:var(--text)]" : "text-[color:var(--text-muted)]"}>
+              {value ?? ui.missingValue}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {holderDiffers && !acknowledged ? (
+        <div role="alert" className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-[color:var(--text)]">
+          <p>{ui.holderMismatch.replace("{name}", holderName ?? ui.missingValue)}</p>
+          <div className="flex flex-wrap gap-2">
+            <PillButton variant="accent" onClick={onAcknowledge}>{ui.holderWillSign}</PillButton>
+            <PillButton variant="glass" href={`/${locale}/konto/vollmacht?purpose=kuendigung`}>{ui.makeVollmacht}</PillButton>
+          </div>
+        </div>
+      ) : null}
+      {holderDiffers && acknowledged ? (
+        <p role="status" className="text-xs text-[color:var(--text-muted)]">{ui.holderAcknowledged}</p>
+      ) : null}
+    </div>
+  )
+}
+
+/** One uploaded document, its detected kind, and the matching existing handler result. */
+function DocumentCard({
+  item,
+  gmailConnected,
+  onReroute,
+}: {
+  item: DocumentItem
+  gmailConnected: boolean
+  onReroute: (id: string, kind: DocumentKind) => void
+}) {
+  const { t } = useLanguage()
+  const copy = t.chat.documentRouter
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [holderAcknowledged, setHolderAcknowledged] = useState(false)
+  const busy = item.phase === "uploading" || item.phase === "reading"
+  const label = t.chat.letter.fileLabel.replace("{name}", item.filename)
+  const uploadError = t.letterInbox.errors[(item.uploadCode ?? "") as keyof typeof t.letterInbox.errors] ?? t.letterInbox.errors.generic
+  const failureText = item.failure === "upload"
+    ? uploadError
+    : item.failure === "no_text"
+      ? t.letterExplainer.noText
+      : item.failure === "too_many_pages"
+        ? t.letterExplainer.tooManyPages
+        : item.failure === "rate_limited"
+          ? t.letterExplainer.rateLimited
+          : item.failure === "SCHUFA_OCR_REQUIRED"
+            ? copy.schufaOcrRequired
+            : copy.error
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm break-all text-white">{label}</p>
+      {busy ? (
+        <p role="status" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text-muted)]")}>
+          {item.phase === "uploading" ? t.chat.letter.uploading : copy.reading}
+        </p>
+      ) : null}
+      {item.phase === "failed" ? (
+        <p role="alert" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
+          {failureText}
+        </p>
+      ) : null}
+      {item.phase === "ready" && item.documentKind && item.result ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <Badge>{copy.kinds[item.documentKind]}</Badge>
+            <PillButton variant="glass" onClick={() => setPickerOpen((value) => !value)}>{copy.notThis}</PillButton>
+          </div>
+          {pickerOpen ? (
+            <div className="flex flex-wrap items-center gap-2 self-start">
+              <span className="text-xs text-[color:var(--text-muted)]">{copy.pickKind}</span>
+              {DOCUMENT_KINDS.map((kind) => (
+                <PillButton
+                  key={kind}
+                  variant={kind === item.documentKind ? "accent" : "glass"}
+                  onClick={() => {
+                    setPickerOpen(false)
+                    onReroute(item.id, kind)
+                  }}
+                >
+                  {copy.kinds[kind]}
+                </PillButton>
+              ))}
+            </div>
+          ) : null}
+          {item.result.type === "letter" && item.documentId ? (
+            <LetterAnswer
+              result={item.result.explanation}
+              documentId={item.documentId}
+              gmailConnected={gmailConnected}
+              suggestedRecipient={item.result.suggestedRecipient}
+            />
+          ) : item.result.type === "contract" ? (
+            <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+              <ContractFields
+                fields={item.result.fields}
+                holderName={item.result.holderName}
+                holderDiffers={item.result.holderDiffers}
+                acknowledged={holderAcknowledged}
+                onAcknowledge={() => setHolderAcknowledged(true)}
+              />
+            </GlassCard>
+          ) : item.result.type === "schufa" ? (
+            <SchufaPlanCard plan={item.result.plan} />
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function SchufaPlanCard({ plan }: { plan: SchufaPlan }) {
+  const { locale, t } = useLanguage()
+  const copy = t.chat.documentRouter
+  const counts = plan.entries.reduce<Partial<Record<SchufaCategory, number>>>((acc, entry) => {
+    acc[entry.category] = (acc[entry.category] ?? 0) + 1
+    return acc
+  }, {})
+  return (
+    <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.schufaPlanTitle}</h3>
+      {plan.empty ? (
+        <p className="text-sm text-[color:var(--text-muted)]">{copy.schufaPlanEmpty}</p>
+      ) : (
+        <>
+          <div>
+            <p className="text-xs font-semibold text-[color:var(--text-muted)]">{copy.schufaFound}</p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {(Object.keys(counts) as SchufaCategory[]).map((category) => (
+                <li key={category} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+                  {SCHUFA_CATEGORY_LABEL[category][locale]} · {counts[category]}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-[color:var(--text-muted)]">{copy.schufaActions}</p>
+            <ol className="mt-1 space-y-2">
+              {plan.actions.map((action, index) => (
+                <li key={action.id} className="rounded-2xl border border-white/60 bg-white/50 p-3">
+                  <p className="text-sm font-semibold text-[color:var(--text)]">{index + 1}. {action.title[locale]}</p>
+                  <p className="mt-1 text-sm text-[color:var(--text)]">{action.detail[locale]}</p>
+                  {action.horizon ? (
+                    <p className="mt-1 text-xs text-[color:var(--text-muted)]">{copy.schufaHorizon}: {action.horizon[locale]}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </>
+      )}
+      {plan.notes.length ? (
+        <div>
+          <p className="text-xs font-semibold text-[color:var(--text-muted)]">{copy.schufaNotes}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[color:var(--text)]">
+            {plan.notes.map((note, index) => <li key={index}>{note[locale]}</li>)}
+          </ul>
+        </div>
+      ) : null}
+      <p className="text-xs text-[color:var(--text-muted)]">{plan.disclaimer}</p>
     </GlassCard>
   )
 }
