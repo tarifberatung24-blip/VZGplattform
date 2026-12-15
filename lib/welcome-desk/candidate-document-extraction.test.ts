@@ -29,6 +29,7 @@ describe("candidate document extraction runner (WD-06)", () => {
     // These tests cover the production-like (gates closed) behaviour; build mode has its own tests.
     vi.stubEnv("HORIZON_BUILD_MODE", "off")
     vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
+    vi.stubEnv("HORIZON_AI_PROVIDER_ORDER", "generic")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS", "")
   })
