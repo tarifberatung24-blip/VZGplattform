@@ -1014,8 +1014,8 @@ Prepared (not part of the normal migration flow): `supabase/prepared/*`, `supaba
 
 ## 10. Governance summary
 
-- `docs/HORIZON_MASTER_MAP.md` (this file) records the target architecture. It is not a phase gate.
-- [`docs/HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md) records implementation evidence. It is not a phase gate.
+- `docs/HORIZON_MASTER_MAP.md` (this file) is a legacy target-architecture snapshot, not an operational authority or phase gate.
+- [`docs/HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md) is a legacy implementation-status snapshot, not current implementation evidence or a phase gate.
 - Current product/runtime behavior is verified in code; repository execution and product
   boundaries are guided by `AGENTS.md`, `docs/REPO_MAP.md`, Copilot instructions, and `CLAUDE.md`.
 - AI-agent repository behavior, Git workflow, and engineering guardrails live in `AGENTS.md`.
