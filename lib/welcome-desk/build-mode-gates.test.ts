@@ -3,6 +3,8 @@ import { resolveDocumentAiConfig } from "./candidate-document-extraction"
 import { welcomeDeskAiStatus } from "./ai-status"
 import { resolveSiteMessageTranslationConfig } from "./translation"
 
+vi.mock("server-only", () => ({}))
+
 /**
  * Data-protection gates follow build mode (lib/build-mode.ts):
  * explicit flag wins, otherwise open in dev/test/preview and closed in production.
@@ -13,7 +15,7 @@ function clean() {
     "AI_BASE_URL", "AI_API_KEY", "AI_MODEL", "HORIZON_OPENAI_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL",
     "WELCOME_DESK_TRANSLATION_ENABLED", "WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS",
     "WELCOME_DESK_DOCUMENT_AI_ENABLED", "WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS",
-    "HORIZON_BUILD_MODE", "VERCEL_ENV", "IS_PULL_REQUEST",
+    "HORIZON_BUILD_MODE", "VERCEL_ENV", "IS_PULL_REQUEST", "HORIZON_CHAT_AI_ALLOWED_HOSTS",
   ]) vi.stubEnv(key, "")
 }
 
@@ -72,6 +74,8 @@ describe.each([
     vi.stubEnv("HORIZON_BUILD_MODE", "off")
     vi.stubEnv(flagKey, "true")
     vi.stubEnv(hostsKey, "ai.example.test")
+    // The shared provider chain enforces its own allow-list as well; both must cover the host.
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "ai.example.test")
     expect(resolve()).not.toBeNull()
   })
 

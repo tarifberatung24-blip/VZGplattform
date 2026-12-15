@@ -1,5 +1,6 @@
 import "server-only"
 import { createAdminClient } from "@/lib/office/supabase/admin"
+import { describeSmtpConfig, readSmtpConfig, type SmtpConfigResult } from "@/lib/horizon/send/smtp-config"
 
 export type WelcomeDeskNotificationKind =
   | "review_requested"
@@ -23,7 +24,16 @@ export type WelcomeDeskNotificationInput = {
 export type NotificationDelivery = {
   inApp: { inserted: number; skipped: boolean }
   webhook: { sent: boolean; skipped: boolean }
-  email: { sent: number; skipped: boolean }
+  email: {
+    sent: number
+    skipped: boolean
+    /**
+     * `true` when e-mail was requested through the environment adapter but no
+     * complete SMTP configuration exists — delivery is unavailable, not merely
+     * skipped. A caller-supplied adapter (in-app only flows) never sets this.
+     */
+    unavailable?: boolean
+  }
 }
 
 type WebhookAdapter = {
@@ -61,44 +71,66 @@ function webhookAdapterFromEnv(): WebhookAdapter {
   }
 }
 
-function smtpEmailAdapterFromEnv(): EmailAdapter {
-  // Pluggable: uses SMTP env when fully configured; otherwise no-op.
-  const host = env("SMTP_HOST")
-  const port = env("SMTP_PORT")
-  const from = env("SMTP_FROM")
-  const user = env("SMTP_USER")
-  const pass = env("SMTP_PASS")
-  if (!host || !port || !from) return noopEmail
-  // Minimal dynamic adapter: only attempt when nodemailer is available at runtime.
+/**
+ * One shared SMTP configuration (lib/horizon/send/smtp-config.ts):
+ * `HORIZON_SMTP_*` canonical, legacy `SMTP_*` as fallback. When it is not
+ * configured, e-mail delivery is reported as unavailable (logged once per
+ * process, then surfaced in the delivery result) instead of a silent no-op.
+ */
+let smtpUnavailableLogged = false
+
+function logSmtpUnavailableOnce(result: SmtpConfigResult): void {
+  if (smtpUnavailableLogged) return
+  smtpUnavailableLogged = true
+  console.warn("[welcome-desk-notifications] email delivery unavailable: SMTP is not configured", {
+    detail: describeSmtpConfig(result),
+  })
+}
+
+function smtpEmailAdapterFromEnv(): { adapter: EmailAdapter; unavailable: boolean } {
+  const smtp = readSmtpConfig()
+  if (!smtp.ok) {
+    logSmtpUnavailableOnce(smtp)
+    return { adapter: noopEmail, unavailable: true }
+  }
+  const config = smtp.config
   return {
-    async send(input) {
-      if (input.toUserIds.length === 0) return 0
-      try {
-        // Lazy import so builds/tests without SMTP config do not require transport.
-        const nodemailer = await import("nodemailer") as unknown as { default?: { createTransport: (opts: unknown) => { sendMail: (msg: unknown) => Promise<unknown> } }; createTransport?: (opts: unknown) => { sendMail: (msg: unknown) => Promise<unknown> } }
-        const createTransport = nodemailer.createTransport ?? nodemailer.default?.createTransport
-        if (!createTransport) return 0
-        const admin = createAdminClient()
-        if (!admin) return 0
-        const { data: users } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 })
-        const wanted = new Set(input.toUserIds)
-        const emails = (users?.users ?? []).map((u) => ({ id: u.id, email: u.email })).filter((u) => wanted.has(u.id) && typeof u.email === "string" && u.email.includes("@"))
-        if (emails.length === 0) return 0
-        const transporter = createTransport({
-          host,
-          port: Number(port),
-          secure: port === "465",
-          ...(user && pass ? { auth: { user, pass } } : {}),
-        })
-        let sent = 0
-        for (const recipient of emails) {
-          await transporter.sendMail({ from, to: recipient.email, subject: input.subject, text: input.body })
-          sent += 1
+    unavailable: false,
+    adapter: {
+      async send(input) {
+        if (input.toUserIds.length === 0) return 0
+        try {
+          // Lazy import so builds/tests without SMTP config do not require transport.
+          const admin = createAdminClient()
+          if (!admin) return 0
+          const { data: users } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 })
+          const wanted = new Set(input.toUserIds)
+          const emails = (users?.users ?? []).flatMap((user) =>
+            wanted.has(user.id) && typeof user.email === "string" && user.email.includes("@")
+              ? [user.email]
+              : [],
+          )
+          if (emails.length === 0) return 0
+
+          // Reuse the same transport as the approval-gated HORIZON send engine
+          // and public lead notifications; no second Nodemailer configuration.
+          const { createSmtpProvider } = await import("@/lib/horizon/send/smtp-provider")
+          const provider = createSmtpProvider({ ok: true, config })
+          let sent = 0
+          for (const to of emails) {
+            const delivery = await provider.send({
+              to,
+              subject: input.subject,
+              body: input.body,
+              attachments: [],
+            })
+            if (delivery.status === "SENT") sent += 1
+          }
+          return sent
+        } catch {
+          return 0
         }
-        return sent
-      } catch {
-        return 0
-      }
+      },
     },
   }
 }
@@ -113,11 +145,12 @@ export async function dispatchWelcomeDeskNotification(
 ): Promise<NotificationDelivery> {
   const admin = createAdminClient()
   const webhook = adapters?.webhook ?? webhookAdapterFromEnv()
-  const email = adapters?.email ?? smtpEmailAdapterFromEnv()
+  const envEmail = adapters?.email ? null : smtpEmailAdapterFromEnv()
+  const email = adapters?.email ?? envEmail!.adapter
   const result: NotificationDelivery = {
     inApp: { inserted: 0, skipped: false },
     webhook: { sent: false, skipped: false },
-    email: { sent: 0, skipped: false },
+    email: { sent: 0, skipped: false, unavailable: envEmail?.unavailable ?? false },
   }
 
   // In-app notifications (idempotent by recipient+dedupe_key).

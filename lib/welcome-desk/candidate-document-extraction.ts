@@ -1,16 +1,17 @@
 /**
  * Provider-agnostic candidate document extraction/review runner (WD-06).
  *
- * PDFs are parsed with PDF.js. Image and scanned-PDF OCR is available only when
- * locally provisioned Tesseract language data is configured. No language packs
- * are downloaded at runtime. AI forwarding is separately opt-in.
+ * PDF text extraction, scan detection and local Tesseract OCR all reuse the
+ * canonical letter extraction path in lib/letters/letter-text.ts. AI forwarding
+ * is separately opt-in and passes both the shared chat-chain host gate and the
+ * Welcome Desk-specific host allow-list.
  *
  * Output is proposal data only; human approval is required before any decision.
  */
-import { existsSync } from "node:fs"
-import { Buffer } from "node:buffer"
+import { extractLetterText } from "@/lib/letters/letter-text"
 import type { CandidateDocumentKind, CandidateDocumentMime } from "./candidate-documents"
 import { gateEnabled, isBuildMode } from "@/lib/build-mode"
+import { chatCompletionChain, resolveChatProviders, type ChatModelConfig } from "@/lib/horizon/agent-runs/chat-model"
 import { detectCandidateDocumentMime } from "./candidate-documents"
 import { redactIdentifiers } from "./redact-identifiers"
 
@@ -56,51 +57,52 @@ export type ExtractionInput = {
 }
 
 const MAX_EXCERPT_CHARS = 6000
-const MAX_PDF_PAGES = 20
-const MAX_OCR_PAGES = 3
 
 function env(name: string): string {
   return (process.env[name] ?? "").trim()
 }
 
-export function resolveDocumentAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
+type EnvLike = Readonly<Record<string, string | undefined>>
+
+function hostAllowedForWelcomeDesk(baseUrl: string, allowedHostsRaw: string | undefined, envLike: EnvLike): boolean {
+  let hostname: string
+  let protocol: string
+  try {
+    const parsed = new URL(baseUrl)
+    hostname = parsed.hostname.toLowerCase()
+    protocol = parsed.protocol
+  } catch {
+    return false
+  }
+  const allowedHosts = (allowedHostsRaw ?? "")
+    .split(",")
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean)
+  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1"
+  // Build/test mode: an empty allow-list does not block; a non-empty list is still enforced.
+  const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode(envLike))
+  return hostAllowed && (protocol === "https:" || isLoopback)
+}
+
+/**
+ * Chain providers candidate document content may be forwarded to: the shared
+ * provider chain (any configured key, generic AI_* last), further restricted
+ * by the document-AI flag and allow-list. Empty means deterministic fallback.
+ */
+export function resolveDocumentAiProviders(envLike: EnvLike = process.env): ChatModelConfig[] {
   // Candidate CV/identity data must not leave the configured environment unless
   // an operator explicitly enables this processor after privacy/vendor review.
   // Build/test mode (lib/build-mode.ts, no real user data) opens this gate outside
   // production unless the flag is explicitly set to false.
-  if (!gateEnabled(env("WELCOME_DESK_DOCUMENT_AI_ENABLED"))) return null
+  if (!gateEnabled(envLike.WELCOME_DESK_DOCUMENT_AI_ENABLED, envLike)) return []
+  return resolveChatProviders(envLike).filter((provider) =>
+    hostAllowedForWelcomeDesk(provider.baseUrl, envLike.WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS, envLike),
+  )
+}
 
-  const baseUrl = env("AI_BASE_URL").replace(/\/+$/, "")
-  const apiKey = env("AI_API_KEY")
-  const model = env("AI_MODEL")
-  const compatBase = env("HORIZON_OPENAI_BASE_URL").replace(/\/+$/, "") || env("OPENAI_BASE_URL").replace(/\/+$/, "")
-  const compatKey = env("OPENAI_API_KEY")
-  const compatModel = env("OPENAI_MODEL") || "gpt-4.1-mini"
-  const endpoint = baseUrl && apiKey && model
-    ? { baseUrl, apiKey, model }
-    : compatBase && compatKey
-      ? { baseUrl: compatBase, apiKey: compatKey, model: compatModel }
-      : null
-  if (!endpoint) return null
-
-  let hostname: string
-  let protocol: string
-  try {
-    const parsed = new URL(endpoint.baseUrl)
-    hostname = parsed.hostname.toLowerCase()
-    protocol = parsed.protocol
-  } catch {
-    return null
-  }
-  const allowedHosts = env("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS")
-    .split(",")
-    .map((host) => host.trim().toLowerCase())
-    .filter(Boolean)
-  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
-  // Build/test mode: an empty allow-list does not block; a non-empty list is still enforced.
-  const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode())
-  if (!hostAllowed || (protocol !== "https:" && !isLoopback)) return null
-  return endpoint
+export function resolveDocumentAiConfig(envLike: EnvLike = process.env): { baseUrl: string; apiKey: string; model: string } | null {
+  const [first] = resolveDocumentAiProviders(envLike)
+  return first ? { baseUrl: first.baseUrl, apiKey: first.apiKey, model: first.model } : null
 }
 
 function toHex(bytes: ArrayBuffer): string {
@@ -121,122 +123,39 @@ function cleanExcerpt(value: string): string {
     .slice(0, MAX_EXCERPT_CHARS)
 }
 
-function getLocalOcrConfig(): { langPath: string; languages: string } | null {
-  const langPath = env("WELCOME_DESK_OCR_LANG_PATH")
-  const languages = env("WELCOME_DESK_OCR_LANGUAGES")
-  // Require pre-provisioned local language files; never fall back to a public CDN.
-  if (!langPath || !languages || !existsSync(langPath)) return null
-  return { langPath, languages }
-}
-
-async function createLocalOcrWorker() {
-  const config = getLocalOcrConfig()
-  if (!config) return null
-  const { createWorker } = await import("tesseract.js")
-  return createWorker(config.languages, 1, {
-    langPath: config.langPath,
-    gzip: true,
-  })
-}
-
-async function extractPdfText(bytes: Uint8Array): Promise<{ text: string; pages: number }> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-  const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
-    useSystemFonts: true,
-    verbosity: 0,
-  })
-  const pdf = await loadingTask.promise
-  try {
-    const chunks: string[] = []
-    const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES)
-    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber)
-      const content = await page.getTextContent()
-      const pageText = content.items
-        .map((item) => ("str" in item && typeof item.str === "string" ? item.str : ""))
-        .filter(Boolean)
-        .join(" ")
-      if (pageText) chunks.push(pageText)
-      if (chunks.join(" ").length >= MAX_EXCERPT_CHARS) break
-    }
-    return { text: cleanExcerpt(chunks.join(" ")), pages: pageCount }
-  } finally {
-    await loadingTask.destroy()
-  }
-}
-
-async function ocrImage(bytes: Uint8Array): Promise<string> {
-  const worker = await createLocalOcrWorker()
-  if (!worker) return ""
-  try {
-    const result = await worker.recognize(Buffer.from(bytes))
-    return cleanExcerpt(result.data.text ?? "")
-  } finally {
-    await worker.terminate()
-  }
-}
-
-async function ocrScannedPdf(bytes: Uint8Array): Promise<string> {
-  const worker = await createLocalOcrWorker()
-  if (!worker) return ""
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs")
-  const { createCanvas } = await import("@napi-rs/canvas")
-  const loadingTask = pdfjs.getDocument({
-    data: new Uint8Array(bytes),
-    useSystemFonts: true,
-    verbosity: 0,
-  })
-  const pdf = await loadingTask.promise
-  try {
-    const chunks: string[] = []
-    const pageCount = Math.min(pdf.numPages, MAX_OCR_PAGES)
-    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber)
-      const viewport = page.getViewport({ scale: 1.5 })
-      const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height))
-      const context = canvas.getContext("2d")
-      await page.render({
-        canvas: null,
-        canvasContext: context as unknown as CanvasRenderingContext2D,
-        viewport,
-      }).promise
-      const result = await worker.recognize(canvas.toBuffer("image/png"))
-      if (result.data.text) chunks.push(result.data.text)
-      if (chunks.join(" ").length >= MAX_EXCERPT_CHARS) break
-    }
-    return cleanExcerpt(chunks.join(" "))
-  } finally {
-    await loadingTask.destroy()
-    await worker.terminate()
-  }
+/**
+ * Candidate-document OCR deliberately uses the same extraction path as
+ * "Brief verstehen". This keeps PDF text layers, scan detection, Tesseract
+ * language setup, confidence and page-completeness handling in one place.
+ */
+function stripMarkdownCodeFences(text: string): string {
+  const trimmed = text.trim()
+  const whole = trimmed.match(/^\x60\x60\x60[^\n\x60]*\n([\s\S]*?)\n?\x60\x60\x60$/)
+  if (whole) return (whole[1] ?? "").trim()
+  const embedded = trimmed.match(/\x60\x60\x60(?:json)?\s*\n([\s\S]*?)\n?\x60\x60\x60/i)
+  return embedded ? (embedded[1] ?? "").trim() : trimmed
 }
 
 async function extractDocumentContent(
   bytes: Uint8Array,
   mime: CandidateDocumentMime,
 ): Promise<{ excerpt: string; mode: ExtractionMode }> {
-  if (mime === "application/pdf") {
-    try {
-      const parsed = await extractPdfText(bytes)
-      if (parsed.text) return { excerpt: parsed.text, mode: "pdf_text_extraction" }
-      const ocr = await ocrScannedPdf(bytes)
-      return ocr ? { excerpt: ocr, mode: "image_ocr" } : { excerpt: "", mode: "metadata_classification" }
-    } catch {
+  try {
+    const extracted = await extractLetterText(bytes, mime)
+    if (extracted.status !== "extracted" || !extracted.complete) {
+      // Never send an incomplete multi-page candidate document to the model.
       return { excerpt: "", mode: "metadata_classification" }
     }
-  }
-
-  try {
-    const ocr = await ocrImage(bytes)
-    return ocr ? { excerpt: ocr, mode: "image_ocr" } : { excerpt: "", mode: "metadata_classification" }
+    return {
+      excerpt: cleanExcerpt(extracted.text),
+      mode: extracted.source === "pdf_text" ? "pdf_text_extraction" : "image_ocr",
+    }
   } catch {
     return { excerpt: "", mode: "metadata_classification" }
   }
 }
 
 function deterministicExtraction(input: ExtractionInput, excerpt: string): ExtractedComplianceFields {
-  const p = input.sourceProvenance.toLowerCase()
   const text = excerpt.toLowerCase()
   const isNachwg = text.includes("nachwg") || text.includes("nachweisgesetz") || text.includes("arbeitsvertrag")
   const isSchwarz = text.includes("schwarzarb") || text.includes("§ 2a") || text.includes("ausweispflicht")
@@ -308,46 +227,34 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
     extracted: deterministicExtraction(input, excerpt),
   })
 
-  const cfg = resolveDocumentAiConfig()
-  if (!cfg || !excerpt) return fallback()
+  const providers = resolveDocumentAiProviders()
+  if (providers.length === 0 || !excerpt) return fallback()
 
   try {
-    const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
-      method: "POST",
-      // Never follow a redirect with the bearer key and document excerpt attached (audit M3).
-      redirect: "error",
-      headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
-      body: JSON.stringify({
-        model: cfg.model,
-        temperature: 0,
-        max_tokens: 500,
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content:
-              "You extract compliance metadata from workforce onboarding document content. Return JSON only. Never make hiring decisions, never reject candidates, never rank candidates. Use only the provided content excerpt and verified metadata. Fields: paperSignedDetected (boolean|null), hasNachwgContractSignal (boolean), hasSchwarzArbGNoticeSignal (boolean), identitySignal (boolean), missingFields (string[]), summary (string), confidence (number 0..1).",
-          },
-          {
-            role: "user",
-            content: JSON.stringify({
-              document_kind: input.documentKind,
-              source_provenance: input.sourceProvenance,
-              mime: input.mime,
-              size_bytes: input.sizeBytes,
-              sha256: input.sha256,
-              // ID, IBAN and MRZ numbers are masked before the excerpt leaves the platform (audit M3).
-              content_excerpt: redactIdentifiers(excerpt),
-              content_verified: true,
-            }),
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(15_000),
+    // Shared provider chain (lib/horizon/agent-runs/chat-model.ts): redirect
+    // refusal and per-provider fall-through come with it. The chain has no
+    // response_format knob, so the JSON-only instruction stays in the prompt
+    // and fenced output is unwrapped before parsing below.
+    const completion = await chatCompletionChain(providers, {
+      system:
+        "You extract compliance metadata from workforce onboarding document content. Return JSON only. Never make hiring decisions, never reject candidates, never rank candidates. Use only the provided content excerpt and verified metadata. Fields: paperSignedDetected (boolean|null), hasNachwgContractSignal (boolean), hasSchwarzArbGNoticeSignal (boolean), identitySignal (boolean), missingFields (string[]), summary (string), confidence (number 0..1).",
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({
+            document_kind: input.documentKind,
+            source_provenance: input.sourceProvenance,
+            mime: input.mime,
+            size_bytes: input.sizeBytes,
+            sha256: input.sha256,
+            // ID, IBAN and MRZ numbers are masked before the excerpt leaves the platform (audit M3).
+            content_excerpt: redactIdentifiers(excerpt),
+            content_verified: true,
+          }),
+        },
+      ],
     })
-    if (!response.ok) return fallback()
-    const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
-    const raw = payload.choices?.[0]?.message?.content?.trim()
+    const raw = stripMarkdownCodeFences(completion.text)
     if (!raw) return fallback()
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const deterministic = deterministicExtraction(input, excerpt)
@@ -363,7 +270,7 @@ export async function runCandidateDocumentExtraction(input: ExtractionInput): Pr
     return {
       ...base,
       source: "ai",
-      model: cfg.model,
+      model: completion.model,
       confidence: clampConfidence(parsed.confidence),
       extractionMode: mode,
       extracted,

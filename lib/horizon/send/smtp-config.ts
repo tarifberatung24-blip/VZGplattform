@@ -135,19 +135,34 @@ export function buildSmtpConfig(input: SmtpConfigInput): SmtpConfigResult {
 /**
  * Reads SMTP configuration from the server-side environment.
  *
+ * `HORIZON_SMTP_*` is the canonical set. The legacy `SMTP_*` names (the ones
+ * Welcome Desk notifications historically read: SMTP_HOST, SMTP_PORT,
+ * SMTP_USER, SMTP_PASS, SMTP_FROM) are a per-field fallback, so a deployment
+ * configured with either set — or a mix — resolves through this one helper.
+ * A canonical value always wins over its legacy twin; a blank value counts as
+ * unset and falls through to the legacy name.
+ *
  * Returns the missing and invalid names so the caller can surface a precise
  * reason without echoing any value — a variable *name* is safe to report, its
- * contents are not.
+ * contents are not. Field names in the refusal are always the canonical ones.
  */
+function firstSet(env: NodeJS.ProcessEnv, names: readonly string[]): string | undefined {
+  for (const name of names) {
+    const value = env[name]
+    if (value !== undefined && value.trim() !== "") return value
+  }
+  return undefined
+}
+
 export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfigResult {
   return buildSmtpConfig({
-    host: env.HORIZON_SMTP_HOST,
-    port: env.HORIZON_SMTP_PORT,
-    user: env.HORIZON_SMTP_USER,
-    pass: env.HORIZON_SMTP_PASSWORD,
-    from: env.HORIZON_SMTP_FROM,
-    secure: env.HORIZON_SMTP_SECURE,
-    heloName: env.HORIZON_SMTP_HELO_NAME,
+    host: firstSet(env, ["HORIZON_SMTP_HOST", "SMTP_HOST"]),
+    port: firstSet(env, ["HORIZON_SMTP_PORT", "SMTP_PORT"]),
+    user: firstSet(env, ["HORIZON_SMTP_USER", "SMTP_USER"]),
+    pass: firstSet(env, ["HORIZON_SMTP_PASSWORD", "SMTP_PASS", "SMTP_PASSWORD"]),
+    from: firstSet(env, ["HORIZON_SMTP_FROM", "SMTP_FROM"]),
+    secure: firstSet(env, ["HORIZON_SMTP_SECURE", "SMTP_SECURE"]),
+    heloName: firstSet(env, ["HORIZON_SMTP_HELO_NAME", "SMTP_HELO_NAME"]),
   })
 }
 

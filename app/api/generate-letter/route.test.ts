@@ -111,6 +111,46 @@ describe("POST /api/generate-letter", () => {
     expect(state.fetch.mock.calls[0][0]).toBe("https://api.cerebras.ai/v1/chat/completions")
   })
 
+  it("accepts provider output wrapped in Markdown code fences", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    const letter = JSON.stringify({ german: "Sehr geehrte Damen und Herren", bulgarian: "Уважаеми госпожи и господа" })
+    state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      choices: [{ message: { content: "```json\n" + letter + "\n```" } }],
+    }), { status: 200 }))
+
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(expect.objectContaining({
+      german: "Sehr geehrte Damen und Herren",
+      bulgarian: "Уважаеми госпожи и господа",
+    }))
+  })
+
+  it("accepts provider output in plain fences and in a fence embedded in prose", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    const letter = JSON.stringify({ german: "Sehr geehrte Damen und Herren", bulgarian: "Уважаеми госпожи и господа" })
+    for (const content of ["```\n" + letter + "\n```", "Here is the letter:\n```json\n" + letter + "\n```\nDone."]) {
+      state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+        choices: [{ message: { content } }],
+      }), { status: 200 }))
+      const response = await POST(request(validRequest))
+      expect(response.status).toBe(200)
+    }
+  })
+
+  it("still rejects fenced output that is not a valid letter", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      choices: [{ message: { content: "```json\nnot-json\n```" } }],
+    }), { status: 200 }))
+
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(502)
+    expect(await response.json()).toMatchObject({ code: "LETTER_OUTPUT_INVALID" })
+    errorSpy.mockRestore()
+  })
+
   it("never returns malformed provider output as a letter", async () => {
     vi.stubEnv("GROQ_API_KEY", "test-key")
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)

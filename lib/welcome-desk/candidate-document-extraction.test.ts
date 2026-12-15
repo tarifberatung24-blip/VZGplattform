@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PDFDocument, StandardFonts } from "pdf-lib"
+vi.mock("server-only", () => ({}))
+
 import { runCandidateDocumentExtraction, sha256HexBytes } from "./candidate-document-extraction"
 
 async function samplePdf(text: string): Promise<Uint8Array> {
   const document = await PDFDocument.create()
   const page = document.addPage([595, 842])
   const font = await document.embedFont(StandardFonts.Helvetica)
-  page.drawText(text, { x: 40, y: 780, size: 12, font })
+  const pageText = text.length >= 220
+    ? text
+    : `${text} ${"Synthetic employment paperwork context for the extraction test. ".repeat(5)}`
+  page.drawText(pageText, { x: 40, y: 780, size: 12, font })
   return new Uint8Array(await document.save())
 }
 
@@ -23,10 +28,10 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.stubEnv("OPENAI_MODEL", "")
     // These tests cover the production-like (gates closed) behaviour; build mode has its own tests.
     vi.stubEnv("HORIZON_BUILD_MODE", "off")
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
+    vi.stubEnv("HORIZON_AI_PROVIDER_ORDER", "generic")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS", "")
-    vi.stubEnv("WELCOME_DESK_OCR_LANG_PATH", "")
-    vi.stubEnv("WELCOME_DESK_OCR_LANGUAGES", "")
   })
 
   afterEach(() => {
@@ -68,6 +73,7 @@ describe("candidate document extraction runner (WD-06)", () => {
     const bytes = await samplePdf("SchwarzArbG Ausweispflicht Ausweis L01X00T47 IBAN DE89370400440532013000")
     const sha256 = await sha256HexBytes(bytes)
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "ai.example.test")
     vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")
@@ -105,6 +111,8 @@ describe("candidate document extraction runner (WD-06)", () => {
   it("requires an exact allow-listed HTTPS host even when external AI is explicitly enabled", async () => {
     const bytes = await samplePdf("Sensitive document content")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
+    // Shared chain allows this host; the Welcome Desk-specific allow-list remains empty.
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "not-approved.example.test")
     vi.stubEnv("AI_BASE_URL", "https://not-approved.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")

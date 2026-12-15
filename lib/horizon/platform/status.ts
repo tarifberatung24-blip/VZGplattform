@@ -27,6 +27,13 @@ export type PlatformStatus = {
   capabilities: Record<PlatformCapability, boolean>
   /** Where `send` is configured: a console-saved connector, the environment, or nowhere. */
   sendSource: SendSource
+  /**
+   * Outbound e-mail delivery, spelled out for the admin status surface:
+   * `"unavailable"` whenever no complete SMTP configuration exists (neither a
+   * console-saved connector nor `HORIZON_SMTP_*`/`SMTP_*` in the environment),
+   * so a silent no-op send is visible instead of looking configured.
+   */
+  emailDelivery: "configured" | "unavailable"
   integrations: { awin: boolean }
 }
 
@@ -90,6 +97,7 @@ export function readPlatformStatus(
       automationHandoff: isAutomationWebhookConfigured(env),
     },
     sendSource: send?.source ?? (smtp.ok ? "environment" : "none"),
+    emailDelivery: (send?.configured ?? smtp.ok) ? "configured" : "unavailable",
     integrations: { awin: isAwinConfigured(env) },
   }
 }

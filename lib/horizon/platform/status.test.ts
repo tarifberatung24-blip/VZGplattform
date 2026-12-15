@@ -67,6 +67,26 @@ describe("platform status", () => {
     expect(readPlatformStatus(EMPTY).sendSource).toBe("none")
   })
 
+  it("surfaces e-mail delivery as unavailable until SMTP is configured", () => {
+    expect(readPlatformStatus(EMPTY).emailDelivery).toBe("unavailable")
+    expect(readPlatformStatus({
+      HORIZON_SMTP_HOST: "smtp.example.com",
+      HORIZON_SMTP_PORT: "465",
+      HORIZON_SMTP_USER: "mailer",
+      HORIZON_SMTP_PASSWORD: "secret",
+      HORIZON_SMTP_FROM: "no-reply@example.com",
+    }).emailDelivery).toBe("configured")
+    // Legacy SMTP_* fallback resolves through the same helper.
+    expect(readPlatformStatus({
+      SMTP_HOST: "smtp.example.com",
+      SMTP_PORT: "465",
+      SMTP_USER: "mailer",
+      SMTP_PASS: "secret",
+      SMTP_FROM: "no-reply@example.com",
+    }).emailDelivery).toBe("configured")
+    expect(readPlatformStatus(EMPTY, { configured: true, source: "database" }).emailDelivery).toBe("configured")
+  })
+
   it("lets a caller override the send capability with its resolved source", () => {
     // The live callers resolve the saved connector first and pass it in, so a
     // deployment configured only from the console still reports send: true.

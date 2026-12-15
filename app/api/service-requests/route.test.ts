@@ -94,6 +94,9 @@ describe("service request automation webhook", () => {
     expect(response.status).toBe(503)
     const json = await response.json()
     expect(json.code).toBe("AUTOMATION_WEBHOOK_NOT_CONFIGURED")
+    // The real hand-off state is returned, not a generic "queued".
+    expect(json.handoff).toBe("saved_not_forwarded")
+    expect(json.status).toBe("saved_not_forwarded")
     expect(json.requestId).toMatch(/^hz_/)
     // The request survives an unconfigured orchestrator.
     expect(persistServiceRequest).toHaveBeenCalledOnce()
@@ -123,6 +126,8 @@ describe("service request automation webhook", () => {
 
     expect(response.status).toBe(202)
     expect(json.requestId).toMatch(/^hz_/)
+    expect(json.handoff).toBe("forwarded")
+    expect(json.status).toBe("queued")
     expect(persistServiceRequest).toHaveBeenCalledOnce()
     // Persist happens before the webhook call.
     expect(persistServiceRequest.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0])
@@ -371,5 +376,52 @@ describe("service request automation webhook", () => {
     expect(persistServiceRequest).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       requestId: "hz_22222222-2222-4222-8222-222222222222",
     }))
+  })
+
+  it("reports saved_not_forwarded (not queued) for a HORIZON service when the webhook is not configured", async () => {
+    const response = await POST(request({
+      ...validBody,
+      kind: "steuererklaerung",
+      answers: { fullName: "Ivan", email: "ivan@example.com", serviceDetails: "Steuerjahr 2025", privacyConsent: "yes" },
+    }))
+    expect(response.status).toBe(202)
+    const json = await response.json()
+    expect(json.status).toBe("saved_not_forwarded")
+    expect(json.handoff).toBe("saved_not_forwarded")
+    expect(json.requestId).toMatch(/^hz_/)
+    expect(persistServiceRequest).toHaveBeenCalledOnce()
+    expect(markServiceRequestForward).toHaveBeenCalledWith(expect.anything(), json.requestId, "not_configured")
+  })
+
+  it("reports forward_failed for a HORIZON service when the webhook rejects the payload", async () => {
+    vi.stubEnv("AUTOMATION_WEBHOOK_URL", "https://automation.example/webhook/horizon-alpha-service")
+    vi.stubEnv("AUTOMATION_WEBHOOK_SECRET", "test-secret")
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 500 })))
+
+    const response = await POST(request({
+      ...validBody,
+      kind: "steuererklaerung",
+      answers: { fullName: "Ivan", email: "ivan@example.com", serviceDetails: "Steuerjahr 2025", privacyConsent: "yes" },
+    }))
+    expect(response.status).toBe(202)
+    const json = await response.json()
+    expect(json.status).toBe("saved_not_forwarded")
+    expect(json.handoff).toBe("forward_failed")
+    expect(markServiceRequestForward).toHaveBeenCalledWith(expect.anything(), json.requestId, "failed", "HTTP 500")
+  })
+
+  it("includes the handoff state on a failed non-HORIZON hand-off", async () => {
+    vi.stubEnv("AUTOMATION_WEBHOOK_URL", "https://automation.example/webhook/horizon-offer-request")
+    vi.stubEnv("AUTOMATION_WEBHOOK_SECRET", "test-secret")
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 500 })))
+
+    const response = await POST(request(validBody))
+    expect(response.status).toBe(502)
+    const json = await response.json()
+    expect(json.code).toBe("AUTOMATION_WEBHOOK_FAILED")
+    expect(json.handoff).toBe("forward_failed")
+    expect(json.status).toBe("saved_not_forwarded")
+    expect(json.requestId).toMatch(/^hz_/)
+    expect(persistServiceRequest).toHaveBeenCalledOnce()
   })
 })

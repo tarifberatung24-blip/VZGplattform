@@ -84,6 +84,8 @@ vi.mock("@/lib/welcome-desk/notifications", () => ({
 
 import { PATCH } from "@/app/api/horizon/welcome-desk/candidates/[id]/documents/[documentId]/route"
 
+vi.mock("server-only", () => ({}))
+
 describe("WD-06 extraction route integration", () => {
   beforeEach(async () => {
     inserts.length = 0

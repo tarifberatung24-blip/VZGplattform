@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   authorizeAdminStatus,
   buildAdminStatusReport,
@@ -8,6 +8,8 @@ import {
   readGateStates,
   tokenMatches,
 } from "./status-report"
+
+vi.mock("server-only", () => ({}))
 
 const request = (authorization?: string) => new Request("https://example.test/api/admin/status", { headers: authorization ? { authorization } : {} })
 
