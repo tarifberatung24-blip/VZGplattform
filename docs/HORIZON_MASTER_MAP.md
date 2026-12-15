@@ -760,7 +760,7 @@ These are build-time tools and must never be presented as end-user runtime compo
 
 - GitHub `main` in `tarifberatung24-blip/VZGplattform` is the single source of truth.
 - Render is the current production deployment authority, deploying from GitHub `main`
-  (`/api/health` reports `RENDER_GIT_COMMIT`; README cites `vzgplattform.onrender.com`).
+  (`/api/health` reports the deployed revision; README cites `horizon-platform.de`).
 - v0 and Vercel are not production authority; `app/layout.tsx` still declares
   `generator: "v0.app"` and `lib/kintex-smart-dashboard.ts` still declares `deployment: "Vercel"`.
 

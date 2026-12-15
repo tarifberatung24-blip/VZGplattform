@@ -15,7 +15,7 @@ export const DEFAULT_TIMEOUT_MS = 15_000
 export const DEFAULT_MAX_BYTES = 3_000_000
 
 export const USER_AGENT =
-  "HORIZON-System-Steward/1.0 (+https://vzgplattform.onrender.com; read-only operational monitor)"
+  "HORIZON-System-Steward/1.0 (+https://horizon-platform.de; read-only operational monitor)"
 
 /** Thrown when a response is larger than the byte ceiling. */
 export class ResponseTooLargeError extends Error {

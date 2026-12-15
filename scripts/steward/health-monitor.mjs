@@ -5,7 +5,7 @@
  * is? Three independent signals are compared, because any one of them alone can
  * look healthy while the product is not:
  *
- *  - the live `/api/health` endpoint, which reports the revision Render built;
+ *  - the live `/api/health` endpoint, which reports the deployed build revision;
  *  - the GitHub Actions runs for the repository, which report whether the code
  *    that revision came from passed its checks;
  *  - the commit on `main`, which is the source of truth the deployment should
@@ -18,7 +18,7 @@
 
 import { stewardFetch } from "./guard.mjs"
 
-export const HORIZON_PRODUCTION_URL = "https://vzgplattform.onrender.com"
+export const HORIZON_PRODUCTION_URL = "https://horizon-platform.de"
 export const HORIZON_REPOSITORY = "tarifberatung24-blip/VZGplattform"
 
 export const HEALTH_SEVERITY = {
@@ -31,9 +31,8 @@ export const HEALTH_SEVERITY = {
 /**
  * Read the live health endpoint.
  *
- * Render's free plan sleeps, so a cold first request can take about a minute and
- * may return a gateway error while the instance wakes. The retry budget exists
- * for that, not to paper over a real outage: a persistent failure is reported.
+ * The bounded retry budget allows transient network or gateway failures to
+ * recover; a persistent failure is still reported.
  */
 export async function readHealthEndpoint(options = {}) {
   const baseUrl = options.baseUrl ?? HORIZON_PRODUCTION_URL
@@ -220,7 +219,7 @@ export async function readOpenPullRequests(options = {}) {
  *
  * Each finding carries a severity so the report can sort by what matters. A
  * mismatch between the deployed revision and `main` is a warning, not a failure:
- * Render deploys a few minutes after a merge, so a brief gap is expected.
+ * a deploy in progress can leave a brief gap after a merge.
  */
 export function assessHealth(input) {
   const { health, workflows, mainCommit, pullRequests } = input
@@ -293,7 +292,7 @@ export function assessHealth(input) {
       findings.push({
         severity: HEALTH_SEVERITY.WARNING,
         code: "DEPLOYED_REVISION_UNKNOWN",
-        detail: "The deployment did not report RENDER_GIT_COMMIT, so the running revision cannot be confirmed.",
+        detail: "The deployment did not report a build revision, so the running revision cannot be confirmed.",
       })
     } else if (!matches) {
       findings.push({

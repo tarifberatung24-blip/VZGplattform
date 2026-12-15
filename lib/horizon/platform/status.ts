@@ -31,10 +31,10 @@ export type PlatformStatus = {
 }
 
 /**
- * The deployed commit. GIT_SHA is baked into the image by the Fly deploy workflow
- * (Docker build arg), RENDER_GIT_COMMIT covers the old Render host, and
- * FLY_IMAGE_REF (set by Fly at runtime; an image tag, not a commit) is the last
- * resort so a Fly machine never reports "unknown".
+ * The deployed revision. GIT_SHA is baked into the image by the Fly deploy
+ * workflow (Docker build arg), the legacy Render name remains supported for
+ * existing deployments, and FLY_IMAGE_REF (an image tag, not a commit) is the
+ * last resort so a Fly machine never reports "unknown".
  */
 export function readRevision(env: Record<string, string | undefined>): string {
   for (const name of ["GIT_SHA", "RENDER_GIT_COMMIT", "FLY_IMAGE_REF"]) {

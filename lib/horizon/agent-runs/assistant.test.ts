@@ -82,7 +82,9 @@ describe("chat answer rules for letters", () => {
 describe("assistant step runner: the letter explained in the case", () => {
   const run = async (repository: CaseEngineRepository) => {
     const generate = vi.fn(async (_input: { system: string; prompt: string }) => "Draft reply text")
-    await createAssistantStepRunner({ repository, generate })(context({ plan: { ...context().plan, objective: "Какво става, ако не изпратя документите навреме?" } }))
+    await createAssistantStepRunner({ repository, generate, apiKeyPresent: () => true })(
+      context({ plan: { ...context().plan, objective: "Какво става, ако не изпратя документите навреме?" } }),
+    )
     return generate.mock.calls[0][0]
   }
 

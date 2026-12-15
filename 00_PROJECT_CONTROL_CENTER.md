@@ -40,18 +40,18 @@ Then inspect only the files named for the task. Use \`docs/CODEBASE-MAP.md\` as 
 |---|---|---|
 | GitHub repository | https://github.com/tarifberatung24-blip/VZGplattform | Source of truth |
 | Git remote | https://github.com/tarifberatung24-blip/VZGplattform.git | Clone/fetch |
-| Production application | https://vzgplattform.onrender.com | HORIZON web application |
-| Production health | https://vzgplattform.onrender.com/api/health | Deployment health endpoint |
+| Production application | https://horizon-platform.de | HORIZON web application |
+| Production health | https://horizon-platform.de/api/health | Deployment health endpoint |
 | Supabase project | \`mteguzgbiuexmdcrqajj\` | Auth, PostgreSQL, Storage, RLS |
 | Supabase region | \`eu-central-1\` (Frankfurt) | Production project region |
 | Supabase dashboard | https://supabase.com/dashboard/project/mteguzgbiuexmdcrqajj | Project administration |
 | Production database | Supabase PostgreSQL; last audit observed PostgreSQL 17.6.1 | Application data |
 
-**Deployment path:** GitHub \`main\` → Render service → \`https://vzgplattform.onrender.com\`. Confirm the live deployed revision from \`/api/health\` before assuming a recent commit is already in Production.
+**Deployment path:** GitHub Actions \`fly-deploy\` (manual workflow) → Fly.io → \`https://horizon-platform.de\`. Confirm the live deployed revision from \`/api/health\` before assuming a recent commit is already in Production.
 
 **Last audit snapshot:** the uploaded read-only report checked Production on 2026-12-08 at 22:35–22:50 Europe/Sofia. It reported deployed revision \`d4dfbf9\`, 0 organizations, and migration \`20261208100000\` still pending. That is a dated snapshot, not a fresh live query on 2026-12-09. Current GitHub \`main\` has moved to \`0c394e1\`.
 
-**AWS / Hermes / Ollama:** these are external development/AI infrastructure in the wider working environment. The current repository's documented production web deployment is Render + Supabase. Do not assume an AWS worker or local Hermes/Ollama endpoint is a mandatory production dependency unless a current code path or Render environment explicitly uses it.
+**AWS / Hermes / Ollama:** these are external development/AI infrastructure in the wider working environment. The current repository's documented production web deployment is Fly.io + Supabase. Do not assume an AWS worker or local Hermes/Ollama endpoint is a mandatory production dependency unless a current code path or Fly environment explicitly uses it.
 
 ## 3. STACK AND WORKING COMMANDS
 

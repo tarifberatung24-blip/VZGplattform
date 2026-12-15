@@ -18,7 +18,7 @@ export const CONFIG_KEYS = {
   platform: ["HORIZON_PRODUCTION_URL"],
 }
 
-const DEFAULT_PRODUCTION_URL = "https://vzgplattform.onrender.com"
+const DEFAULT_PRODUCTION_URL = "https://horizon-platform.de"
 
 function firstEnv(env, names) {
   for (const name of names) {

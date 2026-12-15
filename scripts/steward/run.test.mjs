@@ -77,7 +77,7 @@ test("assumptions always separate what was not verified", async () => {
   const collected = await collectSections({ baseUrl: "https://not-allowlisted.example", sources: [], token: null, attempts: 1, timeoutMs: 2_000, limitPerSource: 1 })
 
   assert.ok(collected.assumptions.length > 0, "a run must state its assumptions")
-  assert.ok(collected.assumptions.some((assumption) => /not verified against the Render dashboard/.test(assumption)))
+  assert.ok(collected.assumptions.some((assumption) => /not independently verified against the hosting provider/.test(assumption)))
 })
 
 test("runSteward writes both a JSON and a Markdown report", async () => {

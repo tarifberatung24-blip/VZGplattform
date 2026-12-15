@@ -41,7 +41,7 @@ The platform Admin Dashboard (`/{locale}/admin`) is separate from the employer W
 - **Financial education and deterministic opportunity calculations.**
 - **HORIZON System Steward V1**: a manually triggered, read-only GitHub Actions monitor that produces Markdown/JSON reports. It does not access customer cases, write to production, publish content, or run on an automatic schedule.
 - **PWA support** with install metadata and a service worker.
-- **Production health endpoint:** [`/api/health`](https://vzgplattform.onrender.com/api/health).
+- **Production health endpoint:** [`/api/health`](https://horizon-platform.de/api/health).
 
 ## Commercial status
 
@@ -207,8 +207,8 @@ The production service is deployed automatically from GitHub `main` to Render. T
 flow is:
 
 1. Commit and push the focused change to `main`.
-2. Render builds and deploys automatically.
-3. Verify the health endpoint and the relevant localized route.
+2. The Fly deployment workflow is manual; a merge alone does not deploy.
+3. Verify the health endpoint and the relevant localized route after deployment.
 
 GitHub CI is optional and can be started manually from Actions → Optional CI. It is not a prerequisite
 for implementation or deployment.
@@ -216,12 +216,12 @@ for implementation or deployment.
 Production checks:
 
 ```bash
-curl -i https://vzgplattform.onrender.com/api/health
-curl -I https://vzgplattform.onrender.com/bg/auth/login
-curl -I https://vzgplattform.onrender.com/de/auth/login
+curl -i https://horizon-platform.de/api/health
+curl -I https://horizon-platform.de/bg/auth/login
+curl -I https://horizon-platform.de/de/auth/login
 ```
 
-`/api/health` returns JSON with a `status`, the deployed `revision` (from `RENDER_GIT_COMMIT`), and
+`/api/health` returns JSON with a `status`, the deployed `revision`, and
 `integrations` / `capabilities` booleans. It never echoes a host, username, or key.
 
 ## Documentation

@@ -26,7 +26,7 @@ Kostenlos nutzbar. Keine Rechtsberatung und keine Garantie, dass ein Anbieter da
 
 Wir bauen HORIZON für Menschen, die ihren Papierkram in Deutschland verständlicher und übersichtlicher organisieren möchten. Das kostenlose Vollmacht-Center hilft beim Vorbereiten und Verwalten einer Vollmacht. Du behältst die Kontrolle über Inhalt, Unterschrift und Versand.
 
-Mehr dazu: https://vzgplattform.onrender.com/de/vollmacht
+Mehr dazu: https://horizon-platform.de/de/vollmacht
 
 ## Български
 
@@ -52,7 +52,7 @@ HORIZON не предоставя правни консултации. Орга�
 
 Създаваме HORIZON за хора, които искат по-ясно да организират документите и административните си задачи в Германия. Безплатният център за пълномощни помага да подготвиш и управляваш документ. Ти запазваш контрола върху текста, подписа и изпращането.
 
-Повече информация: https://vzgplattform.onrender.com/bg/vollmacht
+Повече информация: https://horizon-platform.de/bg/vollmacht
 
 ## Human approval and group rules
 

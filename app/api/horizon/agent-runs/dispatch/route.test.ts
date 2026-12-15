@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const state = vi.hoisted(() => ({
   schemaReady: true,
   clientCreated: 0,
+  queryErrorTable: null as string | null,
 }))
 
 // The dispatcher pulls in server-only modules. The guard exists to keep them out of
@@ -23,11 +24,21 @@ vi.mock("@supabase/supabase-js", () => ({
     state.clientCreated += 1
     // A minimal thenable query builder, matching the shape the route uses.
     const builder: Record<string, unknown> = {}
+    let tableName = ""
     for (const method of ["select", "eq", "in", "lte", "limit"]) {
       builder[method] = () => builder
     }
-    builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null })
-    return { from: () => builder }
+    builder.then = (resolve: (value: unknown) => unknown) =>
+      resolve({
+        data: [],
+        error: state.queryErrorTable === tableName ? { code: "XX000" } : null,
+      })
+    return {
+      from: (table: string) => {
+        tableName = table
+        return builder
+      },
+    }
   },
 }))
 
@@ -74,6 +85,7 @@ const get = (headers: Record<string, string> = {}) =>
 beforeEach(() => {
   state.schemaReady = true
   state.clientCreated = 0
+  state.queryErrorTable = null
   delete process.env.AGENT_RUNS_WORKER_SECRET
   delete process.env.NOTIFICATIONS_CRON_SECRET
   delete process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -119,15 +131,22 @@ describe("dispatcher worker: authentication", () => {
     expect((await response.json()).code).toBe("WORKER_NOT_CONFIGURED")
   })
 
-  it("reports a configured-but-unreachable worker as 503, never as success", async () => {
+  it("returns 503 and logs when either owner query fails", async () => {
     process.env.AGENT_RUNS_WORKER_SECRET = SECRET
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321"
     process.env.SUPABASE_SECRET_KEY = "service-key"
-    const response = await post({ "x-horizon-worker-secret": SECRET })
-    expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body.owners).toBe(0)
-    expect(body.runsExecuted).toBe(0)
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    for (const table of ["agent_run_events", "agent_runs"]) {
+      state.queryErrorTable = table
+      const response = await post({ "x-horizon-worker-secret": SECRET })
+      expect(response.status).toBe(503)
+      expect(await response.json()).toEqual({ code: "OWNER_QUERY_FAILED" })
+      expect(errorSpy).toHaveBeenLastCalledWith("[agent-runs/dispatch] owner query failed", {
+        source: table,
+        databaseCode: "XX000",
+      })
+    }
+    errorSpy.mockRestore()
   })
 })
 

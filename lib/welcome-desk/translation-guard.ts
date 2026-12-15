@@ -16,6 +16,7 @@
 export type TranslationGuardReason = "empty" | "new_link" | "new_email" | "new_number" | "length"
 
 export type TranslationGuardResult = { ok: true } | { ok: false; reason: TranslationGuardReason }
+export type TranslationIdentifierGuardResult = { ok: true } | { ok: false; reason: "new_link" | "new_email" | "new_number" }
 
 const LINK_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"'()]+/gi
 const EMAIL_PATTERN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi
@@ -92,6 +93,14 @@ function introducesNew(original: Set<string>, translated: Set<string>): boolean 
   return false
 }
 
+export function checkNoNewIdentifiers(original: string, output: string): TranslationIdentifierGuardResult {
+  if (introducesNew(links(original), links(output))) return { ok: false, reason: "new_link" }
+  if (introducesNew(emails(original), emails(output))) return { ok: false, reason: "new_email" }
+  if (introducesNew(longNumbers(original), longNumbers(output))) return { ok: false, reason: "new_number" }
+  if (introducesNew(ibans(original), ibans(output))) return { ok: false, reason: "new_number" }
+  return { ok: true }
+}
+
 /**
  * Decide whether a model translation may be shown in place of the original.
  * Contact details and numbers must be carried over, never introduced; the
@@ -102,10 +111,8 @@ export function checkTranslationOutput(original: string, translated: string): Tr
   const output = translated.trim()
   if (!output) return { ok: false, reason: "empty" }
 
-  if (introducesNew(links(source), links(output))) return { ok: false, reason: "new_link" }
-  if (introducesNew(emails(source), emails(output))) return { ok: false, reason: "new_email" }
-  if (introducesNew(longNumbers(source), longNumbers(output))) return { ok: false, reason: "new_number" }
-  if (introducesNew(ibans(source), ibans(output))) return { ok: false, reason: "new_number" }
+  const identifierCheck = checkNoNewIdentifiers(source, output)
+  if (!identifierCheck.ok) return identifierCheck
 
   const maxLength = Math.max(source.length * MAX_LENGTH_RATIO, source.length + SHORT_MESSAGE_SLACK)
   if (output.length > maxLength) return { ok: false, reason: "length" }

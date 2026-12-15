@@ -38,8 +38,8 @@ npm run typecheck && npm run lint && npm test && npm run build && npm run i18n:c
 ## 6. PR, merge, verify
 - [ ] Push the branch, open the PR to `main` with: what changed, files, pasted check output, what was not verified.
 - [ ] The reviewing agent merges (squash). A coding agent does not merge its own PR.
-- [ ] After the merge, Render deploys `main`. Open `https://vzgplattform.onrender.com/api/health` and
-      compare the revision with the merge commit. A Free plan can take several minutes; check again.
+- [ ] A merge does not deploy automatically. After an authorized Fly deployment, open
+      `https://horizon-platform.de/api/health` and compare the revision with the merge commit.
 - [ ] Open the changed page on the live site (status 200, no error page).
 
 ## 7. Leave a lesson

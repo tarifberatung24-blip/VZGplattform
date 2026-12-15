@@ -273,7 +273,7 @@ export function buildSourceIndex(sections) {
   if (sections.health?.health?.reachable) {
     sources.push({
       kind: "health_endpoint",
-      url: sections.health.health.url ?? "https://vzgplattform.onrender.com/api/health",
+      url: sections.health.health.url ?? "https://horizon-platform.de/api/health",
       note: `Reported revision ${sections.health.health.revision ?? "unknown"}`,
     })
   }

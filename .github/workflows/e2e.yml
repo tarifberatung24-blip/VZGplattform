@@ -9,7 +9,7 @@ on:
     inputs:
       base_url:
         description: Site to test (read-only checks by default)
-        default: https://vzgplattform.onrender.com
+        default: https://horizon-platform.de
         required: true
       allow_writes:
         description: Also run tests that store data (creates a row in leads)

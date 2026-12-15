@@ -137,8 +137,8 @@ test("config treats a missing token as unconfigured, never as a failure", () => 
   assert.equal(config.supabase.secretKey, null)
   assert.equal(config.supabase.managementToken, null)
   assert.equal(config.render.token, null)
-  assert.equal(config.platform.productionUrl, "https://vzgplattform.onrender.com")
-  assert.equal(config.platform.healthUrl, "https://vzgplattform.onrender.com/api/health")
+  assert.equal(config.platform.productionUrl, "https://horizon-platform.de")
+  assert.equal(config.platform.healthUrl, "https://horizon-platform.de/api/health")
 })
 
 test("config derives the Supabase project ref from the project URL", () => {

@@ -18,7 +18,7 @@ export const maxDuration = 60
  * the *only* place a run is executed, and it is deliberately finite: one request
  * drains one bounded batch and returns.
  *
- * Why a route and not a long-lived process: the platform already runs on Render
+ * Why a route and not a long-lived process: the platform already runs on Fly
  * as a Next.js app with cron-triggered routes, so this adds no new service,
  * runtime or dependency. A separate always-on worker would be a larger
  * footprint for the same work, and is not needed while a pass is short.
@@ -73,29 +73,31 @@ function authorizeWorker(request: Request, secrets: readonly string[]): boolean 
  * Owners with work waiting. Bounded, so a large tenant list cannot make one pass
  * unbounded. Only owners that actually have due work are returned.
  */
-async function listOwnersWithWork(client: SupabaseClient, limit: number): Promise<string[]> {
+type OwnerQueryResult = { owners: string[]; errorCode: string | null }
+
+async function listOwnersWithWork(client: SupabaseClient, limit: number): Promise<OwnerQueryResult> {
   const { data, error } = await client
     .from("agent_run_events")
     .select("owner_id")
     .eq("status", "received")
     .lte("available_at", new Date().toISOString())
     .limit(limit * 5)
-  if (error) return []
+  if (error) return { owners: [], errorCode: error.code ?? "UNKNOWN" }
   const owners = new Set<string>()
   for (const row of (data ?? []) as Array<{ owner_id: string }>) {
     owners.add(row.owner_id)
     if (owners.size >= limit) break
   }
-  return [...owners]
+  return { owners: [...owners], errorCode: null }
 }
 
-async function listOwnersWithDueRuns(client: SupabaseClient, limit: number): Promise<string[]> {
+async function listOwnersWithDueRuns(client: SupabaseClient, limit: number): Promise<OwnerQueryResult> {
   const { data, error } = await client
     .from("agent_runs")
     .select("owner_id,status,next_attempt_at")
     .in("status", ["queued", "running"])
     .limit(limit * 5)
-  if (error) return []
+  if (error) return { owners: [], errorCode: error.code ?? "UNKNOWN" }
   const now = Date.now()
   const owners = new Set<string>()
   for (const row of (data ?? []) as Array<{ owner_id: string; next_attempt_at: string | null }>) {
@@ -103,7 +105,7 @@ async function listOwnersWithDueRuns(client: SupabaseClient, limit: number): Pro
     owners.add(row.owner_id)
     if (owners.size >= limit) break
   }
-  return [...owners]
+  return { owners: [...owners], errorCode: null }
 }
 
 /** Health probe: schema presence plus the queue depth, without executing anything. */
@@ -157,10 +159,17 @@ export async function POST(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false },
   })
 
-  const owners = new Set<string>([
-    ...(await listOwnersWithWork(client, 25)),
-    ...(await listOwnersWithDueRuns(client, 25)),
-  ])
+  const eventOwners = await listOwnersWithWork(client, 25)
+  if (eventOwners.errorCode) {
+    console.error("[agent-runs/dispatch] owner query failed", { source: "agent_run_events", databaseCode: eventOwners.errorCode })
+    return NextResponse.json({ code: "OWNER_QUERY_FAILED" }, { status: 503 })
+  }
+  const dueRunOwners = await listOwnersWithDueRuns(client, 25)
+  if (dueRunOwners.errorCode) {
+    console.error("[agent-runs/dispatch] owner query failed", { source: "agent_runs", databaseCode: dueRunOwners.errorCode })
+    return NextResponse.json({ code: "OWNER_QUERY_FAILED" }, { status: 503 })
+  }
+  const owners = new Set<string>([...eventOwners.owners, ...dueRunOwners.owners])
 
   const log = (line: string) => console.log(line)
   const totals = {
