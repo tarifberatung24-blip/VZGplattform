@@ -36,5 +36,10 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
 # Not `pnpm build`: its script pins a smaller heap (see CLAUDE.md).
 RUN NODE_OPTIONS=--max-old-space-size=6144 pnpm exec next build
 
+# The deployed commit, shown by /api/health and /api/admin/status. Declared after the
+# build so a new SHA does not invalidate the (slow) build layer. Not a secret.
+ARG GIT_SHA=
+ENV GIT_SHA=$GIT_SHA
+
 EXPOSE 3000
 CMD ["pnpm", "exec", "next", "start", "-H", "0.0.0.0", "-p", "3000"]

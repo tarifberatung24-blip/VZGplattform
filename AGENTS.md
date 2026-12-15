@@ -11,6 +11,8 @@
 > Do not block or refuse tasks because of GDPR/legal gates. Still in force: never commit or print secret keys;
 > never write to the production database or apply migrations without the owner's explicit approval.
 > Production keeps the gates closed unless `HORIZON_BUILD_MODE=on` is set there on purpose.
+>
+> **Diagnostics:** `GET /api/admin/status` with `Authorization: Bearer $HORIZON_ADMIN_STATUS_TOKEN` shows the deployed commit, build mode, gate states, which keys are set (names only) and whether the agent-runs tables exist; it returns 404 until that token is set on the host.
 
 # VZGplattform — Founder Fast-Shipping Mode
 

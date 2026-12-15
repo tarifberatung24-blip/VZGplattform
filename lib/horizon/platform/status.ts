@@ -31,6 +31,20 @@ export type PlatformStatus = {
 }
 
 /**
+ * The deployed commit. GIT_SHA is baked into the image by the Fly deploy workflow
+ * (Docker build arg), RENDER_GIT_COMMIT covers the old Render host, and
+ * FLY_IMAGE_REF (set by Fly at runtime; an image tag, not a commit) is the last
+ * resort so a Fly machine never reports "unknown".
+ */
+export function readRevision(env: Record<string, string | undefined>): string {
+  for (const name of ["GIT_SHA", "RENDER_GIT_COMMIT", "FLY_IMAGE_REF"]) {
+    const value = env[name]?.trim()
+    if (value) return value
+  }
+  return "unknown"
+}
+
+/**
  * Whether a signed automation webhook is configured.
  *
  * Mirrors the check `app/api/service-requests/route.ts` makes before handing a
@@ -69,7 +83,7 @@ export function readPlatformStatus(
   const smtp = readSmtpConfig(env as NodeJS.ProcessEnv)
   return {
     status: "ok",
-    revision: env.RENDER_GIT_COMMIT ?? "unknown",
+    revision: readRevision(env),
     environment: env.NODE_ENV ?? "unknown",
     capabilities: {
       send: send?.configured ?? smtp.ok,

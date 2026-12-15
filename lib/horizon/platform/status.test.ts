@@ -46,6 +46,9 @@ describe("platform status", () => {
   it("reports an unknown revision rather than guessing one", () => {
     expect(readPlatformStatus(EMPTY).revision).toBe("unknown")
     expect(readPlatformStatus({ RENDER_GIT_COMMIT: "abc123" }).revision).toBe("abc123")
+    expect(readPlatformStatus({ FLY_IMAGE_REF: "registry.fly.io/app:deployment-1" }).revision).toBe("registry.fly.io/app:deployment-1")
+    expect(readPlatformStatus({ GIT_SHA: "sha1", RENDER_GIT_COMMIT: "abc123", FLY_IMAGE_REF: "img" }).revision).toBe("sha1")
+    expect(readPlatformStatus({ GIT_SHA: "  " }).revision).toBe("unknown")
   })
 
   it("names the environment as the send source when SMTP comes from variables", () => {

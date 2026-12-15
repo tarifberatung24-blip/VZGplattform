@@ -40,7 +40,7 @@ type EventRow = Db["Tables"]["agent_run_events"]["Row"]
 const UNIQUE_VIOLATION = "23505"
 
 /** A Postgres/PostgREST error meaning the additive migration is not applied yet. */
-function isMissingSchema(error: { code?: string | null } | null): boolean {
+export function isMissingSchema(error: { code?: string | null } | null): boolean {
   return error?.code === "42703" || error?.code === "42P01" || error?.code === "PGRST204" || error?.code === "PGRST205"
 }
 

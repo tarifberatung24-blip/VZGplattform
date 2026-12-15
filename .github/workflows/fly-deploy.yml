@@ -31,4 +31,4 @@ jobs:
             echo "::error::FLY_API_TOKEN is not set"; exit 1
           fi
           # NEXT_PUBLIC_* build args come from [build.args] in fly.toml.
-          flyctl deploy --local-only --ha=false
+          flyctl deploy --local-only --ha=false --build-arg GIT_SHA="${{ github.sha }}"
