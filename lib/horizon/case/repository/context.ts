@@ -74,16 +74,30 @@ export class CaseContextRepository extends CaseTasksRepository {
     const owned = await this.getMine(caseId)
     if (owned.error || !owned.data) return fail(owned.error ?? "Case not found")
 
-    const [facts, drafts, documents, missing] = await Promise.all([
+    const profileClient = this.client as unknown as SupabaseClient
+    const [facts, drafts, documents, missing, profile] = await Promise.all([
       this.listFacts(caseId),
       this.listDrafts(caseId),
       this.listDocuments(caseId),
       this.getMissingInformation(caseId),
+      profileClient
+        .from("profiles")
+        .select("service_priorities,service_need_text")
+        .eq("id", this.userId)
+        .maybeSingle(),
     ])
     if (facts.error) return fail(facts.error)
     if (drafts.error) return fail(drafts.error)
     if (documents.error) return fail(documents.error)
     if (missing.error) return fail(missing.error)
+
+    const profileData = profile.error
+      ? null
+      : (profile.data as unknown as { service_priorities?: unknown; service_need_text?: unknown } | null)
+    const servicePriorities = Array.isArray(profileData?.service_priorities)
+      ? profileData.service_priorities.filter((id): id is string => typeof id === "string")
+      : []
+    const serviceNeedText = typeof profileData?.service_need_text === "string" ? profileData.service_need_text : null
 
     const draftList = drafts.data ?? []
     const approvalChecks = await Promise.all(
@@ -103,6 +117,8 @@ export class CaseContextRepository extends CaseTasksRepository {
         approvedDraftIds: approvalChecks.filter((id): id is string => id !== null),
         documentCount: (documents.data ?? []).length,
         documentIds: (documents.data ?? []).map((document) => document.id),
+        servicePriorities,
+        serviceNeedText,
       }),
     )
   }

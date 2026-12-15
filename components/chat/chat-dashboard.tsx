@@ -19,7 +19,8 @@ import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, classifyExplainResponse, mentionsLetter } from "@/lib/chat/letter-turn"
-import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem } from "@/lib/chat/state"
+import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
+import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 
@@ -33,6 +34,8 @@ export type ChatDashboardProps = {
   initialItems?: ChatItem[]
   /** A case the user continues here (`?case=<id>`), already checked as theirs on the server. */
   initialCase?: { id: string; title: string } | null
+  /** The service chosen first in onboarding (`?start=`), validated by the server. */
+  startServiceId?: string | null
   recentCases: Array<{ id: string; title: string }>
   recentLetters: Array<{ id: string; original_filename: string }>
 }
@@ -58,14 +61,36 @@ const asJson = (value: unknown): Json => (value && typeof value === "object" && 
  * screen has no file manager. Everything else the old home offered (cases,
  * letters, "Mehr") stays one tap away below the conversation.
  */
-export function ChatDashboard({ firstName, claimRequestId, initialCase = null, initialItems, recentCases, recentLetters, gmailConnected = false }: ChatDashboardProps) {
+export function ChatDashboard({ firstName, claimRequestId, initialCase = null, initialItems, startServiceId = null, recentCases, recentLetters, gmailConnected = false }: ChatDashboardProps) {
   const { locale, t } = useLanguage()
   const copy = t.chat
-  const [state, dispatch] = useReducer(chatReducer, initialChatState, (empty) => (initialItems?.length ? { items: initialItems } : empty))
+  const [state, dispatch] = useReducer(chatReducer, initialChatState, (empty) => {
+    if (initialItems?.length) return { items: initialItems }
+    const task = startServiceId ? getFirstTask(startServiceId, locale) : null
+    if (!task) return empty
+    const taskItem: TaskItem = {
+      id: `task-${task.serviceId}`,
+      kind: "task",
+      serviceId: task.serviceId,
+      initialMessage: task.initialMessage,
+      neededData: task.neededData,
+      uploadKind: task.uploadKind,
+      phase: "prompt",
+      filename: null,
+      documentId: null,
+      fields: null,
+      holderName: null,
+      holderDiffers: false,
+      holderAcknowledged: false,
+      failure: null,
+    }
+    return { items: [taskItem] }
+  })
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
   const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
+  const taskTargetRef = useRef<string | null>(null)
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
   const claimStatus = useClaimRequest(claimRequestId, locale)
@@ -84,6 +109,19 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
     }
   }
 
+  useEffect(() => {
+    if (!startServiceId) return
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has("start")) {
+        url.searchParams.delete("start")
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+      }
+    } catch {
+      // The address is only a convenience.
+    }
+  }, [startServiceId])
+
   const nextId = () => `item-${(counter.current += 1)}`
   const add = useCallback((item: ChatItem) => dispatch({ type: "add", item }), [])
   const say = useCallback((text: string) => add({ id: nextId(), kind: "assistant", text }), [add])
@@ -91,7 +129,11 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
     typeof code === "string" && code in copy.errors ? copy.errors[code as keyof typeof copy.errors] : copy.errors.generic
 
   const name = typeof firstName === "string" && firstName.trim() ? firstName.trim() : null
-  const busy = sending || state.items.some((item) => item.kind === "letter" && (item.phase === "uploading" || item.phase === "reading"))
+  const busy = sending || state.items.some(
+    (item) =>
+      (item.kind === "letter" && (item.phase === "uploading" || item.phase === "reading")) ||
+      (item.kind === "task" && (item.phase === "uploading" || item.phase === "reading")),
+  )
 
   async function sendFile(file: File) {
     const id = nextId()
@@ -141,12 +183,75 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
     }
   }
 
+  async function uploadContractTask(taskId: string, file: File) {
+    dispatch({
+      type: "patch_task",
+      id: taskId,
+      patch: { phase: "uploading", filename: file.name, failure: null, fields: null, holderDiffers: false, holderName: null, holderAcknowledged: false },
+    })
+    try {
+      const form = new FormData()
+      form.append("file", file)
+      const upload = await fetch("/api/documents/upload", { method: "POST", body: form })
+      const uploaded = asJson(await upload.json().catch(() => null))
+      const document = asJson(uploaded.document)
+      if (!upload.ok || typeof document.id !== "string") {
+        dispatch({ type: "patch_task", id: taskId, patch: { phase: "failed", failure: "upload" } })
+        return
+      }
+      dispatch({ type: "patch_task", id: taskId, patch: { phase: "reading", documentId: document.id } })
+      const response = await fetch("/api/horizon/onboarding/contract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentId: document.id,
+          locale,
+          ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}),
+        }),
+      })
+      const payload = asJson(await response.json().catch(() => null))
+      if (response.ok && payload.status === "ready" && typeof payload.caseId === "string") {
+        rememberCase(payload.caseId)
+        const fields = asJson(payload.fields)
+        const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null)
+        dispatch({
+          type: "patch_task",
+          id: taskId,
+          patch: {
+            phase: "ready",
+            documentId: document.id,
+            fields: {
+              provider: text(fields.provider),
+              contractNumber: text(fields.contractNumber),
+              customerName: text(fields.customerName),
+              startDate: text(fields.startDate),
+              endDate: text(fields.endDate),
+              noticePeriod: text(fields.noticePeriod),
+              cancellationDeadline: text(fields.cancellationDeadline),
+            },
+            holderName: text(payload.holderName),
+            holderDiffers: payload.holderDiffers === true,
+          },
+        })
+        return
+      }
+      if (typeof payload.caseId === "string") rememberCase(payload.caseId)
+      dispatch({ type: "patch_task", id: taskId, patch: { phase: "failed", failure: typeof payload.code === "string" ? payload.code : "failed" } })
+    } catch {
+      dispatch({ type: "patch_task", id: taskId, patch: { phase: "failed", failure: "failed" } })
+    }
+  }
+
   async function sendScan(pages: ScanPage[]) {
     setScanning(false)
+    const taskId = taskTargetRef.current
+    taskTargetRef.current = null
     if (pages.length === 0) return
     try {
       const day = new Date().toISOString().slice(0, 10)
-      await sendFile(await scanPagesToPdf(pages, `scan-${day}.pdf`))
+      const file = await scanPagesToPdf(pages, `scan-${day}.pdf`)
+      if (taskId) await uploadContractTask(taskId, file)
+      else await sendFile(file)
     } catch {
       say(copy.errors.generic)
     }
@@ -294,7 +399,10 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
         copy={{ ...scannerCopy[locale], cameraTitle: copy.camera }}
         persist={false}
         onComplete={(pages) => void sendScan(pages)}
-        onClose={() => setScanning(false)}
+        onClose={() => {
+          taskTargetRef.current = null
+          setScanning(false)
+        }}
       />
     )
   }
@@ -342,7 +450,20 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
         {state.items.map((item) => (
-          <ChatBubble key={item.id} item={item} gmailConnected={gmailConnected} onDecide={decide} onRefresh={refreshRun} onAnswer={answerMissing} />
+          <ChatBubble
+            key={item.id}
+            item={item}
+            gmailConnected={gmailConnected}
+            onDecide={decide}
+            onRefresh={refreshRun}
+            onAnswer={answerMissing}
+            onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
+            onTaskScan={(taskId) => {
+              taskTargetRef.current = taskId
+              setScanning(true)
+            }}
+            onTaskAcknowledge={(taskId) => dispatch({ type: "patch_task", id: taskId, patch: { holderAcknowledged: true } })}
+          />
         ))}
         {sending ? (
           <p role="status" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text-muted)]")}>
@@ -493,12 +614,18 @@ function ChatBubble({
   onDecide,
   onRefresh,
   onAnswer,
+  onContractFile,
+  onTaskScan,
+  onTaskAcknowledge,
 }: {
   item: ChatItem
   gmailConnected: boolean
   onDecide: (runId: string, decision: "approve" | "reject") => void
   onRefresh: (runId: string) => void
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
+  onContractFile: (taskId: string, file: File) => void
+  onTaskScan: (taskId: string) => void
+  onTaskAcknowledge: (taskId: string) => void
 }) {
   const { locale, t } = useLanguage()
   const copy = t.chat
@@ -517,6 +644,10 @@ function ChatBubble({
         {item.text}
       </p>
     )
+  }
+
+  if (item.kind === "task") {
+    return <TaskCard item={item} onFile={onContractFile} onScan={onTaskScan} onAcknowledge={onTaskAcknowledge} />
   }
 
   if (item.kind === "letter") {
@@ -583,6 +714,122 @@ function ChatBubble({
         <>
           <p className="text-xs text-[color:var(--text-muted)]">{copy.run.doneHint}</p>
           <PillButton variant="glass" href={localizedPath(`/guide/${item.caseId}`, locale)} icon={ArrowRight}>{copy.run.openCase}</PillButton>
+        </>
+      ) : null}
+    </GlassCard>
+  )
+}
+
+/** The onboarding first task: asks for its data, runs the existing upload/scanner and shows what was found. */
+function TaskCard({
+  item,
+  onFile,
+  onScan,
+  onAcknowledge,
+}: {
+  item: TaskItem
+  onFile: (taskId: string, file: File) => void
+  onScan: (taskId: string) => void
+  onAcknowledge: (taskId: string) => void
+}) {
+  const { locale, t } = useLanguage()
+  const ui = firstTaskUiCopy[locale]
+  const copy = t.chat
+  const isContract = item.uploadKind === "contract"
+  const busy = item.phase === "uploading" || item.phase === "reading"
+  const rows: Array<[string, string | null]> = item.fields
+    ? [
+        [ui.provider, item.fields.provider],
+        [ui.contractNumber, item.fields.contractNumber],
+        [ui.startDate, item.fields.startDate],
+        [ui.endDate, item.fields.endDate],
+        [ui.noticePeriod, item.fields.noticePeriod],
+        [ui.cancellationDeadline, item.fields.cancellationDeadline],
+        [ui.holder, item.fields.customerName ?? item.holderName],
+      ]
+    : []
+
+  return (
+    <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent)]">{ui.taskEyebrow}</p>
+      <p className="text-sm font-medium text-[color:var(--text)]">{item.initialMessage}</p>
+      <div>
+        <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
+        <ul className="mt-1 flex flex-wrap gap-1.5">
+          {item.neededData.map((entry) => (
+            <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+              {entry}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {isContract ? (
+        <>
+          {item.phase === "prompt" || item.phase === "failed" ? (
+            <div className="flex flex-wrap gap-2">
+              <FilePickButton
+                accept={CAMERA_ACCEPT}
+                capture
+                disabled={busy}
+                label={ui.camera}
+                beforeOpen={() => {
+                  if (cameraSupport() !== null) return true
+                  onScan(item.id)
+                  return false
+                }}
+                onFile={(file) => onFile(item.id, file)}
+                className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+              >
+                <Camera className="size-4" aria-hidden="true" />
+                {ui.camera}
+              </FilePickButton>
+              <FilePickButton
+                accept={ACCEPT}
+                disabled={busy}
+                label={ui.upload}
+                onFile={(file) => onFile(item.id, file)}
+                className={pillClassName("glass", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+              >
+                <FileText className="size-4" aria-hidden="true" />
+                {ui.upload}
+              </FilePickButton>
+            </div>
+          ) : null}
+          {item.phase === "uploading" || item.phase === "reading" ? (
+            <p role="status" className={cn(glassSurface, "rounded-[var(--radius)] px-3 py-2 text-sm text-[color:var(--text-muted)]")}>
+              {item.phase === "reading" ? ui.analysing : copy.letter.uploading}
+            </p>
+          ) : null}
+          {item.phase === "failed" ? (
+            <p role="alert" className="text-sm text-destructive">{ui.uploadFailed}</p>
+          ) : null}
+          {item.phase === "ready" && item.fields ? (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-[color:var(--text)]">{ui.extractedTitle}</h3>
+              <dl className="space-y-1.5">
+                {rows.map(([label, value]) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-2 text-sm">
+                    <dt className="text-[color:var(--text-muted)]">{label}</dt>
+                    <dd className={value ? "font-medium text-[color:var(--text)]" : "text-[color:var(--text-muted)]"}>
+                      {value ?? ui.missingValue}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {item.holderDiffers && !item.holderAcknowledged ? (
+                <div role="alert" className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-[color:var(--text)]">
+                  <p>{ui.holderMismatch.replace("{name}", item.holderName ?? ui.missingValue)}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <PillButton variant="accent" onClick={() => onAcknowledge(item.id)}>{ui.holderWillSign}</PillButton>
+                    <PillButton variant="glass" href={`/${locale}/konto/vollmacht?purpose=kuendigung`}>{ui.makeVollmacht}</PillButton>
+                  </div>
+                </div>
+              ) : null}
+              {item.holderDiffers && item.holderAcknowledged ? (
+                <p role="status" className="text-xs text-[color:var(--text-muted)]">{ui.holderAcknowledged}</p>
+              ) : null}
+            </div>
+          ) : null}
         </>
       ) : null}
     </GlassCard>

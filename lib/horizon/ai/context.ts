@@ -46,6 +46,10 @@ export type CaseContext = {
   documentIds: string[]
   /** True when the case has no usable input yet, so the assistant must ask. */
   empty: boolean
+  /** Service ids the person ranked during onboarding (what matters to them). */
+  servicePriorities: string[]
+  /** The person's own short statement of what they need; no other profile data enters the context. */
+  serviceNeedText: string | null
 }
 
 export const OUTPUT_LOCALE = "de" as const
@@ -73,6 +77,8 @@ export function buildCaseContext(input: {
   approvedDraftIds: readonly string[]
   documentCount: number
   documentIds?: readonly string[]
+  servicePriorities?: readonly string[]
+  serviceNeedText?: string | null
 }): CaseContext {
   const confirmedFacts: CaseContextFact[] = []
   const unconfirmedFacts: CaseContextFact[] = []
@@ -109,6 +115,8 @@ export function buildCaseContext(input: {
     documentCount: input.documentCount,
     documentIds: [...(input.documentIds ?? [])],
     empty: confirmedFacts.length === 0 && unconfirmedFacts.length === 0 && input.documentCount === 0,
+    servicePriorities: [...(input.servicePriorities ?? [])].filter((id): id is string => typeof id === "string" && id.trim().length > 0).slice(0, 4),
+    serviceNeedText: typeof input.serviceNeedText === "string" && input.serviceNeedText.trim().length > 0 ? input.serviceNeedText.trim().slice(0, 1000) : null,
   }
 }
 
@@ -137,5 +145,7 @@ export function serializeCaseContext(context: CaseContext): string {
     unconfirmed_critical_fact_keys: context.unconfirmedCriticalFactKeys,
     drafts: context.draftSummaries,
     document_count: context.documentCount,
+    service_priorities: context.servicePriorities,
+    service_need_text: context.serviceNeedText,
   })
 }

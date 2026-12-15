@@ -18,6 +18,7 @@ import { ensureHousehold } from "@/lib/supabase/household"
 import { readOnboardingStep } from "@/lib/onboarding/profile"
 import { greetingFirstName } from "@/lib/onboarding/display-name"
 import { onboardingPath } from "@/lib/onboarding/state"
+import { isOnboardingServiceId } from "@/lib/navigation/service-catalog"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { createCaseEngine } from "@/lib/horizon/case"
@@ -32,7 +33,7 @@ const OVERVIEW_VIEW = "overview"
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string; start?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -144,6 +145,7 @@ export default async function DashboardPage({
     }
     return <ChatDashboard
       initialItems={initialItems}
+      startServiceId={typeof params.start === "string" && isOnboardingServiceId(params.start) ? params.start : null}
       gmailConnected={emailConnection.connected}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
       claimRequestId={params.claim ?? null}

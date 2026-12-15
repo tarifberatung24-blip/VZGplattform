@@ -61,6 +61,7 @@ export function VollmachtCenter({
   documentsUnavailable,
   emailConnection,
   profilePrefill,
+  initialPurpose,
 }: {
   locale: Locale
   userEmail: string
@@ -71,6 +72,7 @@ export function VollmachtCenter({
   documentsUnavailable: boolean
   emailConnection: EmailConnectionState
   profilePrefill: ProfilePrefill
+  initialPurpose?: "tarifwechsel" | "kuendigung" | "auskunft"
 }) {
   const router = useRouter()
   const copy = vollmachtCopy[locale]
@@ -92,7 +94,7 @@ export function VollmachtCenter({
   const [signatureConfirmed, setSignatureConfirmed] = useState(false)
   const [signatureName, setSignatureName] = useState("")
   const [signaturePng, setSignaturePng] = useState<string | null>(null)
-  const [mandatePurpose, setMandatePurpose] = useState<"tarifwechsel" | "kuendigung" | "auskunft">("auskunft")
+  const [mandatePurpose, setMandatePurpose] = useState<"tarifwechsel" | "kuendigung" | "auskunft">(initialPurpose ?? "auskunft")
   const [gpsConsent, setGpsConsent] = useState(false)
   const [location, setLocation] = useState<{ latitude: number; longitude: number; accuracyM: number } | null>(null)
   const [sourceAnswer, setSourceAnswer] = useState("")

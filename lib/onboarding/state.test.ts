@@ -34,20 +34,29 @@ describe("onboarding state resolution", () => {
     expect(requiresOnboarding("completed")).toBe(false)
   })
 
-  it("recognizes only current exact step names", () => {
-    expect(isOnboardingStep("language")).toBe(false)
+  it("recognizes current steps and keeps legacy values working", () => {
+    expect(isOnboardingStep("language")).toBe(true)
+    expect(isOnboardingStep("services")).toBe(true)
     expect(isOnboardingStep("tour")).toBe(false)
-    expect(resolveOnboardingStep("language")).toBe("profile")
+    expect(resolveOnboardingStep("language")).toBe("language")
     expect(resolveOnboardingStep("tour")).toBe("email")
+    expect(resolveOnboardingStep("completed")).toBe("completed")
     expect(isOnboardingStep("profile")).toBe(true)
     expect(isOnboardingStep("Profile")).toBe(false)
     expect(isOnboardingStep("tour ")).toBe(false)
     expect(isOnboardingStep(null)).toBe(false)
   })
+
+  it("starts at language then services", () => {
+    expect(firstOnboardingStep).toBe("language")
+    expect([...onboardingSteps]).toEqual(["language", "services", "profile", "email", "finish", "completed"])
+  })
 })
 
 describe("onboarding transitions", () => {
   it("advances through the ordered steps and stops at completed", () => {
+    expect(nextOnboardingStep("language")).toBe("services")
+    expect(nextOnboardingStep("services")).toBe("profile")
     expect(nextOnboardingStep("profile")).toBe("email")
     expect(nextOnboardingStep("email")).toBe("finish")
     expect(nextOnboardingStep("finish")).toBe(completedOnboardingStep)
@@ -55,12 +64,17 @@ describe("onboarding transitions", () => {
   })
 
   it("reports the resume step and stops at the first step", () => {
-    expect(previousOnboardingStep("profile")).toBeNull()
+    expect(previousOnboardingStep("language")).toBeNull()
+    expect(previousOnboardingStep("services")).toBe("language")
+    expect(previousOnboardingStep("profile")).toBe("services")
     expect(previousOnboardingStep("finish")).toBe("email")
     expect(previousOnboardingStep(completedOnboardingStep)).toBe("finish")
   })
 
   it("allows revisiting earlier steps but not skipping ahead", () => {
+    expect(canAccessOnboardingStep("services", "language")).toBe(true)
+    expect(canAccessOnboardingStep("profile", "services")).toBe(true)
+    expect(canAccessOnboardingStep("language", "services")).toBe(false)
     expect(canAccessOnboardingStep("email", "email")).toBe(true)
     expect(canAccessOnboardingStep("email", "finish")).toBe(false)
     expect(canAccessOnboardingStep("finish", completedOnboardingStep)).toBe(false)
@@ -75,7 +89,8 @@ describe("onboarding destinations", () => {
   })
 
   it("resumes incomplete onboarding from the persisted step", () => {
-    expect(postLoginDestination("language", "bg")).toBe("/bg/onboarding/profile")
+    expect(postLoginDestination("language", "bg")).toBe("/bg/onboarding/language")
+    expect(postLoginDestination("services", "de")).toBe("/de/onboarding/services")
     expect(postLoginDestination("profile", "de")).toBe("/de/onboarding/profile")
     expect(postLoginDestination("tour", "bg")).toBe("/bg/onboarding/email")
     expect(postLoginDestination("email", "de")).toBe("/de/onboarding/email")
@@ -83,12 +98,14 @@ describe("onboarding destinations", () => {
   })
 
   it("treats missing state as a new user and does not reach the dashboard", () => {
-    expect(postLoginDestination(null, "bg")).toBe("/bg/onboarding/profile")
-    expect(postLoginDestination(undefined, "de")).toBe("/de/onboarding/profile")
+    expect(postLoginDestination(null, "bg")).toBe("/bg/onboarding/language")
+    expect(postLoginDestination(undefined, "de")).toBe("/de/onboarding/language")
     expect(postLoginDestination("garbage", "bg")).not.toContain("/dashboard")
   })
 
   it("renders a path per step and none once completed", () => {
+    expect(onboardingPath("language", "bg")).toBe("/bg/onboarding/language")
+    expect(onboardingPath("services", "bg")).toBe("/bg/onboarding/services")
     expect(onboardingPath("finish", "de")).toBe("/de/onboarding/finish")
     expect(onboardingPath(completedOnboardingStep, "bg")).toBeNull()
   })
@@ -97,21 +114,26 @@ describe("onboarding destinations", () => {
 describe("onboarding route guard", () => {
   it("redirects completed users away from onboarding", () => {
     expect(onboardingRedirect("completed", "email", "de")).toBe("/de/dashboard")
+    expect(onboardingRedirect("completed", "language", "bg")).toBe("/bg/dashboard")
   })
 
   it("redirects a user forward into their own current step when skipping ahead", () => {
+    expect(onboardingRedirect("language", "services", "bg")).toBe("/bg/onboarding/language")
     expect(onboardingRedirect("profile", "email", "bg")).toBe("/bg/onboarding/profile")
     expect(onboardingRedirect("tour", "finish", "de")).toBe("/de/onboarding/email")
-    expect(onboardingRedirect("language", "finish", "de")).toBe("/de/onboarding/profile")
+    expect(onboardingRedirect("language", "finish", "de")).toBe("/de/onboarding/language")
   })
 
   it("allows the current step and any earlier step", () => {
     expect(onboardingRedirect("email", "email", "bg")).toBeNull()
     expect(onboardingRedirect("finish", "profile", "bg")).toBeNull()
+    expect(onboardingRedirect("finish", "services", "bg")).toBeNull()
+    expect(onboardingRedirect("finish", "language", "bg")).toBeNull()
   })
 
   it("treats unreadable state as the first step", () => {
-    expect(onboardingRedirect(null, "profile", "bg")).toBeNull()
-    expect(onboardingRedirect(null, "email", "de")).toBe("/de/onboarding/profile")
+    expect(onboardingRedirect(null, "language", "bg")).toBeNull()
+    expect(onboardingRedirect(null, "services", "bg")).toBe("/bg/onboarding/language")
+    expect(onboardingRedirect(null, "email", "de")).toBe("/de/onboarding/language")
   })
 })
