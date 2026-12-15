@@ -134,7 +134,7 @@ function stripMarkdownCodeFences(text: string): string {
   const trimmed = text.trim()
   const whole = trimmed.match(/^\x60\x60\x60[^\n\x60]*\n([\s\S]*?)\n?\x60\x60\x60$/)
   if (whole) return (whole[1] ?? "").trim()
-  const embedded = trimmed.match(/\x60\x60\x60(?:json)?\\s*\n([\s\S]*?)\n?\x60\x60\x60/i)
+  const embedded = trimmed.match(/\x60\x60\x60(?:json)?\s*\n([\s\S]*?)\n?\x60\x60\x60/i)
   return embedded ? (embedded[1] ?? "").trim() : trimmed
 }
 
