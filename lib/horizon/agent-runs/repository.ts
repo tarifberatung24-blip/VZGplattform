@@ -244,7 +244,7 @@ export class AgentRunRepository {
     return ok(mapRun(data))
   }
 
-  async listRuns(options: { status?: AgentRunStatus; limit?: number } = {}): Promise<EngineResult<AgentRun[]>> {
+  async listRuns(options: { status?: AgentRunStatus; caseId?: string; limit?: number } = {}): Promise<EngineResult<AgentRun[]>> {
     let query = this.client
       .from("agent_runs")
       .select("*")
@@ -252,6 +252,7 @@ export class AgentRunRepository {
       .order("created_at", { ascending: false })
       .limit(Math.min(options.limit ?? 50, 200))
     if (options.status) query = query.eq("status", options.status)
+    if (options.caseId) query = query.eq("case_id", options.caseId)
     const { data, error } = await query
     if (error) return fail(error.message, error.code)
     return ok((data ?? []).map(mapRun))

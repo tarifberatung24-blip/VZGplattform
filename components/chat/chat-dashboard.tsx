@@ -26,6 +26,8 @@ export type ChatDashboardProps = {
   firstName?: string | null
   /** A service request to attach to the account after sign-up (`?claim=`). */
   claimRequestId?: string | null
+  /** The stored conversation of `initialCase`, so a reload or an opened case shows it. */
+  initialItems?: ChatItem[]
   /** A case the user continues here (`?case=<id>`), already checked as theirs on the server. */
   initialCase?: { id: string; title: string } | null
   recentCases: Array<{ id: string; title: string }>
@@ -53,10 +55,10 @@ const asJson = (value: unknown): Json => (value && typeof value === "object" && 
  * screen has no file manager. Everything else the old home offered (cases,
  * letters, "Mehr") stays one tap away below the conversation.
  */
-export function ChatDashboard({ firstName, claimRequestId, initialCase = null, recentCases, recentLetters }: ChatDashboardProps) {
+export function ChatDashboard({ firstName, claimRequestId, initialCase = null, initialItems, recentCases, recentLetters }: ChatDashboardProps) {
   const { locale, t } = useLanguage()
   const copy = t.chat
-  const [state, dispatch] = useReducer(chatReducer, initialChatState)
+  const [state, dispatch] = useReducer(chatReducer, initialChatState, (empty) => (initialItems?.length ? { items: initialItems } : empty))
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -64,6 +66,20 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
   const claimStatus = useClaimRequest(claimRequestId, locale)
+
+  /** Keeps the conversation across a reload: the case id goes into the address (no navigation). */
+  const rememberCase = (id: string) => {
+    caseIdRef.current = id
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.get("case") !== id) {
+        url.searchParams.set("case", id)
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+      }
+    } catch {
+      // The address is only a convenience; the conversation itself is stored server-side.
+    }
+  }
 
   const nextId = () => `item-${(counter.current += 1)}`
   const add = useCallback((item: ChatItem) => dispatch({ type: "add", item }), [])
@@ -131,7 +147,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
       })
       const payload = asJson(await response.json().catch(() => null))
       if (response.ok && typeof payload.caseId === "string" && payload.status === "missing_fields") {
-        caseIdRef.current = payload.caseId
+        rememberCase(payload.caseId)
         const keys = Array.isArray(payload.fields)
           ? payload.fields.map((field) => asJson(field).key).filter((key): key is string => typeof key === "string")
           : []
@@ -145,11 +161,11 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
         if (payload.code === "CASE_NOT_FOUND") caseIdRef.current = null
         // The message was filed in a case before the engine failed: keep that
         // conversation so "try again" continues it instead of opening a new one.
-        else if (typeof payload.caseId === "string") caseIdRef.current = payload.caseId
+        else if (typeof payload.caseId === "string") rememberCase(payload.caseId)
         say(errorText(payload.code))
         return "error" as const
       }
-      caseIdRef.current = payload.caseId
+      rememberCase(payload.caseId)
       add({ id: `run-${run.id}`, kind: "run", runId: run.id, caseId: payload.caseId, status: String(run.status ?? "queued"), busy: false })
       if (payload.messageFiled === false) say(copy.notFiled)
       return "run" as const
@@ -184,7 +200,15 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
     try {
       const response = await fetch(`/api/horizon/agent-runs/${runId}`, { cache: "no-store" })
       if (!response.ok) return
-      const run = asJson(asJson(await response.json().catch(() => null)).run)
+      const body = asJson(await response.json().catch(() => null))
+      const run = asJson(body.run)
+      // The answer text comes with the run; the id makes it appear once however often this runs.
+      if (Array.isArray(body.answers)) {
+        for (const answer of body.answers) {
+          const { id, text } = asJson(answer)
+          if (typeof id === "string" && typeof text === "string") dispatch({ type: "add", item: { id: `answer-${id}`, kind: "assistant", text } })
+        }
+      }
       if (typeof run.status === "string") dispatch({ type: "set_run", runId, patch: { status: run.status, busy: false } })
     } catch {
       // The next check tries again; the shown status stays as it was.
@@ -203,6 +227,8 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
       const run = asJson(payload.run)
       if (response.ok && typeof run.status === "string") {
         dispatch({ type: "set_run", runId, patch: { status: run.status, busy: false } })
+        // An approval answers in the same request: fetch the stored answer text.
+        if (decision === "approve" && run.status === "completed") void refreshRun(runId)
         return
       }
       dispatch({ type: "set_run", runId, patch: { busy: false } })
@@ -394,7 +420,7 @@ function ChatBubble({
 
   if (item.kind === "assistant") {
     return (
-      <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
+      <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm whitespace-pre-wrap text-[color:var(--text)]")}>
         {item.text}
       </p>
     )
@@ -456,6 +482,9 @@ function ChatBubble({
             <PillButton variant="glass" icon={X} disabled={item.busy} onClick={() => onDecide(item.runId, "reject")}>{copy.run.reject}</PillButton>
           </div>
         </>
+      ) : null}
+      {item.status === "failed" || item.status === "dead_letter" ? (
+        <p role="alert" className="text-xs text-[color:var(--text-muted)]">{copy.run.failedHint}</p>
       ) : null}
       {item.status === "completed" ? (
         <>

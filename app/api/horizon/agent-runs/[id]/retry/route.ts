@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
+import { executeApprovedRun } from "@/lib/horizon/agent-runs/execute-approved"
 
 export const runtime = "nodejs"
+export const maxDuration = 60
 
 /**
  * Re-queues a failed run so the dispatcher picks it up again.
@@ -36,5 +38,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ code: "RUN_NOT_RETRYABLE" }, { status: 409 })
   }
 
-  return NextResponse.json({ run: retried.data })
+  // The user asked for this retry, so the run is answered now (same gates and bounds as an approval).
+  const run = (await executeApprovedRun(engine.service, engine.userId, runId)) ?? retried.data
+  return NextResponse.json({ run })
 }

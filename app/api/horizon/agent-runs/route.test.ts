@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
     getRunHistory: vi.fn(),
     recordEvent: vi.fn(),
     decideRun: vi.fn(),
+    cases: { listMessages: vi.fn() },
     runs: {
       listRuns: vi.fn(),
       summarizeRuns: vi.fn(),
@@ -37,6 +38,9 @@ vi.mock("@/lib/horizon/agent-runs", () => ({
     schemaReady: state.signedIn ? state.schemaReady : false,
   }),
 }))
+
+const execute = vi.hoisted(() => ({ executeApprovedRun: vi.fn() }))
+vi.mock("@/lib/horizon/agent-runs/execute-approved", () => execute)
 
 import { GET as listRuns, POST as createRun } from "./route"
 import { GET as getRun } from "./[id]/route"
@@ -77,6 +81,9 @@ beforeEach(() => {
   state.service.runs.getRun.mockReset()
   state.service.runs.cancelRun.mockReset()
   state.service.runs.retryRun.mockReset()
+  state.service.cases = { listMessages: vi.fn() } as never
+  execute.executeApprovedRun.mockReset()
+  execute.executeApprovedRun.mockResolvedValue(null)
 })
 
 describe("POST /api/horizon/agent-runs", () => {
@@ -164,6 +171,29 @@ describe("GET /api/horizon/agent-runs", () => {
   })
 })
 
+describe("GET /api/horizon/agent-runs/[id] answers", () => {
+  it("returns the stored answer text the run references, owner-scoped", async () => {
+    state.service.getRunHistory.mockResolvedValue({
+      data: {
+        run: { ...run, status: "completed", outputReferences: [{ kind: "assistant_message", id: "m2" }] },
+        steps: [],
+        events: [],
+      },
+      error: null,
+    })
+    ;(state.service.cases as unknown as { listMessages: ReturnType<typeof vi.fn> }).listMessages.mockResolvedValue({
+      data: [
+        { id: "m1", role: "user", content: "Въпрос" },
+        { id: "m2", role: "assistant", content: "Отговор" },
+        { id: "m3", role: "assistant", content: "Друг" },
+      ],
+      error: null,
+    })
+    const body = await (await getRun(request(), params(RUN_ID))).json()
+    expect(body.answers).toEqual([{ id: "m2", text: "Отговор" }])
+  })
+})
+
 describe("GET /api/horizon/agent-runs/[id]", () => {
   it("requires authentication", async () => {
     state.signedIn = false
@@ -221,6 +251,7 @@ describe("POST /api/horizon/agent-runs/[id]/retry", () => {
     const response = await retryRun(request(), params(RUN_ID))
     expect(response.status).toBe(200)
     expect((await response.json()).run.status).toBe("queued")
+    expect(execute.executeApprovedRun).toHaveBeenCalledWith(state.service, "owner-1", RUN_ID)
   })
 
   it("refuses to retry a completed run", async () => {
@@ -240,6 +271,31 @@ describe("POST /api/horizon/agent-runs/[id]/decision", () => {
     expect(response.status).toBe(200)
     expect((await response.json()).run.status).toBe("running")
     expect(state.service.decideRun).toHaveBeenCalledWith({ runId: RUN_ID, decision: "approve" })
+  })
+
+  it("answers the run right after a fresh approval and returns the finished run", async () => {
+    state.service.decideRun.mockResolvedValue({
+      data: { run: { ...run, status: "running" }, event: { id: "e1" }, duplicate: false },
+      error: null,
+    })
+    execute.executeApprovedRun.mockResolvedValue({ ...run, status: "completed" })
+    const response = await decideRun(request({ decision: "approve" }), params(RUN_ID))
+    expect((await response.json()).run.status).toBe("completed")
+    expect(execute.executeApprovedRun).toHaveBeenCalledWith(state.service, "owner-1", RUN_ID)
+  })
+
+  it("does not execute on a rejection or a repeated approval", async () => {
+    state.service.decideRun.mockResolvedValue({
+      data: { run: { ...run, status: "cancelled" }, event: { id: "e1" }, duplicate: false },
+      error: null,
+    })
+    await decideRun(request({ decision: "reject" }), params(RUN_ID))
+    state.service.decideRun.mockResolvedValue({
+      data: { run: { ...run, status: "running" }, event: { id: "e1" }, duplicate: true },
+      error: null,
+    })
+    await decideRun(request({ decision: "approve" }), params(RUN_ID))
+    expect(execute.executeApprovedRun).not.toHaveBeenCalled()
   })
 
   it("rejects an unknown decision without calling the service", async () => {

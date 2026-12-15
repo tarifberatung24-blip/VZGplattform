@@ -57,6 +57,8 @@ export type DispatcherDeps = {
   resolveSteps?: (run: AgentRun) => RunStepDescriptor[]
   now?: () => number
   log?: (line: string) => void
+  /** Per-step deadline; defaults to the executor's. */
+  stepTimeoutMs?: number
 }
 
 /**
@@ -66,7 +68,7 @@ export type DispatcherDeps = {
  * a duplicate copy of it — the registry stays the single source of truth for what
  * a run does.
  */
-function defaultResolveSteps(run: AgentRun): RunStepDescriptor[] {
+export function defaultResolveSteps(run: AgentRun): RunStepDescriptor[] {
   try {
     const planned = planRun({
       objective: run.objective,
@@ -185,6 +187,7 @@ export function createDispatcher(deps: DispatcherDeps) {
       stepRunner,
       {
         now,
+        stepTimeoutMs: deps.stepTimeoutMs,
         // Re-read the run between steps so a cancellation or pause requested while
         // the run is executing takes effect at the next step boundary.
         shouldAbort: async () => {
@@ -270,6 +273,12 @@ export function createDispatcher(deps: DispatcherDeps) {
     runLimit?: number
     eventLimit?: number
     visibilityTimeoutSeconds?: number
+    /**
+     * Executes exactly this run (when it is due) and nothing else: no stale-claim
+     * recovery, no event drain, no other run. Used right after the owner's own
+     * approval, so one approved run is answered without a scheduler.
+     */
+    onlyRunId?: string
   } = {}): Promise<DispatchSummary> {
     const summary: DispatchSummary = {
       ownerId: deps.runRepository.ownerId,
@@ -290,6 +299,15 @@ export function createDispatcher(deps: DispatcherDeps) {
 
     if (!(await deps.runRepository.isSchemaReady())) {
       summary.schemaMissing = true
+      return summary
+    }
+
+    if (options.onlyRunId) {
+      const target = await deps.runRepository.getRun(options.onlyRunId)
+      if (target.data && isDueForExecution(target.data, now())) {
+        summary.runsExecuted += 1
+        await executeRun(target.data, summary)
+      }
       return summary
     }
 
