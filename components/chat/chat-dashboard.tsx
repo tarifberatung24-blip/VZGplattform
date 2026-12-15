@@ -7,6 +7,7 @@ import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, SendHorizont
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
+import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { ThemeToggle } from "@/components/theme-toggle"
 import styles from "./chat-dashboard.module.css"
@@ -24,11 +25,29 @@ import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
+import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
+
+export type ChatEmailConnection = {
+  connected: boolean
+  email: string | null
+  available: boolean
+  reconnectRequired: boolean
+  unavailableReason: "oauth_not_configured" | "connection_lookup_failed" | null
+}
+
+export type ChatEmailCallback = {
+  status?: string | null
+  error?: string | null
+}
 
 export type ChatDashboardProps = {
   firstName?: string | null
   /** Whether the user's Gmail mailbox is connected (connect link + mailto fallback otherwise). */
   gmailConnected?: boolean
+  /** The caller's own mailbox connection state; never contains tokens. */
+  emailConnection?: ChatEmailConnection | null
+  /** The OAuth callback result carried in the URL when returning to the chat. */
+  emailCallback?: ChatEmailCallback | null
   /** A service request to attach to the account after sign-up (`?claim=`). */
   claimRequestId?: string | null
   /** The stored conversation of `initialCase`, so a reload or an opened case shows it. */
@@ -63,9 +82,22 @@ const asJson = (value: unknown): Json => (value && typeof value === "object" && 
  * screen has no file manager. Everything else the old home offered (cases,
  * letters, "Mehr") stays one tap away below the conversation.
  */
-export function ChatDashboard({ firstName, claimRequestId, initialCase = null, initialItems, startServiceId = null, recentCases, recentLetters, gmailConnected = false }: ChatDashboardProps) {
+export function ChatDashboard({
+  firstName,
+  claimRequestId,
+  initialCase = null,
+  initialItems,
+  startServiceId = null,
+  recentCases,
+  recentLetters,
+  gmailConnected = false,
+  emailConnection = null,
+  emailCallback = null,
+}: ChatDashboardProps) {
   const { locale, t } = useLanguage()
+  const router = useRouter()
   const copy = t.chat
+  const [callbackNotice, setCallbackNotice] = useState<EmailCallbackNotice | null>(() => emailCallbackNotice(emailCallback))
   const [state, dispatch] = useReducer(chatReducer, initialChatState, (empty) => {
     if (initialItems?.length) return { items: initialItems }
     const task = startServiceId ? getFirstTask(startServiceId, locale) : null
@@ -91,16 +123,32 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
+  const [currentCaseId, setCurrentCaseId] = useState<string | null>(initialCase?.id ?? null)
   const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
   const serviceIdRef = useRef<string | null>(startServiceId)
   const taskTargetRef = useRef<string | null>(null)
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
   const claimStatus = useClaimRequest(claimRequestId, locale)
+  const connection: ChatEmailConnection = emailConnection ?? {
+    connected: gmailConnected,
+    email: null,
+    available: true,
+    reconnectRequired: false,
+    unavailableReason: null,
+  }
+  const connectHref = `/api/integrations/google/connect?returnTo=${encodeURIComponent(
+    currentCaseId
+      ? `/${locale}/dashboard?case=${currentCaseId}`
+      : startServiceId
+        ? `/${locale}/dashboard?start=${startServiceId}`
+        : `/${locale}/dashboard`,
+  )}`
 
   /** Keeps the conversation across a reload: the case id goes into the address (no navigation). */
   const rememberCase = (id: string) => {
     caseIdRef.current = id
+    setCurrentCaseId(id)
     try {
       const url = new URL(window.location.href)
       if (url.searchParams.get("case") !== id) {
@@ -124,6 +172,22 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
       // The address is only a convenience.
     }
   }, [startServiceId])
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href)
+      const status = url.searchParams.get("email")
+      const error = url.searchParams.get("email_error")
+      if (!status && !error) return
+      const notice = emailCallbackNotice({ status, error })
+      if (notice) setCallbackNotice(notice)
+      url.searchParams.delete("email")
+      url.searchParams.delete("email_error")
+      router.replace(`${url.pathname}${url.search}${url.hash}`)
+    } catch {
+      // The address is only a convenience; the card is already shown from the server props.
+    }
+  }, [router])
 
   const nextId = () => `item-${(counter.current += 1)}`
   const add = useCallback((item: ChatItem) => dispatch({ type: "add", item }), [])
@@ -455,11 +519,14 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
       ) : null}
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
+        {callbackNotice ? <EmailCallbackCard notice={callbackNotice} email={connection.email} connectHref={connectHref} /> : null}
         {state.items.map((item) => (
           <ChatBubble
             key={item.id}
             item={item}
-            gmailConnected={gmailConnected}
+            gmailConnected={connection.connected}
+            emailConnection={connection}
+            connectHref={connectHref}
             onDecide={decide}
             onRefresh={refreshRun}
             onAnswer={answerMissing}
@@ -619,6 +686,8 @@ function FilePickButton({
 function ChatBubble({
   item,
   gmailConnected,
+  emailConnection,
+  connectHref,
   onDecide,
   onRefresh,
   onAnswer,
@@ -630,6 +699,8 @@ function ChatBubble({
 }: {
   item: ChatItem
   gmailConnected: boolean
+  emailConnection: ChatEmailConnection
+  connectHref: string
   onDecide: (runId: string, decision: "approve" | "reject") => void
   onRefresh: (runId: string) => void
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
@@ -662,6 +733,8 @@ function ChatBubble({
     return (
       <TaskCard
         item={item}
+        emailConnection={emailConnection}
+        connectHref={connectHref}
         getCaseId={getCaseId}
         onCaseId={onCaseId}
         onFile={onContractFile}
@@ -744,6 +817,8 @@ function ChatBubble({
 /** The onboarding first task: asks for its data, runs the existing upload/scanner and shows what was found. */
 function TaskCard({
   item,
+  emailConnection,
+  connectHref,
   getCaseId,
   onCaseId,
   onFile,
@@ -751,6 +826,8 @@ function TaskCard({
   onAcknowledge,
 }: {
   item: TaskItem
+  emailConnection: ChatEmailConnection
+  connectHref: string
   getCaseId: () => string | null
   onCaseId: (caseId: string) => void
   onFile: (taskId: string, file: File) => void
@@ -762,6 +839,9 @@ function TaskCard({
   const copy = t.chat
   if (item.serviceId === "email-generator") {
     return <EmailGeneratorTask item={item} getCaseId={getCaseId} onCaseId={onCaseId} />
+  }
+  if (item.serviceId === "email") {
+    return <EmailConnectTask item={item} connection={emailConnection} connectHref={connectHref} />
   }
   const isContract = item.uploadKind === "contract"
   const busy = item.phase === "uploading" || item.phase === "reading"
@@ -860,6 +940,170 @@ function TaskCard({
           ) : null}
         </>
       ) : null}
+    </GlassCard>
+  )
+}
+
+type EmailCallbackNotice = { kind: "success" } | { kind: "error"; error: string | null }
+
+function emailCallbackNotice(callback: ChatEmailCallback | null | undefined): EmailCallbackNotice | null {
+  if (!callback) return null
+  if (callback.error) return { kind: "error", error: callback.error }
+  if (callback.status === "google_connected" || callback.status === "connected") return { kind: "success" }
+  return null
+}
+
+/** The email onboarding first task: connect Gmail in place, then return to this conversation. */
+function EmailConnectTask({
+  item,
+  connection,
+  connectHref,
+}: {
+  item: TaskItem
+  connection: ChatEmailConnection
+  connectHref: string
+}) {
+  const { locale, t } = useLanguage()
+  const router = useRouter()
+  const ui = firstTaskUiCopy[locale]
+  const copy = t.chat
+  const link = emailConnectionCopy[locale]
+  const [connected, setConnected] = useState(connection.connected && Boolean(connection.email))
+  const [email, setEmail] = useState<string | null>(connection.email)
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState("")
+
+  useEffect(() => {
+    setConnected(connection.connected && Boolean(connection.email))
+    setEmail(connection.email)
+  }, [connection.connected, connection.email])
+
+  async function disconnect() {
+    setBusy(true)
+    setNotice("")
+    try {
+      const response = await fetch("/api/integrations/google/disconnect", { method: "DELETE" })
+      if (!response.ok) throw new Error("disconnect_failed")
+      setConnected(false)
+      setEmail(null)
+      setConfirmDisconnect(false)
+      setNotice(link.disconnected)
+      router.refresh()
+    } catch {
+      setNotice(copy.emailConnect.disconnectFailed)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const unavailable = !connection.available || connection.unavailableReason === "oauth_not_configured"
+
+  return (
+    <div className="flex max-w-[95%] flex-col gap-3 self-start">
+      <GlassCard hover={false} className="space-y-3 rounded-bl-md p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent)]">{ui.taskEyebrow}</p>
+        <p className="text-sm font-medium text-[color:var(--text)]">{item.initialMessage}</p>
+        <div>
+          <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {item.neededData.map((entry) => (
+              <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+                {entry}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {connected && email ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="positive">{link.connectedAs}</Badge>
+              <span className="break-all text-sm font-medium text-[color:var(--text)]">{email}</span>
+            </div>
+            <p className="text-xs text-[color:var(--text-muted)]">{link.connectedNote}</p>
+            {connection.reconnectRequired ? <p role="alert" className="text-sm text-destructive">{link.reconnectRequired}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              {connection.available ? (
+                <a href={connectHref} className={pillClassName("glass")}>{link.reconnect}</a>
+              ) : null}
+              <PillButton variant="glass" disabled={busy} onClick={() => setConfirmDisconnect((value) => !value)}>
+                {copy.emailConnect.disconnect}
+              </PillButton>
+            </div>
+            {confirmDisconnect ? (
+              <div role="group" aria-label={link.disconnectQuestion} className="space-y-2 rounded-2xl border border-white/60 bg-white/50 p-3">
+                <p className="text-sm text-[color:var(--text-muted)]">{link.disconnectQuestion}</p>
+                <div className="flex flex-wrap gap-2">
+                  <PillButton variant="accent" disabled={busy} onClick={() => void disconnect()}>{link.confirmDisconnect}</PillButton>
+                  <PillButton variant="glass" disabled={busy} onClick={() => setConfirmDisconnect(false)}>{link.cancelDisconnect}</PillButton>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {connection.reconnectRequired ? <p role="alert" className="text-sm text-destructive">{link.reconnectRequired}</p> : null}
+            {connection.unavailableReason === "connection_lookup_failed" ? (
+              <p role="status" className="text-sm text-[color:var(--text-muted)]">{link.connectionUnavailable}</p>
+            ) : null}
+            {unavailable ? (
+              <p role="status" className="text-sm text-[color:var(--text-muted)]">{link.notConfiguredNotice}</p>
+            ) : (
+              <a href={connectHref} className={pillClassName("accent")}>
+                {connection.reconnectRequired ? link.reconnect : link.connect}
+              </a>
+            )}
+          </div>
+        )}
+        {notice ? <p role="status" className="text-sm text-[color:var(--text-muted)]">{notice}</p> : null}
+      </GlassCard>
+    </div>
+  )
+}
+
+/** The short result card shown after the Google OAuth callback returns to the chat. */
+function EmailCallbackCard({
+  notice,
+  email,
+  connectHref,
+}: {
+  notice: EmailCallbackNotice
+  email: string | null
+  connectHref: string
+}) {
+  const { locale, t } = useLanguage()
+  const copy = t.chat
+  const link = emailConnectionCopy[locale]
+
+  if (notice.kind === "success") {
+    return (
+      <GlassCard hover={false} className="max-w-[95%] space-y-2 self-start rounded-bl-md p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="positive">{copy.emailConnect.connectedTitle}</Badge>
+        </div>
+        {email ? (
+          <p className="text-sm text-[color:var(--text)]">
+            {link.connectedAs}: <span className="font-semibold break-all">{email}</span>
+          </p>
+        ) : null}
+        <p className="text-sm text-[color:var(--text-muted)]">{copy.emailConnect.successNote}</p>
+      </GlassCard>
+    )
+  }
+
+  const errorMessage = notice.error === "access_denied"
+    ? link.authorizationDeclined
+    : notice.error === "reconnect_required"
+      ? link.reconnectRequired
+      : link.connectionFailed
+
+  return (
+    <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone="negative">{copy.emailConnect.errorTitle}</Badge>
+      </div>
+      <p role="alert" className="text-sm text-[color:var(--text)]">{errorMessage}</p>
+      <a href={connectHref} className={pillClassName("accent")}>{copy.emailConnect.retry}</a>
     </GlassCard>
   )
 }

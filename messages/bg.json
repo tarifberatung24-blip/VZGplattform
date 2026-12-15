@@ -1153,6 +1153,14 @@
       "copied": "Копирано",
       "downloadTxt": "Изтегли .txt",
       "error": "Писмото не беше създадено. Опитай отново след малко."
+    },
+    "emailConnect": {
+      "connectedTitle": "Gmail е свързан",
+      "successNote": "Писмата могат да се пращат директно от твоя Gmail.",
+      "errorTitle": "Gmail не беше свързан",
+      "retry": "Опитай отново",
+      "disconnect": "Изключи",
+      "disconnectFailed": "Връзката с Gmail не можа да се прекъсне. Опитай отново."
     }
   },
   "letterInbox": {

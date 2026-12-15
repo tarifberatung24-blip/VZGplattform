@@ -5,6 +5,7 @@ import { ChatDashboard, type ChatDashboardProps } from "./chat-dashboard"
 import { LanguageProvider } from "@/lib/i18n/language-context"
 import { getDictionary } from "@/lib/i18n/dictionaries"
 import { firstTaskUiCopy } from "@/lib/onboarding/first-task"
+import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
 
 const de = getDictionary("de")
 const bg = getDictionary("bg")
@@ -12,7 +13,16 @@ const bg = getDictionary("bg")
 vi.mock("next/navigation", () => ({
   usePathname: () => "/de/dashboard",
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }))
+
+const connection = {
+  connected: false,
+  email: null as string | null,
+  available: true,
+  reconnectRequired: false,
+  unavailableReason: null as "oauth_not_configured" | "connection_lookup_failed" | null,
+}
 
 const base: ChatDashboardProps = { firstName: "Ana", recentCases: [], recentLetters: [] }
 
@@ -51,6 +61,60 @@ describe("ChatDashboard", () => {
     expect(html).toContain("<textarea")
     expect(html).toContain(bg.chat.emailGenerator.descriptionPlaceholder)
     expect(html).toContain(bg.chat.emailGenerator.generate)
+  })
+
+  it("shows the Gmail connect control in the email task and returns to the chat", () => {
+    const html = render({ startServiceId: "email", emailConnection: connection }, "bg")
+    expect(html).toContain(emailConnectionCopy.bg.connect)
+    expect(html).toContain("/api/integrations/google/connect?returnTo=%2Fbg%2Fdashboard%3Fstart%3Demail")
+  })
+
+  it("shows the connected Gmail address and the disconnect control", () => {
+    const html = render(
+      { startServiceId: "email", emailConnection: { ...connection, connected: true, email: "ana@gmail.com" } },
+      "bg",
+    )
+    expect(html).toContain("ana@gmail.com")
+    expect(html).toContain(bg.chat.emailConnect.disconnect)
+  })
+
+  it("shows the existing reconnect and not-configured copy", () => {
+    const reconnect = render(
+      { startServiceId: "email", emailConnection: { ...connection, reconnectRequired: true } },
+      "de",
+    )
+    expect(reconnect).toContain(emailConnectionCopy.de.reconnectRequired)
+    expect(reconnect).toContain(emailConnectionCopy.de.reconnect)
+    const notConfigured = render(
+      {
+        startServiceId: "email",
+        emailConnection: { ...connection, available: false, unavailableReason: "oauth_not_configured" },
+      },
+      "de",
+    )
+    expect(notConfigured).toContain(emailConnectionCopy.de.notConfiguredNotice)
+    expect(notConfigured).not.toContain("/api/integrations/google/connect")
+  })
+
+  it("shows the callback success card with the connected address", () => {
+    const html = render(
+      {
+        emailConnection: { ...connection, connected: true, email: "ana@gmail.com" },
+        emailCallback: { status: "google_connected" },
+      },
+      "bg",
+    )
+    expect(html).toContain(bg.chat.emailConnect.connectedTitle)
+    expect(html).toContain("ana@gmail.com")
+    expect(html).toContain(bg.chat.emailConnect.successNote)
+  })
+
+  it("shows the callback error card with a retry link", () => {
+    const html = render({ emailConnection: connection, emailCallback: { error: "access_denied" } }, "de")
+    expect(html).toContain(de.chat.emailConnect.errorTitle)
+    expect(html).toContain(emailConnectionCopy.de.authorizationDeclined)
+    expect(html).toContain(de.chat.emailConnect.retry)
+    expect(html).toContain("/api/integrations/google/connect?returnTo=%2Fde%2Fdashboard")
   })
 
   it("shows the stored conversation of an opened case, answer included", () => {

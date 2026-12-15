@@ -33,7 +33,7 @@ const OVERVIEW_VIEW = "overview"
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string; start?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string; start?: string; email?: string; email_error?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -147,6 +147,11 @@ export default async function DashboardPage({
       initialItems={initialItems}
       startServiceId={typeof params.start === "string" && isOnboardingServiceId(params.start) ? params.start : null}
       gmailConnected={emailConnection.connected}
+      emailConnection={emailConnection}
+      emailCallback={{
+        status: typeof params.email === "string" ? params.email : null,
+        error: typeof params.email_error === "string" ? params.email_error : null,
+      }}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}

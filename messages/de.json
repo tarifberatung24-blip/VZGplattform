@@ -1153,6 +1153,14 @@
       "copied": "Kopiert",
       "downloadTxt": "Als .txt herunterladen",
       "error": "Der Brief konnte nicht erstellt werden. Versuche es gleich noch einmal."
+    },
+    "emailConnect": {
+      "connectedTitle": "Gmail ist verbunden",
+      "successNote": "Briefe können direkt von deinem Gmail versendet werden.",
+      "errorTitle": "Gmail wurde nicht verbunden",
+      "retry": "Erneut versuchen",
+      "disconnect": "Trennen",
+      "disconnectFailed": "Die Gmail-Verbindung konnte nicht getrennt werden. Versuche es erneut."
     }
   },
   "letterInbox": {
