@@ -18,7 +18,7 @@ import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
-import { chatSteps, classifyExplainResponse } from "@/lib/chat/letter-turn"
+import { chatSteps, classifyExplainResponse, mentionsLetter } from "@/lib/chat/letter-turn"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem } from "@/lib/chat/state"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 
@@ -110,6 +110,9 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
         body: JSON.stringify({ documentId: document.id, locale }),
       })
       const outcome = classifyExplainResponse(explained.status, await explained.json().catch(() => null))
+      // File the answer in the conversation (a new case when there is none yet), so it
+      // survives a reload and the assistant knows the letter in the next question.
+      if (outcome.kind === "ready") await fileLetter(document.id)
       dispatch(
         outcome.kind === "ready"
           ? { type: "patch_letter", id, patch: { phase: "ready", result: outcome.result } }
@@ -117,6 +120,21 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
       )
     } catch {
       dispatch({ type: "patch_letter", id, patch: { phase: "failed", failure: "unavailable" } })
+    }
+  }
+
+  /** Best effort: the explanation is already on screen, so a failure here loses nothing the user sees. */
+  async function fileLetter(documentId: string) {
+    try {
+      const response = await fetch("/api/horizon/chat/letter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId, locale, ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}) }),
+      })
+      const payload = asJson(await response.json().catch(() => null))
+      if (typeof payload.caseId === "string") rememberCase(payload.caseId)
+    } catch {
+      // The next question simply opens its own conversation.
     }
   }
 
@@ -182,7 +200,9 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
     setDraft("")
     add({ id: nextId(), kind: "user", text: message })
     try {
-      await postTurn(message, crypto.randomUUID())
+      const outcome = await postTurn(message, crypto.randomUUID())
+      // A letter is explained from the document itself: point at the upload buttons right away.
+      if (outcome === "run" && mentionsLetter(message)) say(copy.letterHint)
     } finally {
       setSending(false)
     }
@@ -550,7 +570,17 @@ function LetterAnswer({ result, documentId }: { result: StoredLetterExplanation;
   const e = result.explanation
   const days = e.deadline ? daysUntil(e.deadline, new Date()) : null
   const urgency = resolveUrgency(e.urgency, days)
-  const steps = chatSteps(e.nextSteps)
+  const steps = chatSteps(e.nextSteps, 6)
+  const [copied, setCopied] = useState(false)
+  const copyDraft = async () => {
+    if (!e.replyDraftDe) return
+    try {
+      await navigator.clipboard.writeText(e.replyDraftDe)
+      setCopied(true)
+    } catch {
+      // Clipboard access can be refused; the text stays selectable on screen.
+    }
+  }
   const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
   const daysText = days === null ? null
     : days < 0 ? copy.deadline.overdue.replace("{days}", String(-days))
@@ -572,6 +602,20 @@ function LetterAnswer({ result, documentId }: { result: StoredLetterExplanation;
         <p className="text-xs text-[color:var(--text-muted)]">{[copy.senderTypes[e.senderType], e.senderName].filter(Boolean).join(" · ")}</p>
       </div>
       <p className="text-sm text-[color:var(--text)]">{e.meaning}</p>
+      {e.legalBasis ? (
+        <p className="text-sm text-[color:var(--text)]">
+          <span className="font-semibold">{copy.legalBasis}: </span>
+          {e.legalBasis}
+        </p>
+      ) : null}
+      {e.options?.length ? (
+        <div>
+          <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.options}</h3>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[color:var(--text)]">
+            {e.options.map((option) => <li key={option}>{option}</li>)}
+          </ul>
+        </div>
+      ) : null}
       {steps.length > 0 ? (
         <div>
           <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.steps}</h3>
@@ -579,6 +623,16 @@ function LetterAnswer({ result, documentId }: { result: StoredLetterExplanation;
             {steps.map((step) => <li key={step}>{step}</li>)}
           </ol>
         </div>
+      ) : null}
+      {e.replyDraftDe ? (
+        <details className="rounded-2xl border border-white/60 bg-white/50 px-3 py-2">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[color:var(--text)]">{copy.reply.heading}</summary>
+          <pre lang="de" className="max-h-72 overflow-auto font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{e.replyDraftDe}</pre>
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <PillButton variant="glass" onClick={() => void copyDraft()}>{copied ? copy.reply.copied : copy.reply.copy}</PillButton>
+            <span className="text-xs text-[color:var(--text-muted)]">{copy.reply.hint}</span>
+          </div>
+        </details>
       ) : null}
       {e.confidence < 0.6 ? <p role="status" className="text-xs text-[color:var(--text-muted)]">{copy.lowConfidence}</p> : null}
       <PillButton variant="glass" icon={ArrowRight} href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${documentId}`}>{t.chat.letter.details}</PillButton>

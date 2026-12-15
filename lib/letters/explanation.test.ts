@@ -90,6 +90,15 @@ describe("normalizeLetterExplanation (schema)", () => {
     expect(normalizeLetterExplanation("not json", today)).toBeNull()
   })
 
+  it("keeps the legal basis and options, and still accepts an answer that has neither", () => {
+    const full = normalizeLetterExplanation({ ...valid, legalBasis: "§ 60 SGB I", options: ["Unterlagen senden", " ", "Fristverlängerung beantragen"] }, today)
+    expect(full!.legalBasis).toBe("§ 60 SGB I")
+    expect(full!.options).toEqual(["Unterlagen senden", "Fristverlängerung beantragen"])
+    const old = normalizeLetterExplanation(valid, today)
+    expect(old!.legalBasis).toBe("")
+    expect(old!.options).toEqual([])
+  })
+
   it("rejects an answer without meaning or without any step", () => {
     expect(normalizeLetterExplanation({ ...valid, meaning: "  " }, today)).toBeNull()
     expect(normalizeLetterExplanation({ ...valid, nextSteps: [] }, today)).toBeNull()

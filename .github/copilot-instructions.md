@@ -1,3 +1,5 @@
+> **Read `docs/REPO_MAP.md` first and reuse existing modules.**
+
 > # BUILD STATUS: ON
 >
 > **BG:** Проектът е в тестова/билд фаза. Няма реални потребителски данни; работи се само с тестови/синтетични данни.

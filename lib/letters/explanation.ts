@@ -54,6 +54,10 @@ export const letterExplanationModelSchema = z.object({
   deadlineEvidence: z.string(),
   urgency: z.enum(["high", "medium", "low"]),
   consequences: z.string(),
+  /** The law or paragraph, only as the letter cites it; empty when it names none. */
+  legalBasis: z.string(),
+  /** Realistic choices of the reader (pay, object, ask for more time, get advice). */
+  options: z.array(z.string()),
   nextSteps: z.array(z.string()),
   replyNeeded: z.boolean(),
   replyDraftDe: z.string(),
@@ -72,6 +76,9 @@ export type LetterExplanation = {
   deadlineEvidence: string
   urgency: Urgency
   consequences: string
+  /** Empty when the letter names no law. Older stored rows have none. */
+  legalBasis: string
+  options: string[]
   nextSteps: string[]
   replyDraftDe: string | null
   confidence: number
@@ -148,7 +155,9 @@ export function resolveUrgency(modelUrgency: Urgency, days: number | null): Urge
  * the fallback instead of half a result.
  */
 export function normalizeLetterExplanation(raw: unknown, today: Date = new Date()): LetterExplanation | null {
-  const parsed = letterExplanationModelSchema.safeParse(raw)
+  // Answers written before `legalBasis` and `options` existed still count.
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? { legalBasis: "", options: [], ...raw } : raw
+  const parsed = letterExplanationModelSchema.safeParse(source)
   if (!parsed.success) return null
   const value = parsed.data
   const meaning = clipMultiline(value.meaning, 1500)
@@ -165,6 +174,8 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
     deadlineEvidence: deadline ? clip(value.deadlineEvidence, 280) : "",
     urgency: resolveUrgency(value.urgency, deadline ? daysUntil(deadline, today) : null),
     consequences: clipMultiline(value.consequences, 800),
+    legalBasis: clip(value.legalBasis, 300),
+    options: value.options.map((option) => clip(option, 280)).filter(Boolean).slice(0, 4),
     nextSteps,
     replyDraftDe: value.replyNeeded && reply ? reply : null,
     confidence: Math.min(1, Math.max(0, Number.isFinite(value.confidence) ? value.confidence : 0)),
@@ -185,7 +196,12 @@ export function readStoredLetterExplanation(result: unknown): StoredLetterExplan
     version: LETTER_EXPLANATION_VERSION,
     locale: row.locale,
     provider: typeof row.provider === "string" ? row.provider : "ai",
-    explanation: { ...e, deadline: parseIsoDate(e.deadline) },
+    explanation: {
+      ...e,
+      deadline: parseIsoDate(e.deadline),
+      legalBasis: typeof e.legalBasis === "string" ? e.legalBasis : "",
+      options: Array.isArray(e.options) ? e.options.filter((option): option is string => typeof option === "string") : [],
+    },
     ...(typeof row.readingConfidence === "number" && row.readingConfidence >= 0 && row.readingConfidence <= 1
       ? { readingConfidence: row.readingConfidence }
       : {}),
