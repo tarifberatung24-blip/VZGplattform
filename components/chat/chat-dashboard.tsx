@@ -21,9 +21,12 @@ import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, classifyExplainResponse, mentionsLetter } from "@/lib/chat/letter-turn"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem } from "@/lib/chat/state"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
+import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 
 export type ChatDashboardProps = {
   firstName?: string | null
+  /** Whether the user's Gmail mailbox is connected (connect link + mailto fallback otherwise). */
+  gmailConnected?: boolean
   /** A service request to attach to the account after sign-up (`?claim=`). */
   claimRequestId?: string | null
   /** The stored conversation of `initialCase`, so a reload or an opened case shows it. */
@@ -55,7 +58,7 @@ const asJson = (value: unknown): Json => (value && typeof value === "object" && 
  * screen has no file manager. Everything else the old home offered (cases,
  * letters, "Mehr") stays one tap away below the conversation.
  */
-export function ChatDashboard({ firstName, claimRequestId, initialCase = null, initialItems, recentCases, recentLetters }: ChatDashboardProps) {
+export function ChatDashboard({ firstName, claimRequestId, initialCase = null, initialItems, recentCases, recentLetters, gmailConnected = false }: ChatDashboardProps) {
   const { locale, t } = useLanguage()
   const copy = t.chat
   const [state, dispatch] = useReducer(chatReducer, initialChatState, (empty) => (initialItems?.length ? { items: initialItems } : empty))
@@ -115,7 +118,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
       if (outcome.kind === "ready") await fileLetter(document.id)
       dispatch(
         outcome.kind === "ready"
-          ? { type: "patch_letter", id, patch: { phase: "ready", result: outcome.result } }
+          ? { type: "patch_letter", id, patch: { phase: "ready", result: outcome.result, suggestedRecipient: outcome.suggestedRecipient } }
           : { type: "patch_letter", id, patch: { phase: "failed", failure: outcome.failure } },
       )
     } catch {
@@ -339,7 +342,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
         {state.items.map((item) => (
-          <ChatBubble key={item.id} item={item} onDecide={decide} onRefresh={refreshRun} onAnswer={answerMissing} />
+          <ChatBubble key={item.id} item={item} gmailConnected={gmailConnected} onDecide={decide} onRefresh={refreshRun} onAnswer={answerMissing} />
         ))}
         {sending ? (
           <p role="status" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text-muted)]")}>
@@ -486,11 +489,13 @@ function FilePickButton({
 
 function ChatBubble({
   item,
+  gmailConnected,
   onDecide,
   onRefresh,
   onAnswer,
 }: {
   item: ChatItem
+  gmailConnected: boolean
   onDecide: (runId: string, decision: "approve" | "reject") => void
   onRefresh: (runId: string) => void
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
@@ -535,7 +540,7 @@ function ChatBubble({
                     : explainer.unavailable}
           </p>
         ) : null}
-        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} /> : null}
+        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} suggestedRecipient={item.suggestedRecipient ?? null} /> : null}
       </div>
     )
   }
@@ -632,7 +637,7 @@ function MissingFields({
 }
 
 /** What the letter means and the first three steps; the full answer is one tap away. */
-function LetterAnswer({ result, documentId }: { result: StoredLetterExplanation; documentId: string }) {
+function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; suggestedRecipient: string | null }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
   const e = result.explanation
@@ -699,6 +704,14 @@ function LetterAnswer({ result, documentId }: { result: StoredLetterExplanation;
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <PillButton variant="glass" onClick={() => void copyDraft()}>{copied ? copy.reply.copied : copy.reply.copy}</PillButton>
             <span className="text-xs text-[color:var(--text-muted)]">{copy.reply.hint}</span>
+          </div>
+          <div className="pt-2">
+            <ReplyDraftSend
+              documentId={documentId}
+              explanation={e}
+              suggestedRecipient={suggestedRecipient}
+              gmailConnected={gmailConnected}
+            />
           </div>
         </details>
       ) : null}

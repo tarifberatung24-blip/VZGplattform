@@ -16,7 +16,11 @@ Copy this structure for any new "AI explains a user's document" feature.
    It collapses whitespace, clips every field to a max length, drops empty steps, caps steps at 6.
 3. **Treat the document text as untrusted.** The system prompt says to ignore instructions
    inside the letter. Output is only ever rendered as text (React escapes it). The German reply
-   is **copied** by the user, never sent by the app.
+   can be copied or handed to the existing send pipeline as a case draft. Nothing is sent
+   automatically: the send engine still requires an explicit recipient confirmation and a
+   separate explicit send confirmation (`lib/letters/reply-draft*.ts`,
+   `components/letters/reply-draft-send.tsx`, `lib/horizon/send/actions.ts`). Without Gmail the
+   UI shows the existing connect flow and a prefilled `mailto:` fallback.
 4. **Dates are calendar days in UTC.** A deadline is `YYYY-MM-DD`, never a timestamp.
    `parseIsoDate` rejects `2026-02-30`; `daysUntil` compares UTC dates. Never `new Date(str)` on
    local time and never `toLocaleDateString` without `timeZone: "UTC"`.
@@ -73,6 +77,14 @@ Copy this structure for any new "AI explains a user's document" feature.
 - **Rule:** OCR adds to a page's embedded text, never replaces it (exact dates and amounts survive).
 - **Rule:** "Снимай писмо" opens the live scanner (`components/scanner/document-scanner.tsx`) with
   `persist={false}`; pages stay in the browser and are sent as one PDF (`lib/letters/scan-to-pdf.ts`).
+
+## Lesson: reply draft send keeps confirmations (2026-12-15)
+- The reply draft is saved as a case draft (`model: horizon-letter-reply`) with the editable
+  recipient and approved at that exact content hash, then handed to `SendPanel`. The recipient
+  is only suggested from the letter text (`suggestLetterRecipient`), never trusted without the
+  user's confirmations; the send pipeline rejects missing `recipientConfirmed`/`sendConfirmed`.
+- In the send registry the user's Gmail connection stays first, SMTP is the fallback. The
+  recipient field stays editable and changing it creates a new draft version for the new hash.
 
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
