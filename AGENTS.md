@@ -16,6 +16,17 @@
 >
 > **Diagnostics:** `GET /api/admin/status` with `Authorization: Bearer $HORIZON_ADMIN_STATUS_TOKEN` shows the deployed commit, build mode, gate states, which keys are set (names only) and whether the agent-runs tables exist; it returns 404 until that token is set on the host.
 
+> **Design + backend rule for every new feature, page or window (owner, 2026-12-15):**
+> - Build it inside the glassy HORIZON workspace: render under `components/finance/workspace-shell.tsx`
+>   (`.horizon-light` tokens, `GlassySidebar`) and use the primitives from `components/ui/desk.tsx`
+>   (`GlassCard`, `glassSurface`, `AccentCard`, `StatCard`, `Badge`, `PillButton`, `Desk*`). No new card style,
+>   palette, hex colours or layout. Details: `docs/agent-playbook/ui-design.md`.
+> - Reuse the backend behind that dashboard: Supabase server client + RLS (`lib/supabase/server`,
+>   `ensureHousehold`), owner-scoped server actions, the case engine (`lib/horizon/case`), intake/scanner
+>   (`lib/horizon/intake`), `lib/navigation/service-catalog.ts`, and the chat context (`lib/horizon/ai`).
+>   Do not add a parallel API, store or table for something that already exists.
+> - Every new function must also be reachable from the AI chat (an entry in the service catalog and a chat start/handoff).
+
 # HORIZON-Platform — Founder Fast-Shipping Mode
 
 This repository is in rapid-build mode until the owner changes this instruction.
