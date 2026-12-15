@@ -5,10 +5,13 @@ applyTo: "app/api/horizon/welcome-desk/**/*.ts,components/welcome-desk/**/*.tsx,
 # HORIZON Welcome Desk integration rules
 
 Before changing scoped files, read:
-- /AGENTS.md
-- docs/welcome-desk/METAVIEW_RIPPLING_INTEGRATION_AUDIT.md
-- docs/welcome-desk/OPENCODE_COPILOT_HANDOFF.md
-- docs/horizon-manager-ui-spec.md
+- `/AGENTS.md`
+- `docs/REPO_MAP.md`
+- `docs/horizon-manager-ui-spec.md`
+- the current implementation and relevant migration files for the touched path.
+
+Historical audits and handoffs are in `docs/archive/welcome-desk/`; they are context only,
+not current task instructions or production-state evidence.
 
 Preserve these contracts:
 - organizations + organization_members are the canonical tenant model.

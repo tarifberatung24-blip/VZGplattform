@@ -30,9 +30,10 @@ Applies to every file in `supabase/migrations/`. Production project: `mteguzgbiu
    **fails unless the selected file is the first pending migration**.
 4. It takes an advisory lock, runs the file and inserts the ledger row in one transaction.
 5. **One migration per run.** Several pending files means several runs, **in order**, oldest first.
-6. The workflow on `main` has **no backup step and no approval gate**. Adding them is
-   tracked in PR #274. Until it is merged, the backup and the owner's approval are done by the
-   operator before triggering the run. Do not assume the workflow protects you.
+6. The current workflow has **no backup step and no automatic approval gate**. The owner must
+   explicitly authorize a production apply; the operator must complete the required backup
+   outside this workflow before triggering `apply=true`. These are operational prerequisites,
+   not controls enforced by the workflow. Verify the current YAML before relying on any gate.
 
 ## Procedure for the reviewing agent (after the owner's explicit yes)
 1. List pending files: compare `supabase/migrations/` with the ledger

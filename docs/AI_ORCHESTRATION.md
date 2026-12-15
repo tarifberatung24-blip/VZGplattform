@@ -1,6 +1,6 @@
 # Multi-model and connector orchestration
 
-The repository contains 36 project-local skills: 34 `horizon-*` plus two vendored Supabase skills (see [`AI_SKILLS.md`](./AI_SKILLS.md)). They describe reusable behavior; they do not create provider accounts, API keys, MCP sessions, or production permissions.
+The repository contains 39 project-local skills: 37 `horizon-*` plus two vendored Supabase skills (see [`AI_SKILLS.md`](./AI_SKILLS.md)). They describe reusable behavior; they do not create provider accounts, API keys, MCP sessions, or production permissions.
 
 Provider selection uses a local-first policy. Ollama is attempted before cloud providers. If the local call fails or times out, the router may use Gemini for visual inputs or OpenRouter for text only when `AI_ALLOW_CLOUD_FALLBACK=true` is present in the environment. The default is false so personal documents are not sent to a cloud provider accidentally.
 
@@ -26,8 +26,6 @@ Use `pnpm ai:route "task"` for the automatic path. Add `--image <path>` or `--im
 
 For UI implementation with a visual input, the pipeline is `coder -> vision-scanner -> coder`. The vision worker returns a structured handoff and the final coder receives the original request, workspace, branch, task ID, initial report, and visual findings. If the vision model is unavailable, the router returns `VISION_BLOCKED`; it never fabricates inspection and never silently falls back to a text-only worker.
 
-Each router run also writes a local redacted journal under `.openhands/runtime/ai-runs/`. It stores only task ID, workspace, branch, pipeline, current step, completed steps, retry count, timestamps, and controlled error status. Prompts, document contents, images, tokens, and provider responses are never persisted there.
-
 ## Browser visual QA
 
 `pnpm ai:ui-qa --url http://localhost:3000/bg --reference <reference.png> --requirements "..."` starts or detects the local app, opens the real page with Playwright, captures deterministic desktop/tablet/mobile screenshots, and sends the reference plus current screenshot to the local vision worker. It supports up to four passes and writes defect payloads for an optional `--fix-command` hook through `AI_UI_QA_DEFECTS_FILE`. Without an authoritative reference, the runner refuses to claim visual PASS. The router can invoke the same runner automatically when `--url` is supplied for a UI implementation task.
@@ -48,6 +46,6 @@ The registry is intentionally declarative until a concrete provider is selected.
 
 ## Current additions
 
-The 22 additional skills are:
+The additional domain and engineering skills include:
 
-`horizon-multi-model-orchestrator`, `horizon-model-routing`, `horizon-consensus-review`, `horizon-connector-registry`, `horizon-plugin-lifecycle`, `horizon-mcp-operations`, `horizon-permission-boundary`, `horizon-parallel-work`, `horizon-task-decomposition`, `horizon-test-generation`, `horizon-api-contracts`, `horizon-data-redaction`, `horizon-observability`, `horizon-cost-latency`, `horizon-retry-resilience`, `horizon-browser-agent`, `horizon-supabase-audit`, `horizon-render-ops`, `horizon-accessibility`, `horizon-performance`, `horizon-incident-response`, and `horizon-knowledge-retrieval`.
+`horizon-multi-model-orchestrator`, `horizon-model-routing`, `horizon-consensus-review`, `horizon-connector-registry`, `horizon-plugin-lifecycle`, `horizon-mcp-operations`, `horizon-permission-boundary`, `horizon-parallel-work`, `horizon-task-decomposition`, `horizon-test-generation`, `horizon-api-contracts`, `horizon-data-redaction`, `horizon-observability`, `horizon-cost-latency`, `horizon-retry-resilience`, `horizon-browser-agent`, `horizon-supabase-audit`, `horizon-fly-ops`, `horizon-accessibility`, `horizon-performance`, `horizon-incident-response`, and `horizon-knowledge-retrieval`.

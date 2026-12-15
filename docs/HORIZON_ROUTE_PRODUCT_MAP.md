@@ -1,12 +1,13 @@
 # HORIZON Route / Product Map
 
-Operational mapping of the routes that actually exist in this repository. This is not a
-plan: it records what is reachable today, how it is gated, and whether it is part of the
-current product.
+Route inventory snapshot verified against the repository on 2026-12-15. It records route
+surfaces and observed gates; it is not itself an access-control source. Route behavior can
+change after this snapshot and must be rechecked in current code.
 
-Canonical architecture lives in [`HORIZON_MASTER_MAP.md`](./HORIZON_MASTER_MAP.md).
-Implementation status lives in [`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md).
-This file does not override either, and it is not a competing master plan.
+This is a route inventory snapshot, not an access-control source. The current module and
+reuse map is [`REPO_MAP.md`](./REPO_MAP.md); verify every route, gate, and status against
+the current page, API handler, `proxy.ts`, and `lib/supabase/auth-routing.ts`.
+The historical Master Map and Build Ledger are optional context-loader inputs only.
 
 Locale prefix: every localized route exists for both `bg` and `de` (`/{locale}/...`).
 Root-level routes without a locale are redirected to the locale-prefixed form by `proxy.ts`.
@@ -18,8 +19,8 @@ localized catch-all renders; rows marked `REDIRECT` are not destinations.
 | Field | Meaning |
 |---|---|
 | ACCESS | `PUBLIC` = no session needed. `AUTH` = the page or its API enforces a session. `REDIRECT` = not a destination, only forwards. |
-| STATUS | `IMPLEMENTED` = route renders a working surface. `PARTIAL` = surface exists but has known gaps recorded in the build ledger. `LEGACY` = pre-HORIZON surface kept reachable for compatibility. |
-| DISPOSITION | `KEEP` = current, leave alone. `REUSE` = current, expected to be extended. `REPLACE` = will be superseded by a later phase. `LEGACY` = not in primary navigation; do not extend. |
+| STATUS | `IMPLEMENTED` = route renders a working surface. `PARTIAL` = surface exists with a known gap verified in current implementation or focused tests; do not rely on the legacy Build Ledger for current status. `LEGACY` = pre-HORIZON surface kept reachable for compatibility. |
+| DISPOSITION | `KEEP` = current, leave alone. `REUSE` = current, expected to be extended. `REPLACE` = a possible future replacement recorded in a current owner decision; this label alone does not authorize removal. `LEGACY` = not in primary navigation; do not extend. |
 
 Access for `AUTH` rows was verified by reading each page's own session check or, where the
 page defers to the middleware, `lib/supabase/auth-routing.ts`. `AUTH (proxy)` means the page
@@ -120,9 +121,8 @@ case-scoped assistant surface and is not in the primary navigation; the P7 work 
 workspace (`components/guide/case-assistant-panel.tsx`) reached through `/guide/{caseId}`.
 
 `/{locale}/security` is **PUBLIC** (the Layer 0 trust page) and is listed in the public table
-above. `HORIZON_MASTER_MAP.md` section 2.2 previously labeled it `AUTH`, contradicting
-`app/[locale]/security/page.tsx` (it renders `PublicLayerPage`); that label has now been corrected
-to `PUBLIC` in the Master Map. The authenticated MFA surface is `/{locale}/konto/sicherheit`
+above. The route's implementation is `app/[locale]/security/page.tsx` (it renders
+`PublicLayerPage`). The authenticated MFA surface is `/{locale}/konto/sicherheit`
 (N5), and the legacy `/{locale}/protected/security` route redirects there.
 
 `/{locale}/dashboard` is `PARTIAL`: it still composites legacy-era blocks around the HORIZON
@@ -142,10 +142,9 @@ the public Layer 0 header and footer and never the authenticated shell. Neither 
 | `/{locale}/anspruch` | PUBLIC | Entitlement navigator (P4, touched by P12–P13) | PARTIAL | REUSE |
 | `/{locale}/email-generator` | PUBLIC | AI letter generator, KintexBG-era (P8, superseded by Draft/Review) | LEGACY | KEEP |
 
-Both were previously recorded as `AUTH (proxy)` in this document, which contradicted
-`HORIZON_MASTER_MAP.md` and the proxy. Their classification is corrected here to `PUBLIC`, matching
-the Master Map. Their access was not changed by TAR-7/TAR-8, and no authenticated equivalent was
-created.
+Both were previously recorded as `AUTH (proxy)` in this document, which contradicted the proxy.
+Their classification is corrected here to `PUBLIC`. Their access was not changed by TAR-7/TAR-8,
+and no authenticated equivalent was created.
 
 TAR-7/TAR-8 briefly wrapped these two routes in the workspace shell and listed them in the
 authenticated navigation. That combination showed an anonymous visitor the authenticated sidebar and
@@ -177,7 +176,7 @@ with compatibility risk and no evidence of zero use was gathered. Redirects live
 suppression on `/{locale}/office` is now inert because N7 redirects the route, but it is retained
 as a tested guard. The full per-route disposition, including the kept surfaces
 (`/kindergeld`, `/za-nas`, `/app`, the lead-capture pair, `/email-generator`), is in
-[`FINAL_SITE_MAP.md`](./FINAL_SITE_MAP.md) §7–§8.
+[`FINAL_SITE_MAP.md`](./archive/FINAL_SITE_MAP.md) §7–§8.
 
 ## Affiliate deeplinks
 

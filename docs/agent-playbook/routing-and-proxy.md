@@ -22,5 +22,5 @@
 1. Does the target path pass `proxy.ts`? (`grep -n 'localizedStaticPaths' -A15 proxy.ts`)
 2. Does the link include the locale prefix (`/de/…`, `/bg/…`)? Use the navigation helpers in
    `i18n/navigation.ts`.
-3. Open the page on a local production server (`npm run build && npm run start`) and check
+3. Open the page on a local production server (`pnpm build && pnpm start`) and check
    the HTTP status, not only that the file exists.

@@ -19,9 +19,10 @@ Record correlation ID, operation, duration, outcome category, retry count, and t
 
 - **`/api/health` is the one honest readiness surface** and reads real configuration. A count that fails
   reads as `null`, **never `0`** — never emit an invented number to look complete.
-- The AI router writes a redacted journal under `.openhands/runtime/ai-runs/`: task ID, workspace, branch,
-  pipeline, step, retry count, timestamps, and controlled error status only. Prompts, document contents,
-  images, tokens, and provider responses are **never** persisted there.
+- Do not assume the former `.openhands/runtime/ai-runs/` redacted journal still exists. Use only
+  observability paths verified in the current implementation; any journal must contain task IDs,
+  state, timestamps, retry counts, and controlled error categories only. Prompts, document contents,
+  images, tokens, and provider responses must never be persisted in diagnostics.
 - `lib/horizon/platform/status.ts` `readPlatformStatus` is the single source of platform readiness, shared
   by the admin console and `/api/health`. Type its env param as `Record<string, string | undefined>`, not
   `NodeJS.ProcessEnv` (the build's tsc requires `NODE_ENV`).

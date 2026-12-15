@@ -16,7 +16,7 @@
   still imported were removed.
 - **Rule:** before deleting or renaming an export, search all usages:
   `grep -rn "legalProfile\|from \"@/lib/legal-profile\"" app components lib`. Keep backward
-  compatible fields or update every importer in the same PR. Always run `npm run build`.
+  compatible fields or update every importer in the same PR. Always run `pnpm build`.
 
 ### Placeholders and editor notes leaking into public text (PR #291)
 - **Symptom:** public legal pages showed duplicated sections and implementation/editor
@@ -71,7 +71,7 @@ Each line is something that really happened in this repository. Check your branc
 | Hardcoded default test credentials in an e2e workflow | same branch | Credentials only from secrets: `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` (`e2e/helpers.ts`, `.github/workflows/e2e.yml`). Never a default value. |
 | Reports committed (`playwright-report/`, `test-results/`), `agents:*` scripts removed, lockfile changed | same branch | `git diff --stat origin/main` and delete every file that is not part of the task. |
 | New nested route such as `/dashboard/mehr` answered 404 | PR #292 | Use a `?view=` view of an allowed page ([routing-and-proxy.md](routing-and-proxy.md)). |
-| Removed exported fields (`legalForm`, `registerCourt`, `registerNumber`, ...) that other files import, so the build broke | PR #291, `lib/legal-profile.ts` | `grep -rn` every export before removing it; run `npm run build`, not only `typecheck` of one file. |
+| Removed exported fields (`legalForm`, `registerCourt`, `registerNumber`, ...) that other files import, so the build broke | PR #291, `lib/legal-profile.ts` | `grep -rn` every export before removing it; run `pnpm build`, not only `typecheck` of one file. |
 | `AGENTS.md` mixed "fast shipping, no PRs" with "never apply migrations": the agent did not know which rule wins | `AGENTS.md`, fixed together with the playbook update after PR #297 | One rule order: hard rules in [hard-rules.md](hard-rules.md) win over speed rules. See the precedence note at the top of `AGENTS.md`. |
 | "Task complete" without any real test output | PR #293 | Paste the real output of all five checks. |
 | `JSON.parse`/`request.json()` result used without checking it is an object | `app/api/documents/explain/route.ts` | See [ai-features-letter-explainer.md](ai-features-letter-explainer.md). |
@@ -81,4 +81,4 @@ Each line is something that really happened in this repository. Check your branc
 | Reported "pushed" but the branch had no commits | PR #301 | `git add -A && git commit` before `git push`, then check `git log origin/main..origin/<branch> --oneline`. |
 | Claimed a playbook file change that was not in the diff | PR #300 | Check `git diff --stat` before writing the report. |
 | A direct-to-main "build fix" (commit 6230046) removed `type="submit"` from the Team Add button, so the invite form stopped submitting; it also hid the button on mobile, made the role filter overwrite the invite role, hardcoded broken text (`С odds:`) instead of i18n keys, and silenced errors with `as any` | 6230046, fixed in `fix/team-invite-submit` | Quick fixes must not drop behavior to silence type errors. Make the component accept the prop (for example `type` on `PillButton`), keep `type="submit"` on form buttons, and run the form once in the browser after a build fix. |
-| Copilot cloud env had Node v26 and no pnpm, so typecheck, lint, test and build never ran, yet the PR was opened with "unverified" checks | PR #304 | Before trusting an agent PR, rerun `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` on Node 22 (`engines` is `>=22.13 <23`). Tell Copilot/Codex to `corepack enable` and use Node 22 first; if pnpm is missing, stop and report it instead of opening the PR. |
+| Copilot cloud env had Node v26 and no pnpm, so typecheck, lint, test and build never ran, yet the PR was opened with "unverified" checks | PR #304 | Before trusting an agent PR, rerun `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `ppnpm test`, `pnpm build` on Node 22 (`engines` is `>=22.13 <23`). Tell Copilot/Codex to `corepack enable` and use Node 22 first; if pnpm is missing, stop and report it instead of opening the PR. |

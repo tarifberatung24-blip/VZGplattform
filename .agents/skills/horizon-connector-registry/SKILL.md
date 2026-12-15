@@ -1,13 +1,13 @@
 ---
 name: horizon-connector-registry
-description: Register and audit external connectors with explicit capabilities, scopes, owners, and failure modes. Use when adding GitHub, Supabase, Render, browser, email, calendar, storage, payment, or research connectors.
+description: Register and audit external connectors with explicit capabilities, scopes, owners, and failure modes. Use when adding GitHub, Supabase, Fly.io, optional legacy Render monitoring, browser, email, calendar, storage, payment, or research connectors.
 license: Proprietary
 metadata:
   author: tarifberatung24-blip
   version: "1.0.0"
 ---
 
-Use when adding GitHub, Supabase, Render, browser, email, calendar, storage, payment, or research connectors.
+Use when adding GitHub, Supabase, Fly.io, optional legacy Render monitoring, browser, email, calendar, storage, payment, or research connectors.
 
 ## When not to use
 

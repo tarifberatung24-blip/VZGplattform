@@ -3,9 +3,9 @@
 Read-only by default. Files are named `*.e2e.ts` so vitest never collects them.
 
 ```bash
-npm run build && npm run start      # or: npm run dev
-E2E_BASE_URL=http://localhost:3000 npm run e2e
-npx playwright install chromium     # once
+pnpm build && pnpm start             # or: pnpm dev
+E2E_BASE_URL=http://localhost:3000 pnpm e2e
+pnpm exec playwright install chromium # once
 ```
 
 | Variable | Purpose |

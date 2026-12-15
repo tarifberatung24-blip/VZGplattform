@@ -1,7 +1,7 @@
 # HORIZON repo map — read this first, reuse what exists
 
 > Short map for coding agents (Copilot, OpenCode, Cline, Claude, Hermes, ChatGPT). Verified against `main` on 2026-12-15.
-> Rules and lessons live in `AGENTS.md`, `CLAUDE.md` and `docs/agent-playbook/`; the product source of truth is `docs/HORIZON_CONSTITUTION.md`.
+> Current operational sources are the running code, `AGENTS.md`, this map, `.github/copilot-instructions.md`, and `CLAUDE.md`. The Constitution, Master Map, and Build Ledger are legacy inputs retained only for `scripts/horizon-context.mjs` compatibility.
 > Generated import graph: `docs/CODEBASE-MAP.md`.
 
 ## Key rules (short)
@@ -30,6 +30,44 @@
 
 Never create a parallel user, tenant, document, case or OCR system. Check this table and `rg` the repo before writing a new module.
 
+## Live documentation index
+
+Only documents listed here are live references. A document described as a snapshot, concept,
+proposal, or long-term direction is not evidence that the capability is implemented or authorized.
+
+| Document | Use and limits |
+|---|---|
+| `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.github/instructions/welcome-desk-integration.instructions.md` | Current agent workflow, engineering safety, and scoped Welcome Desk rules |
+| `docs/REPO_MAP.md` | Current module map and reuse index |
+| `docs/agent-playbook/README.md` and its linked files | Current task-specific engineering lessons, testing, migrations, security, and UI rules |
+| `docs/AI_SKILLS.md`, `docs/agents/SKILLS-ARCHITECTURE.md` | Canonical Agent Skills, frontmatter rules, and generated mirrors |
+| `docs/CODEBASE-MAP.md` | Generated import graph; regenerate before treating counts as current |
+| `docs/AI_ORCHESTRATION.md`, `docs/HORIZON_AI_CONNECT.md` | AI model routing and provider contracts; verify current route/provider behavior in code |
+| `docs/HORIZON_ROUTE_PRODUCT_MAP.md` | Route inventory snapshot; actual access comes from route and auth code |
+| `docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md` | Alpha Team design and current planner boundaries; confirm the execution engine in code |
+| `docs/HORIZON_SYSTEM_STEWARD.md` | Manually triggered, read-only engineering monitor |
+| `docs/HORIZON_TARIFBERATER24_INTEGRATION_BG.md` | Service Center mapping and request handoff; current API contract takes precedence |
+| `docs/AUTOMATION_DEPLOYMENT_DECISION.md`, `docs/AUTOMATION_OFFER_REQUEST_PLAN.md` | Provider-neutral webhook decision and request lifecycle; not a provider configuration read-back |
+| `docs/horizon-manager-ui-spec.md` | Current Welcome Desk UI/API contract; verify every item against the implementation |
+| `docs/WELCOME_DESK_BUILD_02_SAFETY_REQUIREMENTS.md` | Future Safety-module proposal only; no Safety route/table is implied to exist |
+| `docs/DIRECT_UPLOADS.md`, `docs/PDF_EXPORT_SCOPE.md`, `docs/SPEC-inkasso-check.md` | Focused technical scope references; verify route behavior and feature completeness in code |
+| `docs/VOLLMACHT_DATA_MAP.md` | Data/flow map; explicitly does not prove production migration state |
+| `docs/VOLLMACHT_EVE_CAMPAIGNS.md` | Draft campaign copy; human approval is required before publication |
+| `docs/ENERGY_CONSUMER_RIGHTS_REGISTER.md`, `docs/research/P13_JOBCENTER_OFFICIAL_SOURCES.md`, `docs/research/P15_STEUER_OFFICIAL_SOURCES.md` | Official-source registers; re-check current source text and effective dates before claims |
+| `docs/SUPABASE_CI_CD.md`, `docs/agent-playbook/migrations.md` | Current CI/migration workflow and safeguards |
+| `docs/ops/FLY_DEPLOY.md` | Current Fly production runbook |
+| `docs/ops/LETTER_EXPLAINER_MISTRAL.md` | Provider privacy/runtime note; its "not verified" section is a manual verification reminder, not proof of current configuration |
+| `docs/HORIZON_OWNER_NORTH_STAR.md` | Long-term product direction only, not current capability or integration evidence |
+| `docs/HORIZON_CONTROL_TOWER_COMMERCIAL_DECISIONS.md` | Commercial decision register; not a current deployment or approval workflow |
+| `docs/LAYER0_LANDING_PAGE_ARCHITECTURE.md` | Concept draft only; no implementation authorization |
+| `docs/archive/INDEX.md` | Historical inventory only; archived documents are not current instructions |
+
+The legacy `HORIZON_CONSTITUTION.md`, `HORIZON_MASTER_MAP.md`, and `HORIZON_BUILD_LEDGER.md`
+remain at their original paths solely because the optional `scripts/horizon-context.mjs` loader
+reads them. Their status, approval, hosting, and review-baseline entries are historical;
+they are not current operational authority.
+
+
 ## Top-level directories
 | Path | Purpose |
 |---|---|
@@ -39,7 +77,7 @@ Never create a parallel user, tenant, document, case or OCR system. Check this t
 | `messages/` | UI texts `de.json`, `bg.json` (surgical edits, UTF-8 without BOM) |
 | `i18n/` | next-intl routing and request config |
 | `supabase/` | `migrations/`, `rollback/`, config. Restricted: write files only, never apply |
-| `docs/` | constitution, blueprints, `agent-playbook/`, `ops/` (Fly deploy), audits, ideas |
+| `docs/` | live guidance and technical references; `archive/` contains historical material that must not be followed |
 | `skills/` and `.agents/skills/` | Alpha Team SOP files (`skills/<department>/*.md`) and canonical Agent Skills (mirrored to `.claude/skills/`, `.clinerules/skills/`) |
 | `scripts/` | repo tooling: i18n check, skills/agents sync, migration checks, code map, AI router |
 | `e2e/` | Playwright tests (manual workflow only) |
@@ -86,7 +124,7 @@ Never create a parallel user, tenant, document, case or OCR system. Check this t
 
 ### Database and migrations
 - `supabase/migrations/<timestamp>_<name>.sql` + `supabase/rollback/`. Read `docs/agent-playbook/migrations.md` first. RLS is on; the app uses the session client, never a service-role client in user routes.
-- Apply: `.github/workflows/horizon-apply-migration.yml` (manual dispatch, input = file name; validates on a disposable PostgreSQL first). History repair: `docs/SUPABASE_MIGRATION_HISTORY_REPAIR.md`.
+- Apply: `.github/workflows/horizon-apply-migration.yml` (manual dispatch, input = file name; validates on a disposable PostgreSQL first). Migration and repair procedure: `docs/agent-playbook/migrations.md`.
 
 ### Deploy and workflows (`.github/workflows/`)
 | Workflow | Trigger | Purpose |
@@ -105,7 +143,7 @@ Never create a parallel user, tenant, document, case or OCR system. Check this t
 - `lib/office/*`: older office case/workflow stack (OCR provider, PDF extraction live here and are reused).
 
 ## Before you write code
-1. Read this file, `AGENTS.md`, the playbook file for your task type, and the Constitution for product changes.
+1. Read `AGENTS.md`, this map, `.github/copilot-instructions.md`, `CLAUDE.md`, and the playbook file for the task type. For product/runtime facts, inspect the current implementation; do not use archived or legacy phase documents as authority.
 2. `rg` the repo for the feature; open the module in the table above; extend it instead of adding a parallel one.
 3. Work in your own worktree/branch from fresh `origin/main`; open one PR; paste real check output.
 4. If you think you need a new dependency, a migration or a new table: stop and say so in the PR instead.

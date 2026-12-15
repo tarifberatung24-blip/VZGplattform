@@ -1,27 +1,29 @@
-# VZGplattform — HORIZON by VZG
+# Horizon-Platform — HORIZON by VZG
 
 **Canonical identity — these names are distinct:**
 
 - **Legal entity:** Tarifberater24
 - **Expert brand:** VZG CONSULT
 - **Product:** HORIZON by VZG
-- **Codebase:** VZGplattform
+- **GitHub repository:** `tarifberatung24-blip/Horizon-Platform`
+- **Internal package / Fly app identifier:** `vzgplattform`
 
-The [Product Constitution](docs/HORIZON_CONSTITUTION.md) is the authoritative source for HORIZON's product identity and architecture invariants. [`AGENTS.md`](AGENTS.md) is the mandatory AI-agent entry point for repository workflow and engineering safety rules.
+Current operational source of truth is the running code plus [`AGENTS.md`](AGENTS.md), [`docs/REPO_MAP.md`](docs/REPO_MAP.md), [`.github/copilot-instructions.md`](.github/copilot-instructions.md), and [`CLAUDE.md`](CLAUDE.md). The Constitution, Master Map, and Build Ledger are legacy phase-context inputs retained for the optional context loader; they are not current rules or deployment/status evidence.
 
 HORIZON is a Bulgarian/German digital control center for people living in Germany. It brings together contract visibility, document understanding, administrative service requests, case management, deadlines, and user-controlled next steps to help customers **understand, control, and optimize recurring obligations and costs**.
 
-Implementation maturity varies by module. The [Build Ledger](docs/HORIZON_BUILD_LEDGER.md) records module status and verification; the [Master Map](docs/HORIZON_MASTER_MAP.md) describes the target architecture and is not proof that every planned feature is shipped.
+Implementation maturity varies by module. Verify capability and status claims against current routes, services, tests, and data contracts; historical phase ledgers and plans are archived or explicitly marked as legacy context.
 
 HORIZON provides information, analysis support, and document preparation. It is not a tax adviser, lawyer, insurer, insurance broker, credit decision-maker, or government authority.
 
-## Start Here — Project Control Center
+## Start Here
 
-Before changing infrastructure, integrations, dashboard routes or production workflows, use the fast agent index:
+For implementation and operations, use the current repository guidance:
 
-- **[00 — PROJECT CONTROL CENTER](00_PROJECT_CONTROL_CENTER.md)** — infrastructure, secrets index, repository paths and agent entry point.
-- **[GrokBot Dashboard Roadmap](docs/GROKBOT_DASHBOARD_ROADMAP_BG.md)** — exact build scope for the platform Admin Dashboard.
-- **[GrokBot First Fix Paths](docs/GROKBOT_FIRST_FIX_PATHS_BG.md)** — prioritized defects, exact source paths and current status.
+- [`AGENTS.md`](AGENTS.md) — mandatory engineering and repository workflow rules.
+- [`docs/REPO_MAP.md`](docs/REPO_MAP.md) — current module map and documentation index.
+- [`.github/copilot-instructions.md`](.github/copilot-instructions.md) and [`CLAUDE.md`](CLAUDE.md) — agent-specific entry instructions.
+- [`docs/ops/FLY_DEPLOY.md`](docs/ops/FLY_DEPLOY.md) — production deployment procedure.
 
 The platform Admin Dashboard (`/{locale}/admin`) is separate from the employer Welcome Desk dashboard (`/{locale}/welcome-desk/standort`) and the customer dashboard (`/{locale}/dashboard`). Do not create a duplicate surface.
 
@@ -45,7 +47,7 @@ The platform Admin Dashboard (`/{locale}/admin`) is separate from the employer W
 
 ## Commercial status
 
-The code defines HORIZON ONE, HORIZON BUSINESS, and HORIZON ENTERPRISE tiers with typed feature and usage limits. The public pricing page shows plan information but no prices. This is commercial groundwork, not a live billing system: no payment provider, persisted subscriptions, or paid subscriptions are integrated. Treat prices and rollout as owner decisions. The long-term revenue hypothesis is documented in the [Business Layer and Monetization Brainstorm](docs/HORIZON_BUSINESS_LAYER_BRAINSTORM.md).
+The code defines HORIZON ONE, HORIZON BUSINESS, and HORIZON ENTERPRISE tiers with typed feature and usage limits. The public pricing page shows plan information but no prices. This is commercial groundwork, not a live billing system: no payment provider, persisted subscriptions, or paid subscriptions are integrated. Treat prices and rollout as owner decisions. The long-term revenue hypothesis is documented in the [historical Business Layer brainstorm](docs/archive/HORIZON_BUSINESS_LAYER_BRAINSTORM.md).
 
 ## AI and automation boundaries
 
@@ -77,7 +79,7 @@ Persistent Agent Runs and background orchestration are not documented as shipped
 | Email and content | `nodemailer` (SMTP), optional per-user Gmail; Puck visual editor (admin) |
 | Validation and tests | ESLint, TypeScript, Vitest, `node --test`, repository i18n checks |
 | Package manager | pnpm (CI pins 10) |
-| Deployment | Render, from GitHub `main` |
+| Deployment | Fly.io app `vzgplatform` (Frankfurt), production URL `https://horizon-platform.de`; manual GitHub Actions deploy from `main` |
 
 ## Quick start
 
@@ -173,7 +175,8 @@ messages/             Bulgarian and German translation dictionaries
 public/               PWA assets, icons, and service worker
 scripts/              Local validation, AI tooling, and read-only Steward
 skills/               Alpha Team SOP/skill contracts (internal, versioned)
-.openhands/skills/    Project Agent Skills (open format; validated by `pnpm skills:check`)
+.agents/skills/       Canonical Agent Skills (mirrored to .claude/skills/ and .clinerules/skills/)
+ops-console/          Local, owner-only read-only operations console
 supabase/             Migrations, functions, prepared SQL, and RLS tests
 docs/                 Product plans, operating notes, and technical scope
 proxy.ts              Locale and request proxy
@@ -195,25 +198,15 @@ are not required. Keep authentication, tenant isolation, RLS, private storage, a
 enabled for real user data. Some recent request-id and artifact-idempotency changes include prepared
 migrations and compatibility behavior; a merged code change alone must not be treated as proof that a
 production migration has been applied. See
-[`docs/SUPABASE_MIGRATION_HISTORY_REPAIR.md`](docs/SUPABASE_MIGRATION_HISTORY_REPAIR.md) and
-[`SUPABASE_CONSOLIDATION_PLAN.md`](SUPABASE_CONSOLIDATION_PLAN.md).
-
-The repository also contains prepared SQL and RLS tests under `supabase/prepared` and
-`supabase/tests` that are not applied by the normal migration flow.
+[`docs/agent-playbook/migrations.md`](docs/agent-playbook/migrations.md) and
+[`docs/SUPABASE_CI_CD.md`](docs/SUPABASE_CI_CD.md).
 
 ## Deployment
 
-The production service is deployed automatically from GitHub `main` to Render. The normal fast-shipping
-flow is:
-
-1. Commit and push the focused change to `main`.
-2. The Fly deployment workflow is manual; a merge alone does not deploy.
-3. Verify the health endpoint and the relevant localized route after deployment.
-
-GitHub CI is optional and can be started manually from Actions → Optional CI. It is not a prerequisite
-for implementation or deployment.
-
-Production checks:
+Production runs on Fly.io in Frankfurt in the Fly app `vzgplatform`, served at
+[`https://horizon-platform.de`](https://horizon-platform.de). Deployment is manual: a merge
+to `main` does not deploy automatically. Run GitHub Actions → `fly-deploy` for the intended
+`main` revision, then verify the deployed revision and health endpoint:
 
 ```bash
 curl -i https://horizon-platform.de/api/health
@@ -221,25 +214,37 @@ curl -I https://horizon-platform.de/bg/auth/login
 curl -I https://horizon-platform.de/de/auth/login
 ```
 
-`/api/health` returns JSON with a `status`, the deployed `revision`, and
-`integrations` / `capabilities` booleans. It never echoes a host, username, or key.
+The health endpoint reports the deployed revision and capability/integration state without
+echoing credentials. Use [`docs/ops/FLY_DEPLOY.md`](docs/ops/FLY_DEPLOY.md) for the current
+operational runbook. Render and Vercel references elsewhere in the repository are legacy
+compatibility or tooling references, not the production hosting authority.
 
 ## Documentation
 
-- [`docs/HORIZON_CONSTITUTION.md`](docs/HORIZON_CONSTITUTION.md) — approved product identity, workspace model, architecture invariants, and AI-agent anti-regression rules
-- [`docs/HORIZON_MASTER_MAP.md`](docs/HORIZON_MASTER_MAP.md) — supporting target architecture and route/engine map; not a mandatory phase gate
-- [`docs/HORIZON_BUILD_LEDGER.md`](docs/HORIZON_BUILD_LEDGER.md) — evidence-based implementation status per phase
-- [`docs/HORIZON_EXECUTION_CHECKLIST.md`](docs/HORIZON_EXECUTION_CHECKLIST.md) — working checklist; it does not override governance
-- [`docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md`](docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md) — Alpha Team architecture and future execution increments
-- [`docs/HORIZON_SYSTEM_STEWARD.md`](docs/HORIZON_SYSTEM_STEWARD.md) — read-only engineering monitor and report contract
-- [`docs/FINAL_SITE_MAP.md`](docs/FINAL_SITE_MAP.md) — reachable routes and access gates
-- [`docs/AI_ORCHESTRATION.md`](docs/AI_ORCHESTRATION.md) — multi-model and connector orchestration
-- [`docs/HORIZON_AI_CONNECT.md`](docs/HORIZON_AI_CONNECT.md) — AI provider registry and connection API
-- [`docs/HORIZON_BUSINESS_LAYER_BRAINSTORM.md`](docs/HORIZON_BUSINESS_LAYER_BRAINSTORM.md) — product separation and a staged, evidence-led monetization hypothesis
-- [`docs/AUTOMATION_OFFER_REQUEST_PLAN.md`](docs/AUTOMATION_OFFER_REQUEST_PLAN.md) — offer-request webhook contract and operating plan
-- [`docs/AFFILIATE_LAUNCH_PLAN.md`](docs/AFFILIATE_LAUNCH_PLAN.md) — affiliate launch scope
-- [`docs/PDF_EXPORT_SCOPE.md`](docs/PDF_EXPORT_SCOPE.md) — PDF export scope
-- [`AGENTS.md`](AGENTS.md) — agent entry point and shipping rules
+**Current operating instructions**
+- [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`.github/copilot-instructions.md`](.github/copilot-instructions.md) and [`docs/REPO_MAP.md`](docs/REPO_MAP.md) — current agent rules and code map.
+- [`docs/agent-playbook/README.md`](docs/agent-playbook/README.md) — focused engineering and review guidance.
+- [`docs/agents/SKILLS-ARCHITECTURE.md`](docs/agents/SKILLS-ARCHITECTURE.md), [`docs/AI_SKILLS.md`](docs/AI_SKILLS.md) — skill source, format, and mirror rules.
+
+**Current technical references**
+- [`docs/CODEBASE-MAP.md`](docs/CODEBASE-MAP.md) — generated import graph.
+- [`docs/HORIZON_ROUTE_PRODUCT_MAP.md`](docs/HORIZON_ROUTE_PRODUCT_MAP.md) — route snapshot; verify routes and access against current code.
+- [`docs/AI_ORCHESTRATION.md`](docs/AI_ORCHESTRATION.md), [`docs/HORIZON_AI_CONNECT.md`](docs/HORIZON_AI_CONNECT.md) — AI routing and provider runtime.
+- [`docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md`](docs/HORIZON_ALPHA_TEAM_BLUEPRINT_BG.md), [`docs/HORIZON_SYSTEM_STEWARD.md`](docs/HORIZON_SYSTEM_STEWARD.md) — Alpha Team boundaries and the read-only engineering monitor.
+- [`docs/HORIZON_TARIFBERATER24_INTEGRATION_BG.md`](docs/HORIZON_TARIFBERATER24_INTEGRATION_BG.md), [`docs/AUTOMATION_DEPLOYMENT_DECISION.md`](docs/AUTOMATION_DEPLOYMENT_DECISION.md), [`docs/AUTOMATION_OFFER_REQUEST_PLAN.md`](docs/AUTOMATION_OFFER_REQUEST_PLAN.md) — service request and webhook contracts; always verify the current route behavior.
+- [`docs/horizon-manager-ui-spec.md`](docs/horizon-manager-ui-spec.md), [`docs/WELCOME_DESK_BUILD_02_SAFETY_REQUIREMENTS.md`](docs/WELCOME_DESK_BUILD_02_SAFETY_REQUIREMENTS.md) — Welcome Desk contracts and a future Safety proposal (not shipped functionality).
+- [`docs/DIRECT_UPLOADS.md`](docs/DIRECT_UPLOADS.md), [`docs/PDF_EXPORT_SCOPE.md`](docs/PDF_EXPORT_SCOPE.md), [`docs/SPEC-inkasso-check.md`](docs/SPEC-inkasso-check.md), [`docs/VOLLMACHT_DATA_MAP.md`](docs/VOLLMACHT_DATA_MAP.md) — focused technical scope references.
+- [`docs/ENERGY_CONSUMER_RIGHTS_REGISTER.md`](docs/ENERGY_CONSUMER_RIGHTS_REGISTER.md), [`docs/research/P13_JOBCENTER_OFFICIAL_SOURCES.md`](docs/research/P13_JOBCENTER_OFFICIAL_SOURCES.md), [`docs/research/P15_STEUER_OFFICIAL_SOURCES.md`](docs/research/P15_STEUER_OFFICIAL_SOURCES.md) — source registers; recheck current official sources before customer-facing legal claims.
+- [`docs/SUPABASE_CI_CD.md`](docs/SUPABASE_CI_CD.md), [`docs/agent-playbook/migrations.md`](docs/agent-playbook/migrations.md) — database workflow and safeguards.
+- [`docs/ops/FLY_DEPLOY.md`](docs/ops/FLY_DEPLOY.md) — current production deployment; [`docs/ops/LETTER_EXPLAINER_MISTRAL.md`](docs/ops/LETTER_EXPLAINER_MISTRAL.md) — provider-specific privacy and runtime notes.
+
+**Strategy and commercial decisions**
+- [`docs/HORIZON_OWNER_NORTH_STAR.md`](docs/HORIZON_OWNER_NORTH_STAR.md) — long-term direction, not a statement of current capability.
+- [`docs/HORIZON_CONTROL_TOWER_COMMERCIAL_DECISIONS.md`](docs/HORIZON_CONTROL_TOWER_COMMERCIAL_DECISIONS.md) — commercial decision register, not a live approval workflow.
+- [`docs/LAYER0_LANDING_PAGE_ARCHITECTURE.md`](docs/LAYER0_LANDING_PAGE_ARCHITECTURE.md) — concept draft only; not an implementation authorization.
+- [`docs/VOLLMACHT_EVE_CAMPAIGNS.md`](docs/VOLLMACHT_EVE_CAMPAIGNS.md) — draft marketing copy for human review.
+
+Historical material is preserved in [`docs/archive/INDEX.md`](docs/archive/INDEX.md); archived documents are not current instructions.
 
 ## Security and data handling
 

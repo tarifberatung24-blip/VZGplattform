@@ -1,3 +1,3 @@
 # PDF export scope
 
-PDF export (/api/steuer/pdf) е имплементиран backend-side, но е извън v1 scope; не е свързан с UI. Следваща оценка след завършване на Steuer V1 core flow.
+PDF export route (`app/api/steuer/pdf`) е наличен backend-side. Този кратък scope note не е доказателство за завършен user journey или UI интеграция; провери текущия Steuer UI и route tests, преди да твърдиш, че export е достъпен за потребителите.

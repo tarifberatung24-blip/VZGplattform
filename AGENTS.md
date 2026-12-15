@@ -16,7 +16,7 @@
 >
 > **Diagnostics:** `GET /api/admin/status` with `Authorization: Bearer $HORIZON_ADMIN_STATUS_TOKEN` shows the deployed commit, build mode, gate states, which keys are set (names only) and whether the agent-runs tables exist; it returns 404 until that token is set on the host.
 
-# VZGplattform — Founder Fast-Shipping Mode
+# HORIZON-Platform — Founder Fast-Shipping Mode
 
 This repository is in rapid-build mode until the owner changes this instruction.
 
@@ -40,16 +40,16 @@ Lessons learned by the reviewing agents are stored in [`docs/agent-playbook/`](d
 
 ### Verify before opening any PR (paste the real output)
 ```bash
-npm run typecheck      # tsc --noEmit
-npm run lint           # eslint .
-npm test               # vitest + node --test
-npm run build
-npm run i18n:check     # de/bg key parity
+pnpm typecheck        # tsc --noEmit
+pnpm lint             # eslint .
+pnpm test             # vitest + node --test
+pnpm build
+pnpm i18n:check       # de/bg key parity
 ```
 
 ### Hard rules (full list: [`docs/agent-playbook/hard-rules.md`](docs/agent-playbook/hard-rules.md))
 - Never apply production migrations or run ad-hoc SQL. Write migration files only; the owner applies them via `.github/workflows/horizon-apply-migration.yml`.
-- Never change secrets, branch protection or the Render plan. Never commit credentials, test reports or conflict markers.
+- Never change secrets, branch protection or the Fly production app/service. Never commit credentials, test reports or conflict markers.
 - Do not change lockfiles or the package manager, and add no dependency without need.
 - Do not edit `proxy.ts`, `supabase/**`, `.github/workflows/**`, legal pages or admin unless the task says so.
 - Authorize on the server; never let a user grant themselves organization membership.
@@ -64,11 +64,11 @@ Work in a **separate git worktree** created from a fresh `origin/main` on your o
 - de/bg texts updated together, no German on Bulgarian pages.
 - New lessons added to `docs/agent-playbook/`.
 
-## Canonical build map and phase governance
+## Current source of truth and phase-context compatibility
 
-- `docs/HORIZON_CONSTITUTION.md` is the authoritative product and architecture source.
-- `docs/HORIZON_MASTER_MAP.md` is a supporting architecture map, not an implementation gate.
-- `docs/HORIZON_BUILD_LEDGER.md` is a status reference, not a mandatory phase sequence or merge gate.
+- Current operational source of truth is the running code plus `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`.
+- `docs/HORIZON_CONSTITUTION.md`, `docs/HORIZON_MASTER_MAP.md`, and `docs/HORIZON_BUILD_LEDGER.md` are retained only as legacy inputs for the optional `scripts/horizon-context.mjs` loader. Their old hosting, baseline, phase, status, and approval entries are historical context, not current instructions or gates.
+- Verify every capability, route, deployment, migration, and approval state against current code and the relevant live workflow before acting.
 - `AGENTS.md` governs day-to-day repository execution and follows the owner's current Fast-Shipping instruction.
 - Phase IDs P0–P17 are historical/navigation references unless the owner explicitly assigns a phase. They do not prevent work on another requested feature.
 - Do not require a separate architecture review, Code Owner review, full-suite CI, or a new approval workflow for ordinary code and documentation changes.
@@ -91,7 +91,7 @@ Work in a **separate git worktree** created from a fresh `origin/main` on your o
 - Preserve working functionality and implement complete user journeys rather than adding empty scaffolding.
 
 ## Product and data foundations
-- Keep the canonical product identity: Tarifberater24 (legal entity), VZG CONSULT (expert brand), HORIZON by VZG (product), VZGplattform (codebase).
+- Keep the product identity distinct: Tarifberater24 (legal entity), VZG CONSULT (expert brand), HORIZON by VZG (product), and the GitHub repository `tarifberatung24-blip/Horizon-Platform`. The package/Fly app identifier `vzgplattform` is an infrastructure name, not the repository name.
 - Reuse the canonical `public.cases` model and existing organization model; do not create parallel user, tenant, document, or case systems.
 - Keep credentials server-side. Never commit, print, or expose tokens, passwords, private keys, or customer data.
 - Keep user authentication, server-side authorization, tenant/owner data boundaries, Supabase RLS, and private storage working for personal or business data. These are runtime product foundations, not approval workflows or reasons to delay unrelated development.
@@ -108,15 +108,11 @@ Work in a **separate git worktree** created from a fresh `origin/main` on your o
 - Never claim a feature, migration, test, or deployment succeeded unless it was verified.
 
 
-## Fast-start map for GrokBot and code agents
+## Task-specific documentation
 
-For dashboard work or the current Welcome Desk defect list, start with these repository files in order:
-
-1. `00_PROJECT_CONTROL_CENTER.md`
-2. `docs/GROKBOT_DASHBOARD_ROADMAP_BG.md`
-3. `docs/GROKBOT_FIRST_FIX_PATHS_BG.md`
-
-Use the listed paths first; do not scan the whole repository or reopen unrelated research/audit documents. The files are navigation aids, not extra approval gates. Recheck a finding against current code before editing it. Findings marked **CODE FIXED** must not be reimplemented without a reproduced regression. Keep runtime tenant/auth/data boundaries and secret storage intact; do not expose credentials. Production data changes and SQL migrations still require the owner's explicit instruction.
+- Read `.github/instructions/welcome-desk-integration.instructions.md` and `docs/horizon-manager-ui-spec.md` for Welcome Desk UI/integration work, then verify every claim against the current implementation.
+- Use `docs/ops/FLY_DEPLOY.md` for the Fly production deploy procedure.
+- Start navigation and module discovery with `docs/REPO_MAP.md`; do not use archived audits, old handoffs, or fixed review baselines as current state.
 
 ## Future ideas
 If you notice a useful idea outside your current task, don't build it. Add one file

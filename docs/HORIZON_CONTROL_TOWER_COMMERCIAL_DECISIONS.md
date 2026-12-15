@@ -1,6 +1,6 @@
 # HORIZON CONTROL TOWER & COMMERCIAL PLATFORM — owner decisions
 
-Status: implementation of the model is complete; the items below are **not** built and each needs an explicit owner approval of its own.
+Status: this is a decision register, not a deployment or approval workflow. Verify each statement against the current commercial code and obtain the owner's current decision before implementing any item.
 
 This document lists what was deliberately left undone, and why. Nothing here is a placeholder that can be switched on by a later code change alone: each item needs a decision, a credential or a migration.
 
@@ -43,9 +43,9 @@ Schema and RLS changes always need an explicit approval of their own. `business_
 
 `lib/commercial/analytics.ts` reports cost per active user in cents, and returns `null` with the reason `COST_NOT_MEASURED` when the cost is unknown — never `0`. To show a real figure the owner must decide what counts as operational cost (model tokens, storage, e-mail, connector fees) and where it is measured.
 
-## 5. Staging verification (blocked)
+## 5. Staging verification (must be checked live)
 
-There is no dedicated staging Supabase project, and both available tokens fail against the Management API (see `.openhands/memory/MEMORY.md`). Business-consultant and commercial flows cannot be verified against a real staging database until one exists.
+This document contains no current staging-environment read-back. Verify the available non-production Supabase project and authorized access before claiming a staging verification result; do not rely on retired local-agent memory files.
 
 ## What is built
 

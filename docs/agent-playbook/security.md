@@ -12,6 +12,15 @@
 - Reuse the existing organization and `public.cases` model. Do not build parallel user,
   tenant or case systems.
 
+## AI and external-action boundary
+
+- AI may read only the authenticated user's authorized case/documents and the minimum facts needed for the task. Extracted facts are proposals until verified; explanations and drafts are not legal decisions, offers, or contracts.
+- Public browsing must remain read-only and limited to public sources. Never sign in to a customer's, partner's, or institution's account, use another person's credentials/session, submit forms, accept contracts, place orders, or bypass CAPTCHA/access controls.
+- A draft or prepared external handoff requires a recorded human review and the user's explicit approval of the exact content/data version. Where the workflow uses a content hash, any change invalidates the earlier approval and requires a new one.
+- External execution is performed only by an authorized human or an explicitly approved integration with the necessary recipient, purpose, data scope, authorization, and result recorded. Consent to process a document is not consent to transmit it to a third party.
+- Audit trails store only minimum necessary metadata (case/document/fact references, policy/action, decision, actor, model/tool identifier, and timestamp). Never store raw passwords, PIN/TAN, complete documents, or hidden prompts in audit metadata.
+- User-facing legal, tariff, insurance, and institutional claims must come from a current, source-linked register with scope, exceptions, and review date; stale or unverified claims are not presented as current facts.
+
 ## Lesson: self-service organization creation = tenant escalation (PR #294)
 - **Symptom:** in the dashboard, a user could choose "Agentur", type any company name and
   land in the EU-Workforce Welcome Desk as if they belonged to that company.

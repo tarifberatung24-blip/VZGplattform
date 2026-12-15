@@ -1,6 +1,12 @@
+> **Research freshness:** source review last recorded 2026-09-20. This file is a dated
+> research snapshot, not legal/tax advice or confirmation of the forms available on 2026-12-15.
+> Re-open the linked primary sources, check the relevant tax year and publication dates, and
+> record a new review date before using any form ID, threshold, line number, or filing rule
+> in customer-facing copy or production behavior.
+>
 > **Current scope / tax-year note (проверено на 2026-09-20):** Този отчет обхваща официално потвърдените източници и формуляри за нормална частна Arbeitnehmer-Einkommensteuererklärung в Германия. В проверените FMS/ELSTER каталози най-новата публично потвърдена версия за приключила декларация е **2025**; **ESt 1 A, Anlage N и останалите форми за 2026 не са публично потвърдени на проверените страници**. Не използвайте 2025 Form-ID, редове, прагове или правила за 2026 без повторна проверка. [1] [2] [3]
 >
-> **Забележка за идентификатора P15:** **HORIZON P15 е вътрешен идентификатор на проектна фаза и няма връзка с класификацията „P 15“ в BMF Aktenplan.** В този repository `P15` е дефиниран като `PHASE 15 — STEUERERKLÄRUNG` от `docs/HORIZON_MASTER_MAP.md` и `docs/HORIZON_BUILD_LEDGER.md`. Това е единственото авторитетно значение на P15 за проекта. BMF „Gruppe P 15 Besoldung“ е несвързано външно съвпадение на инициалите и **не** изисква повторна проверка на вътрешното значение на P15. Фактът за BMF е запазен само като пояснение срещу случайно объркване. [1]
+> **Забележка за идентификатора P15:** `P15` е исторически вътрешен етикет за Steuererklärung в старите проектни phase документи. Тези документи са legacy context-loader inputs и не определят текуща build последователност, статус или approval gate. За runtime използвайте текущия Steuer route, services и tests. BMF „Gruppe P 15 Besoldung“ е несвързано външно съвпадение на инициалите. [1]
 
 # HORIZON P15 Steuererklärung — официален изследователски отчет
 

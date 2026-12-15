@@ -76,7 +76,7 @@ Either paste `supabase/migrations/20261002223611_inkasso_cases.sql` into the SQL
 editor, or run `supabase link --project-ref mteguzgbiuexmdcrqajj` followed by
 `supabase db push`. Applying it twice is safe; the migration is idempotent.
 
-**2. Render deploys the feature from `main`.** The service already carries the
+**2. Deploy through Fly.io.** Run the manual `fly-deploy` GitHub Actions workflow for the intended `main` revision; a merge alone does not deploy. The production service is `vzgplatform` at `https://horizon-platform.de`. The service already carries the
 Supabase variables that the rest of the app uses. No new environment variable is
 required: the Inkasso routes share `lib/supabase/server.ts` and therefore the
 same `NEXT_PUBLIC_SUPABASE_URL` and anon/publishable key as Kindergeld.

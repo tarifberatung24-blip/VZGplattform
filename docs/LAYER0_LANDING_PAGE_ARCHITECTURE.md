@@ -1,10 +1,12 @@
 # Layer 0 & Service Landing Page Architecture
 
-Status: PLANNED / owner-approved concept. Documentation only; no route, UI, backend or affiliate behavior is changed by this document.
+Status: concept draft only. This file is not a current implementation specification, release commitment,
+or authorization to change routes, UI, backend, or affiliate behavior. Check the live pages and obtain
+the current owner brief before implementing any part of this proposal.
 
 ## Product decision
 
-The public acquisition and affiliate experience stays **inside VZGplattform / HORIZON by VZG**. We do **not** build a second standalone affiliate site.
+The public acquisition and affiliate experience stays **inside the `Horizon-Platform` repository / HORIZON by VZG (Fly app identifier: `vzgplattform`)**. We do **not** build a second standalone affiliate site.
 
 AI agents, social posts and campaigns should share the canonical landing pages that already belong to the platform. Those pages then guide the visitor to the appropriate product flow and, where approved, to the existing affiliate redirect layer.
 
@@ -140,8 +142,8 @@ Current concepts to preserve:
 
 See also:
 
-- `docs/AFFILIATE_LAUNCH_PLAN.md`
-- `docs/FINAL_SITE_MAP.md`
+- `docs/archive/AFFILIATE_LAUNCH_PLAN.md` (historical launch proposal)
+- `docs/archive/FINAL_SITE_MAP.md` (historical route snapshot)
 - `lib/affiliate-offers.ts`
 - `app/go/[offer]/route.ts`
 

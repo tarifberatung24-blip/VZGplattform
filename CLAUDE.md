@@ -18,13 +18,13 @@
 @DESIGN.md
 
 ## Product
-Read `docs/HORIZON_CONSTITUTION.md` before any product or UX change.
+For current product and runtime behavior, inspect the implementation and use `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and this file as the operational source of truth. `docs/HORIZON_CONSTITUTION.md`, `docs/HORIZON_MASTER_MAP.md`, and `docs/HORIZON_BUILD_LEDGER.md` remain only as compatibility inputs to the optional phase-context loader; their historical approval, phase, hosting, and status text is not a current instruction.
 HORIZON by VZG: a platform mainly for Bulgarians living and working in Germany.
 - B2B entry point: Welcome Desk for employers hiring workers, with multilingual communication (bg/ro/de).
 - Consumer layers: letter/document explanation in 3 steps, contract and deadline tracking, partner offers.
 
 ## Stack
-- Next.js 16, next-intl (UI locales de/bg), Supabase. Render auto-deploys `main`.
+- Next.js 16, next-intl (UI locales de/bg), Supabase. Production runs on Fly.io (app `vzgplatform`, region `fra`) at https://horizon-platform.de; deployment from `main` is started manually with `.github/workflows/fly-deploy.yml`.
 - Node `>=22.13 <23`, pnpm 10.34.9. Install with `pnpm install --frozen-lockfile`.
 
 ## Validation
@@ -48,5 +48,5 @@ NODE_OPTIONS=--max-old-space-size=6144 pnpm exec next build
   letter text to its configured LLM provider, and only once a signed DPA and Zero Data Retention are
   in place. Don't extend this exception to anything else.
 - One task = one branch from `main` = one PR. Never push to `main`, never merge.
-- Future ideas (AGENTS.md): don't build out-of-scope ideas. Add `docs/ideas/YYYY-MM-DD-slug.md` from
-  `docs/ideas/_TEMPLATE.md` on the `brainstorming-ideas` branch, then continue your task.
+- Future ideas: follow only the current instruction in `AGENTS.md`; do not invent an ideas path,
+  template, or branch when that instruction or the target does not exist.

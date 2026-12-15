@@ -10,7 +10,7 @@ Other agents may be working in the same Codespace folder. Do **not** run `git ch
 git fetch origin
 git worktree add ../vzg-<task> -b <type>/<short-name> origin/main
 cd ../vzg-<task>
-pnpm install --frozen-lockfile    # or npm ci; do not commit lockfile changes
+pnpm install --frozen-lockfile; do not commit lockfile changes
 ```
 
 ## 2. Read the rules
@@ -29,11 +29,11 @@ pnpm install --frozen-lockfile    # or npm ci; do not commit lockfile changes
 
 ## 5. Implement, then verify
 ```bash
-npm run typecheck
-npm run lint
-npm test
-npm run build
-npm run i18n:check
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm i18n:check
 git status                       # no stray files, no conflict markers, no reports
 git diff --stat origin/main      # only files that belong to the task
 ```

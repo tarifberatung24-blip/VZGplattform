@@ -9,17 +9,20 @@ built on a GitHub runner, not on Fly, because `next build` needs about 6 GB of h
 2. Runtime secrets, set on Fly only (never in Git). Copy the names from the current host;
    at minimum `SUPABASE_SECRET_KEY` plus the existing AI/SMTP/cron keys the app already uses:
    `fly secrets set NAME=value ... -a vzgplatform`
-3. The public `NEXT_PUBLIC_*` build values are in `fly.toml` `[build.args]` (no GitHub variables needed). Change `NEXT_PUBLIC_SITE_URL` there when a custom domain goes live.
+3. The public `NEXT_PUBLIC_*` build values are in `fly.toml` `[build.args]` (no GitHub variables needed). `NEXT_PUBLIC_SITE_URL` is already set to `https://horizon-platform.de` in `fly.toml`.
 4. GitHub repository **secret** `FLY_API_TOKEN`: `fly tokens create deploy -a vzgplatform`.
 5. Run the `fly-deploy` workflow manually (Actions tab).
 
-## Cutover
-- Check `https://<app>.fly.dev/api/health`, an upload and a letter explanation.
-- Point the domain at Fly (`fly certs add <domain>`), then update the Supabase Auth
-  Site URL / redirect URLs.
-- Change the `production-ops` secret `PRODUCTION_OPS_HORIZON_BASE_URL` to the new origin so the
-  06:00 UTC notifications cron and the affiliate reconcile keep calling the live app.
-- After a few days of stable running, remove the old host.
+## Production status
+
+Production is already served by Fly.io at `https://horizon-platform.de` from the
+`vzgplatform` app in `fra`. The custom domain, Supabase Auth URLs, Google OAuth callback,
+and `PRODUCTION_OPS_HORIZON_BASE_URL` should remain configured for this origin.
+
+For routine releases, run the manual `fly-deploy` GitHub Actions workflow against the
+intended `main` revision, then compare `/api/health`'s deployed revision with that
+revision. A merge alone does not deploy. Do not follow the historical Render cutover
+instructions or keep-Render step found in older documents.
 
 ## Notes
 - Cron stays in GitHub Actions; no scheduler is needed on Fly.
@@ -35,4 +38,3 @@ built on a GitHub runner, not on Fly, because `next build` needs about 6 GB of h
 4. Supabase Auth: Site URL and Redirect URLs include the new domain.
 5. Google Cloud OAuth: add `https://horizon-platform.de/api/integrations/google/callback` and set `HORIZON_GOOGLE_REDIRECT_URI` to it.
 6. GitHub secret `PRODUCTION_OPS_HORIZON_BASE_URL` (environment `production-ops`) points to the new domain only after the site works there.
-7. Keep Render until all of the above is verified.

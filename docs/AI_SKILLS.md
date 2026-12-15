@@ -32,7 +32,7 @@ Project-local reusable skills live under `.agents/skills/` (canonical; `pnpm age
 | `horizon-plugin-lifecycle` | evaluate, version, sandbox, and remove agent plugins |
 | `horizon-provenance` | evidence, sources, calculations, confidence |
 | `horizon-release-gate` | quality gate and handoff report |
-| `horizon-render-ops` | Render deployment operations and infrastructure governance |
+| `horizon-fly-ops` | Fly.io deployment, machine, release and runtime diagnostics |
 | `horizon-retry-resilience` | retry behavior, resilience, and failure recovery |
 | `horizon-security-review` | auth, RLS assumptions, secrets, approvals |
 | `horizon-supabase-audit` | read-only Supabase project, migration, RLS, and auth audit |
@@ -52,6 +52,22 @@ guidance the `horizon-*` skills build on, and each names in its own `## When not
 HORIZON-specific rules that take precedence over it.
 
 They follow the open Agent Skills format and are validated by `pnpm skills:check` in CI; see
-[AGENT_SKILLS.md](AGENT_SKILLS.md) for the format and how to add one.
+[SKILLS-ARCHITECTURE.md](agents/SKILLS-ARCHITECTURE.md) for source paths and mirror maintenance.
 
-See [AI_ORCHESTRATION.md](AI_ORCHESTRATION.md) for the multi-model, connector, plugin, permission, and parallel-work contract.
+## Format and authoring rules
+
+Each skill is a directory containing a `SKILL.md` file with YAML frontmatter followed by
+Markdown instructions. The `name` must be lowercase kebab-case and exactly match the
+directory name; `description` must state both the capability and when the skill should be
+used. Optional frontmatter fields include `license`, `compatibility`, `metadata`, and
+`allowed-tools`. HORIZON skills use a clear trigger line and a `## When not to use`
+boundary so near-miss tasks do not load unrelated rules.
+
+Edit only `.agents/skills/`, then run `pnpm agents:sync`, `pnpm skills:check`, and
+`pnpm agents:check`. Commit the canonical skill and its `.claude/skills/` and
+`.clinerules/skills/` mirrors together. The mirrors must be byte-identical; they are
+generated compatibility copies, not independent sources.
+
+See [SKILLS-ARCHITECTURE.md](agents/SKILLS-ARCHITECTURE.md) for the mirror contract and
+[AI_ORCHESTRATION.md](AI_ORCHESTRATION.md) for multi-model, connector, plugin, permission,
+and parallel-work behavior.

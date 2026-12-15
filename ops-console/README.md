@@ -1,8 +1,8 @@
 # HORIZON Ops Console
 
 Локална, само за собственика, **read-only** управленска конзола. Едно място, през което
-минава състоянието на всеки процес в платформата: GitHub (`main`, CI, PR, security), Supabase
-(проект, auth, присъствие), Render (deploy, услуга) и живият production health endpoint — плюс
+минава състоянието на всеки процес в платформата: GitHub (`tarifberatung24-blip/Horizon-Platform`, `main`, CI, PR, security), Supabase
+(проект, auth, присъствие), optional Render service history (legacy connector, not production hosting) и живият Fly production health endpoint — плюс
 **Security Radar**, който агрегира аларми за пробиви, brute-force, ботове и прекъснати процеси.
 
 Не е част от продукта. Не се вгражда в Next.js приложението и не се деплойва. Пуска се на
@@ -13,7 +13,7 @@
 Управленският изглед трябва да вижда данни отвъд обхвата на един собственик (всички потребители,
 всички CI run-ове, цялата deploy история). Продуктът е строго owner-scoped по RLS и няма DB роля
 „admin" — единственият enforced admin е email allow-list от environment. Затова тази конзола е
-отделен процес, който чете през API-тата на доставчиците (GitHub, Supabase Management, Render), а
+отделен процес, който чете през API-тата на доставчиците (GitHub, Supabase Management и optional Render history), плюс read-only health probe към Fly production, а
 не през продуктовата база. Тя не може да пише никъде — виж „Гаранция за read-only" по-долу.
 
 ## Стартиране
@@ -47,10 +47,10 @@ node --test ops-console/test/*.test.mjs         # тестовете
 | `NEXT_PUBLIC_SUPABASE_URL` | адрес на Supabase проекта | за Supabase панела |
 | `SUPABASE_SECRET_KEY` | project REST + Auth admin API (работи) | за Supabase панела |
 | `SUPABASE_MANAGEMENT_TOKEN` / `SUPABASE_ACCESS_TOKEN` | auth логове (brute-force) — по избор | не |
-| `RENDER_API_KEY` | услуга, deploys, събития | за Render панела |
-| `RENDER_SERVICE_ID` | коя услуга да се следи | за Render панела |
+| `RENDER_API_KEY` | legacy Render service metadata / deploy history | optional; not the production host |
+| `RENDER_SERVICE_ID` | legacy Render service whose history is inspected | optional; not the production host |
 | `HORIZON_PRODUCTION_URL` | production health (по подразбиране `https://horizon-platform.de`) | не |
-| `HORIZON_REPO` | repo под наблюдение (по подразбиране `tarifberatung24-blip/VZGplattform`) | не |
+| `HORIZON_REPO` | GitHub repo under observation; set explicitly to `tarifberatung24-blip/Horizon-Platform` (the current code fallback is still the legacy `VZGplattform` name) | recommended |
 | `HORIZON_BASE_BRANCH` | базов клон (по подразбиране `main`) | не |
 | `OPS_CONSOLE_PORT` / `OPS_CONSOLE_HOST` | адрес на конзолата (по подразбиране `127.0.0.1:12001`) | не |
 
@@ -75,7 +75,7 @@ brute-force опитите. Ако Management токенът липсва или
 | **Presence** | Кой е логнат сега (≤15 мин) и кой е активен за 24ч. Имейлите са маскирани по подразбиране. |
 | **GitHub** | Репозиторий, `main`, CI workflow-и, pull requests, security аларми. |
 | **Supabase** | Проект, здраве на услугите, auth активност (влизания, излизания, refresh, MFA). |
-| **Render** | Услуга, последен deploy, история на deploys. |
+| **Legacy Render** | Optional metadata/history for a previously configured Render service; it is not the HORIZON production deployment. |
 | **Platform** | Живият `/api/health`: ревизия, capabilities, интеграции, латентност. |
 | **Settings** | Кои ключове са налични; недостъпни и неконфигурирани източници. |
 
@@ -85,7 +85,7 @@ brute-force опитите. Ако Management токенът липсва или
 
 - **Brute-force / credential stuffing** — много auth събития за един актор (IP/user) в кратък
   прозорец, от Supabase auth логовете.
-- **CI/deploy прекъсвания** — неуспешен workflow на `main`, неуспешен Render deploy.
+- **CI/deploy прекъсвания** — неуспешен workflow на `main` or Fly `fly-deploy`; any Render event is informational legacy-service history, not a production deploy result.
 - **Production недостъпен** — health endpoint не отговаря.
 - **Изоставане** — deployed ревизия ≠ `main`.
 - **Security аларми** — отворени Dependabot / code scanning / secret scanning.
@@ -96,11 +96,10 @@ brute-force опитите. Ако Management токенът липсва или
 
 ## Гаранция за read-only
 
-Read-only е **структурно**, не обещание — същият модел като `scripts/steward`:
+Read-only е **структурно**, не обещание — същият модел като `scripts/steward`. Render is only an optional provider-data source; Fly at `https://horizon-platform.de` is production:
 
 1. **Allowlist на хостове.** Конзолата може да достигне само `api.github.com`, `github.com`,
-   `api.supabase.com`, `api.render.com` (плюс host-а на production URL, добавен по време на
-   изпълнение от конфигурацията). Проверява се преди всяка заявка.
+   `api.supabase.com`, optional `api.render.com` for the legacy history panel (plus the Fly production URL host, added at runtime from configuration). Проверява се преди всяка заявка.
 2. **Само GET/HEAD.** `opsFetch` е единственият изходящ път и не издава write заявка.
 3. **Тест, не инструкция.** `test/guard.test.mjs` сканира сорс кода за `POST`/`PUT`/`PATCH`/`DELETE`,
    за забранени импорти (`child_process`, `nodemailer`, DB клиенти) и за забранения списък с

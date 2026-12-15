@@ -27,15 +27,25 @@ bytes skip the Next.js server. Feature-flagged; the legacy multipart route
 
 ## Enabling — order matters
 
-1. Apply `supabase/migrations/20261112110000_horizon_pending_document_uploads.sql`
-   to production (owner approval, backup first, HORIZON Apply Migration dry run
-   then apply).
-2. Set `NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS=1` in the hosting env and redeploy
-   (build-time for the client bundle).
+The required migration file is
+`supabase/migrations/20261112110000_horizon_pending_document_uploads.sql`.
+Its presence in Git does **not** prove that it is applied in the production database.
+
+1. Before enabling the flag, verify the version in the production
+   `supabase_migrations.schema_migrations` ledger using a read-only check.
+2. If the migration is still pending, obtain the owner's explicit production-apply
+   authorization and take the required backup **outside** the workflow. Then run the
+   HORIZON Apply Migration workflow first with `apply=false` and, only after the
+   disposable-PostgreSQL validation passes and the owner has authorized the apply,
+   with `apply=true` for the first pending migration. The workflow itself has no
+   backup step or automatic approval gate.
+3. Set `NEXT_PUBLIC_HORIZON_DIRECT_UPLOADS=1` as a build-time public variable for
+   the Fly image (for example in the `fly.toml` build args), then run the manual
+   `fly-deploy` workflow for the intended `main` revision.
 
 If the flag is on but the table is missing, the server answers
-`DIRECT_UPLOAD_NOT_READY` and the client falls back to the legacy route, so
-users are not blocked — but do not rely on that: apply the migration first.
+`DIRECT_UPLOAD_NOT_READY` and the client falls back to the legacy route. Keep the
+fallback until the production ledger and schema are verified.
 
 Rollback: unset the flag + redeploy. The table can stay; see
 `supabase/rollback/20261112110000_horizon_pending_document_uploads.rollback.sql`.
@@ -55,7 +65,7 @@ GitHub Actions crons; 503 when unset, 401 when wrong). Per run (max 200 records)
   is removed; a failed removal hands the record back for the next run;
 - terminal records older than 30 days are deleted (data minimisation).
 
-The response contains counts only. **Nothing schedules it yet.** Run manually:
+The response contains counts only. The existing daily `.github/workflows/notifications.yml` workflow runs this sweep after `/api/notifications/run` using the production-ops base URL and cron secret. It can also be run manually when operationally necessary:
 
 ```bash
 curl --fail-with-body -sS --retry 3 --retry-delay 20 --retry-all-errors --max-time 180 \
@@ -63,6 +73,4 @@ curl --fail-with-body -sS --retry 3 --retry-delay 20 --retry-all-errors --max-ti
   -H "x-horizon-cron-secret: $NOTIFICATIONS_CRON_SECRET"
 ```
 
-To automate, add the same `curl` as a step in an existing GitHub Actions cron
-(e.g. `.github/workflows/notifications.yml`) after owner approval. Do not add a
-Render cron job (paid / protected infrastructure).
+The existing `notifications.yml` step is the scheduled automation. Keep it in the same production-ops environment and do not create a separate hosting-provider cron service; production runs on Fly and this maintenance call belongs in the existing GitHub Actions operations boundary.
