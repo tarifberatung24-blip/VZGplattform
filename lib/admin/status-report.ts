@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import { gateEnabled, isBuildMode } from "@/lib/build-mode"
 import { readPlatformStatus, type PlatformStatus } from "@/lib/horizon/platform/status"
 import { welcomeDeskAiStatus, type WelcomeDeskAiStatus } from "@/lib/welcome-desk/ai-status"
+import { resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
 
 /**
  * The diagnostic report behind `GET /api/admin/status`.
@@ -37,9 +38,20 @@ export const ENV_PRESENCE_GROUPS = {
     "ANTHROPIC_MODEL",
     "HORIZON_ANTHROPIC_BASE_URL",
     "MISTRAL_API_KEY",
+    "MISTRAL_MODEL",
     "GROQ_API_KEY",
+    "GROQ_MODEL",
+    "NVIDIA_API_KEY",
+    "NVIDIA_MODEL",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "DEEPSEEK_MODEL",
+    "AI_GATEWAY_MODEL",
+    "HORIZON_AI_PROVIDER_ORDER",
+    "HORIZON_CHAT_AI_ALLOWED_HOSTS",
     "HORIZON_GROQ_BASE_URL",
     "CEREBRAS_API_KEY",
+    "OPENROUTER_BASE_URL",
     "CEREBRAS_MODEL",
     "DEEPSEEK_API_KEY",
     "OPENROUTER_API_KEY",
@@ -147,7 +159,10 @@ export type AdminStatusReport = {
   env: Record<EnvGroup, Record<string, boolean>>
   gates: Record<(typeof GATE_ENV_NAMES)[number], boolean>
   engine: EngineReadiness
-  ai: WelcomeDeskAiStatus
+  ai: WelcomeDeskAiStatus & {
+    /** Chat-answer providers that are configured and host-allowed, in the order they are tried (ids only). */
+    chain: string[]
+  }
   platform: PlatformStatus
 }
 
@@ -202,7 +217,7 @@ export async function buildAdminStatusReport(
     env: readEnvPresence(env),
     gates: readGateStates(env),
     engine: await readEngineReadiness(options.probe),
-    ai: welcomeDeskAiStatus(),
+    ai: { ...welcomeDeskAiStatus(), chain: resolveChatProviders(env).map((provider) => provider.id) },
     platform,
   }
 }

@@ -35,11 +35,25 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ code: "RUN_NOT_FOUND" }, { status: 404 })
   }
 
+  // The assistant's answer text lives in the case conversation, not in the run
+  // tables; the run only references it. It is read with the caller's own session
+  // (owner-scoped), so the screen can show the answer without a second request.
+  const run = history.data.run
+  const answerIds = new Set((run.outputReferences ?? []).filter((ref) => ref.kind === "assistant_message").map((ref) => ref.id))
+  let answers: Array<{ id: string; text: string }> = []
+  if (run.caseId && answerIds.size > 0) {
+    const messages = await engine.service.cases.listMessages(run.caseId)
+    answers = (messages.data ?? [])
+      .filter((message) => message.role === "assistant" && answerIds.has(message.id))
+      .map((message) => ({ id: message.id, text: message.content }))
+  }
+
   return NextResponse.json(
     {
-      run: history.data.run,
+      run,
       steps: history.data.steps,
       events: history.data.events,
+      answers,
     },
     { headers: { "x-horizon-trace-id": history.data.run.traceId } },
   )

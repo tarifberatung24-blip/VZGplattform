@@ -65,6 +65,16 @@ describe("admin status report", () => {
     expect(JSON.stringify(readEnvPresence({}))).not.toContain("true")
   })
 
+  it("lists the configured chat providers in the order they are tried, ids only", async () => {
+    const env = { HORIZON_BUILD_MODE: "on", MISTRAL_API_KEY: "mk-secret", GROQ_API_KEY: "gk-secret", DEEPSEEK_API_KEY: "" }
+    const report = await buildAdminStatusReport(env, { probe: null })
+    expect(report.ai.chain).toEqual(["groq", "mistral"])
+    expect(JSON.stringify(report)).not.toContain("-secret")
+    expect((await buildAdminStatusReport({ HORIZON_BUILD_MODE: "on", HORIZON_AI_PROVIDER_ORDER: "mistral,groq", MISTRAL_API_KEY: "m", GROQ_API_KEY: "g" }, { probe: null })).ai.chain).toEqual(["mistral", "groq"])
+    expect((await buildAdminStatusReport({ NODE_ENV: "production" }, { probe: null })).ai.chain).toEqual([])
+    expect(report.env.ai.NVIDIA_API_KEY).toBe(false)
+  })
+
   it("reports build mode and gate states as the gates resolve them", () => {
     expect(readGateStates({ NODE_ENV: "production" }).HORIZON_CHAT_RUNS_ENABLED).toBe(false)
     expect(readGateStates({ NODE_ENV: "production", HORIZON_BUILD_MODE: "on" }).HORIZON_CHAT_RUNS_ENABLED).toBe(true)

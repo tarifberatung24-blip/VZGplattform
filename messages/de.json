@@ -1092,6 +1092,7 @@
       "refresh": "Aktualisieren",
       "openCase": "Fall öffnen",
       "doneHint": "Die Antwort liegt in deinem Fall.",
+      "failedHint": "Der Assistent konnte diesmal nicht antworten. Stell die Frage in Kürze noch einmal.",
       "status": {
         "queued": "In der Warteschlange",
         "running": "Wird bearbeitet",

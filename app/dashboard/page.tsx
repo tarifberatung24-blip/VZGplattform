@@ -19,6 +19,8 @@ import { onboardingPath } from "@/lib/onboarding/state"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { createCaseEngine } from "@/lib/horizon/case"
+import { createAgentRunService } from "@/lib/horizon/agent-runs"
+import { buildChatHistory } from "@/lib/chat/history"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
 
@@ -110,7 +112,26 @@ export default async function DashboardPage({
     const continued = chatEngine.repository && typeof params.case === "string" && UUID_PATTERN.test(params.case)
       ? await chatEngine.repository.getMine(params.case)
       : null
+    // The continued case's conversation, read with the caller's own session (RLS):
+    // its messages and the runs that still need the user. Best effort — a failed
+    // read shows an empty conversation, never an error page.
+    let initialItems: ReturnType<typeof buildChatHistory> = []
+    if (continued?.data && chatEngine.repository) {
+      const runEngine = await createAgentRunService()
+      const [messages, runs] = await Promise.all([
+        chatEngine.repository.listMessages(continued.data.id),
+        runEngine.service && runEngine.schemaReady
+          ? runEngine.service.runs.listRuns({ caseId: continued.data.id, limit: 20 })
+          : Promise.resolve({ data: [], error: null }),
+      ])
+      initialItems = buildChatHistory({
+        caseId: continued.data.id,
+        messages: messages.data ?? [],
+        runs: runs.data ?? [],
+      })
+    }
     return <ChatDashboard
+      initialItems={initialItems}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}

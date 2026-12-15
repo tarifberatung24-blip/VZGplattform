@@ -33,6 +33,22 @@ describe("ChatDashboard", () => {
     expect(html).toContain(`${de.dashboard.greeting}, Ana`)
   })
 
+  it("shows the stored conversation of an opened case, answer included", () => {
+    const html = render({
+      initialCase: { id: "c1", title: "Jobcenter" },
+      initialItems: [
+        { id: "msg-1", kind: "user", text: "Was bedeutet das Schreiben?" },
+        { id: "answer-2", kind: "assistant", text: "Es ist eine Einladung." },
+        { id: "run-r1", kind: "run", runId: "r1", caseId: "c1", status: "failed", busy: false },
+      ],
+    })
+    expect(html).toContain("Was bedeutet das Schreiben?")
+    expect(html).toContain("Es ist eine Einladung.")
+    expect(html).toContain(de.chat.run.failedHint)
+    // A conversation is already there, so the starting points are gone.
+    expect(html).not.toContain(de.chat.chips.deadline)
+  })
+
   it("offers three starting points in an empty conversation", () => {
     const html = render()
     expect(html).toContain(de.chat.chips.letter)
