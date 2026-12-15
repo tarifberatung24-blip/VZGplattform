@@ -10,6 +10,7 @@
 import { existsSync } from "node:fs"
 import { Buffer } from "node:buffer"
 import type { CandidateDocumentKind, CandidateDocumentMime } from "./candidate-documents"
+import { gateEnabled, isBuildMode } from "@/lib/build-mode"
 import { detectCandidateDocumentMime } from "./candidate-documents"
 import { redactIdentifiers } from "./redact-identifiers"
 
@@ -65,7 +66,9 @@ function env(name: string): string {
 export function resolveDocumentAiConfig(): { baseUrl: string; apiKey: string; model: string } | null {
   // Candidate CV/identity data must not leave the configured environment unless
   // an operator explicitly enables this processor after privacy/vendor review.
-  if (env("WELCOME_DESK_DOCUMENT_AI_ENABLED").toLowerCase() !== "true") return null
+  // Build/test mode (lib/build-mode.ts, no real user data) opens this gate outside
+  // production unless the flag is explicitly set to false.
+  if (!gateEnabled(env("WELCOME_DESK_DOCUMENT_AI_ENABLED"))) return null
 
   const baseUrl = env("AI_BASE_URL").replace(/\/+$/, "")
   const apiKey = env("AI_API_KEY")
@@ -94,7 +97,9 @@ export function resolveDocumentAiConfig(): { baseUrl: string; apiKey: string; mo
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean)
   const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
-  if (!allowedHosts.includes(hostname) || (protocol !== "https:" && !isLoopback)) return null
+  // Build/test mode: an empty allow-list does not block; a non-empty list is still enforced.
+  const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode())
+  if (!hostAllowed || (protocol !== "https:" && !isLoopback)) return null
   return endpoint
 }
 

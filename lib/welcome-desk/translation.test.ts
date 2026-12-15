@@ -19,6 +19,8 @@ describe("Welcome Desk translation (provider-agnostic)", () => {
     vi.stubEnv("OPENAI_BASE_URL", "")
     vi.stubEnv("OPENAI_API_KEY", "")
     vi.stubEnv("OPENAI_MODEL", "")
+    // These tests cover the production-like (gates closed) behaviour; build mode has its own tests.
+    vi.stubEnv("HORIZON_BUILD_MODE", "off")
     vi.stubEnv("WELCOME_DESK_TRANSLATION_ENABLED", "")
     vi.stubEnv("WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS", "")
   })

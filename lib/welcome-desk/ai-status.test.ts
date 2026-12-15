@@ -10,7 +10,8 @@ function stubProvider() {
 }
 
 describe("welcomeDeskAiStatus (audit M9)", () => {
-  it("reports fallback and disabled when nothing is configured", () => {
+  it("reports fallback and disabled when nothing is configured (production-like, build mode off)", () => {
+    vi.stubEnv("HORIZON_BUILD_MODE", "off")
     for (const key of ["AI_BASE_URL", "AI_API_KEY", "AI_MODEL", "HORIZON_OPENAI_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_KEY", "WELCOME_DESK_TRANSLATION_ENABLED", "WELCOME_DESK_DOCUMENT_AI_ENABLED"]) vi.stubEnv(key, "")
     expect(welcomeDeskAiStatus()).toEqual({ guidance: "fallback", messages: "disabled", documentAi: "disabled", providerHost: null })
   })

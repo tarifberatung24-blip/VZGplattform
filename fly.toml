@@ -21,6 +21,12 @@ primary_region = "fra"
     path = "/api/health"
     timeout = "10s"
 
+# Runtime env (non-secret only; secrets live in `fly secrets`).
+# Build/test phase, no real user data: opens the GDPR/DPA gates (see lib/build-mode.ts).
+# Remove this line (or set "off") before real users' data is processed.
+[env]
+  HORIZON_BUILD_MODE = "on"
+
 [[vm]]
   size = "shared-cpu-2x"
   memory = "2gb"
