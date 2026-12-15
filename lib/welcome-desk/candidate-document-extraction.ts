@@ -1,12 +1,10 @@
 /**
  * Provider-agnostic candidate document extraction/review runner (WD-06).
  *
- * PDFs are parsed with PDF.js. Image and scanned-PDF OCR uses the same local
- * Tesseract setup as the letter scanner (lib/letters/letter-text.ts →
- * lib/office/workflow/{ocr-provider,pdf-ocr}.ts) by default, so it works with
- * no extra environment. `WELCOME_DESK_OCR_LANG_PATH` /
- * `WELCOME_DESK_OCR_LANGUAGES` remain optional overrides for deployments with
- * pre-provisioned local language data. AI forwarding is separately opt-in.
+ * PDF text extraction, scan detection and local Tesseract OCR all reuse the
+ * canonical letter extraction path in lib/letters/letter-text.ts. AI forwarding
+ * is separately opt-in and passes both the shared chat-chain host gate and the
+ * Welcome Desk-specific host allow-list.
  *
  * Output is proposal data only; human approval is required before any decision.
  */
@@ -80,7 +78,7 @@ function hostAllowedForWelcomeDesk(baseUrl: string, allowedHostsRaw: string | un
     .split(",")
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean)
-  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
+  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1"
   // Build/test mode: an empty allow-list does not block; a non-empty list is still enforced.
   const hostAllowed = allowedHosts.includes(hostname) || (allowedHosts.length === 0 && isBuildMode(envLike))
   return hostAllowed && (protocol === "https:" || isLoopback)
