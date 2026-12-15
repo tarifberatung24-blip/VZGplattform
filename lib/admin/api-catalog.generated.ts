@@ -32,7 +32,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/documents/extract", methods: ["POST"], summary: "" },
   { path: "/api/documents/review", methods: ["POST"], summary: "" },
   { path: "/api/documents/upload", methods: ["POST"], summary: "" },
-  { path: "/api/generate-letter", methods: ["POST"], summary: "Calls the OpenAI-compatible Cerebras endpoint directly instead of importing a provider" },
+  { path: "/api/generate-letter", methods: ["POST"], summary: "" },
   { path: "/api/health", methods: ["GET"], summary: "The deployment's own readiness." },
   { path: "/api/horizon/agent-runs", methods: ["GET", "POST"], summary: "HORIZON Agent Runs Engine — run collection." },
   { path: "/api/horizon/agent-runs/[id]", methods: ["GET"], summary: "HORIZON Agent Runs Engine — one run." },

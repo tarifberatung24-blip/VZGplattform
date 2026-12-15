@@ -49,7 +49,7 @@ node --test ops-console/test/*.test.mjs         # тестовете
 | `SUPABASE_MANAGEMENT_TOKEN` / `SUPABASE_ACCESS_TOKEN` | auth логове (brute-force) — по избор | не |
 | `RENDER_API_KEY` | услуга, deploys, събития | за Render панела |
 | `RENDER_SERVICE_ID` | коя услуга да се следи | за Render панела |
-| `HORIZON_PRODUCTION_URL` | production health (по подразбиране `https://vzgplattform.onrender.com`) | не |
+| `HORIZON_PRODUCTION_URL` | production health (по подразбиране `https://horizon-platform.de`) | не |
 | `HORIZON_REPO` | repo под наблюдение (по подразбиране `tarifberatung24-blip/VZGplattform`) | не |
 | `HORIZON_BASE_BRANCH` | базов клон (по подразбиране `main`) | не |
 | `OPS_CONSOLE_PORT` / `OPS_CONSOLE_HOST` | адрес на конзолата (по подразбиране `127.0.0.1:12001`) | не |

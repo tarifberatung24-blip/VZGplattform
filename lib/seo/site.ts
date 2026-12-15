@@ -7,7 +7,7 @@
  * resolves through here, and `NEXT_PUBLIC_SITE_URL` overrides the default without
  * a code change.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://vzgplattform.onrender.com").replace(/\/+$/, "")
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://horizon-platform.de").replace(/\/+$/, "")
 
 export const SITE_NAME = "HORIZON by VZG"
 

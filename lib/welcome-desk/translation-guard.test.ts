@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { checkTranslationOutput } from "./translation-guard"
+import { checkNoNewIdentifiers, checkTranslationOutput } from "./translation-guard"
+
+describe("checkNoNewIdentifiers", () => {
+  it("rejects new contact details without applying translation length limits", () => {
+    expect(checkNoNewIdentifiers("ОК", "Добре, пишете на help@example.de за подробности.")).toEqual({
+      ok: false,
+      reason: "new_email",
+    })
+  })
+})
 
 describe("checkTranslationOutput", () => {
   it("accepts a faithful translation", () => {

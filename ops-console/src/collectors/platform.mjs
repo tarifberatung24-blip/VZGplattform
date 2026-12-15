@@ -70,7 +70,7 @@ export async function collectPlatformHealth(config, mainSha = null) {
       severity: "warning",
       code: "DEPLOYED_REVISION_UNKNOWN",
       title: "Live ревизията е неизвестна",
-      detail: "RENDER_GIT_COMMIT липсва в health отговора.",
+      detail: "Build revision липсва в health отговора.",
       href: null,
     })
   } else if (mainSha && !mainSha.startsWith(revision) && !revision.startsWith(mainSha.slice(0, 7))) {

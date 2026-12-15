@@ -36,7 +36,7 @@ export const STEWARD_ALLOWED_HOSTS = {
   "www.bundesregierung.de": "Bundesregierung (cabinet decisions)",
   "www.destatis.de": "Statistisches Bundesamt",
   "eur-lex.europa.eu": "EUR-Lex (EU official publications)",
-  "vzgplattform.onrender.com": "The HORIZON production deployment under observation",
+  "horizon-platform.de": "The HORIZON production deployment under observation",
 }
 
 /** HTTP methods that cannot change remote state. The wrapper uses only these. */

@@ -61,7 +61,7 @@ test("an unreachable health endpoint is critical", () => {
 })
 
 test("a deployed revision behind main is a warning, not a failure", () => {
-  // Render deploys a few minutes after a merge, so a brief gap is expected.
+  // A deploy in progress can leave a brief gap after a merge.
   const result = assessHealth(
     healthyInput({
       health: { ...healthyInput().health, revision: "1111111111" },

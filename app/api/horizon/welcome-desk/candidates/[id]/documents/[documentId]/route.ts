@@ -20,6 +20,30 @@ type Action = "mark_uploaded" | "verify" | "fail" | "extract"
 
 const SELECT = "id, candidate_id, organization_id, document_kind, mime, size_bytes, sha256, storage_path, processing_status, safe_error_code, source_provenance, extraction_version, retention_until, paper_signed, human_verified_by, human_verified_at, human_verification_note, created_at, updated_at"
 const SELECT_LEGACY = "id, candidate_id, organization_id, document_kind, mime, size_bytes, sha256, storage_path, processing_status, safe_error_code, source_provenance, extraction_version, retention_until, paper_signed, human_verified_by, human_verified_at, created_at, updated_at"
+const IN_APP_ONLY_ADAPTERS = {
+  webhook: { async send() { return false } },
+  email: { async send() { return 0 } },
+}
+
+async function notifyCandidateAdmins(input: {
+  organizationId: string
+  candidateId: string
+  kind: "document_status" | "review_requested"
+  title: string
+  body: string
+  payload: Record<string, unknown>
+  dedupeKey: string
+}) {
+  try {
+    const recipientUserIds = await listOrgAdminRecipients(input.organizationId)
+    const delivery = await dispatchWelcomeDeskNotification({ ...input, recipientUserIds }, IN_APP_ONLY_ADAPTERS)
+    if (delivery.inApp.skipped) {
+      console.error("[candidate-document] in-app notification skipped", { code: "IN_APP_NOTIFICATION_SKIPPED", kind: input.kind })
+    }
+  } catch {
+    console.error("[candidate-document] in-app notification failed", { code: "IN_APP_NOTIFICATION_FAILED", kind: input.kind })
+  }
+}
 
 async function downloadAndVerifyStorageObject(
   admin: NonNullable<ReturnType<typeof createAdminClient>>,
@@ -171,6 +195,15 @@ export async function PATCH(
       reviewEvent = existingReview.data ?? null
     }
     void reviewKey
+    await notifyCandidateAdmins({
+      organizationId: auth.organizationId,
+      candidateId,
+      kind: "review_requested",
+      title: "Welcome Desk: document review requested",
+      body: "A candidate document is ready for human review.",
+      payload: { documentId: existing.id, eventId: reviewEvent?.id ?? null, eventType: "review_requested" },
+      dedupeKey: `wd-document-review-requested:${existing.id}:${existing.sha256}`,
+    })
     return NextResponse.json({ extraction, reviewEvent, candidateStageChanged: false }, { status: 200, headers: { "Cache-Control": "no-store" } })
   }
 
@@ -245,6 +278,17 @@ export async function PATCH(
     } as never)
   }
 
+  const updatedDocument = data as unknown as Record<string, unknown>
+  await notifyCandidateAdmins({
+    organizationId: auth.organizationId,
+    candidateId,
+    kind: "document_status",
+    title: "Welcome Desk: candidate document updated",
+    body: `A candidate document status changed to ${String(updatedDocument.processing_status ?? "unknown")}.`,
+    payload: { documentId: String(updatedDocument.id ?? ""), eventType: eventType ?? "document_status" },
+    dedupeKey: `wd-candidate-document:${String(updatedDocument.id ?? documentId)}:${action}:${String(updatedDocument.updated_at ?? "unknown")}`,
+  })
+
   return NextResponse.json({ document: data }, { status: 200, headers: { "Cache-Control": "no-store" } })
 }
 
@@ -317,6 +361,16 @@ export async function DELETE(
     approval: { required: true, approved_by: user.id, approved_at: new Date().toISOString() },
     outcome: { deleted: true },
   } as never)
+
+  await notifyCandidateAdmins({
+    organizationId: auth.organizationId,
+    candidateId,
+    kind: "document_status",
+    title: "Welcome Desk: candidate document deleted",
+    body: "A candidate document was deleted.",
+    payload: { documentId, eventType: "document_deleted" },
+    dedupeKey: `wd-candidate-document-deleted:${documentId}`,
+  })
 
   return NextResponse.json({ deleted: true, documentId }, { status: 200, headers: { "Cache-Control": "no-store" } })
 }

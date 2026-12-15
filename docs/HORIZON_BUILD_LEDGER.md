@@ -163,7 +163,7 @@ after a module meets the full DONE definition.
   confirmation *link* path was verified directly instead: `admin/generate_link` produced a
   `type=signup` verify URL, `GET /auth/v1/verify` returned `303` with a valid `access_token`
   for the correct user id, and the confirmed-user onboarding journey above was then driven end to
-  end. The project's Site URL is `https://vzgplattform.onrender.com` and Supabase rewrites the
+  end. The project's Site URL is `https://horizon-platform.de` and Supabase rewrites the
   confirmation redirect to it, so the link cannot be pointed at the local dev host — this is
   project configuration, not an application defect.)
 - **CURRENT IMPLEMENTATION:** Supabase Auth with e-mail/password, Google OAuth, MFA.

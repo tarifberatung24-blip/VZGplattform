@@ -125,7 +125,7 @@ export async function collectSections(options = {}) {
   const assumptions = [
     "A source that could not be read may still be reachable from a different network; unreachability is reported per source rather than assumed to be permanent.",
     "Repository metadata (stars, last push, licence) describes activity, not code quality; no repository was reviewed in depth.",
-    "The deployed revision is taken from RENDER_GIT_COMMIT as reported by the health endpoint; it is not verified against the Render dashboard.",
+    "The deployed revision is taken from the health endpoint and is not independently verified against the hosting provider.",
     ...(healthResult.ok && healthResult.value?.workflows?.available === false
       ? ["Workflow history was unavailable, so CI state could not be confirmed for this run."]
       : []),

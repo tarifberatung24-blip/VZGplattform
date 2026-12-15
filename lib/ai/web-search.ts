@@ -123,7 +123,7 @@ async function postChatCompletion(body: unknown, signal?: AbortSignal): Promise<
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": "https://vzgplattform.onrender.com",
+      "HTTP-Referer": "https://horizon-platform.de",
       "X-Title": "HORIZON by VZG",
     },
     body: JSON.stringify(body),

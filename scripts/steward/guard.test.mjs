@@ -59,7 +59,7 @@ test("allows the documented monitoring hosts", () => {
   for (const url of [
     "https://api.github.com/repos/x/y/actions/runs",
     "https://www.recht.bund.de/rss/feeds/rss_bgbl-1-2.xml",
-    "https://vzgplattform.onrender.com/api/health",
+    "https://horizon-platform.de/api/health",
   ]) {
     assert.equal(checkUrlAllowed(url).allowed, true, `${url} must be allowed`)
   }

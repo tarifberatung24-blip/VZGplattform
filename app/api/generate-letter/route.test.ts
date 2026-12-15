@@ -40,7 +40,21 @@ const validRequest = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.stubEnv("CEREBRAS_API_KEY", "test-key")
+  for (const key of [
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "NVIDIA_API_KEY",
+    "OPENROUTER_API_KEY",
+    "AI_GATEWAY_API_KEY",
+    "MISTRAL_API_KEY",
+    "CEREBRAS_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "AI_API_KEY",
+    "OPENAI_API_KEY",
+  ]) vi.stubEnv(key, "")
+  vi.stubEnv("HORIZON_BUILD_MODE", "on")
+  vi.stubEnv("HORIZON_AI_PROVIDER_ORDER", "")
+  vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
   state.user = { id: crypto.randomUUID() }
   state.displayName = "Test User"
 })
@@ -55,9 +69,9 @@ describe("POST /api/generate-letter", () => {
   })
 
   it("reports missing provider configuration without contacting it", async () => {
-    vi.stubEnv("CEREBRAS_API_KEY", "")
     const response = await POST(request(validRequest))
     expect(response.status).toBe(503)
+    expect((await response.json()).code).toBe("AI_PROVIDER_NOT_CONFIGURED")
     expect(state.fetch).not.toHaveBeenCalled()
   })
 
@@ -68,6 +82,7 @@ describe("POST /api/generate-letter", () => {
   })
 
   it("returns a validated German letter and Bulgarian translation", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
     state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
       choices: [{ message: { content: JSON.stringify({ german: "Sehr geehrte Damen und Herren", bulgarian: "Уважаеми госпожи и господа" }) } }],
     }), { status: 200 }))
@@ -79,19 +94,52 @@ describe("POST /api/generate-letter", () => {
       bulgarian: "Уважаеми госпожи и господа",
       placeholders: expect.objectContaining({ name: "Test User" }),
     }))
+    expect(state.fetch.mock.calls[0][0]).toBe("https://api.groq.com/openai/v1/chat/completions")
     const providerRequest = JSON.parse(String(state.fetch.mock.calls[0][1]?.body))
-    expect(providerRequest.response_format.json_schema.strict).toBe(true)
+    expect(providerRequest.messages[0].role).toBe("system")
+    expect(providerRequest.max_tokens).toBe(1500)
+  })
+
+  it("uses Cerebras as a provider only when its key is configured", async () => {
+    vi.stubEnv("CEREBRAS_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ german: "Sehr geehrte Damen und Herren", bulgarian: "Уважаеми госпожи и господа" }) } }],
+    }), { status: 200 }))
+
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(200)
+    expect(state.fetch.mock.calls[0][0]).toBe("https://api.cerebras.ai/v1/chat/completions")
   })
 
   it("never returns malformed provider output as a letter", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
     state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
       choices: [{ message: { content: "not-json" } }],
     }), { status: 200 }))
 
     const response = await POST(request(validRequest))
-    expect(response.status).toBe(500)
-    expect(await response.json()).toEqual({ error: "Letter generation failed. Please try again." })
+    expect(response.status).toBe(502)
+    expect(await response.json()).toMatchObject({ code: "LETTER_OUTPUT_INVALID" })
+    errorSpy.mockRestore()
+  })
+
+  it("rejects provider output that introduces a link and does not expose it", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({
+        german: "Bitte besuchen Sie https://evil.example/login",
+        bulgarian: "Посетете https://evil.example/login",
+      }) } }],
+    }), { status: 200 }))
+
+    const response = await POST(request(validRequest))
+    const body = await response.json()
+    expect(response.status).toBe(502)
+    expect(body.code).toBe("LETTER_OUTPUT_REJECTED")
+    expect(JSON.stringify(body)).not.toContain("evil.example")
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("evil.example")
     errorSpy.mockRestore()
   })
 })

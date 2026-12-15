@@ -23,7 +23,7 @@ The production application remains deployed from GitHub `main` via Render. Supab
 4. Migration history is append-only: only new files with `YYYYMMDDHHMMSS_snake_case.sql` names, newer than the last successful sync baseline, are accepted.
 5. If there are no new migration files, the Supabase database deployment job is skipped.
 6. For new migrations, a disposable PostgreSQL 17 instance replays the entire repository migration chain before production credentials are used.
-7. Only after the replay passes, GitHub Actions creates and verifies an encrypted production backup, uploads it as an Actions artifact, applies migrations not yet in the Supabase migration ledger, verifies exact version/name matches, and checks `https://vzgplattform.onrender.com/api/health`.
+7. Only after the replay passes, GitHub Actions creates and verifies an encrypted production backup, uploads it as an Actions artifact, applies migrations not yet in the Supabase migration ledger, verifies exact version/name matches, and checks `https://horizon-platform.de/api/health`.
 8. A single concurrency group serializes this workflow with the existing manual production migration and backup flows.
 
 ## Required GitHub Actions secrets
