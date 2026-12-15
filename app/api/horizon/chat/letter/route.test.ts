@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   signedIn: true,
-  repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn() },
+  repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn(), addFacts: vi.fn() },
   stored: vi.fn(),
 }))
 
@@ -20,7 +20,10 @@ vi.mock("@/lib/horizon/case", () => ({
   }),
 }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }))
-vi.mock("@/lib/letters/stored", () => ({ loadStoredLetterExplanation: (...args: unknown[]) => state.stored(...args) }))
+vi.mock("@/lib/letters/stored", () => ({
+  CASE_LETTER_FACT_KEY: "letter_document_id",
+  loadStoredLetterExplanation: (...args: unknown[]) => state.stored(...args),
+}))
 
 import { POST } from "./route"
 
@@ -38,6 +41,7 @@ beforeEach(() => {
   state.repository.getMine.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.createCase.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.addMessage.mockReset().mockResolvedValue({ data: { id: "m-1" }, error: null })
+  state.repository.addFacts.mockReset().mockResolvedValue({ data: [], error: null })
   state.stored.mockReset().mockResolvedValue({ data: { explanation }, error: false })
 })
 
@@ -61,7 +65,12 @@ describe("POST /api/horizon/chat/letter", () => {
     expect(state.repository.createCase).toHaveBeenCalledOnce()
     const [caseId, message] = state.repository.addMessage.mock.calls[0]
     expect(caseId).toBe(CASE_ID)
-    expect(message).toMatchObject({ role: "assistant", locale: "bg", idempotencyKey: `letter:${DOC_ID}:bg` })
+    expect(message).toMatchObject({ role: "assistant", locale: "bg" })
+    expect(message.idempotencyKey).toMatch(new RegExp(`^letter:${DOC_ID}:bg:[0-9a-z]+$`))
+    // The letter is linked to the case, so the case assistant can read it.
+    expect(state.repository.addFacts).toHaveBeenCalledWith(CASE_ID, [
+      expect.objectContaining({ key: "letter_document_id", value: DOC_ID }),
+    ])
     expect(message.content).toContain("Подател: Jobcenter")
   })
 

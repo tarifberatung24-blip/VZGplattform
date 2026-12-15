@@ -246,6 +246,22 @@ export function LetterExplainerView({
           <p className="whitespace-pre-line px-4 py-4 text-sm leading-6 text-slate-800">{e.meaning}</p>
         </DeskCard>
 
+        {e.legalBasis ? (
+          <DeskCard>
+            <DeskSectionHeader title={copy.legalBasis} />
+            <p className="px-4 py-4 text-sm leading-6 text-slate-800">{e.legalBasis}</p>
+          </DeskCard>
+        ) : null}
+
+        {e.options?.length ? (
+          <DeskCard>
+            <DeskSectionHeader title={copy.options} count={e.options.length} />
+            <ul className="list-disc space-y-1 px-8 py-4 text-sm leading-6 text-slate-800">
+              {e.options.map((option) => <li key={option}>{option}</li>)}
+            </ul>
+          </DeskCard>
+        ) : null}
+
         <DeskCard>
           <DeskSectionHeader title={copy.steps} count={e.nextSteps.length} />
           <ul className="divide-y divide-slate-100">

@@ -90,6 +90,49 @@ describe("ChatDashboard", () => {
     expect(html).not.toContain(de.chat.send)
   })
 
+  it("opens the file pickers from real buttons with a name, not from a label over a hidden input", () => {
+    const html = render()
+    for (const name of [de.chat.camera, de.chat.attach, de.chat.chips.letter]) {
+      expect(html).toMatch(new RegExp(`<button[^>]*type="button"[^>]*aria-label="${name}"`))
+    }
+    // The hidden inputs are out of the tab order and out of the accessibility tree.
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*tabindex="-1"[^>]*aria-hidden="true"/)
+    expect(html).not.toMatch(/<label[^>]*>[^]*?type="file"/)
+  })
+
+  it("shows the explained letter in full: legal basis with its book, options, steps and the German draft with a copy button", () => {
+    const html = render({
+      initialItems: [
+        {
+          id: "letter-1",
+          kind: "letter",
+          filename: "jobcenter.pdf",
+          documentId: "d1",
+          phase: "ready",
+          failure: null,
+          uploadCode: null,
+          result: {
+            kind: "letter_explanation",
+            version: 1,
+            locale: "de",
+            provider: "test",
+            explanation: {
+              senderType: "jobcenter", senderName: "Jobcenter", subject: "Mitwirkung", meaning: "Unterlagen fehlen.", deadline: null,
+              deadlineEvidence: "", urgency: "medium", consequences: "", legalBasis: "§ 60 SGB I, § 66 SGB I",
+              options: ["Unterlagen senden", "Frist verlängern lassen"], nextSteps: ["Lohnabrechnungen suchen", "Per Post senden"],
+              replyDraftDe: "Sehr geehrte Damen und Herren,\n\nanbei die Unterlagen.", confidence: 0.9,
+            },
+          },
+        },
+      ],
+    })
+    expect(html).toContain("§ 60 SGB I, § 66 SGB I")
+    expect(html).toContain("Frist verlängern lassen")
+    expect(html).toContain("Per Post senden")
+    expect(html).toContain("anbei die Unterlagen.")
+    expect(html).toContain(de.letterExplainer.reply.copy)
+  })
+
   it("does not announce a claim result when there is no claim", () => {
     expect(render()).not.toContain("verbunden")
   })

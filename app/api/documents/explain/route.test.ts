@@ -11,9 +11,11 @@ const validAnswer = {
   deadlineEvidence: "innerhalb eines Monats",
   urgency: "medium",
   consequences: "Нищо не се случва.",
+  legalBasis: "§ 60 SGB |, § 66 SGB",
+  options: [],
   nextSteps: ["Провери сумата."],
   replyNeeded: false,
-  replyDraftDe: "",
+  replyDraftDe: "Sehr geehrte Damen und Herren, ...",
   confidence: 0.9,
 }
 
@@ -26,6 +28,8 @@ const state = vi.hoisted(() => ({
   inserts: [] as Array<Record<string, unknown>>,
   aiCalls: [] as string[],
   aiError: null as null | Error,
+  draft: "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach." as string | null,
+  draftCalls: [] as string[],
   aiAnswer: null as unknown,
   rateAllowed: true,
   errors: [] as string[],
@@ -91,6 +95,10 @@ vi.mock("@/lib/letters/letter-text", () => ({
 }))
 vi.mock("@/lib/letters/explainer-ai", () => ({
   letterExplainerProviderLabel: () => "groq:test",
+  draftReplyWithAi: async (text: string) => {
+    state.draftCalls.push(text)
+    return state.draft
+  },
   explainLetterWithAi: async (text: string) => {
     state.aiCalls.push(text)
     if (state.aiError) throw state.aiError
@@ -110,6 +118,8 @@ beforeEach(() => {
   state.inserts = []
   state.aiCalls = []
   state.aiError = null
+  state.draft = "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach."
+  state.draftCalls = []
   state.aiAnswer = validAnswer
   state.rateAllowed = true
   state.errors = []
@@ -137,6 +147,35 @@ describe("POST /api/documents/explain", () => {
     expect(state.inserts).toHaveLength(1)
     expect(state.inserts[0]).toMatchObject({ document_id: DOC, user_id: "user-1", source: "ai" })
     expect(state.errors.join("\n")).not.toContain("SECRET LETTER TEXT")
+  })
+
+  it("keeps the book of a quoted law: OCR reads SGB I as SGB | and the model may cut it", async () => {
+    state.documents = new Map([[`${DOC}|household-1`, { id: DOC, mime_type: "image/jpeg", storage_path: "p", extracted_text: null }]])
+    state.file = new Blob(["x"])
+    state.ocrText = "Mitwirkung nach § 60 SGB | und § 66 SGB | ganz versagt."
+    const payload = await (await call({ documentId: DOC, locale: "bg" })).json()
+    expect(state.aiCalls[0]).toContain("§ 60 SGB I und § 66 SGB I")
+    expect(payload.result.explanation.legalBasis).toBe("§ 60 SGB I, § 66 SGB I")
+  })
+
+  it("adds the missing German draft to an explanation stored without one, once", async () => {
+    await call({ documentId: DOC, locale: "de" })
+    const stored = JSON.parse(JSON.stringify(state.inserts[0].result))
+    stored.explanation.replyDraftDe = null
+    state.stored = [{ result: stored, created_at: "2026-12-11T00:00:00Z" }]
+    state.inserts = []
+    state.aiCalls = []
+    const payload = await (await call({ documentId: DOC, locale: "de" })).json()
+    expect(payload.result.explanation.replyDraftDe).toContain("ich reiche die Unterlagen nach")
+    expect(state.draftCalls).toEqual(["SECRET LETTER TEXT"])
+    expect(state.aiCalls).toHaveLength(0)
+    expect(state.inserts).toHaveLength(1)
+    // A model that gives no draft leaves the stored explanation as it was.
+    state.draft = null
+    state.inserts = []
+    const again = await (await call({ documentId: DOC, locale: "de" })).json()
+    expect(again.result.explanation.replyDraftDe).toBeNull()
+    expect(state.inserts).toHaveLength(0)
   })
 
   it("returns the stored explanation without calling the AI again", async () => {

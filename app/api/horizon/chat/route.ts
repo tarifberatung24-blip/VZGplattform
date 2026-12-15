@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
+import { autoApproveInformationalRun } from "@/lib/horizon/agent-runs/auto-approve"
 import { gateEnabled } from "@/lib/build-mode"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { chatTurnSchema, startChatTurn, type ChatTurnErrorCode } from "@/lib/chat/turn"
 
 export const runtime = "nodejs"
+export const maxDuration = 60 // a plain question is approved and answered in the same request (provider chain, 50 s budget)
 
 /**
  * POST /api/horizon/chat — one text turn of the chat-first dashboard.
@@ -83,14 +85,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ status: "missing_fields", caseId: turn.caseId, fields: turn.fields }, { status: 200, headers })
   }
 
+  // A pure question needs no button: it is approved and answered now, through the same decision and
+  // dispatcher paths as a click. A run that acts outside the conversation keeps its approval step.
+  let run = turn.run
+  let autoApproved = false
+  if (!turn.duplicate && run.status === "awaiting_approval") {
+    const answered = await autoApproveInformationalRun(engine.service, engine.userId, run).catch(() => null)
+    if (answered) {
+      run = answered
+      autoApproved = true
+    }
+  }
+
   return NextResponse.json(
     {
       status: "run",
       caseId: turn.caseId,
-      run: { id: turn.run.id, status: turn.run.status, traceId: turn.run.traceId },
+      run: { id: run.id, status: run.status, traceId: run.traceId },
+      autoApproved,
       duplicate: turn.duplicate,
       messageFiled: turn.messageFiled,
     },
-    { status: turn.duplicate ? 200 : 201, headers: { ...headers, "x-horizon-trace-id": turn.run.traceId } },
+    { status: turn.duplicate ? 200 : 201, headers: { ...headers, "x-horizon-trace-id": run.traceId } },
   )
 }

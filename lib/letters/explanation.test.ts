@@ -111,10 +111,19 @@ describe("normalizeLetterExplanation (schema)", () => {
     expect(result!.urgency).toBe("low")
   })
 
-  it("keeps no reply draft when no reply is needed, and clamps confidence", () => {
+  it("keeps the reply draft even when the model says no reply is needed, and clamps confidence", () => {
     const result = normalizeLetterExplanation({ ...valid, replyNeeded: false, confidence: 7 }, today)
-    expect(result!.replyDraftDe).toBeNull()
+    expect(result!.replyDraftDe).toContain("Sehr geehrte")
     expect(result!.confidence).toBe(1)
+    expect(normalizeLetterExplanation({ ...valid, replyNeeded: false, replyDraftDe: "  " }, today)!.replyDraftDe).toBeNull()
+  })
+
+  it("keeps the book of a quoted law (SGB I) and completes it from the letter text", () => {
+    const text = "Mitwirkungspflicht nach § 60 SGB | und § 66 SGB |."
+    const cut = normalizeLetterExplanation({ ...valid, legalBasis: "§ 60 SGB I, § 66 SGB", options: [] }, today, text)
+    expect(cut!.legalBasis).toBe("§ 60 SGB I, § 66 SGB I")
+    const ocr = normalizeLetterExplanation({ ...valid, legalBasis: "§ 60 SGB |, § 66 SGB l", options: [] }, today)
+    expect(ocr!.legalBasis).toBe("§ 60 SGB I, § 66 SGB I")
   })
 
   it("limits the number and length of steps", () => {

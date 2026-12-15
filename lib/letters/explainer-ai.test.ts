@@ -23,8 +23,10 @@ const answer = {
   urgency: "low",
   consequences: "Nichts passiert.",
   nextSteps: ["Lesen"],
-  replyNeeded: false,
-  replyDraftDe: "",
+  legalBasis: "",
+  options: [],
+  replyNeeded: true,
+  replyDraftDe: "Sehr geehrte Damen und Herren, ...",
   confidence: 0.9,
 }
 
@@ -86,6 +88,36 @@ describe("explainLetterWithAi", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mistralReply("not json")))
     const raw = await explainLetterWithAi("text", "bg")
     expect(normalizeLetterExplanation(raw)).toBeNull()
+  })
+
+  it("writes the German draft in a second small call when the first answer has none (Groq)", async () => {
+    process.env.GROQ_API_KEY = "groq-key"
+    generateObject
+      .mockResolvedValueOnce({ object: { ...answer, replyNeeded: false, replyDraftDe: "" } })
+      .mockResolvedValueOnce({ object: { replyDraftDe: "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach." } })
+    const raw = (await explainLetterWithAi("text", "bg")) as Record<string, unknown>
+    expect(generateObject).toHaveBeenCalledTimes(2)
+    expect(raw.replyDraftDe).toContain("ich reiche die Unterlagen nach")
+    expect(raw.replyNeeded).toBe(true)
+    expect(normalizeLetterExplanation(raw)?.replyDraftDe).toContain("Unterlagen")
+  })
+
+  it("writes the draft with Mistral too, and a failing second call keeps the explanation", async () => {
+    process.env.MISTRAL_API_KEY = "test-key"
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(mistralReply(JSON.stringify({ ...answer, replyDraftDe: "  " })))
+      .mockResolvedValueOnce(mistralReply(JSON.stringify({ replyDraftDe: "Guten Tag, anbei ..." })))
+    vi.stubGlobal("fetch", fetchMock)
+    const raw = (await explainLetterWithAi("text", "bg")) as Record<string, unknown>
+    expect(raw.replyDraftDe).toBe("Guten Tag, anbei ...")
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValueOnce(mistralReply(JSON.stringify({ ...answer, replyDraftDe: "" }))).mockResolvedValueOnce(mistralReply("x", 500))
+    const kept = (await explainLetterWithAi("text", "bg")) as Record<string, unknown>
+    expect(kept.meaning).toBe("Das Schreiben sagt etwas.")
+    expect(kept.replyDraftDe).toBe("")
   })
 
   it("uses Groq when only GROQ_API_KEY is set", async () => {

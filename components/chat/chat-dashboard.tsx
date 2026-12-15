@@ -184,8 +184,11 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
         return "error" as const
       }
       rememberCase(payload.caseId)
-      add({ id: `run-${run.id}`, kind: "run", runId: run.id, caseId: payload.caseId, status: String(run.status ?? "queued"), busy: false })
       if (payload.messageFiled === false) say(copy.notFiled)
+      // A plain question is approved and answered by the server: show the answer, not a task card.
+      // Without a stored answer (or for any other status) the card stays, so nothing is lost.
+      if (run.status === "completed" && (await refreshRun(run.id))) return "answered" as const
+      add({ id: `run-${run.id}`, kind: "run", runId: run.id, caseId: payload.caseId, status: String(run.status ?? "queued"), busy: false })
       return "run" as const
     } catch {
       say(copy.errors.generic)
@@ -201,7 +204,8 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
     add({ id: nextId(), kind: "user", text: message })
     try {
       const outcome = await postTurn(message, crypto.randomUUID())
-      // A letter is explained from the document itself: point at the upload buttons right away.
+      // A letter is explained from the document itself: point at the upload buttons right away
+      // (a model answer already does that, so only when the task is still waiting).
       if (outcome === "run" && mentionsLetter(message)) say(copy.letterHint)
     } finally {
       setSending(false)
@@ -212,27 +216,33 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
   async function answerMissing(item: MissingItem, values: Record<string, string>) {
     dispatch({ type: "patch_missing", id: item.id, patch: { busy: true } })
     const outcome = await postTurn(item.message, item.clientTurnId, { fields: values, missingId: item.id })
-    if (outcome === "run") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false, done: true } })
+    if (outcome === "run" || outcome === "answered") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false, done: true } })
     else if (outcome === "error") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false } })
   }
 
-  const refreshRun = useCallback(async (runId: string) => {
+  /** Checks the run and shows its stored answer. Returns whether an answer is on screen. */
+  const refreshRun = useCallback(async (runId: string): Promise<boolean> => {
+    let answered = false
     try {
       const response = await fetch(`/api/horizon/agent-runs/${runId}`, { cache: "no-store" })
-      if (!response.ok) return
+      if (!response.ok) return false
       const body = asJson(await response.json().catch(() => null))
       const run = asJson(body.run)
       // The answer text comes with the run; the id makes it appear once however often this runs.
       if (Array.isArray(body.answers)) {
         for (const answer of body.answers) {
           const { id, text } = asJson(answer)
-          if (typeof id === "string" && typeof text === "string") dispatch({ type: "add", item: { id: `answer-${id}`, kind: "assistant", text } })
+          if (typeof id === "string" && typeof text === "string") {
+            dispatch({ type: "add", item: { id: `answer-${id}`, kind: "assistant", text } })
+            answered = true
+          }
         }
       }
       if (typeof run.status === "string") dispatch({ type: "set_run", runId, patch: { status: run.status, busy: false } })
     } catch {
       // The next check tries again; the shown status stays as it was.
     }
+    return answered
   }, [])
 
   async function decide(runId: string, decision: "approve" | "reject") {
@@ -286,21 +296,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
     )
   }
 
-  const picker = (capture: boolean) => (
-    <input
-      className="sr-only"
-      type="file"
-      accept={capture ? CAMERA_ACCEPT : ACCEPT}
-      {...(capture ? { capture: "environment" as const } : {})}
-      disabled={busy}
-      onChange={(event) => {
-        const file = event.target.files?.[0]
-        event.target.value = ""
-        if (file) void sendFile(file)
-      }}
-    />
-  )
-  const iconButton = "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)] size-11 min-h-11 shrink-0 cursor-pointer px-0"
+  const iconButton = "disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none size-11 min-h-11 shrink-0 cursor-pointer px-0"
 
   return (
     <div className={cn(styles.stage, "mx-auto flex w-full max-w-2xl flex-col gap-4 px-3 py-4 sm:px-4")}>
@@ -345,6 +341,11 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
         {state.items.map((item) => (
           <ChatBubble key={item.id} item={item} onDecide={decide} onRefresh={refreshRun} onAnswer={answerMissing} />
         ))}
+        {sending ? (
+          <p role="status" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text-muted)]")}>
+            {copy.thinking}
+          </p>
+        ) : null}
         <div ref={endRef} />
       </section>
 
@@ -357,11 +358,16 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
       >
         {state.items.length === 0 ? (
           <div className="flex flex-wrap gap-2">
-            <label className={pillClassName("glass", "has-[:disabled]:opacity-60 min-h-11 cursor-pointer text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)]")}>
+            <FilePickButton
+              accept={ACCEPT}
+              disabled={busy}
+              label={copy.chips.letter}
+              onFile={(file) => void sendFile(file)}
+              className={pillClassName("glass", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+            >
               <FileText className="size-4" aria-hidden="true" />
               {copy.chips.letter}
-              {picker(false)}
-            </label>
+            </FilePickButton>
             {(["deadline", "contract"] as const).map((key) => (
               <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
                 {copy.chips[key]}
@@ -370,26 +376,28 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
           </div>
         ) : null}
         <div className="flex items-end gap-2">
-          <label
+          <FilePickButton
+            accept={CAMERA_ACCEPT}
+            capture
+            disabled={busy}
+            label={copy.camera}
             // The live scanner (edge detection, straightening) where the browser has a
             // camera API; otherwise the phone's own camera through the input.
-            onClick={(event) => {
-              if (busy || cameraSupport() !== null) return
-              event.preventDefault()
+            beforeOpen={() => {
+              if (cameraSupport() !== null) return true
               setScanning(true)
+              return false
             }}
+            onFile={(file) => void sendFile(file)}
             className={pillClassName("accent", iconButton)}
-            title={copy.camera}
           >
             <Camera className="size-5" aria-hidden="true" />
             <span className="sr-only">{copy.camera}</span>
-            {picker(true)}
-          </label>
-          <label className={pillClassName("glass", iconButton)} title={copy.attach}>
+          </FilePickButton>
+          <FilePickButton accept={ACCEPT} disabled={busy} label={copy.attach} onFile={(file) => void sendFile(file)} className={pillClassName("glass", iconButton)}>
             <Paperclip className="size-5" aria-hidden="true" />
             <span className="sr-only">{copy.attach}</span>
-            {picker(false)}
-          </label>
+          </FilePickButton>
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -413,6 +421,66 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, i
 
       <RecentStrip cases={recentCases} letters={recentLetters} />
     </div>
+  )
+}
+
+/**
+ * A real button that opens the file picker. The input is hidden and only ever opened through
+ * the button, so a plain click (or a tap, a screen reader, a test driver) always reaches the
+ * control and the keyboard focuses a button with a name instead of an invisible input.
+ */
+function FilePickButton({
+  accept,
+  capture = false,
+  disabled,
+  label,
+  className,
+  beforeOpen,
+  onFile,
+  children,
+}: {
+  accept: string
+  capture?: boolean
+  disabled: boolean
+  label: string
+  className: string
+  /** Return false to handle the click elsewhere (e.g. the live scanner). */
+  beforeOpen?: () => boolean
+  onFile: (file: File) => void
+  children: React.ReactNode
+}) {
+  const input = useRef<HTMLInputElement | null>(null)
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        disabled={disabled}
+        aria-label={label}
+        title={label}
+        onClick={() => {
+          if (beforeOpen && !beforeOpen()) return
+          input.current?.click()
+        }}
+      >
+        {children}
+      </button>
+      <input
+        ref={input}
+        className="sr-only"
+        type="file"
+        accept={accept}
+        {...(capture ? { capture: "environment" as const } : {})}
+        tabIndex={-1}
+        aria-hidden="true"
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
+          if (file) onFile(file)
+        }}
+      />
+    </>
   )
 }
 

@@ -4,7 +4,8 @@ import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { extractLetterText } from "@/lib/letters/letter-text"
-import { explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
+import { draftReplyWithAi, explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
+import { repairLawBookNumerals } from "@/lib/letters/legal-basis"
 import { loadLetterReadingConfidence, loadStoredLetterExplanation } from "@/lib/letters/stored"
 import {
   LETTER_EXPLANATION_KIND,
@@ -63,7 +64,23 @@ export async function POST(request: Request) {
 
     if (body.refresh !== true) {
       const stored = await loadStoredLetterExplanation(supabase, { documentId, userId: user.id, locale })
-      if (stored.data) return json({ status: "ready", stored: true, result: stored.data }, 200)
+      if (stored.data) {
+        // An explanation stored before the draft was always written: add the draft once, as a
+        // newer row (the newest row wins), from the text kept with the document.
+        const keptText = typeof document.extracted_text === "string" ? repairLawBookNumerals(document.extracted_text.trim()) : ""
+        if (!stored.data.explanation.replyDraftDe && keptText) {
+          const rate = await checkRateLimitDurable(`letter-explain:burst:user:${user.id}`, BURST)
+          const draft = rate.allowed ? await draftReplyWithAi(keptText) : null
+          if (draft) {
+            const completed: StoredLetterExplanation = { ...stored.data, explanation: { ...stored.data.explanation, replyDraftDe: draft } }
+            const { error: draftInsertError } = await supabase
+              .from("document_analysis_results")
+              .insert({ document_id: document.id, user_id: user.id, result: completed, source: "ai" })
+            return json({ status: "ready", stored: !draftInsertError, result: completed }, 200)
+          }
+        }
+        return json({ status: "ready", stored: true, result: stored.data }, 200)
+      }
     }
 
     for (const [name, options] of [["burst", BURST], ["daily", DAILY]] as const) {
@@ -108,10 +125,13 @@ export async function POST(request: Request) {
       }
     }
     if (!text) return json({ status: "no_text", code: "LETTER_TEXT_UNAVAILABLE" }, 422)
+    // OCR reads the Roman numeral of "SGB I" as "|" or "l": repair it before the model reads
+    // the text and before the text is stored.
+    text = repairLawBookNumerals(text)
 
     let explanation
     try {
-      explanation = normalizeLetterExplanation(await explainLetterWithAi(text, locale))
+      explanation = normalizeLetterExplanation(await explainLetterWithAi(text, locale), new Date(), text)
     } catch (error) {
       const code = error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "AI_PROVIDER_NOT_CONFIGURED" : "AI_FAILED"
       console.error(JSON.stringify({ source: "letter-explain", code }))

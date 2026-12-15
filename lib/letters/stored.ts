@@ -2,6 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { LETTER_EXPLANATION_KIND, readStoredLetterExplanation, type LetterLocale, type StoredLetterExplanation } from "./explanation"
 
 /**
+ * The case fact that links a chat conversation to the letter (household document) explained
+ * in it. The case assistant reads the letter through it; the fact holds only the document id.
+ */
+export const CASE_LETTER_FACT_KEY = "letter_document_id"
+
+/**
  * The newest stored explanation of one document for the signed-in user in one
  * language. Read with the caller's own session: `document_analysis_results` is
  * own-row only (RLS `user_id = auth.uid()`), so nobody else's row can come back.
