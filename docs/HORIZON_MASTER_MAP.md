@@ -170,9 +170,11 @@ NOT_STARTED → AUDITED → PLANNED → IN_PROGRESS → TESTING → DONE → FRO
 
 `BLOCKED` may be used when an external dependency prevents completion.
 
-### Definition of DONE
+### Historical definition of DONE
 
-A module is **NOT DONE merely because code exists.** DONE requires all applicable items:
+The historical project status vocabulary used DONE only after evidence-based checks such as the
+following. This list is preserved as context, not as the current release checklist or a gate;
+use task-specific acceptance criteria and current repository CI/verification instructions.
 
 - user journey complete
 - correct routes complete
