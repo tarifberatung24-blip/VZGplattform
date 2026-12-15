@@ -5,8 +5,7 @@ import { isOnboardingServiceId } from "@/lib/navigation/service-catalog"
 import { createClient } from "@/lib/supabase/server"
 import { nextOnboardingStep } from "./state"
 
-export const SERVICE_NEED_TEXT_MAX = 1000
-export const SERVICE_PRIORITY_MAX = 4
+import { SERVICE_NEED_TEXT_MAX, SERVICE_PRIORITY_MAX } from "./limits"
 
 export type OnboardingActionResult =
   | { ok: true }

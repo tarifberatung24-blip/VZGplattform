@@ -41,8 +41,8 @@ import {
   completeOnboarding,
   saveOnboardingServices,
   selectOnboardingLanguage,
-  SERVICE_NEED_TEXT_MAX,
 } from "./actions"
+import { SERVICE_NEED_TEXT_MAX } from "./limits"
 
 beforeEach(() => {
   state.user = { id: "user-1" }
