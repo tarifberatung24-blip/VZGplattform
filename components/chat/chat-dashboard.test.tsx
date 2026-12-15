@@ -54,8 +54,6 @@ describe("ChatDashboard", () => {
     })
     expect(html).toContain("Kündigung Strom")
     expect(html).toContain("/de/dashboard?case=c1")
-    expect(html).toContain("/de/documents")
-    expect(html).toContain(de.chat.recent.allLetters)
     expect(html).toContain("brief.pdf")
     expect(html).toContain("view=brief&amp;doc=d1")
     expect(html).toContain("view=overview")

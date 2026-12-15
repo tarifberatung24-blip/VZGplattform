@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
+import { gateEnabled } from "@/lib/build-mode"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { chatTurnSchema, startChatTurn, type ChatTurnErrorCode } from "@/lib/chat/turn"
 
@@ -37,6 +38,14 @@ export async function POST(request: Request) {
   const engine = await createAgentRunService()
   if (!engine.userId || !engine.service) {
     return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
+  }
+
+  // An approved run lets the engine's assistant send case context (including the
+  // message) to the configured AI provider. That is a data-protection gate: open
+  // in build/test mode, closed in production until `HORIZON_CHAT_RUNS_ENABLED`
+  // is switched on. Closed means nothing is opened, filed or planned.
+  if (!gateEnabled(process.env.HORIZON_CHAT_RUNS_ENABLED)) {
+    return NextResponse.json({ code: "CHAT_RUNS_DISABLED" }, { status: 403, headers: { "Cache-Control": "no-store" } })
   }
   if (!engine.schemaReady) {
     return NextResponse.json({ code: "ENGINE_MIGRATION_NOT_APPLIED" }, { status: 503 })

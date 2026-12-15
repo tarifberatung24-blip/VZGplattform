@@ -54,6 +54,30 @@ describe("POST /api/horizon/chat", () => {
     expect(state.service.createRun).not.toHaveBeenCalled()
   })
 
+  it("is closed by the data-protection gate and touches nothing", async () => {
+    vi.stubEnv("HORIZON_CHAT_RUNS_ENABLED", "off")
+    try {
+      const response = await post({ message: "Hallo" })
+      expect(response.status).toBe(403)
+      expect(await response.json()).toEqual({ code: "CHAT_RUNS_DISABLED" })
+      expect(state.service.cases.createCase).not.toHaveBeenCalled()
+      expect(state.service.createRun).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it("follows build mode when the flag is unset, and opens when the flag is on", async () => {
+    vi.stubEnv("HORIZON_BUILD_MODE", "off")
+    try {
+      expect((await post({ message: "Hallo" })).status).toBe(403)
+      vi.stubEnv("HORIZON_CHAT_RUNS_ENABLED", "on")
+      expect((await post({ message: "Hallo" })).status).toBe(201)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it("reports a missing engine migration as 503 instead of failing", async () => {
     state.schemaReady = false
     const response = await post({ message: "Hallo" })

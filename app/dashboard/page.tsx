@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
+import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
 import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
@@ -47,6 +48,10 @@ export default async function DashboardPage({
   if (onboardingTarget) redirect(onboardingTarget)
 
   const params = searchParams ? await searchParams : {}
+
+  // A former `?view=` screen the chat replaced lands on the chat; the kept views fall through.
+  const viewTarget = consumerDashboardViewRedirect(params.view, locale)
+  if (viewTarget) redirect(viewTarget)
 
   // The worker "Agency" view exists only for a worker an organization added.
   // Checked here on the server with the caller's own session; the sidebar tab is

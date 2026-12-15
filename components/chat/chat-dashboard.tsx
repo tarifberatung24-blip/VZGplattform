@@ -7,6 +7,9 @@ import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, SendHorizont
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
+import Image from "next/image"
+import { ThemeToggle } from "@/components/theme-toggle"
+import styles from "./chat-dashboard.module.css"
 import { Badge, GlassCard, PillButton, glassSurface, pillClassName, type BadgeTone } from "@/components/ui/desk"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
 import { cameraSupport } from "@/lib/scanner/camera"
@@ -251,12 +254,26 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
   const iconButton = "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)] size-11 min-h-11 shrink-0 cursor-pointer px-0"
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-3 py-4 sm:px-4">
-      <header className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">
-          {name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}
-        </h1>
-        <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.welcome}</p>
+    <div className={cn(styles.stage, "mx-auto flex w-full max-w-2xl flex-col gap-4 px-3 py-4 sm:px-4")}>
+      {/* Same Berlin photos as the Control Tower; CSS picks one by the theme class on <html>. */}
+      <div className={styles.backdrop} aria-hidden="true">
+        <div className={cn(styles.photo, styles.photoNight)}>
+          <Image src="/images/control-tower/berlin-night.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+        </div>
+        <div className={cn(styles.photo, styles.photoDay)}>
+          <Image src="/images/control-tower/berlin-day.webp" alt="" fill sizes="100vw" className="object-cover" />
+        </div>
+        <div className={styles.shade} />
+      </div>
+
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">
+            {name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}
+          </h1>
+          <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.welcome}</p>
+        </div>
+        <ThemeToggle className={cn(styles.themeToggle, "rounded-full")} labels={{ light: copy.themeLight, dark: copy.themeDark }} />
       </header>
 
       {initialCase ? (
@@ -287,7 +304,7 @@ export function ChatDashboard({ firstName, claimRequestId, initialCase = null, r
           event.preventDefault()
           void sendText(draft)
         }}
-        className={cn(glassSurface, "sticky bottom-3 z-10 flex flex-col gap-2 rounded-[var(--radius)] p-3")}
+        className={cn(glassSurface, styles.panel, "sticky bottom-3 z-10 flex flex-col gap-2 rounded-[var(--radius)] p-3")}
       >
         {state.items.length === 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -564,10 +581,6 @@ function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCase
         </div>
       ) : null}
       <div className={cn("flex flex-wrap", cases.length > 0 || letters.length > 0 ? "border-t border-white/40" : "")}>
-        <Link href={localizedPath("/documents", locale)} className={cn(link, "flex-1")}>
-          <FileText className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
-          {copy.allLetters}
-        </Link>
         <Link href={`${localizedPath("/dashboard", locale)}?view=overview`} className={cn(link, "flex-1")}>
           <ArrowRight className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
           {copy.overview}

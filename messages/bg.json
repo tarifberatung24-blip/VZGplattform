@@ -1124,14 +1124,16 @@
       "ENGINE_MIGRATION_NOT_APPLIED": "Асистентът още не е готов за тази среда.",
       "CASE_NOT_FOUND": "Този разговор не е намерен. Започни нов.",
       "AUTHENTICATION_REQUIRED": "Влез отново в профила си.",
+      "CHAT_RUNS_DISABLED": "Чатът с асистента още не е отворен в тази среда.",
       "INVALID_CHAT_REQUEST": "Съобщението е празно или твърде дълго (най-много 2000 знака)."
     },
+    "themeLight": "Светла тема",
+    "themeDark": "Тъмна тема",
     "recent": {
       "title": "Последни",
       "cases": "Отворени случаи",
       "letters": "Писма",
-      "overview": "Преглед",
-      "allLetters": "Всички писма"
+      "overview": "Преглед"
     }
   },
   "letterInbox": {

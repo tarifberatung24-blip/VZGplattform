@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { chatFirstRedirects } from "./chat-first"
+import { chatFirstRedirects, consumerDashboardViewRedirect } from "./chat-first"
 import { legacyRedirectTarget } from "./legacy-redirects"
 
 describe("chat-first consumer redirects", () => {
-  it.each(["/guide", "/assistant"])("sends %s to the chat in both locales and unprefixed", (path) => {
+  it.each(["/guide", "/assistant", "/documents"])("sends %s to the chat in both locales and unprefixed", (path) => {
     expect(legacyRedirectTarget(`/bg${path}`)).toBe("/dashboard")
     expect(legacyRedirectTarget(`/de${path}`)).toBe("/dashboard")
     expect(legacyRedirectTarget(path)).toBe("/dashboard")
@@ -13,8 +13,10 @@ describe("chat-first consumer redirects", () => {
     expect(legacyRedirectTarget("/bg/protected/home-office")).toBe("/dashboard")
   })
 
-  it("keeps the letter list reachable: it is where a letter is deleted", () => {
-    for (const path of ["/documents", "/bg/documents", "/de/documents"]) expect(legacyRedirectTarget(path)).toBeNull()
+  it("sends the old `?view=` screens to the chat but keeps the real views", () => {
+    expect(consumerDashboardViewRedirect("services", "de")).toBe("/de/dashboard")
+    expect(consumerDashboardViewRedirect("whatever", "bg")).toBe("/bg/dashboard")
+    for (const view of ["overview", "brief", "mehr", "agency", "", undefined, 42]) expect(consumerDashboardViewRedirect(view, "de")).toBeNull()
   })
 
   it("keeps the case workspace, Control Tower, Welcome Desk and public pages reachable", () => {

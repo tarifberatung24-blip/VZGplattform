@@ -1,0 +1,93 @@
+/*
+ * Chat-first dashboard: frosted glass over the Control Tower's Berlin photo.
+ *
+ * Scoped: every rule hangs off a class of this module. The blur is declared here,
+ * in a CSS module, the same way control-tower.module.css does it: a
+ * backdrop-filter declared in app/globals.css is stripped by the CSS build, a
+ * CSS-module declaration is kept.
+ *
+ * Theme: the existing next-themes setting (`class` on <html>, dark by default).
+ * Dark = night photo, darker shade, white text. Light (html:not(.dark)) = day
+ * photo, lighter shade, near-black text.
+ *
+ * Contrast (worst case):
+ * dark:  glass rgba(12,16,24,.5) over the night photo under a .5 shade -> surface
+ *        <= #2a2f3a -> white text >= 12:1, muted rgba(255,255,255,.78) >= 7:1.
+ * light: glass rgba(255,255,255,.5) over the day photo -> surface >= #e9ebee
+ *        -> #0f172a text >= 14:1, muted #334155 >= 8:1.
+ */
+
+.stage {
+  position: relative;
+}
+
+/* The workspace shell keeps its chrome, but on the chat page its blush gradient gives
+   way to the photo and its maroon accent gives way to neutral glass tokens, per theme.
+   Scoped with :has(), so every other workspace page keeps the shell as it is. */
+:global(.horizon-light):has(.stage),
+:global(.kintex-workspace):has(.stage) {
+  background: none;
+}
+:global(.horizon-light):has(.stage) {
+  --accent: rgba(255, 255, 255, 0.22);
+  --accent-soft: rgba(255, 255, 255, 0.5);
+  --text: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.78);
+  --glass: rgba(12, 16, 24, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.16);
+}
+:global(html:not(.dark)) :global(.horizon-light):has(.stage) {
+  --accent: #0f172a;
+  --accent-soft: rgba(15, 23, 42, 0.35);
+  --text: #0f172a;
+  --text-muted: #334155;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.55);
+}
+
+/* Full-bleed Berlin photo behind the whole workspace, as on the Control Tower. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #10141b;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+}
+.photoDay {
+  display: none;
+}
+:global(html:not(.dark)) .photoDay {
+  display: block;
+}
+:global(html:not(.dark)) .photoNight {
+  display: none;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 8, 12, 0.5) 0%, rgba(6, 8, 12, 0.36) 45%, rgba(6, 8, 12, 0.6) 100%);
+}
+:global(html:not(.dark)) .shade {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(15, 23, 42, 0.22) 100%);
+}
+
+/* The composer and the strip of recent items: frosted panels over the photo. */
+.panel {
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* The shared ThemeToggle, restyled for the glass header. */
+.themeToggle {
+  color: var(--text);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.themeToggle:hover {
+  background: var(--accent-soft);
+}

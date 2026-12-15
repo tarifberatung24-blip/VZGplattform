@@ -1124,14 +1124,16 @@
       "ENGINE_MIGRATION_NOT_APPLIED": "Der Assistent ist in dieser Umgebung noch nicht bereit.",
       "CASE_NOT_FOUND": "Dieses Gespräch wurde nicht gefunden. Starte ein neues.",
       "AUTHENTICATION_REQUIRED": "Bitte melde dich erneut an.",
+      "CHAT_RUNS_DISABLED": "Das Chatten mit dem Assistenten ist in dieser Umgebung noch nicht freigeschaltet.",
       "INVALID_CHAT_REQUEST": "Die Nachricht ist leer oder zu lang (höchstens 2000 Zeichen)."
     },
+    "themeLight": "Helles Design",
+    "themeDark": "Dunkles Design",
     "recent": {
       "title": "Zuletzt",
       "cases": "Offene Fälle",
       "letters": "Briefe",
-      "overview": "Übersicht",
-      "allLetters": "Alle Briefe"
+      "overview": "Übersicht"
     }
   },
   "letterInbox": {
