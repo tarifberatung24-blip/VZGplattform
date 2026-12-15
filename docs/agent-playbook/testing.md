@@ -3,8 +3,8 @@
 ## Two separate test systems
 | System | Files | Command | Notes |
 |---|---|---|---|
-| Unit / integration (Vitest + `node --test`) | `*.test.ts`, `*.test.tsx`, `scripts/*.test.mjs` | `npm test` | `vitest.config.ts` excludes `e2e/**`. |
-| Browser E2E (Playwright) | `e2e/*.e2e.ts` | `npm run e2e` | `tsconfig.json` and `vitest.config.ts` exclude `e2e`. Manual workflow `.github/workflows/e2e.yml` (`workflow_dispatch` only). |
+| Unit / integration (Vitest + `node --test`) | `*.test.ts`, `*.test.tsx`, `scripts/*.test.mjs` | `pnpm test` | `vitest.config.ts` excludes `e2e/**`. |
+| Browser E2E (Playwright) | `e2e/*.e2e.ts` | `pnpm e2e` | `tsconfig.json` and `vitest.config.ts` exclude `e2e`. Manual workflow `.github/workflows/e2e.yml` (`workflow_dispatch` only). |
 
 - Name browser tests `*.e2e.ts` so Vitest never collects them (PR #293).
 - E2E is read-only by default. Sign-in tests skip without `E2E_USER_EMAIL` /
@@ -27,16 +27,16 @@
 
 ## Standard verification block for a PR
 ```bash
-npm run typecheck      # tsc --noEmit
-npm run lint           # eslint .
-npm test
-npm run build
-npm run i18n:check
+pnpm typecheck      # tsc --noEmit
+pnpm lint           # eslint .
+pnpm test
+pnpm build
+pnpm i18n:check
 ```
 Paste the relevant last lines of each command into the PR description.
 
 ## Lesson: a new API route makes `scripts/api-catalog.test.mjs` fail (letter explainer PR)
-- **Symptom:** after adding `app/api/documents/explain/route.ts`, `npm test` failed in
+- **Symptom:** after adding `app/api/documents/explain/route.ts`, `pnpm test` failed in
   `scripts/api-catalog.test.mjs` with a long `strictEqual` diff.
 - **Root cause:** `lib/admin/api-catalog.generated.ts` lists every route under `app/api` and a
   test regenerates it and compares.

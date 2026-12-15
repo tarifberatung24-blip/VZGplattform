@@ -15,7 +15,7 @@ and report instead.
   migration per run, the first pending one, and has no backup step: do not trigger it yourself.
 - Never delete production data or make irreversible schema changes.
 - Never change secrets, environment variables, branch protection, GitHub rulesets or the
-  Render plan/service.
+  Fly production app/service.
 
 ## Secrets and repo hygiene
 - Never commit, print or paste credentials, tokens, passwords, API keys or customer data.

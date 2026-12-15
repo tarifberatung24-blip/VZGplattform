@@ -1,8 +1,10 @@
+> LEGACY COMPATIBILITY INPUT — retained at this path only because `scripts/horizon-context.mjs` extracts its historical phase sections. Do not follow its approval, status, phase, hosting, or review-baseline statements as current facts. Current operational sources: the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`.
+
 # HORIZON by VZG — Canonical Master Map
 
-Status: **CANONICAL TARGET ARCHITECTURE** (documentation only)
+Status: **LEGACY TARGET-ARCHITECTURE SNAPSHOT** (documentation only; not current operational authority)
 Owner: Tarifberater24 (VZG CONSULT)
-Review baseline: `main` @ `909742e89f22b7dfaa91934c1ab82077c89d2339` (before the governance alignment commit)
+Review baseline: none; this file is a historical snapshot, not a current code review baseline
 Scope: target architecture, current-state inventory, shared-engine design, technology and workflow map.
 
 Canonical identity — keep these four names distinct and never use them interchangeably:
@@ -12,13 +14,14 @@ Canonical identity — keep these four names distinct and never use them interch
 | LEGAL ENTITY | `Tarifberater24` |
 | EXPERT BRAND | `VZG CONSULT` |
 | PRODUCT | `HORIZON by VZG` |
-| CODEBASE | `VZGplattform` |
+| CODEBASE | `VZGplattform` (legacy package/Fly app identifier; GitHub repository: `tarifberatung24-blip/Horizon-Platform`) |
 
 This document is a supporting reference for target architecture and current-state mapping.
-The approved `docs/HORIZON_CONSTITUTION.md` governs product identity, workspace boundaries, and
-non-negotiable product/architecture invariants. `AGENTS.md` governs AI-agent entry, repository
-execution, Git workflow, and engineering safety. Implementation evidence lives in
-[`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md).
+Current product and operational rules live in the running code, `AGENTS.md`,
+`docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`.
+The Constitution, Master Map, and Build Ledger are legacy inputs retained only for
+`scripts/horizon-context.mjs`; the latter two do not establish current deployment,
+approval, phase, or implementation status.
 
 This document does not authorize implementation. It records facts and target design only.
 
@@ -229,7 +232,7 @@ Current Capital evidence on `main`:
 `lib/capital/**` (domain model, provenance, confirmation lifecycle, deterministic
 `capital-core-1.0.0` engine, reserve scenario, neutral goal feasibility, snapshot hash,
 `AdvisorReview` and `PublishBoundary` contracts, P0 runtime orchestrator and source adapters).
-`DOCUMENT_FEASIBILITY_AUDIT.md` records that persistence, UI, and runtime data integration
+`archive/root/DOCUMENT_FEASIBILITY_AUDIT.md` records that persistence, UI, and runtime data integration
 are not completed. No UI route exposes Capital.
 
 ---
@@ -310,7 +313,7 @@ Destination: target HORIZON phase. Disposition: `KEEP`, `REUSE`, `REPLACE LATER`
 | `/{locale}/office` | REDIRECT | KintexBG communication prototype | `KintexBG` | redirect → `/{locale}/guide` (N7) | — | none | LEGACY | Phase 5 (shared case engine) | LEGACY |
 | `/{locale}/office/cases/{id}` | REDIRECT | KintexBG case detail | `KintexBG` | redirect → `/{locale}/guide/{caseId}` (N7) | — | none | LEGACY | Phase 5 | LEGACY |
 
-Reachable route set: enumerated in [`FINAL_SITE_MAP.md`](./FINAL_SITE_MAP.md) §1–§10, which is the
+Reachable route set: enumerated in [`FINAL_SITE_MAP.md`](./archive/FINAL_SITE_MAP.md) §1–§10, which is the
 source of truth for which patterns are reachable after N7.
 `page.tsx` files: **52** (34 non-localized + 18 localized-only; the localized count includes the
 `app/[locale]/[[...slug]]` catch-all). `route.ts` files: **37** (including the localized
@@ -320,7 +323,7 @@ source of truth for which patterns are reachable after N7.
 
 | ROUTE | ACCESS | PURPOSE | DATA / INTEGRATION | STATUS | DESTINATION |
 | --- | --- | --- | --- | --- | --- |
-| `/api/health` | PUBLIC | health, `RENDER_GIT_COMMIT` revision | none | ACTIVE | keep |
+| `/api/health` | PUBLIC | health and deployed application revision | none | ACTIVE | keep |
 | `/api/chat` | AUTH | streaming AI chat | Groq via `@ai-sdk/groq`, quota, rate limit | PARTIAL | Phase 7 |
 | `/api/contracts` | AUTH | contract list/create | `contracts`, household | PARTIAL | Phase 17 |
 | `/api/contracts/{id}` | AUTH | contract update | `contracts` | PARTIAL | Phase 17 |
@@ -360,7 +363,7 @@ and 2 public affiliate redirects (`/go/{offer}` and its `/{locale}/go/{offer}` m
 ### 2.4 Legacy inventory (disposition recorded; N7 executed the approved subset)
 
 Legacy / pre-HORIZON route patterns. N7 redirected the approved candidates to canonical
-destinations; the rest stay reachable. See `FINAL_SITE_MAP.md` §7–§8 for the per-route disposition.
+destinations; the rest stay reachable. See `archive/FINAL_SITE_MAP.md` §7–§8 for the per-route disposition.
 
 | Pattern | N7 disposition |
 |---|---|
@@ -758,11 +761,10 @@ These are build-time tools and must never be presented as end-user runtime compo
 
 `ChatGPT`, `OpenHands`, `AionUi`, `OpenClaw`, `Manus`, `Gordon`, `v0`, `GitHub`, `Render`.
 
-- GitHub `main` in `tarifberatung24-blip/VZGplattform` is the single source of truth.
-- Render is the current production deployment authority, deploying from GitHub `main`
-  (`/api/health` reports the deployed revision; README cites `horizon-platform.de`).
-- v0 and Vercel are not production authority; `app/layout.tsx` still declares
-  `generator: "v0.app"` and `lib/kintex-smart-dashboard.ts` still declares `deployment: "Vercel"`.
+- GitHub `main` in `tarifberatung24-blip/Horizon-Platform` is the repository source of truth.
+- Production is Fly.io, app `vzgplattform` in region `fra`, at `https://horizon-platform.de`.
+- The `.github/workflows/fly-deploy.yml` workflow is manual; merge to `main` alone does not deploy. Verify the deployed revision through `/api/health`.
+- Vercel and Render references in older code/docs may be compatibility, preview, AI Gateway, monitoring, or historical references; they are not production deployment authority.
 
 ---
 
@@ -935,7 +937,7 @@ Canonical project identity:
 | region | `eu-central-1` |
 | runtime URL | `https://mteguzgbiuexmdcrqajj.supabase.co` |
 
-Source: `supabase/project.json`, `SUPABASE_CONSOLIDATION_PLAN.md`.
+Source: `supabase/project.json`, `archive/root/SUPABASE_CONSOLIDATION_PLAN.md`.
 Legacy / superseded refs (do not use for new configuration): `ambhlmdrfsgdbbljjsic`, `numyqalfphyrnedlfzfs`.
 
 No remote SQL was executed, no migration was applied, no RLS was changed, no customer content
@@ -1012,5 +1014,5 @@ Prepared (not part of the normal migration flow): `supabase/prepared/*`, `supaba
 - P0–P17 sequencing is not a prerequisite. The owner may authorize a change directly.
 - A phase declaration or a context-loader run is optional and must not block that work.
 - A module explicitly accepted as DONE/FROZEN stays protected unless the owner reopens it.
-- GitHub `main` remains the source of truth. Render deploys it.
+- GitHub `main` in `tarifberatung24-blip/Horizon-Platform` remains the source of truth. The Fly `fly-deploy` workflow deploys a selected revision manually.
 - No database schema, RLS policy, environment variable, or production infrastructure change without an owner approval that names that change.

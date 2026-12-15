@@ -2,13 +2,13 @@
 
 ## Цел
 
-Horizon Alpha Team е агентският control plane върху вече съществуващата VZGplattform. Той не е втори продукт и не заменя текущите case/document workflows. Той добавя организационен слой, който избира правилния specialist agent, описва SOP/skill файла, връща проверим план и насочва резултата към съществуващия review/approval поток.
+Horizon Alpha Team е агентският control plane в GitHub repository `tarifberatung24-blip/Horizon-Platform`. Той не е втори продукт и не заменя текущите case/document workflows. `vzgplattform` остава вътрешен package/Fly app идентификатор. Alpha Team добавя организационен слой, който избира правилния specialist agent, описва SOP/skill файла, връща проверим план и насочва резултата към съществуващия review/approval поток.
 
 Тази архитектура следва модела от предоставеното видео: `Operator → Conductor → Specialist agents → Knowledge base → SOP/skills → Quality gate`. В HORIZON той се реализира като: `User/Operator → Horizon Conductor → domain agents → cases/documents → provenance + quality gate → user approval`.
 
 ## Какво вече съществува в платформата
 
-Публичният repository описва VZGplattform като Next.js 16/React 19 приложение със Supabase Auth, PostgreSQL, Storage, RLS, OCR/PDF processing, български и немски интерфейс и workflows за документи, Kindergeld, Finanzamt, Jobcenter и contract radar. Това е достатъчна основа за Alpha Team, защото case context, document intake, OCR, AI assistant и approval boundaries вече са отделени в съществуващи модули.
+Публичният repository `tarifberatung24-blip/Horizon-Platform` описва HORIZON като Next.js 16/React 19 приложение със Supabase Auth, PostgreSQL, Storage, RLS, OCR/PDF processing, български и немски интерфейс и workflows за документи, Kindergeld, Finanzamt, Jobcenter и contract radar. Това е достатъчна основа за Alpha Team, защото case context, document intake, OCR, AI assistant и approval boundaries вече са отделени в съществуващи модули.
 
 Alpha Team използва тези повърхности, вместо да създава нова база от потребители, документи или случаи:
 
@@ -119,5 +119,5 @@ UI визуализация с отдели, агенти, skill/SOP metadata, r
 
 ## Източници
 
-- Repository и текуща продуктова архитектура: [VZGplattform GitHub](https://github.com/tarifberatung24-blip/VZGplattform)
+- Repository и текуща продуктова архитектура: [Horizon-Platform GitHub](https://github.com/tarifberatung24-blip/Horizon-Platform)
 - Регулаторен контекст: [European Commission — AI Act regulatory framework](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai)

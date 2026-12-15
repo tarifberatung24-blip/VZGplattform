@@ -30,7 +30,7 @@ Use this for every feature or fix. Tick the boxes in order. Do not skip a box.
 
 ## 5. Run all five checks and keep the output
 ```bash
-npm run typecheck && npm run lint && npm test && npm run build && npm run i18n:check
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm i18n:check
 ```
 - [ ] All green? Paste the last lines. A check you did not run is "not run", never "passed".
 - [ ] `git status` and `git diff --stat origin/main`: only task files, no reports, no conflict markers.

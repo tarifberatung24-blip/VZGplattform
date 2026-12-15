@@ -2,8 +2,10 @@
 
 ## Decision
 
-HORIZON uses **Activepieces Cloud** as its automation/orchestration service,
-and only as an **internal operational service**.
+The original provider decision selected **Activepieces Cloud** as the intended automation/orchestration
+service for internal operations. The application contract remains vendor-neutral: code sends only
+to the configured automation webhook and must not infer the live provider or its production
+configuration from this decision document.
 
 It is not a customer-facing product, and it must not be used to host
 client-owned workspaces or client credentials without a fresh licensing and
@@ -52,7 +54,7 @@ must never be the system of record for customer data.
 
 ## Compliance boundary
 
-Activepieces is **not yet configured in production**. Until it is deployed and
+The current production webhook/provider configuration must be verified in the Fly environment; this document is not a live configuration read-back. Until the selected provider is deployed and
 a DPA/transfer review is complete, HORIZON legal text must not claim an active
 automation processor, a concrete retention period, or a hosting location for it.
 The current privacy text therefore refers to an unnamed external automation
@@ -68,8 +70,4 @@ service and states that none is active.
 
 ## Open item
 
-The inbound half of the loop (callback from the orchestrator to HORIZON) is not
-implemented. See the "Callback - NOT YET IMPLEMENTED" section of
-`docs/AUTOMATION_OFFER_REQUEST_PLAN.md`. Until it exists, HORIZON cannot show a
-request status to the customer, and a failed webhook delivery loses the request
-because nothing is persisted.
+The downstream lifecycle callback from the orchestrator to HORIZON is not described as implemented in the current request contract. The initial request is persisted before webhook delivery and the API reports `forwarded`, `saved_not_forwarded`, or `forward_failed`; a failed handoff does not lose the saved request. See `docs/AUTOMATION_OFFER_REQUEST_PLAN.md`.

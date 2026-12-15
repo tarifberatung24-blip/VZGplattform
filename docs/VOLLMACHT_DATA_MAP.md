@@ -1,8 +1,12 @@
 # HORIZON Vollmacht data map
 
-**Status:** prepared for controlled rollout. `20261114090000_vollmacht_center.sql` and
-`20261114100000_profiles_onboarding_email_step.sql` are not applied. No Production schema or data has
-been changed.
+**Status:** rollout/implementation reference. The migration files
+`20261114090000_vollmacht_center.sql` and
+`20261114100000_profiles_onboarding_email_step.sql` are present in the repository.
+This document does not read the live production migration ledger, so it cannot assert whether
+they are currently applied. Verify `supabase_migrations.schema_migrations` read-only before
+using this map as a production-state report. No production schema or data changes are made by
+this document.
 
 ## Existing canonical records
 
@@ -64,5 +68,4 @@ that user's generated-document paths.
    then remove `draft.pdf`.
 5. Recipient confirmation and send approval remain explicit; send outcomes are recorded truthfully.
 
-The SQL ownership test is prepared for a disposable database only. It is not run against Production,
-and neither migration is applied by this change.
+The SQL ownership tests run against disposable databases only. Do not infer production rollout from those tests or from migration-file presence; verify the live ledger and the current application path separately.

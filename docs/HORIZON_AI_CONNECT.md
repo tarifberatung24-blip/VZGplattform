@@ -1,6 +1,9 @@
 # HORIZON AI CONNECT
 
-Status: phase 2 credential vault verified; phase 3 provider routing implementation submitted in PR #193.
+Scope note: this is a provider-vault and Case Assistant integration reference, not a live PR
+or deployment status report. Verify the current provider list and runtime behavior in
+`lib/horizon/ai-connect/`, `lib/horizon/agent-runs/chat-model.ts`, and the active route
+before changing or describing provider routing.
 
 ## Purpose
 
@@ -36,7 +39,7 @@ The runtime first resolves an enabled encrypted credential saved by the authoriz
 - HTTP 401 becomes `AI_PROVIDER_UNAUTHORIZED`. HTTP 503 with `not provisioned` in the body becomes `AI_PROVIDER_NOT_PROVISIONED`. Both are logged for the operator (`source: horizon-ai`, code and provider id only) and shown as a stable code. If `HORIZON_AI_FALLBACK_PROVIDER` is set and that provider is configured, the same request is tried there once and the response header `x-horizon-provider-notice` names the original failure. No other error switches provider.
 - The Hermes bearer key is `HORIZON_HERMES_API_KEY`. The model is `HORIZON_HERMES_MODEL`, or the saved admin model hint, or `hermes-4-14b` when neither is set. The base URL is `HORIZON_HERMES_BASE_URL` and must include the `/v1` prefix. These values are host environment, not committed secrets.
 - Provider endpoints are server-side configured; arbitrary client-supplied URLs are not accepted.
-- Local endpoints must be reachable from the HORIZON server runtime. A developer's desktop `localhost` is not reachable from Render.
+- Local endpoints must be reachable from the HORIZON server runtime. A developer's desktop `localhost` is not reachable from the Fly production runtime.
 
 ## Security and scope
 
@@ -45,4 +48,4 @@ The runtime first resolves an enabled encrypted credential saved by the authoriz
 - The Case Assistant retains its existing authentication, ownership, rate-limit and prompt guardrails.
 - Hermes currently uses its OpenAI-compatible endpoint only. Native MCP registration/session execution belongs to phase 4.
 - This routing increment affects the Case Assistant only. Other AI workflows (document extraction, interviewers, drafts and classification) retain their existing provider implementations.
-- No production deployment or environment changes are included in PR #193. CI, code review, merge authorization and a live provider smoke test remain separate completion gates.
+- A description in this file does not prove a provider is configured or deployed. Verify the current Fly environment and run the relevant live smoke test before reporting production availability.

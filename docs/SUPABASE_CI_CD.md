@@ -7,7 +7,7 @@ The canonical Supabase project is recorded in `supabase/project.json`:
 - Project ref: `mteguzgbiuexmdcrqajj`
 - Region: `eu-central-1`
 
-The production application remains deployed from GitHub `main` via Render. Supabase database schema is versioned in `supabase/migrations/`.
+The production application runs on Fly.io (app `vzgplatform`, Frankfurt) at `https://horizon-platform.de`; the manual `fly-deploy` workflow deploys a selected `main` revision. Supabase database schema is versioned in `supabase/migrations/`.
 
 ### Pull requests
 

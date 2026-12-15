@@ -4,9 +4,10 @@ Operational mapping of the routes that actually exist in this repository. This i
 plan: it records what is reachable today, how it is gated, and whether it is part of the
 current product.
 
-Canonical architecture lives in [`HORIZON_MASTER_MAP.md`](./HORIZON_MASTER_MAP.md).
-Implementation status lives in [`HORIZON_BUILD_LEDGER.md`](./HORIZON_BUILD_LEDGER.md).
-This file does not override either, and it is not a competing master plan.
+This is a route inventory snapshot, not an access-control source. The current module and
+reuse map is [`REPO_MAP.md`](./REPO_MAP.md); verify every route, gate, and status against
+the current page, API handler, `proxy.ts`, and `lib/supabase/auth-routing.ts`.
+The historical Master Map and Build Ledger are optional context-loader inputs only.
 
 Locale prefix: every localized route exists for both `bg` and `de` (`/{locale}/...`).
 Root-level routes without a locale are redirected to the locale-prefixed form by `proxy.ts`.
@@ -177,7 +178,7 @@ with compatibility risk and no evidence of zero use was gathered. Redirects live
 suppression on `/{locale}/office` is now inert because N7 redirects the route, but it is retained
 as a tested guard. The full per-route disposition, including the kept surfaces
 (`/kindergeld`, `/za-nas`, `/app`, the lead-capture pair, `/email-generator`), is in
-[`FINAL_SITE_MAP.md`](./FINAL_SITE_MAP.md) §7–§8.
+[`FINAL_SITE_MAP.md`](./archive/FINAL_SITE_MAP.md) §7–§8.
 
 ## Affiliate deeplinks
 

@@ -2,14 +2,14 @@
 
 ## Decision
 
-For the first revenue-focused integration, FinanzBG stops using complex AI document processing as the primary intake path.
+For the first revenue-focused integration, HORIZON stops using complex AI document processing as the primary intake path.
 
 The first working product is:
 
 ```text
 Facebook ad / landing page
 → short conversational request
-→ automation webhook (Activepieces)
+→ provider-neutral automation webhook
 → manual offer preparation
 → customer receives offer or a clear follow-up question within 2 hours
 → chatbot explains the prepared offer after it exists
@@ -44,7 +44,7 @@ One Activepieces flow named `horizon_offer_request_v1`.
 
 | Step | Node | Purpose |
 |---|---|---|
-| 1 | Webhook | Receive `POST` payload from FinanzBG |
+| 1 | Webhook | Receive `POST` payload from HORIZON |
 | 2 | Header auth / IF | Check `X-Horizon-Webhook-Secret` |
 | 3 | Edit Fields | Normalize customer, service, SLA, answers |
 | 4 | IF by `request.kind` | Route to Energy, Kfz, Credit, SCHUFA branch |
@@ -56,26 +56,26 @@ One Activepieces flow named `horizon_offer_request_v1`.
 
 The flow must be active before `AUTOMATION_WEBHOOK_URL` is configured in the site environment.
 
-## Callback — NOT YET IMPLEMENTED
+## Request persistence and orchestrator lifecycle callback
 
-The intended full loop is:
+The HORIZON intake already persists the request before attempting the webhook handoff.
+The current API and wizard distinguish the initial handoff outcome:
 
-```text
-HORIZON → automation webhook → manual work → callback to HORIZON
-```
+- `forwarded`: the configured automation webhook accepted the payload;
+- `saved_not_forwarded`: the request is stored but no webhook was configured;
+- `forward_failed`: the request is stored but webhook delivery failed.
 
-**Only the outbound half exists today.** `/api/service-requests` returns `202`
-with a `requestId`, but there is no endpoint that accepts a status callback and
-no storage table for request status. Consequences:
+The customer receives a request reference and the wizard explains a saved-but-not-forwarded
+state; a failed handoff does not delete or lose the request. The persisted request and any
+HORIZON case remain the system-of-record boundary.
 
-- the customer-facing status of a request cannot currently be shown in HORIZON;
-- the operator marks status inside the orchestrator, not in the platform;
-- `/api/service-requests` does not persist the request at all — it only
-  forwards it. If webhook delivery fails, the request is lost.
-
-This is an open gap, not delivered functionality. Closing it needs a new
-endpoint, a storage table, and an owner-approved design for inbound
-authentication. Do not describe the loop as complete until that exists.
+**Still not implemented in this plan:** an authenticated callback that imports later
+orchestrator lifecycle states (for example `in_review`, `waiting_customer`, `sent`,
+`closed`) into HORIZON. Without that callback, the platform can report the initial handoff
+result but cannot truthfully show the full downstream operational lifecycle. Do not describe
+the callback loop as complete until the route, authentication, persistence contract, and
+tests exist. Verify the current response shape in `app/api/service-requests/route.ts`
+and `components/marketing/service-request-wizard.tsx` before changing this contract.
 
 ## Payload Contract
 
@@ -94,8 +94,8 @@ The site sends:
     "kind": "energy",
     "locale": "bg",
     "source": "service_request_wizard",
-    "landingUrl": "https://www.finanzberaterbg.de/bg/zayavka?service=energy",
-    "referrer": "https://www.finanzberaterbg.de/bg/produkte",
+    "landingUrl": "https://horizon-platform.de/bg/zayavka?service=energy",
+    "referrer": "https://horizon-platform.de/bg/angebote/energy",
     "userAgent": "browser",
     "receivedAt": "ISO_DATE"
   },

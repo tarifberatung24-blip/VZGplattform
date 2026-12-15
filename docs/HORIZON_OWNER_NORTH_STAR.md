@@ -15,7 +15,7 @@ reduces avoidable complexity for users and, through approved partnerships, helps
 providers receive better prepared, traceable requests.
 
 The four names remain distinct: **Tarifberater24** is the legal entity, **VZG CONSULT** is the expert
-brand, **HORIZON by VZG** is the customer product, and **VZGplattform** is the codebase.
+brand, **HORIZON by VZG** is the customer product, and the GitHub repository is **tarifberatung24-blip/Horizon-Platform** (the legacy package/Fly app identifier is `vzgplattform`).
 
 ## The destination
 

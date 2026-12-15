@@ -1,3 +1,9 @@
+> **Research freshness:** source review last recorded 2026-09-20. This file is a dated
+> research snapshot, not legal advice or confirmation of the rules effective on 2026-12-15.
+> Re-open the linked primary sources, check publication/effective dates, and record a new
+> review date before using any terminology, amount, eligibility rule, deadline, or form
+> requirement in customer-facing copy or production decisions.
+>
 # P13 — Jobcenter / SGB II: официални източници и текуща рамка
 
 ## Current terminology/legal scope

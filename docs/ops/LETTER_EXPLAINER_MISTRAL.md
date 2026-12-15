@@ -2,6 +2,10 @@
 
 Code: `lib/letters/explainer-ai.ts`, route `app/api/documents/explain/route.ts`.
 
+**Status boundary:** this is an operator checklist and provider-behavior note, not a live
+read-back of Fly secrets, Mistral account terms, Zero Data Retention approval, or production
+traffic. Verify those independently before enabling external processing of personal letters.
+
 ## Which provider runs
 | Config | Provider |
 |---|---|
@@ -15,20 +19,31 @@ To go Mistral-only, do not set `GROQ_API_KEY` on the host.
 
 The provider that explained a letter is stored with the result (`mistral:mistral-small-latest`).
 
-## Before the first real letter (owner)
-1. Create the key: console.mistral.ai, API Keys, New key. Use a paid (pay-as-you-go) account:
-   Mistral's free mode may use inputs and outputs for training.
-2. Accept the Data Processing Addendum in the account terms and keep a copy.
-3. Request Zero Data Retention (Help Center, "Can I activate Zero Data Retention"). It is
-   granted by Mistral on request and shows in Admin, Privacy once approved. It covers
-   `/v1/chat/completions`, which is what this code uses.
-4. Only then: `fly secrets set MISTRAL_API_KEY=... -a vzgplatform`.
-5. Update the privacy page: the AI processor for letter explanation is Mistral AI (EU
-   endpoint), not Groq. This code change does not edit legal texts.
+## Production activation checklist (verify at activation time)
 
-## Not verified
-- Mistral's exact data-centre country (docs say "EU and EFTA countries") and the default
-  retention without ZDR.
-- Output quality in Bulgarian on real letters: test with a few real photos before launch.
-- Regional EU inference is billed at 1.1x the list price (Mistral Small 4: about $0.15 in /
-  $0.60 out per million tokens, list). A letter costs a fraction of a cent.
+Before enabling Mistral for real customer letters, the owner must verify the current
+Mistral account terms and the exact product endpoint:
+
+1. Create a dedicated API key in the Mistral account and keep it only in Fly secrets.
+2. Review and retain the current Data Processing Addendum and applicable transfer terms.
+3. Confirm in the Mistral account that Zero Data Retention is enabled for the exact
+   `/v1/chat/completions` endpoint used by this code. Do not infer this from a support
+   request or a different API product.
+4. Only after the current privacy/security requirements are satisfied, configure
+   `MISTRAL_API_KEY` in Fly for app `vzgplatform`.
+5. Ensure the privacy notice accurately identifies the provider and processing purpose
+   before enabling real-document traffic. This technical note does not authorize or modify
+   legal text.
+
+This checklist is a safeguard, not a read-back: it does not assert that a key, DPA, ZDR
+setting, or production secret is currently configured.
+
+## Revalidation notes
+
+- Confirm the exact processing region and default retention from current Mistral documentation
+  and account terms; do not infer a country from the API hostname alone.
+- Confirm that ZDR applies to the exact endpoint/model configuration in use.
+- Recheck current model availability and pricing in the provider's pricing page before making
+  cost claims. No fixed price, multiplier, or per-letter cost is asserted here.
+- Test output quality with approved synthetic documents before customer traffic. Do not use
+  real personal documents as a QA fixture without the required lawful basis and safeguards.

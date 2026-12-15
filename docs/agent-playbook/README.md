@@ -22,7 +22,7 @@ below that matches your task.
 
 Related repo knowledge (do not duplicate it here): `.agents/skills/` holds the canonical
 Agent Skills (mirrored to `.claude/skills/` and `.clinerules/skills/`), and
-`docs/HORIZON_CONSTITUTION.md` is the product source of truth.
+`AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md` plus the current code are the operational source of truth. The Constitution, Master Map, and Build Ledger are legacy context-loader inputs only.
 
 ## How to add a lesson
 

@@ -1,6 +1,6 @@
 # Tarifberater24 → HORIZON Alpha Team
 
-Източникът на услугите е публичното приложение `https://tarifberater24.base44.app`. В HORIZON тези услуги са безплатни за потребители с достъп до платформата. Цените от публичния Base44 сайт не се пренасят.
+Публичното приложение `https://tarifberater24.base44.app` е историческият източник на първоначалната каталогизация на услугите, а не техническа зависимост или source of truth за текущия runtime. HORIZON ги предоставя без отделна такса на потребители с достъп до платформата; реалната наличност и flow се определят от текущия Service Center, request API и entitlement logic. Не се пренасят цените от външното приложение.
 
 ## Интегрирани услуги
 
@@ -43,7 +43,7 @@ HORIZON не обещава одобрение, възстановяване, и
 
 ## Deployment requirement
 
-За реален unattended handoff трябва да е конфигуриран подписан `AUTOMATION_WEBHOOK_URL` и `AUTOMATION_WEBHOOK_SECRET`. При липсващ webhook заявката се запазва, но се връща контролируем `AUTOMATION_WEBHOOK_NOT_CONFIGURED`, за да не бъде загубена.
+За реален unattended handoff трябва да е конфигуриран подписан `AUTOMATION_WEBHOOK_URL` и `AUTOMATION_WEBHOOK_SECRET`. При липсващ webhook заявката се запазва и API връща `saved_not_forwarded`; при неуспешен webhook се връща `forward_failed`. Само при приет webhook handoff-ът е `forwarded`. Wizard-ът показва референция и честен статус; заявката не се губи при неуспешен handoff. Точният response contract е в `app/api/service-requests/route.ts` и `components/marketing/service-request-wizard.tsx`.
 
 ## Case и профилна комуникация
 

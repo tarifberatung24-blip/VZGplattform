@@ -1,11 +1,13 @@
+> LEGACY COMPATIBILITY INPUT — retained at this path only because `scripts/horizon-context.mjs` extracts its historical phase sections. Do not follow its approval, status, phase, hosting, or review-baseline statements as current facts. Current operational sources: the running code, `AGENTS.md`, `docs/REPO_MAP.md`, `.github/copilot-instructions.md`, and `CLAUDE.md`.
+
 # HORIZON by VZG — Product Constitution & Architecture Rules
 
-**Document type:** Authoritative product and architecture constitution  
+**Document type:** Legacy product and architecture snapshot (context-loader compatibility only)  
 **Status:** `APPROVED — ACTIVE PRODUCT CONSTITUTION`  
 **Owner:** Tarifberater24 / VZG CONSULT  
 **Product:** HORIZON by VZG  
-**Codebase:** `tarifberatung24-blip/VZGplattform`  
-**Review baseline:** GitHub `main` at `bebc93e1df629c827cfac5f5c562c58f4eab1921`  
+**Codebase:** `tarifberatung24-blip/Horizon-Platform` (legacy internal package/Fly app identifier: `vzgplattform`)  
+**Review baseline:** none; verify the current `main` and implementation before relying on any statement  
 **Approved date:** 2026-12-07  
 **Legal-source check:** 2026-12-07; every legal rule must be revalidated against the official source and effective date before production use.
 
@@ -67,7 +69,7 @@ These names are distinct and must never be treated as interchangeable:
 | Legal entity | `Tarifberater24` |
 | Expert brand | `VZG CONSULT` |
 | Customer product | `HORIZON by VZG` |
-| Codebase | `VZGplattform` |
+| Codebase | `tarifberatung24-blip/Horizon-Platform` (legacy package/Fly app identifier: `vzgplattform`) |
 
 ### 1.3 One product, two isolated workspaces
 
@@ -532,7 +534,7 @@ Automated internal reminders, deterministic deadline calculations, status synchr
 - monitoring, backup/recovery, operational runbook, and cost/latency budgets;
 - CI, typecheck, lint, test, architecture, localization, and production build gates.
 
-This rule does not retroactively shut down or misdescribe infrastructure already used by the current product. The repository currently documents a Render deployment from `main` and a Supabase-backed platform. Existing infrastructure remains governed by its current approval and operating rules. Any move, upgrade, new paid service, or new production commitment must be separately justified and approved after the relevant release scope passes its gates.
+This rule does not retroactively shut down or misdescribe infrastructure already used by the current product. The current production application runs on Fly.io (app `vzgplatform`, region `fra`) at `https://horizon-platform.de`; deployment from `main` is manual via `.github/workflows/fly-deploy.yml`. Existing runtime facts must be verified against `fly.toml`, the workflow, and the deployed health endpoint. Any move, upgrade, new paid service, or new production commitment must be separately justified and approved after the relevant release scope passes its gates.
 
 Do not hide an incomplete journey behind a “100%” score. Report each acceptance criterion and the evidence that proves it.
 
@@ -631,7 +633,7 @@ These documents remain useful supporting references. They do not compete with th
 - `docs/HORIZON_MASTER_MAP.md` — target system architecture and module map.
 - `docs/HORIZON_OWNER_NORTH_STAR.md` — founder/product direction context.
 - `docs/HORIZON_BUILD_LEDGER.md` — evidence-based implementation status.
-- `docs/HORIZON_ROUTE_PRODUCT_MAP.md` and `docs/FINAL_SITE_MAP.md` — route and navigation reality.
+- `docs/HORIZON_ROUTE_PRODUCT_MAP.md` and `docs/archive/FINAL_SITE_MAP.md` — route and navigation reality.
 - `docs/HORIZON_AI_CONNECT.md` and `docs/AI_ORCHESTRATION.md` — AI provider and orchestration implementation details.
 - `docs/WELCOME_DESK_BUILD_02_SAFETY_REQUIREMENTS.md` and the Welcome Desk module specifications — B2B domain and safety details.
 
@@ -657,4 +659,4 @@ The following are recorded as owner-approved product direction from the decision
 - AI routing must remain provider-agnostic under the canonical `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` contract.
 - Product completeness must be demonstrated end to end before new paid production infrastructure commitments or migration.
 
-**End of draft — approval required before repository changes.**
+**Legacy note:** this snapshot does not impose an approval or review gate. Follow the current owner instruction and `AGENTS.md`.
