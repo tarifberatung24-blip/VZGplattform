@@ -30,7 +30,7 @@ const protectedPrefixes = [
   "/vollmacht/organisation",
 ]
 
-export function sanitizeNextPath(value: string | null | undefined, fallback = "/control-tower") {
+export function sanitizeNextPath(value: string | null | undefined, fallback = "/dashboard") {
   return value?.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : fallback
 }
 
@@ -94,7 +94,7 @@ export function pathLocale(pathname: string) {
 }
 
 export function authenticatedHomePath(locale: Locale) {
-  return localizedPath("/control-tower", locale)
+  return localizedPath("/dashboard", locale)
 }
 
 export function localizedLoginPath(locale: Locale, nextPath: string) {

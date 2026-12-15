@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation"
 import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
+import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
+import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
@@ -20,11 +22,12 @@ import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
 
 const LETTER_VIEW = "brief"
+const OVERVIEW_VIEW = "overview"
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -45,6 +48,10 @@ export default async function DashboardPage({
   if (onboardingTarget) redirect(onboardingTarget)
 
   const params = searchParams ? await searchParams : {}
+
+  // A former `?view=` screen the chat replaced lands on the chat; the kept views fall through.
+  const viewTarget = consumerDashboardViewRedirect(params.view, locale)
+  if (viewTarget) redirect(viewTarget)
 
   // The worker "Agency" view exists only for a worker an organization added.
   // Checked here on the server with the caller's own session; the sidebar tab is
@@ -85,6 +92,32 @@ export default async function DashboardPage({
         initialDeadline={toDeadlineState(deadlineStatus.error ? null : deadlineStatus.data)}
       />
     )
+  }
+
+  // The home is one chat. The older overview stays reachable as ?view=overview
+  // until the owner has seen the chat and decides what else to retire; "Mehr" and
+  // the worker "Agency" view are unchanged.
+  if (!agencyOrganizationId && params.view !== "mehr" && params.view !== OVERVIEW_VIEW) {
+    const chatEngine = await createCaseEngine()
+    const [chatCases, chatLetters] = await Promise.all([
+      chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
+      supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
+    ])
+    // `?case=<id>` continues one of the caller's own cases in the chat. It is read
+    // with the caller's session; anything that is not theirs is simply not shown.
+    const continued = chatEngine.repository && typeof params.case === "string" && UUID_PATTERN.test(params.case)
+      ? await chatEngine.repository.getMine(params.case)
+      : null
+    return <ChatDashboard
+      firstName={user.user_metadata?.first_name}
+      claimRequestId={params.claim ?? null}
+      initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}
+      recentCases={(chatCases.data ?? [])
+        .filter((item) => item.status !== "completed" && item.status !== "cancelled")
+        .slice(0, 3)
+        .map((item) => ({ id: item.id, title: item.title }))}
+      recentLetters={chatLetters.data ?? []}
+    />
   }
 
   const engine = await createCaseEngine()

@@ -572,7 +572,7 @@
   },
   "navItems": {
     "controlTower": "Steuerzentrale",
-    "dashboard": "Übersicht",
+    "dashboard": "Chat",
     "business": "Business Consultant",
     "sentinel": "SENTINEL",
     "guide": "Hilfe",
@@ -1058,6 +1058,82 @@
       "searchPlaceholders": "Nach Namen oder E-Mail suchen",
       "searchAriaLabel": "Mitglieder durchsuchen",
       "noMembers": "Noch niemand."
+    }
+  },
+  "chat": {
+    "title": "Assistent",
+    "welcome": "Fotografiere einen Brief oder schreibe deine Frage. Ich erkläre dir, was er bedeutet und was du jetzt tun kannst.",
+    "logLabel": "Unterhaltung",
+    "inputLabel": "Deine Nachricht",
+    "placeholder": "Frage schreiben …",
+    "send": "Senden",
+    "camera": "Brief fotografieren",
+    "attach": "Datei hochladen",
+    "chips": {
+      "letter": "Brief erklären",
+      "deadline": "Welche Fristen laufen?",
+      "contract": "Vertrag kündigen?"
+    },
+    "chipPrompts": {
+      "deadline": "Welche Fristen habe ich gerade?",
+      "contract": "Kann ich meinen Vertrag kündigen?"
+    },
+    "letter": {
+      "uploading": "Der Brief wird hochgeladen …",
+      "reading": "Der Brief wird gelesen …",
+      "details": "Alle Details",
+      "fileLabel": "Datei: {name}"
+    },
+    "run": {
+      "created": "Ich habe deine Frage als Auftrag angelegt.",
+      "approveHint": "Der KI-Assistent arbeitet erst nach deiner Freigabe daran.",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "refresh": "Aktualisieren",
+      "openCase": "Fall öffnen",
+      "doneHint": "Die Antwort liegt in deinem Fall.",
+      "status": {
+        "queued": "In der Warteschlange",
+        "running": "Wird bearbeitet",
+        "paused": "Pausiert",
+        "awaiting_approval": "Wartet auf deine Freigabe",
+        "completed": "Fertig",
+        "failed": "Hat nicht geklappt",
+        "cancelled": "Abgelehnt",
+        "dead_letter": "Angehalten"
+      }
+    },
+    "missing": {
+      "title": "Dafür brauche ich noch kurz diese Angaben:",
+      "submit": "Weiter",
+      "answered": "Danke, die Angaben sind gespeichert."
+    },
+    "fields": {
+      "recipient_institution": "An welche Behörde geht es?",
+      "claim_type": "Worum geht es (Leistung oder Antrag)?",
+      "contract_provider": "Wer ist der Vertragspartner?",
+      "contract_reference": "Vertrags- oder Kundennummer",
+      "tax_year": "Für welches Steuerjahr?",
+      "generic": "Angabe"
+    },
+    "caseLabel": "Fall: {title}",
+    "notFiled": "Die Nachricht konnte nicht im Fall gespeichert werden. Der Auftrag enthält sie trotzdem.",
+    "errors": {
+      "generic": "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.",
+      "RATE_LIMITED": "Zu viele Nachrichten auf einmal. Bitte später noch einmal.",
+      "ENGINE_MIGRATION_NOT_APPLIED": "Der Assistent ist in dieser Umgebung noch nicht bereit.",
+      "CASE_NOT_FOUND": "Dieses Gespräch wurde nicht gefunden. Starte ein neues.",
+      "AUTHENTICATION_REQUIRED": "Bitte melde dich erneut an.",
+      "CHAT_RUNS_DISABLED": "Das Chatten mit dem Assistenten ist in dieser Umgebung noch nicht freigeschaltet.",
+      "INVALID_CHAT_REQUEST": "Die Nachricht ist leer oder zu lang (höchstens 2000 Zeichen)."
+    },
+    "themeLight": "Helles Design",
+    "themeDark": "Dunkles Design",
+    "recent": {
+      "title": "Zuletzt",
+      "cases": "Offene Fälle",
+      "letters": "Briefe",
+      "overview": "Übersicht"
     }
   },
   "letterInbox": {

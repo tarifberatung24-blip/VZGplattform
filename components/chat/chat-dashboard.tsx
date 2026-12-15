@@ -1,0 +1,595 @@
+"use client"
+
+import { useCallback, useEffect, useReducer, useRef, useState } from "react"
+import Link from "next/link"
+import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, SendHorizontal, Settings2, X } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { useLanguage } from "@/lib/i18n/language-context"
+import { localizedPath } from "@/lib/i18n/routing"
+import Image from "next/image"
+import { ThemeToggle } from "@/components/theme-toggle"
+import styles from "./chat-dashboard.module.css"
+import { Badge, GlassCard, PillButton, glassSurface, pillClassName, type BadgeTone } from "@/components/ui/desk"
+import { DocumentScanner } from "@/components/scanner/document-scanner"
+import { cameraSupport } from "@/lib/scanner/camera"
+import type { ScanPage } from "@/lib/scanner/session"
+import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
+import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
+import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
+import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
+import { chatSteps, classifyExplainResponse } from "@/lib/chat/letter-turn"
+import { chatReducer, initialChatState, isRunActive, type ChatItem, type MissingItem } from "@/lib/chat/state"
+import { useClaimRequest } from "@/components/chat/use-claim-request"
+
+export type ChatDashboardProps = {
+  firstName?: string | null
+  /** A service request to attach to the account after sign-up (`?claim=`). */
+  claimRequestId?: string | null
+  /** A case the user continues here (`?case=<id>`), already checked as theirs on the server. */
+  initialCase?: { id: string; title: string } | null
+  recentCases: Array<{ id: string; title: string }>
+  recentLetters: Array<{ id: string; original_filename: string }>
+}
+
+const ACCEPT = "application/pdf,image/jpeg,image/png"
+// Image-only, so Android Chrome opens the rear camera instead of a file chooser.
+const CAMERA_ACCEPT = "image/jpeg,image/png"
+const POLL_MS = 6000
+
+const urgencyTone: Record<Urgency, BadgeTone> = { high: "negative", medium: "accent", low: "positive" }
+
+type Json = Record<string, unknown>
+const asJson = (value: unknown): Json => (value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {})
+
+/**
+ * The consumer home: one chat. A photo or file goes in through the composer and
+ * comes back as an explanation with the first three steps; a question becomes a
+ * run of the Agent Runs Engine that waits for the user's approval before it does
+ * anything. Missing information is asked for in the conversation, when it is
+ * needed, instead of in a form up front.
+ *
+ * Files go straight to private storage through the existing upload route; the
+ * screen has no file manager. Everything else the old home offered (cases,
+ * letters, "Mehr") stays one tap away below the conversation.
+ */
+export function ChatDashboard({ firstName, claimRequestId, initialCase = null, recentCases, recentLetters }: ChatDashboardProps) {
+  const { locale, t } = useLanguage()
+  const copy = t.chat
+  const [state, dispatch] = useReducer(chatReducer, initialChatState)
+  const [draft, setDraft] = useState("")
+  const [sending, setSending] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
+  const counter = useRef(0)
+  const endRef = useRef<HTMLDivElement | null>(null)
+  const claimStatus = useClaimRequest(claimRequestId, locale)
+
+  const nextId = () => `item-${(counter.current += 1)}`
+  const add = useCallback((item: ChatItem) => dispatch({ type: "add", item }), [])
+  const say = useCallback((text: string) => add({ id: nextId(), kind: "assistant", text }), [add])
+  const errorText = (code: unknown) =>
+    typeof code === "string" && code in copy.errors ? copy.errors[code as keyof typeof copy.errors] : copy.errors.generic
+
+  const name = typeof firstName === "string" && firstName.trim() ? firstName.trim() : null
+  const busy = sending || state.items.some((item) => item.kind === "letter" && (item.phase === "uploading" || item.phase === "reading"))
+
+  async function sendFile(file: File) {
+    const id = nextId()
+    add({ id, kind: "letter", filename: file.name, documentId: null, phase: "uploading", result: null, failure: null, uploadCode: null })
+    try {
+      const form = new FormData()
+      form.append("file", file)
+      const upload = await fetch("/api/documents/upload", { method: "POST", body: form })
+      const uploaded = asJson(await upload.json().catch(() => null))
+      const document = asJson(uploaded.document)
+      if (!upload.ok || typeof document.id !== "string") {
+        dispatch({ type: "patch_letter", id, patch: { phase: "failed", failure: "upload", uploadCode: typeof uploaded.code === "string" ? uploaded.code : null } })
+        return
+      }
+      dispatch({ type: "patch_letter", id, patch: { documentId: document.id, phase: "reading" } })
+      const explained = await fetch("/api/documents/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: document.id, locale }),
+      })
+      const outcome = classifyExplainResponse(explained.status, await explained.json().catch(() => null))
+      dispatch(
+        outcome.kind === "ready"
+          ? { type: "patch_letter", id, patch: { phase: "ready", result: outcome.result } }
+          : { type: "patch_letter", id, patch: { phase: "failed", failure: outcome.failure } },
+      )
+    } catch {
+      dispatch({ type: "patch_letter", id, patch: { phase: "failed", failure: "unavailable" } })
+    }
+  }
+
+  async function sendScan(pages: ScanPage[]) {
+    setScanning(false)
+    if (pages.length === 0) return
+    try {
+      const day = new Date().toISOString().slice(0, 10)
+      await sendFile(await scanPagesToPdf(pages, `scan-${day}.pdf`))
+    } catch {
+      say(copy.errors.generic)
+    }
+  }
+
+  /** One turn to the chat route. Returns whether the engine took it, or the server wants data first. */
+  async function postTurn(message: string, clientTurnId: string, options: { fields?: Record<string, string>; missingId?: string } = {}) {
+    try {
+      const response = await fetch("/api/horizon/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          locale,
+          clientTurnId,
+          ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}),
+          ...(options.fields ? { fields: options.fields } : {}),
+        }),
+      })
+      const payload = asJson(await response.json().catch(() => null))
+      if (response.ok && typeof payload.caseId === "string" && payload.status === "missing_fields") {
+        caseIdRef.current = payload.caseId
+        const keys = Array.isArray(payload.fields)
+          ? payload.fields.map((field) => asJson(field).key).filter((key): key is string => typeof key === "string")
+          : []
+        if (options.missingId) dispatch({ type: "patch_missing", id: options.missingId, patch: { keys, busy: false } })
+        else add({ id: `missing-${clientTurnId}`, kind: "missing", caseId: payload.caseId, message, clientTurnId, keys, busy: false, done: false })
+        return "missing" as const
+      }
+      const run = asJson(payload.run)
+      if (!response.ok || typeof run.id !== "string" || typeof payload.caseId !== "string") {
+        // A conversation that is gone is dropped, so the next message opens a fresh one.
+        if (payload.code === "CASE_NOT_FOUND") caseIdRef.current = null
+        say(errorText(payload.code))
+        return "error" as const
+      }
+      caseIdRef.current = payload.caseId
+      add({ id: `run-${run.id}`, kind: "run", runId: run.id, caseId: payload.caseId, status: String(run.status ?? "queued"), busy: false })
+      if (payload.messageFiled === false) say(copy.notFiled)
+      return "run" as const
+    } catch {
+      say(copy.errors.generic)
+      return "error" as const
+    }
+  }
+
+  async function sendText(text: string) {
+    const message = text.trim()
+    if (!message || sending) return
+    setSending(true)
+    setDraft("")
+    add({ id: nextId(), kind: "user", text: message })
+    try {
+      await postTurn(message, crypto.randomUUID())
+    } finally {
+      setSending(false)
+    }
+  }
+
+  /** The answers resend the same turn, so the message and the run stay one and the same. */
+  async function answerMissing(item: MissingItem, values: Record<string, string>) {
+    dispatch({ type: "patch_missing", id: item.id, patch: { busy: true } })
+    const outcome = await postTurn(item.message, item.clientTurnId, { fields: values, missingId: item.id })
+    if (outcome === "run") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false, done: true } })
+    else if (outcome === "error") dispatch({ type: "patch_missing", id: item.id, patch: { busy: false } })
+  }
+
+  const refreshRun = useCallback(async (runId: string) => {
+    try {
+      const response = await fetch(`/api/horizon/agent-runs/${runId}`, { cache: "no-store" })
+      if (!response.ok) return
+      const run = asJson(asJson(await response.json().catch(() => null)).run)
+      if (typeof run.status === "string") dispatch({ type: "set_run", runId, patch: { status: run.status, busy: false } })
+    } catch {
+      // The next check tries again; the shown status stays as it was.
+    }
+  }, [])
+
+  async function decide(runId: string, decision: "approve" | "reject") {
+    dispatch({ type: "set_run", runId, patch: { busy: true } })
+    try {
+      const response = await fetch(`/api/horizon/agent-runs/${runId}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      })
+      const payload = asJson(await response.json().catch(() => null))
+      const run = asJson(payload.run)
+      if (response.ok && typeof run.status === "string") {
+        dispatch({ type: "set_run", runId, patch: { status: run.status, busy: false } })
+        return
+      }
+      dispatch({ type: "set_run", runId, patch: { busy: false } })
+      // A run that is no longer waiting is refreshed so the buttons disappear.
+      if (response.status === 409) void refreshRun(runId)
+      else say(errorText(payload.code))
+    } catch {
+      dispatch({ type: "set_run", runId, patch: { busy: false } })
+      say(copy.errors.generic)
+    }
+  }
+
+  // While the engine may still change a run on its own, keep the status current.
+  const activeRuns = state.items.filter((item) => item.kind === "run" && isRunActive(item.status)).map((item) => (item as Extract<ChatItem, { kind: "run" }>).runId)
+  const activeKey = activeRuns.join(",")
+  useEffect(() => {
+    if (!activeKey) return
+    const ids = activeKey.split(",")
+    const timer = window.setInterval(() => ids.forEach((runId) => void refreshRun(runId)), POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [activeKey, refreshRun])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" })
+  }, [state.items.length])
+
+  if (scanning) {
+    return (
+      <DocumentScanner
+        copy={{ ...scannerCopy[locale], cameraTitle: copy.camera }}
+        persist={false}
+        onComplete={(pages) => void sendScan(pages)}
+        onClose={() => setScanning(false)}
+      />
+    )
+  }
+
+  const picker = (capture: boolean) => (
+    <input
+      className="sr-only"
+      type="file"
+      accept={capture ? CAMERA_ACCEPT : ACCEPT}
+      {...(capture ? { capture: "environment" as const } : {})}
+      disabled={busy}
+      onChange={(event) => {
+        const file = event.target.files?.[0]
+        event.target.value = ""
+        if (file) void sendFile(file)
+      }}
+    />
+  )
+  const iconButton = "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)] size-11 min-h-11 shrink-0 cursor-pointer px-0"
+
+  return (
+    <div className={cn(styles.stage, "mx-auto flex w-full max-w-2xl flex-col gap-4 px-3 py-4 sm:px-4")}>
+      {/* Same Berlin photos as the Control Tower; CSS picks one by the theme class on <html>. */}
+      <div className={styles.backdrop} aria-hidden="true">
+        <div className={cn(styles.photo, styles.photoNight)}>
+          <Image src="/images/control-tower/berlin-night.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+        </div>
+        <div className={cn(styles.photo, styles.photoDay)}>
+          <Image src="/images/control-tower/berlin-day.webp" alt="" fill sizes="100vw" className="object-cover" />
+        </div>
+        <div className={styles.shade} />
+      </div>
+
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">
+            {name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}
+          </h1>
+          <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.welcome}</p>
+        </div>
+        <ThemeToggle className={cn(styles.themeToggle, "rounded-full")} labels={{ light: copy.themeLight, dark: copy.themeDark }} />
+      </header>
+
+      {initialCase ? (
+        <Link
+          href={localizedPath(`/guide/${initialCase.id}`, locale)}
+          className={cn(glassSurface, "inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-full px-4 text-sm font-medium text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        >
+          <span className="truncate">{copy.caseLabel.replace("{title}", initialCase.title)}</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
+
+      {claimStatus ? (
+        <p role="status" className={cn(glassSurface, "rounded-[var(--radius)] px-4 py-3 text-sm text-[color:var(--text)]")}>
+          {claimStatus}
+        </p>
+      ) : null}
+
+      <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
+        {state.items.map((item) => (
+          <ChatBubble key={item.id} item={item} onDecide={decide} onRefresh={refreshRun} onAnswer={answerMissing} />
+        ))}
+        <div ref={endRef} />
+      </section>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void sendText(draft)
+        }}
+        className={cn(glassSurface, styles.panel, "sticky bottom-3 z-10 flex flex-col gap-2 rounded-[var(--radius)] p-3")}
+      >
+        {state.items.length === 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <label className={pillClassName("glass", "has-[:disabled]:opacity-60 min-h-11 cursor-pointer text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent)]")}>
+              <FileText className="size-4" aria-hidden="true" />
+              {copy.chips.letter}
+              {picker(false)}
+            </label>
+            {(["deadline", "contract"] as const).map((key) => (
+              <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
+                {copy.chips[key]}
+              </PillButton>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex items-end gap-2">
+          <label
+            // The live scanner (edge detection, straightening) where the browser has a
+            // camera API; otherwise the phone's own camera through the input.
+            onClick={(event) => {
+              if (busy || cameraSupport() !== null) return
+              event.preventDefault()
+              setScanning(true)
+            }}
+            className={pillClassName("accent", iconButton)}
+            title={copy.camera}
+          >
+            <Camera className="size-5" aria-hidden="true" />
+            <span className="sr-only">{copy.camera}</span>
+            {picker(true)}
+          </label>
+          <label className={pillClassName("glass", iconButton)} title={copy.attach}>
+            <Paperclip className="size-5" aria-hidden="true" />
+            <span className="sr-only">{copy.attach}</span>
+            {picker(false)}
+          </label>
+          <textarea
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                void sendText(draft)
+              }
+            }}
+            aria-label={copy.inputLabel}
+            placeholder={copy.placeholder}
+            maxLength={CHAT_MESSAGE_MAX}
+            rows={2}
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-white/60 bg-white/70 px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+          />
+          <PillButton type="submit" variant="accent" icon={SendHorizontal} disabled={busy || !draft.trim()} className="shrink-0 px-4" aria-label={copy.send}>
+            <span className="max-sm:sr-only">{copy.send}</span>
+          </PillButton>
+        </div>
+      </form>
+
+      <RecentStrip cases={recentCases} letters={recentLetters} />
+    </div>
+  )
+}
+
+function ChatBubble({
+  item,
+  onDecide,
+  onRefresh,
+  onAnswer,
+}: {
+  item: ChatItem
+  onDecide: (runId: string, decision: "approve" | "reject") => void
+  onRefresh: (runId: string) => void
+  onAnswer: (item: MissingItem, values: Record<string, string>) => void
+}) {
+  const { locale, t } = useLanguage()
+  const copy = t.chat
+
+  if (item.kind === "user") {
+    return (
+      <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm whitespace-pre-wrap text-white">
+        {item.text}
+      </p>
+    )
+  }
+
+  if (item.kind === "assistant") {
+    return (
+      <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
+        {item.text}
+      </p>
+    )
+  }
+
+  if (item.kind === "letter") {
+    const explainer = t.letterExplainer
+    const label = copy.letter.fileLabel.replace("{name}", item.filename)
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm break-all text-white">{label}</p>
+        {item.phase === "uploading" || item.phase === "reading" ? (
+          <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
+            {item.phase === "uploading" ? copy.letter.uploading : copy.letter.reading}
+          </p>
+        ) : null}
+        {item.phase === "failed" ? (
+          <p role="alert" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
+            {item.failure === "upload"
+              ? t.letterInbox.errors[(item.uploadCode ?? "") as keyof typeof t.letterInbox.errors] ?? t.letterInbox.errors.generic
+              : item.failure === "no_text" ? explainer.noText
+                : item.failure === "too_many_pages" ? explainer.tooManyPages
+                  : item.failure === "rate_limited" ? explainer.rateLimited
+                    : explainer.unavailable}
+          </p>
+        ) : null}
+        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} /> : null}
+      </div>
+    )
+  }
+
+  if (item.kind === "missing") return <MissingFields item={item} onAnswer={onAnswer} />
+
+  const status = item.status as keyof typeof copy.run.status
+  const waiting = item.status === "awaiting_approval" || item.status === "paused"
+  return (
+    <GlassCard hover={false} className="max-w-[90%] space-y-3 self-start rounded-bl-md p-4">
+      <p className="text-sm text-[color:var(--text)]">{copy.run.created}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={item.status === "completed" ? "positive" : item.status === "failed" || item.status === "dead_letter" ? "negative" : "accent"}>
+          {copy.run.status[status] ?? item.status}
+        </Badge>
+        {isRunActive(item.status) ? (
+          <button
+            type="button"
+            onClick={() => onRefresh(item.runId)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-xs font-semibold text-[color:var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+          >
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            {copy.run.refresh}
+          </button>
+        ) : null}
+      </div>
+      {waiting ? (
+        <>
+          <p className="text-xs text-[color:var(--text-muted)]">{copy.run.approveHint}</p>
+          <div className="flex flex-wrap gap-2">
+            <PillButton variant="accent" icon={Check} disabled={item.busy} onClick={() => onDecide(item.runId, "approve")}>{copy.run.approve}</PillButton>
+            <PillButton variant="glass" icon={X} disabled={item.busy} onClick={() => onDecide(item.runId, "reject")}>{copy.run.reject}</PillButton>
+          </div>
+        </>
+      ) : null}
+      {item.status === "completed" ? (
+        <>
+          <p className="text-xs text-[color:var(--text-muted)]">{copy.run.doneHint}</p>
+          <PillButton variant="glass" href={localizedPath(`/guide/${item.caseId}`, locale)} icon={ArrowRight}>{copy.run.openCase}</PillButton>
+        </>
+      ) : null}
+    </GlassCard>
+  )
+}
+
+/**
+ * The question for data a case strictly needs. It appears in the conversation, one
+ * field per missing key, and the answer resends the same turn.
+ */
+function MissingFields({
+  item,
+  onAnswer,
+}: {
+  item: MissingItem
+  onAnswer: (item: MissingItem, values: Record<string, string>) => void
+}) {
+  const { t } = useLanguage()
+  const copy = t.chat
+  const [values, setValues] = useState<Record<string, string>>({})
+  const labelFor = (key: string) => (key in copy.fields ? copy.fields[key as keyof typeof copy.fields] : copy.fields.generic)
+
+  if (item.done) {
+    return <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>{copy.missing.answered}</p>
+  }
+
+  const ready = item.keys.length > 0 && item.keys.every((key) => (values[key] ?? "").trim().length > 0)
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready && !item.busy) onAnswer(item, Object.fromEntries(item.keys.map((key) => [key, (values[key] ?? "").trim()])))
+      }}
+      className={cn(glassSurface, "max-w-[95%] space-y-3 self-start rounded-[var(--radius)] rounded-bl-md p-4")}
+    >
+      <p className="text-sm font-semibold text-[color:var(--text)]">{copy.missing.title}</p>
+      {item.keys.map((key) => (
+        <label key={key} className="block space-y-1">
+          <span className="text-xs text-[color:var(--text-muted)]">{labelFor(key)}</span>
+          <input
+            value={values[key] ?? ""}
+            onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
+            maxLength={200}
+            disabled={item.busy}
+            className="min-h-11 w-full rounded-2xl border border-white/60 bg-white/70 px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+          />
+        </label>
+      ))}
+      <PillButton type="submit" variant="accent" icon={ArrowRight} disabled={!ready || item.busy}>{copy.missing.submit}</PillButton>
+    </form>
+  )
+}
+
+/** What the letter means and the first three steps; the full answer is one tap away. */
+function LetterAnswer({ result, documentId }: { result: StoredLetterExplanation; documentId: string }) {
+  const { locale, t } = useLanguage()
+  const copy = t.letterExplainer
+  const e = result.explanation
+  const days = e.deadline ? daysUntil(e.deadline, new Date()) : null
+  const urgency = resolveUrgency(e.urgency, days)
+  const steps = chatSteps(e.nextSteps)
+  const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
+  const daysText = days === null ? null
+    : days < 0 ? copy.deadline.overdue.replace("{days}", String(-days))
+      : days === 0 ? copy.deadline.today
+        : copy.deadline.daysLeft.replace("{days}", String(days))
+
+  return (
+    <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={urgencyTone[urgency]}>{copy.urgency[urgency]}</Badge>
+        <span className="text-xs tabular-nums text-[color:var(--text-muted)]">
+          {e.deadline
+            ? `${copy.deadline.label.replace("{date}", dateFormat.format(new Date(`${e.deadline}T00:00:00Z`)))}${daysText ? ` · ${daysText}` : ""}`
+            : copy.deadline.none}
+        </span>
+      </div>
+      <div>
+        <h2 className="text-sm font-semibold text-[color:var(--text)]">{e.subject || copy.eyebrow}</h2>
+        <p className="text-xs text-[color:var(--text-muted)]">{[copy.senderTypes[e.senderType], e.senderName].filter(Boolean).join(" · ")}</p>
+      </div>
+      <p className="text-sm text-[color:var(--text)]">{e.meaning}</p>
+      {steps.length > 0 ? (
+        <div>
+          <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.steps}</h3>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-[color:var(--text)]">
+            {steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </div>
+      ) : null}
+      {e.confidence < 0.6 ? <p role="status" className="text-xs text-[color:var(--text-muted)]">{copy.lowConfidence}</p> : null}
+      <PillButton variant="glass" icon={ArrowRight} href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${documentId}`}>{t.chat.letter.details}</PillButton>
+      <p className="text-xs text-[color:var(--text-muted)]">{copy.disclaimer}</p>
+    </GlassCard>
+  )
+}
+
+/** Open cases and recent letters, plus "Mehr": nothing the old home offered is lost. */
+function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCases"]; letters: ChatDashboardProps["recentLetters"] }) {
+  const { locale, t } = useLanguage()
+  const copy = t.chat.recent
+  const link = "flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-[color:var(--text)] transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset focus-visible:outline-none"
+  return (
+    <GlassCard hover={false} className="p-0">
+      {cases.length > 0 || letters.length > 0 ? (
+        <div className="divide-y divide-white/40">
+          <h2 className="px-4 pt-3 pb-1 text-xs font-medium tracking-[0.14em] text-[color:var(--text-muted)] uppercase">{copy.title}</h2>
+          {cases.map((item) => (
+            <Link key={item.id} href={`${localizedPath("/dashboard", locale)}?case=${item.id}`} className={link}>
+              <span className="min-w-0 flex-1 truncate">{item.title}</span>
+              <Badge>{copy.cases}</Badge>
+            </Link>
+          ))}
+          {letters.map((item) => (
+            <Link key={item.id} href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${item.id}`} className={link}>
+              <FileText className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{item.original_filename}</span>
+              <Badge>{copy.letters}</Badge>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+      <div className={cn("flex flex-wrap", cases.length > 0 || letters.length > 0 ? "border-t border-white/40" : "")}>
+        <Link href={`${localizedPath("/dashboard", locale)}?view=overview`} className={cn(link, "flex-1")}>
+          <ArrowRight className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
+          {copy.overview}
+        </Link>
+        <Link href={`${localizedPath("/dashboard", locale)}?view=mehr`} className={cn(link, "flex-1")}>
+          <Settings2 className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
+          {t.dashboard.more}
+        </Link>
+      </div>
+    </GlassCard>
+  )
+}

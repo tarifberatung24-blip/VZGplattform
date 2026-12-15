@@ -1,0 +1,80 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+
+import { ChatDashboard, type ChatDashboardProps } from "./chat-dashboard"
+import { LanguageProvider } from "@/lib/i18n/language-context"
+import { getDictionary } from "@/lib/i18n/dictionaries"
+
+const de = getDictionary("de")
+const bg = getDictionary("bg")
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/de/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+const base: ChatDashboardProps = { firstName: "Ana", recentCases: [], recentLetters: [] }
+
+const render = (props: Partial<ChatDashboardProps> = {}, locale: "de" | "bg" = "de") =>
+  renderToStaticMarkup(
+    <LanguageProvider initialLocale={locale}>
+      <ChatDashboard {...base} {...props} />
+    </LanguageProvider>,
+  )
+
+describe("ChatDashboard", () => {
+  it("is one chat: a labelled message box, camera and file buttons, and a send button", () => {
+    const html = render()
+    expect(html).toContain(`aria-label="${de.chat.inputLabel}"`)
+    expect(html).toContain(de.chat.camera)
+    expect(html).toContain(de.chat.attach)
+    expect(html).toContain(`aria-label="${de.chat.send}"`)
+    expect(html).toContain('role="log"')
+    expect(html).toContain(`${de.dashboard.greeting}, Ana`)
+  })
+
+  it("offers three starting points in an empty conversation", () => {
+    const html = render()
+    expect(html).toContain(de.chat.chips.letter)
+    expect(html).toContain(de.chat.chips.deadline)
+    expect(html).toContain(de.chat.chips.contract)
+  })
+
+  it("has no stat tiles, next-step card or action grid any more", () => {
+    const html = render({ recentCases: [{ id: "c1", title: "Fall" }] })
+    expect(html).not.toContain(de.dashboard.stats.monthlyCosts)
+    expect(html).not.toContain(de.dashboard.nextAction.eyebrow)
+    expect(html).not.toContain(de.dashboard.actions.newCase)
+  })
+
+  it("keeps cases, letters, the overview and Mehr one tap away", () => {
+    const html = render({
+      recentCases: [{ id: "c1", title: "Kündigung Strom" }],
+      recentLetters: [{ id: "d1", original_filename: "brief.pdf" }],
+    })
+    expect(html).toContain("Kündigung Strom")
+    expect(html).toContain("/de/dashboard?case=c1")
+    expect(html).toContain("brief.pdf")
+    expect(html).toContain("view=brief&amp;doc=d1")
+    expect(html).toContain("view=overview")
+    expect(html).toContain("view=mehr")
+  })
+
+  it("shows the case a user continues, linked to its guide", () => {
+    const html = render({ initialCase: { id: "c9", title: "Steuer 2024" } })
+    expect(html).toContain("Steuer 2024")
+    expect(html).toContain("/de/guide/c9")
+  })
+
+  it("speaks Bulgarian on the Bulgarian page, with no German interface words", () => {
+    const html = render({ recentLetters: [{ id: "d1", original_filename: "brief.pdf" }] }, "bg")
+    expect(html).toContain(bg.chat.camera)
+    expect(html).toContain(bg.chat.placeholder)
+    expect(html).not.toContain(de.chat.camera)
+    expect(html).not.toContain(de.chat.send)
+  })
+
+  it("does not announce a claim result when there is no claim", () => {
+    expect(render()).not.toContain("verbunden")
+  })
+})

@@ -1,4 +1,5 @@
 import { stripLocale } from "@/lib/i18n/routing"
+import { chatFirstRedirects } from "./chat-first"
 
 /**
  * N7 legacy redirects, as approved in `docs/FINAL_SITE_MAP.md` §8.
@@ -18,9 +19,12 @@ export const legacyRedirects: Readonly<Record<string, string>> = {
   "/uslugi": "/forum",
   "/produkte": "/forum",
   "/tarife": "/versicherungen",
-  "/protected/home-office": "/assistant",
+  // `/assistant` itself now lands on the chat (see ./chat-first), so go there directly.
+  "/protected/home-office": "/dashboard",
   "/protected/security": "/konto/sicherheit",
   "/onboarding/language": "/onboarding/profile",
+  // Chat-first consumer dashboard: former consumer screens land on the chat.
+  ...chatFirstRedirects,
 }
 
 /** The canonical destination for a legacy path, or null when the path is not a redirect. */
