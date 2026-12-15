@@ -28,6 +28,7 @@ describe("candidate document extraction runner (WD-06)", () => {
     vi.stubEnv("OPENAI_MODEL", "")
     // These tests cover the production-like (gates closed) behaviour; build mode has its own tests.
     vi.stubEnv("HORIZON_BUILD_MODE", "off")
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "false")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ALLOWED_HOSTS", "")
   })
@@ -71,6 +72,7 @@ describe("candidate document extraction runner (WD-06)", () => {
     const bytes = await samplePdf("SchwarzArbG Ausweispflicht Ausweis L01X00T47 IBAN DE89370400440532013000")
     const sha256 = await sha256HexBytes(bytes)
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "ai.example.test")
     vi.stubEnv("AI_BASE_URL", "https://ai.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")
@@ -108,6 +110,8 @@ describe("candidate document extraction runner (WD-06)", () => {
   it("requires an exact allow-listed HTTPS host even when external AI is explicitly enabled", async () => {
     const bytes = await samplePdf("Sensitive document content")
     vi.stubEnv("WELCOME_DESK_DOCUMENT_AI_ENABLED", "true")
+    // Shared chain allows this host; the Welcome Desk-specific allow-list remains empty.
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "not-approved.example.test")
     vi.stubEnv("AI_BASE_URL", "https://not-approved.example.test/v1")
     vi.stubEnv("AI_API_KEY", "test-key")
     vi.stubEnv("AI_MODEL", "test-model")
