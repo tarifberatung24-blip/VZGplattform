@@ -3,7 +3,7 @@ import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { createClient } from "@/lib/supabase/server"
 import { checkRateLimit } from "@/lib/rate-limit"
-import { loadStoredLetterExplanation } from "@/lib/letters/stored"
+import { CASE_LETTER_FACT_KEY, loadStoredLetterExplanation } from "@/lib/letters/stored"
 import { formatLetterMessage } from "@/lib/chat/letter-message"
 import { chatCaseTitle } from "@/lib/chat/turn"
 
@@ -31,6 +31,13 @@ const requestSchema = z
  * Owner-scoped: a foreign case or document is reported exactly like a missing one.
  * Neither the letter text nor the answer is logged.
  */
+/** Short stable fingerprint (djb2) of the filed text, only to tell one version of an answer from another. */
+function contentFingerprint(text: string): string {
+  let hash = 5381
+  for (let index = 0; index < text.length; index += 1) hash = ((hash * 33) ^ text.charCodeAt(index)) >>> 0
+  return hash.toString(36)
+}
+
 export async function POST(request: Request) {
   const engine = await createCaseEngine()
   if (!engine.userId || !engine.repository) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
@@ -68,12 +75,21 @@ export async function POST(request: Request) {
     caseId = created.data.id
   }
 
-  // One letter, one message per conversation: a repeated call returns the stored one.
+  // Link the letter to the conversation: the case assistant reads the explanation and the
+  // text through this fact (a one-row, owner-scoped link; the same letter is linked once).
+  const linked = await engine.repository.addFacts(caseId, [
+    { key: CASE_LETTER_FACT_KEY, value: documentId, idempotencyKey: `letter-link:${caseId}:${documentId}` },
+  ])
+  if (linked.error) console.error("[horizon/chat/letter] link_failed")
+
+  // One letter answer per conversation: a repeated call returns the stored one. The key
+  // follows the content, so an explanation that gained a draft is filed again.
+  const content = formatLetterMessage(explanation, locale)
   const message = await engine.repository.addMessage(caseId, {
     role: "assistant",
     locale,
-    content: formatLetterMessage(explanation, locale),
-    idempotencyKey: `letter:${documentId}:${locale}`,
+    content,
+    idempotencyKey: `letter:${documentId}:${locale}:${contentFingerprint(content)}`,
   })
   if (message.error || !message.data) return NextResponse.json({ code: "CASE_UNAVAILABLE", caseId }, { status: 502 })
 

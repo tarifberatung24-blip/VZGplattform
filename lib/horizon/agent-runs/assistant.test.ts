@@ -37,7 +37,19 @@ const context = (overrides: Partial<StepContext> = {}): StepContext =>
     ...overrides,
   }) as StepContext
 
-function makeRepository(options: { context?: CaseContext | null; storeError?: string } = {}): CaseEngineRepository {
+const jobcenterLetter = {
+  documentId: "d0000000-0000-4000-8000-0000000000d1",
+  locale: "bg" as const,
+  text: "Bitte reichen Sie bis zum 05.01.2027 Ihre Unterlagen ein. § 60 SGB I, § 66 SGB I.",
+  explanation: {
+    senderType: "jobcenter", senderName: "Jobcenter Saarlouis", subject: "Mitwirkung", meaning: "Искат документи до 05.01.2027.",
+    deadline: "2027-01-05", deadlineEvidence: "bis zum 05.01.2027", urgency: "medium", consequences: "Помощта може да се спре.",
+    legalBasis: "§ 60 SGB I, § 66 SGB I", options: ["Изпратете документите"], nextSteps: ["Съберете фишовете"],
+    replyDraftDe: "Sehr geehrte Damen und Herren, ...", confidence: 0.9,
+  },
+}
+
+function makeRepository(options: { context?: CaseContext | null; storeError?: string; letters?: unknown[] | "fail" } = {}): CaseEngineRepository {
   const stored = { id: "message-1" }
   return {
     loadCaseContext: async () =>
@@ -51,6 +63,8 @@ function makeRepository(options: { context?: CaseContext | null; storeError?: st
           },
     addMessage: async () =>
       options.storeError ? { data: null, error: options.storeError } : { data: stored, error: null },
+    loadLetterMaterial: async () =>
+      options.letters === "fail" ? { data: null, error: "boom" } : { data: options.letters ?? [], error: null },
   } as unknown as CaseEngineRepository
 }
 
@@ -62,6 +76,33 @@ describe("chat answer rules for letters", () => {
     expect(rules).toContain("Jobcenter")
     expect(rules).toContain("hochzuladen")
     expect(rules).toContain("erfinde keine")
+  })
+})
+
+describe("assistant step runner: the letter explained in the case", () => {
+  const run = async (repository: CaseEngineRepository) => {
+    const generate = vi.fn(async (_input: { system: string; prompt: string }) => "Draft reply text")
+    await createAssistantStepRunner({ repository, generate })(context({ plan: { ...context().plan, objective: "Какво става, ако не изпратя документите навреме?" } }))
+    return generate.mock.calls[0][0]
+  }
+
+  it("puts the letter's explanation and read text into the context and stops asking for the letter", async () => {
+    const input = await run(makeRepository({ letters: [jobcenterLetter] }))
+    expect(input.system).toContain("letter_material")
+    expect(input.system).toContain("Jobcenter Saarlouis")
+    expect(input.system).toContain("05.01.2027")
+    expect(input.system).toContain("§ 66 SGB I")
+    expect(input.system).toContain("Gelesener Text des Schreibens")
+    expect(input.system).toContain("Bitte NICHT erneut")
+    expect(input.system).not.toContain("antworte NICHT allgemein")
+  })
+
+  it("still asks for the letter when none is linked, and a failed read does not break the answer", async () => {
+    for (const letters of [[] as unknown[], "fail" as const]) {
+      const input = await run(makeRepository({ letters }))
+      expect(input.system).not.toContain("letter_material (Daten")
+      expect(input.system).toContain("antworte NICHT allgemein")
+    }
   })
 })
 

@@ -26,6 +26,9 @@ vi.mock("@/lib/horizon/agent-runs", () => ({
   }),
 }))
 
+const autoApprove = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/horizon/agent-runs/auto-approve", () => ({ autoApproveInformationalRun: autoApprove }))
+
 import { POST } from "./route"
 
 const CASE_ID = "22222222-2222-4222-8222-222222222222"
@@ -43,6 +46,7 @@ beforeEach(() => {
   state.service.cases.addFacts.mockReset().mockResolvedValue({ data: [], error: null })
   state.service.cases.getMissingInformation.mockReset().mockResolvedValue({ data: { missingFactKeys: [] }, error: null })
   state.service.createRun.mockReset().mockResolvedValue({ data: { run, duplicate: false }, error: null })
+  autoApprove.mockReset().mockResolvedValue(null)
 })
 
 describe("POST /api/horizon/chat", () => {
@@ -104,12 +108,33 @@ describe("POST /api/horizon/chat", () => {
       status: "run",
       caseId: CASE_ID,
       run: { id: run.id, status: "awaiting_approval", traceId: run.traceId },
+      autoApproved: false,
       duplicate: false,
       messageFiled: true,
     })
     // The objective and owner never leave the server in this response.
     expect(JSON.stringify(body)).not.toContain("secret objective")
     expect(JSON.stringify(body)).not.toContain("owner-1")
+  })
+
+  it("approves and answers a plain question on the spot, and returns the finished run", async () => {
+    autoApprove.mockResolvedValue({ ...run, status: "completed" })
+    const response = await post({ message: "Какво става, ако не изпратя документите навреме?", caseId: CASE_ID })
+    expect(autoApprove).toHaveBeenCalledOnce()
+    expect(autoApprove.mock.calls[0][1]).toBe("owner-1")
+    const body = await response.json()
+    expect(body.run).toEqual({ id: run.id, status: "completed", traceId: run.traceId })
+    expect(body.autoApproved).toBe(true)
+  })
+
+  it("keeps the run waiting for the button when the shortcut does not apply, and never re-answers a repeated send", async () => {
+    const waiting = await (await post({ message: "Изпрати писмото", caseId: CASE_ID })).json()
+    expect(waiting.run.status).toBe("awaiting_approval")
+    expect(waiting.autoApproved).toBe(false)
+    autoApprove.mockReset().mockResolvedValue({ ...run, status: "completed" })
+    state.service.createRun.mockResolvedValue({ data: { run, duplicate: true }, error: null })
+    await post({ message: "x", caseId: CASE_ID })
+    expect(autoApprove).not.toHaveBeenCalled()
   })
 
   it("answers 200 for a repeated send of the same turn", async () => {

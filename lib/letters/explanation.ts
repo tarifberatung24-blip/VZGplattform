@@ -15,6 +15,7 @@
  */
 
 import { z } from "zod"
+import { completeLegalBasis, repairLawBookNumerals } from "./legal-basis"
 
 export const LETTER_EXPLANATION_KIND = "letter_explanation"
 export const LETTER_EXPLANATION_VERSION = 1
@@ -154,7 +155,7 @@ export function resolveUrgency(modelUrgency: Urgency, days: number | null): Urge
  * Returns null when the answer does not match the schema; the caller then shows
  * the fallback instead of half a result.
  */
-export function normalizeLetterExplanation(raw: unknown, today: Date = new Date()): LetterExplanation | null {
+export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(), letterText = ""): LetterExplanation | null {
   // Answers written before `legalBasis` and `options` existed still count.
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? { legalBasis: "", options: [], ...raw } : raw
   const parsed = letterExplanationModelSchema.safeParse(source)
@@ -164,6 +165,7 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
   const nextSteps = value.nextSteps.map((step) => clip(step, 280)).filter(Boolean).slice(0, 6)
   if (!meaning || nextSteps.length === 0) return null
   const deadline = parseIsoDate(value.deadline)
+  // The draft is kept whenever the model wrote one; `replyNeeded` only says whether a reply is required.
   const reply = clipMultiline(value.replyDraftDe, 3000)
   return {
     senderType: value.senderType,
@@ -174,10 +176,10 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
     deadlineEvidence: deadline ? clip(value.deadlineEvidence, 280) : "",
     urgency: resolveUrgency(value.urgency, deadline ? daysUntil(deadline, today) : null),
     consequences: clipMultiline(value.consequences, 800),
-    legalBasis: clip(value.legalBasis, 300),
+    legalBasis: clip(completeLegalBasis(value.legalBasis, letterText), 300),
     options: value.options.map((option) => clip(option, 280)).filter(Boolean).slice(0, 4),
     nextSteps,
-    replyDraftDe: value.replyNeeded && reply ? reply : null,
+    replyDraftDe: reply || null,
     confidence: Math.min(1, Math.max(0, Number.isFinite(value.confidence) ? value.confidence : 0)),
   }
 }
@@ -199,7 +201,7 @@ export function readStoredLetterExplanation(result: unknown): StoredLetterExplan
     explanation: {
       ...e,
       deadline: parseIsoDate(e.deadline),
-      legalBasis: typeof e.legalBasis === "string" ? e.legalBasis : "",
+      legalBasis: typeof e.legalBasis === "string" ? repairLawBookNumerals(e.legalBasis) : "",
       options: Array.isArray(e.options) ? e.options.filter((option): option is string => typeof option === "string") : [],
     },
     ...(typeof row.readingConfidence === "number" && row.readingConfidence >= 0 && row.readingConfidence <= 1

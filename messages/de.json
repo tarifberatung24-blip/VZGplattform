@@ -1139,7 +1139,8 @@
       "letters": "Briefe",
       "overview": "Übersicht"
     },
-    "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 oder 📷 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf."
+    "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 oder 📷 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf.",
+    "thinking": "Ich denke nach …"
   },
   "letterInbox": {
     "title": "Deine Briefe",
