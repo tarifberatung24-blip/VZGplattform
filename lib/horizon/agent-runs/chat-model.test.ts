@@ -16,7 +16,7 @@ describe("resolveChatProviders", () => {
       ["groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"],
       ["gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"],
       ["nvidia", "https://integrate.api.nvidia.com/v1", "mistralai/mistral-large-4-1t-a52b"],
-      ["openrouter", "https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"],
+      ["openrouter", "https://openrouter.ai/api/v1", "nvidia/nemotron-3-ultra-550b-a55b:free"],
       ["gateway", "https://ai-gateway.vercel.sh/v1", "openai/gpt-4o-mini"],
       ["mistral", "https://api.mistral.ai/v1", "mistral-small-latest"],
       ["cerebras", "https://api.cerebras.ai/v1", "gpt-oss-120b"],
