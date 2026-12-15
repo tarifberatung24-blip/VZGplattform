@@ -8,6 +8,8 @@ import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
 import { toDeadlineState } from "@/lib/letters/deadline-guard"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
+import { suggestLetterRecipient } from "@/lib/letters/reply-draft"
+import { loadEmailConnection } from "@/lib/horizon/email/connection"
 import { UUID_PATTERN } from "@/lib/letters/explanation"
 import { loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
 import { AGENCY_VIEW, agencyViewDecision, resolveAgencyAccess } from "@/lib/welcome-desk/workspace-access"
@@ -77,14 +79,21 @@ export default async function DashboardPage({
     const backHref = fromAgency ? `/${locale}/dashboard?view=${AGENCY_VIEW}` : `/${locale}/dashboard`
     const documentId = typeof params.doc === "string" && UUID_PATTERN.test(params.doc) ? params.doc : null
     const { data: letter } = documentId
-      ? await supabase.from("documents").select("id,original_filename").eq("id", documentId).eq("household_id", householdId).maybeSingle()
+      ? await supabase.from("documents").select("id,original_filename,extracted_text").eq("id", documentId).eq("household_id", householdId).maybeSingle()
       : { data: null }
     if (!letter) redirect(backHref)
-    const [stored, deadlineStatus] = await Promise.all([
+    const [stored, deadlineStatus, emailConnection] = await Promise.all([
       loadStoredLetterExplanation(supabase, { documentId: letter.id, userId: user.id, locale }),
       // Owner-only (RLS). Before its migration the table is missing: no actions yet.
       supabase.from("letter_deadline_status").select("document_id,done_at,override_date").eq("document_id", letter.id).eq("user_id", user.id).maybeSingle(),
+      loadEmailConnection(),
     ])
+    const sourceText = typeof letter.extracted_text === "string" ? letter.extracted_text : ""
+    const suggestedRecipient = suggestLetterRecipient({
+      sourceText,
+      senderName: stored.data?.explanation.senderName ?? null,
+      ownEmail: user.email ?? emailConnection.email ?? null,
+    })
     return (
       <LetterExplainerView
         key={`${letter.id}-${locale}`}
@@ -93,6 +102,8 @@ export default async function DashboardPage({
         initial={stored.data}
         backHref={backHref}
         initialDeadline={toDeadlineState(deadlineStatus.error ? null : deadlineStatus.data)}
+        initialSuggestedRecipient={suggestedRecipient}
+        gmailConnected={emailConnection.connected}
       />
     )
   }
@@ -102,10 +113,11 @@ export default async function DashboardPage({
   // the worker "Agency" view are unchanged.
   if (!agencyOrganizationId && params.view !== "mehr" && params.view !== OVERVIEW_VIEW) {
     const chatEngine = await createCaseEngine()
-    const [chatCases, chatLetters, chatProfile] = await Promise.all([
+    const [chatCases, chatLetters, chatProfile, emailConnection] = await Promise.all([
       chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
       supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
       supabase.from("profiles").select("first_name").eq("id", user.id).maybeSingle(),
+      loadEmailConnection(),
     ])
     // `?case=<id>` continues one of the caller's own cases in the chat. It is read
     // with the caller's session; anything that is not theirs is simply not shown.
@@ -132,6 +144,7 @@ export default async function DashboardPage({
     }
     return <ChatDashboard
       initialItems={initialItems}
+      gmailConnected={emailConnection.connected}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}

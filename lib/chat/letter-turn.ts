@@ -14,7 +14,7 @@ export const CHAT_STEP_LIMIT = 3
 export type LetterFailure = "no_text" | "too_many_pages" | "rate_limited" | "unavailable"
 
 export type ExplainOutcome =
-  | { kind: "ready"; result: StoredLetterExplanation }
+  | { kind: "ready"; result: StoredLetterExplanation; suggestedRecipient: string | null }
   | { kind: "failed"; failure: LetterFailure }
 
 /**
@@ -25,7 +25,7 @@ export function classifyExplainResponse(status: number, body: unknown): ExplainO
   const payload = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {}
   if (status === 200 && payload.status === "ready") {
     const result = readStoredLetterExplanation(payload.result)
-    if (result) return { kind: "ready", result }
+    if (result) return { kind: "ready", result, suggestedRecipient: typeof payload.suggestedRecipient === "string" ? payload.suggestedRecipient : null }
     return { kind: "failed", failure: "unavailable" }
   }
   if (status === 429) return { kind: "failed", failure: "rate_limited" }

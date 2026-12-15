@@ -10,13 +10,14 @@ import { localizedPath } from "@/lib/i18n/routing"
 import { DeskCard, DeskPageHeader, DeskSectionHeader, DeskStatusBadge, deskPage, deskRail, type DeskTone } from "@/components/ui/desk"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 import type { LetterDeadlineState } from "@/lib/letters/deadline-guard"
+import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 
 /** Same floor as the server's OCR check (`LOW_OCR_CONFIDENCE`); kept here to stay client-safe. */
 const LOW_CONFIDENCE = 0.6
 
 type State =
   | { kind: "loading" }
-  | { kind: "ready"; result: StoredLetterExplanation }
+  | { kind: "ready"; result: StoredLetterExplanation; suggestedRecipient?: string | null }
   | { kind: "no_text" }
   | { kind: "too_many_pages" }
   | { kind: "unavailable" }
@@ -27,7 +28,8 @@ const urgencyTone: Record<Urgency, DeskTone> = { high: "danger", medium: "warnin
 /**
  * "Brief verstehen": one letter explained in the user's language. The
  * explanation is generated once on the server and stored; opening the page
- * again shows the stored one. The German reply is only copied, never sent.
+ * again shows the stored one. The German reply can be copied or handed to the
+ * existing send pipeline with explicit confirmations.
  */
 export function LetterExplainerView({
   documentId,
@@ -35,6 +37,8 @@ export function LetterExplainerView({
   initial,
   backHref,
   initialDeadline = { done: false, overrideDate: null },
+  initialSuggestedRecipient = null,
+  gmailConnected = false,
 }: {
   documentId: string
   filename: string
@@ -42,10 +46,14 @@ export function LetterExplainerView({
   backHref: string
   /** The user's "done / corrected date" for this letter (deadline guard). */
   initialDeadline?: LetterDeadlineState
+  /** The authority address found in the letter, if any; editable in the reply send form. */
+  initialSuggestedRecipient?: string | null
+  /** Whether the user's Gmail mailbox is connected (connect link + mailto fallback otherwise). */
+  gmailConnected?: boolean
 }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
-  const [state, setState] = useState<State>(initial ? { kind: "ready", result: initial } : { kind: "loading" })
+  const [state, setState] = useState<State>(initial ? { kind: "ready", result: initial, suggestedRecipient: initialSuggestedRecipient } : { kind: "loading" })
   const [done, setDone] = useState<Record<number, boolean>>({})
   const [copied, setCopied] = useState(false)
   const [deadlineState, setDeadlineState] = useState<LetterDeadlineState>(initialDeadline)
@@ -86,8 +94,8 @@ export function LetterExplainerView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ documentId, locale }),
       })
-      const payload = await response.json().catch(() => ({})) as { status?: string; code?: string; result?: StoredLetterExplanation }
-      if (response.ok && payload.status === "ready" && payload.result) setState({ kind: "ready", result: payload.result })
+      const payload = await response.json().catch(() => ({})) as { status?: string; code?: string; result?: StoredLetterExplanation; suggestedRecipient?: string | null }
+      if (response.ok && payload.status === "ready" && payload.result) setState({ kind: "ready", result: payload.result, suggestedRecipient: typeof payload.suggestedRecipient === "string" ? payload.suggestedRecipient : null })
       else if (response.status === 429) setState({ kind: "rate_limited" })
       else if (payload.status === "no_text") setState({ kind: "no_text" })
       else if (payload.status === "too_many_pages") setState({ kind: "too_many_pages" })
@@ -295,6 +303,14 @@ export function LetterExplainerView({
               )}
             />
             <pre lang="de" className="max-h-80 overflow-auto whitespace-pre-wrap px-4 py-4 font-sans text-sm leading-6 text-slate-800">{e.replyDraftDe}</pre>
+            <div className="border-t border-slate-100 px-4 py-3">
+              <ReplyDraftSend
+                documentId={documentId}
+                explanation={e}
+                suggestedRecipient={state.suggestedRecipient ?? null}
+                gmailConnected={gmailConnected}
+              />
+            </div>
             <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">{copy.reply.hint}</p>
           </DeskCard>
         ) : null}

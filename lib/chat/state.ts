@@ -24,6 +24,8 @@ export type ChatItem =
       failure: LetterFailure | "upload" | null
       /** The upload route's error code, so the screen can name the exact problem. */
       uploadCode: string | null
+      /** Authority address found in the letter, for the editable reply recipient. */
+      suggestedRecipient?: string | null
     }
   | { id: string; kind: "run"; runId: string; caseId: string; status: string; busy: boolean }
   /** A question for data the case strictly needs; the answer resends the same turn. */

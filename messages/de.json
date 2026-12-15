@@ -1207,7 +1207,17 @@
       "heading": "Antwort auf Deutsch",
       "copy": "Kopieren",
       "copied": "Kopiert",
-      "hint": "Prüfen, ergänzen und selbst senden. Wir senden nichts."
+      "hint": "Prüfen, ergänzen und senden – mit Empfänger- und Versandbestätigung. Oder einfach kopieren.",
+      "recipientLabel": "Empfänger (E-Mail)",
+      "recipientPlaceholder": "empfaenger@behoerde.de",
+      "recipientHint": "Vorschlag aus dem Brief. Bitte prüfen und bei Bedarf ändern.",
+      "prepare": "Weiter zum Versand",
+      "preparing": "Wird vorbereitet …",
+      "prepareFailed": "Der Versand konnte nicht vorbereitet werden. Bitte erneut versuchen.",
+      "invalidRecipient": "Bitte eine gültige E-Mail-Adresse des Empfängers eintragen.",
+      "connectGmail": "Gmail verbinden",
+      "mailto": "Mit E-Mail-Programm öffnen",
+      "noGmail": "Kein Gmail verbunden. Du kannst Gmail verbinden oder den Entwurf mit deinem E-Mail-Programm senden."
     },
     "senderTypes": {
       "authority": "Behörde",
