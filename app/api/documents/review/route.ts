@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const { data: document, error: documentError } = await supabase.from("documents").select("id,processing_status,household_id,original_filename").eq("id", documentId).eq("household_id", householdId).maybeSingle()
     if (documentError) return NextResponse.json({ code: "SCHEMA_NOT_VERIFIED" }, { status: 503 })
     if (!document) return NextResponse.json({ code: "HOUSEHOLD_ACCESS_DENIED" }, { status: 403 })
-    if (document.processing_status !== "needs_review") return NextResponse.json({ code: "REVIEW_NOT_AVAILABLE" }, { status: 409 })
+    if (!["needs_review", "processed"].includes(document.processing_status)) return NextResponse.json({ code: "REVIEW_NOT_AVAILABLE" }, { status: 409 })
     const { error: reviewError } = await supabase.from("document_reviews").upsert({
       document_id: documentId,
       user_id: user.id,

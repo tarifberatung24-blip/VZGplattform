@@ -151,6 +151,11 @@ export async function POST(request: Request) {
       fields: facts.map((fact) => fact.key),
       holder_differs: holderDiffers,
     })
+    await supabase
+      .from("documents")
+      .update({ processing_status: "needs_review" })
+      .eq("id", document.id)
+      .eq("household_id", householdId)
 
     return json(
       {
