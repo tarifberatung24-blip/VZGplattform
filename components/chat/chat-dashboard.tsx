@@ -30,6 +30,8 @@ import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
+import type { EditableContractFields } from "@/lib/chat/contract-flow"
+import type { CostProfilePrefill } from "@/lib/chat/cost-reduction-flow"
 
 export type ChatEmailConnection = {
   connected: boolean
@@ -60,12 +62,18 @@ export type ChatDashboardProps = {
   initialCase?: { id: string; title: string } | null
   /** The service chosen first in onboarding (`?start=`), validated by the server. */
   startServiceId?: string | null
+  /** Profile values used to prefill chat forms; never tokens. */
+  costProfile?: CostProfilePrefill | null
   recentCases: Array<{ id: string; title: string }>
   recentLetters: Array<{ id: string; original_filename: string }>
 }
 
 const ContractWorkflowCard = dynamic(
   () => import("@/components/chat/contract-workflow-card").then((module) => module.ContractWorkflowCard),
+  { ssr: false },
+)
+const CostReductionCard = dynamic(
+  () => import("@/components/chat/cost-reduction-card").then((module) => module.CostReductionCard),
   { ssr: false },
 )
 
@@ -97,6 +105,7 @@ export function ChatDashboard({
   initialCase = null,
   initialItems,
   startServiceId = null,
+  costProfile = null,
   recentCases,
   recentLetters,
   gmailConnected = false,
@@ -133,6 +142,7 @@ export function ChatDashboard({
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [currentCaseId, setCurrentCaseId] = useState<string | null>(initialCase?.id ?? null)
+  const [savedContract, setSavedContract] = useState<EditableContractFields | null>(null)
   const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
   const serviceIdRef = useRef<string | null>(startServiceId)
   const taskTargetRef = useRef<string | null>(null)
@@ -573,6 +583,9 @@ export function ChatDashboard({
             onAnswer={answerMissing}
             getCaseId={() => caseIdRef.current}
             onCaseId={rememberCase}
+            costProfile={costProfile}
+            savedContract={savedContract}
+            onContractSaved={setSavedContract}
             onDocumentReroute={(id, kind) => void rerouteDocument(id, kind)}
             onDocumentFile={(file) => void sendFile(file)}
             onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
@@ -736,6 +749,9 @@ function ChatBubble({
   onAnswer,
   getCaseId,
   onCaseId,
+  costProfile,
+  savedContract,
+  onContractSaved,
   onDocumentReroute,
   onDocumentFile,
   onContractFile,
@@ -751,6 +767,9 @@ function ChatBubble({
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
   getCaseId: () => string | null
   onCaseId: (caseId: string) => void
+  costProfile: CostProfilePrefill | null
+  savedContract: EditableContractFields | null
+  onContractSaved: (fields: EditableContractFields) => void
   onDocumentReroute: (id: string, kind: DocumentKind) => void
   onDocumentFile: (file: File) => void
   onContractFile: (taskId: string, file: File) => void
@@ -784,6 +803,9 @@ function ChatBubble({
         connectHref={connectHref}
         getCaseId={getCaseId}
         onCaseId={onCaseId}
+        costProfile={costProfile}
+        savedContract={savedContract}
+        onContractSaved={onContractSaved}
         onDocumentFile={onDocumentFile}
         onFile={onContractFile}
         onScan={onTaskScan}
@@ -799,6 +821,7 @@ function ChatBubble({
         gmailConnected={gmailConnected}
         connectHref={connectHref}
         getCaseId={getCaseId}
+        onContractSaved={onContractSaved}
         onReroute={onDocumentReroute}
       />
     )
@@ -881,6 +904,9 @@ function TaskCard({
   connectHref,
   getCaseId,
   onCaseId,
+  costProfile,
+  savedContract,
+  onContractSaved,
   onDocumentFile,
   onFile,
   onScan,
@@ -891,6 +917,9 @@ function TaskCard({
   connectHref: string
   getCaseId: () => string | null
   onCaseId: (caseId: string) => void
+  costProfile: CostProfilePrefill | null
+  savedContract: EditableContractFields | null
+  onContractSaved: (fields: EditableContractFields) => void
   onDocumentFile: (file: File) => void
   onFile: (taskId: string, file: File) => void
   onScan: (taskId: string) => void
@@ -907,6 +936,9 @@ function TaskCard({
   }
   if (item.serviceId === "documents") {
     return <DocumentsTaskCard item={item} onFile={onDocumentFile} />
+  }
+  if (item.serviceId === "kosten-senken") {
+    return <CostReductionCard profile={costProfile} savedContract={savedContract} onCaseId={onCaseId} />
   }
   const isContract = item.uploadKind === "contract"
   const busy = item.phase === "uploading" || item.phase === "reading"
@@ -978,6 +1010,7 @@ function TaskCard({
               getCaseId={getCaseId}
               gmailConnected={emailConnection.connected}
               connectHref={connectHref}
+              onContractSaved={onContractSaved}
             />
           ) : null}
         </>
@@ -1025,12 +1058,14 @@ function DocumentCard({
   gmailConnected,
   connectHref,
   getCaseId,
+  onContractSaved,
   onReroute,
 }: {
   item: DocumentItem
   gmailConnected: boolean
   connectHref: string
   getCaseId: () => string | null
+  onContractSaved: (fields: EditableContractFields) => void
   onReroute: (id: string, kind: DocumentKind) => void
 }) {
   const { t } = useLanguage()
@@ -1109,6 +1144,7 @@ function DocumentCard({
                 getCaseId={getCaseId}
                 gmailConnected={gmailConnected}
                 connectHref={connectHref}
+                onContractSaved={onContractSaved}
               />
             </GlassCard>
           ) : item.result.type === "schufa" ? (
