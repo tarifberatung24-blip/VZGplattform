@@ -117,7 +117,7 @@ export default async function DashboardPage({
     const [chatCases, chatLetters, chatProfile, emailConnection] = await Promise.all([
       chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
       supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
-      supabase.from("profiles").select("first_name").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("first_name,last_name").eq("id", user.id).maybeSingle(),
       loadEmailConnection(),
     ])
     // `?case=<id>` continues one of the caller's own cases in the chat. It is read
@@ -153,6 +153,11 @@ export default async function DashboardPage({
         error: typeof params.email_error === "string" ? params.email_error : null,
       }}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
+      costProfile={{
+        firstName: greetingFirstName(chatProfile.data?.first_name, user.user_metadata),
+        lastName: typeof chatProfile.data?.last_name === "string" ? chatProfile.data.last_name : null,
+        email: user.email ?? emailConnection.email ?? null,
+      }}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}
       recentCases={(chatCases.data ?? [])

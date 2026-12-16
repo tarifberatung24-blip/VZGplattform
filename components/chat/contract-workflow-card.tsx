@@ -36,6 +36,7 @@ export function ContractWorkflowCard({
   getCaseId,
   gmailConnected,
   connectHref,
+  onContractSaved,
 }: {
   documentId: string | null
   filename: string | null
@@ -47,6 +48,7 @@ export function ContractWorkflowCard({
   getCaseId: () => string | null
   gmailConnected: boolean
   connectHref: string
+  onContractSaved?: (fields: EditableContractFields) => void
 }) {
   const { locale, t } = useLanguage()
   const ui = firstTaskUiCopy[locale]
@@ -92,6 +94,7 @@ export function ContractWorkflowCard({
         kuendigungTermin: result.kuendigungTermin,
         reminderDueAt: result.reminderDueAt,
       })
+      onContractSaved?.(form)
     } catch {
       setSaveError(copy.saveError)
     } finally {
