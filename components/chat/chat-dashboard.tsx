@@ -23,8 +23,8 @@ import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
-import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
+import dynamic from "next/dynamic"
 import { SCHUFA_CATEGORY_LABEL, type SchufaCategory, type SchufaPlan } from "@/lib/schufa/plan"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
@@ -63,6 +63,11 @@ export type ChatDashboardProps = {
   recentCases: Array<{ id: string; title: string }>
   recentLetters: Array<{ id: string; original_filename: string }>
 }
+
+const ContractWorkflowCard = dynamic(
+  () => import("@/components/chat/contract-workflow-card").then((module) => module.ContractWorkflowCard),
+  { ssr: false },
+)
 
 const ACCEPT = "application/pdf,image/jpeg,image/png"
 // Image-only, so Android Chrome opens the rear camera instead of a file chooser.
@@ -788,7 +793,15 @@ function ChatBubble({
   }
 
   if (item.kind === "document") {
-    return <DocumentCard item={item} gmailConnected={gmailConnected} onReroute={onDocumentReroute} />
+    return (
+      <DocumentCard
+        item={item}
+        gmailConnected={gmailConnected}
+        connectHref={connectHref}
+        getCaseId={getCaseId}
+        onReroute={onDocumentReroute}
+      />
+    )
   }
 
   if (item.kind === "letter") {
@@ -953,12 +966,18 @@ function TaskCard({
             <p role="alert" className="text-sm text-destructive">{ui.uploadFailed}</p>
           ) : null}
           {item.phase === "ready" && item.fields ? (
-            <ContractFields
+            <ContractWorkflowCard
+              key={item.documentId ?? item.id}
+              documentId={item.documentId}
+              filename={item.filename}
               fields={item.fields}
               holderName={item.holderName}
               holderDiffers={item.holderDiffers}
               acknowledged={item.holderAcknowledged}
               onAcknowledge={() => onAcknowledge(item.id)}
+              getCaseId={getCaseId}
+              gmailConnected={emailConnection.connected}
+              connectHref={connectHref}
             />
           ) : null}
         </>
@@ -1000,68 +1019,18 @@ function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: Fi
   )
 }
 
-/** The extracted contract fields and holder warning, shared by the task card and the router card. */
-function ContractFields({
-  fields,
-  holderName,
-  holderDiffers,
-  acknowledged,
-  onAcknowledge,
-}: {
-  fields: ContractExtractedData
-  holderName: string | null
-  holderDiffers: boolean
-  acknowledged: boolean
-  onAcknowledge: () => void
-}) {
-  const { locale } = useLanguage()
-  const ui = firstTaskUiCopy[locale]
-  const rows: Array<[string, string | null]> = [
-    [ui.provider, fields.provider],
-    [ui.contractNumber, fields.contractNumber],
-    [ui.startDate, fields.startDate],
-    [ui.endDate, fields.endDate],
-    [ui.noticePeriod, fields.noticePeriod],
-    [ui.cancellationDeadline, fields.cancellationDeadline],
-    [ui.holder, fields.customerName ?? holderName],
-  ]
-  return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-[color:var(--text)]">{ui.extractedTitle}</h3>
-      <dl className="space-y-1.5">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex flex-wrap justify-between gap-2 text-sm">
-            <dt className="text-[color:var(--text-muted)]">{label}</dt>
-            <dd className={value ? "font-medium text-[color:var(--text)]" : "text-[color:var(--text-muted)]"}>
-              {value ?? ui.missingValue}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {holderDiffers && !acknowledged ? (
-        <div role="alert" className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-[color:var(--text)]">
-          <p>{ui.holderMismatch.replace("{name}", holderName ?? ui.missingValue)}</p>
-          <div className="flex flex-wrap gap-2">
-            <PillButton variant="accent" onClick={onAcknowledge}>{ui.holderWillSign}</PillButton>
-            <PillButton variant="glass" href={`/${locale}/konto/vollmacht?purpose=kuendigung`}>{ui.makeVollmacht}</PillButton>
-          </div>
-        </div>
-      ) : null}
-      {holderDiffers && acknowledged ? (
-        <p role="status" className="text-xs text-[color:var(--text-muted)]">{ui.holderAcknowledged}</p>
-      ) : null}
-    </div>
-  )
-}
-
 /** One uploaded document, its detected kind, and the matching existing handler result. */
 function DocumentCard({
   item,
   gmailConnected,
+  connectHref,
+  getCaseId,
   onReroute,
 }: {
   item: DocumentItem
   gmailConnected: boolean
+  connectHref: string
+  getCaseId: () => string | null
   onReroute: (id: string, kind: DocumentKind) => void
 }) {
   const { t } = useLanguage()
@@ -1128,12 +1097,18 @@ function DocumentCard({
             />
           ) : item.result.type === "contract" ? (
             <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
-              <ContractFields
+              <ContractWorkflowCard
+                key={item.documentId ?? item.id}
+                documentId={item.documentId}
+                filename={item.filename}
                 fields={item.result.fields}
                 holderName={item.result.holderName}
                 holderDiffers={item.result.holderDiffers}
                 acknowledged={holderAcknowledged}
                 onAcknowledge={() => setHolderAcknowledged(true)}
+                getCaseId={getCaseId}
+                gmailConnected={gmailConnected}
+                connectHref={connectHref}
               />
             </GlassCard>
           ) : item.result.type === "schufa" ? (
