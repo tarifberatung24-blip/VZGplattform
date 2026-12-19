@@ -1,14 +1,14 @@
 name: notifications
 
-# Daily HORIZON notifications run: writes due reports and deadline reminders for
-# every user and e-mails the fresh ones (when SMTP is configured on Fly).
+# Notifications run: writes due reports and deadline reminders for every user and
+# e-mails the fresh ones (when SMTP is configured on Fly).
+# PAUSED (2026-12-19): schedule removed while there are no real users. Manual only.
+# To resume, re-add `schedule:` with cron "0 6 * * *" under `on:`.
 # Uses the production-ops environment secrets:
 # PRODUCTION_OPS_HORIZON_BASE_URL and PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET.
 # Missing secrets fail the job visibly.
 
 on:
-  schedule:
-    - cron: "0 6 * * *" # 06:00 UTC = 09:00 in Sofia (summer time), 08:00 in winter
   workflow_dispatch:
 
 permissions:
